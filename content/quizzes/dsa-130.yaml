@@ -1,0 +1,2285 @@
+module: dsa-130
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Measuring running time
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Why does the lesson tell you to time code with `time.perf_counter()` rather than `time.time()`? Select all that apply.
+    options:
+      - '`perf_counter` is a high-resolution clock that can measure tiny intervals'
+      - '`perf_counter` is monotonic: it never runs backwards'
+      - '`time.time()` reads the wall clock, which the operating system may adjust in the middle of a measurement'
+      - '`perf_counter` returns the current time of day, which is easier to read'
+      - '`perf_counter` automatically repeats the code and keeps the fastest run'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: `perf_counter` can measure intervals well under a microsecond on most machines.
+      2. B is true: a monotonic clock only moves forwards, so the difference between two readings is never negative.
+      3. C is true: `time.time()` is the time of day, and the system corrects it now and then to match time servers, so it can jump forwards or backwards (and on some systems it only ticks every few milliseconds).
+      4. D is false: the number `perf_counter` returns counts from an arbitrary moment and means nothing on its own; it is certainly not the time of day.
+      5. E is false: `perf_counter` just reads a clock. Repeating and keeping the minimum is something you do yourself (or with `timeit`).
+      6. So the answer is **A, B, C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      You call `t = time.perf_counter()` once and it returns `81234.5678`. What does this number tell you?
+    options:
+      - 'The program has been running for 81,234 seconds'
+      - 'The computer has been switched on for 81,234 seconds'
+      - 'Nothing useful on its own: only the difference between two readings is meaningful'
+      - 'The current time of day, in seconds since midnight'
+    answer: C
+    solution: |
+      1. `perf_counter` counts seconds from some arbitrary, unspecified starting moment.
+      2. A single reading therefore has no meaning; you take one reading before the code and one after, and subtract.
+      3. So the answer is **C**.
+      4. A and B guess a particular starting point, which Python does not promise. D describes the wall clock (`time.time()`-style), not `perf_counter`.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which of these can add random noise to a timing measurement of the same code on the same input? Select all that apply.
+    options:
+      - 'The operating system switching to other programs while yours runs'
+      - 'The processor changing its clock speed to save power'
+      - 'Data not yet being in the fast cache memory on the first run'
+      - 'Python''s garbage collector waking up to tidy memory'
+      - 'The number of basic operations the algorithm performs changing from run to run'
+    answer: [A, B, C, D]
+    solution: |
+      1. A, B, C and D are all sources of noise listed in the lesson: other programs, power-saving clock changes, cold caches and the garbage collector all add time that has nothing to do with your algorithm.
+      2. E is false: for the same code on the same input, the count of basic operations is fixed. That is exactly why counting steps is a machine-independent measure, unlike seconds.
+      3. So the answer is **A, B, C, D**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      You time `f(data)` five times and get 12.4 ms, 11.9 ms, 15.0 ms, 11.8 ms and 12.1 ms. Following the lesson's rules, which number is the best estimate of what the code itself costs?
+    options:
+      - '15.0 ms, the slowest run'
+      - '12.64 ms, the mean'
+      - '12.4 ms, the first run'
+      - '11.8 ms, the fastest run'
+    answer: D
+    solution: |
+      1. Noise (other programs, cold caches, the garbage collector) can only add time; it never makes code run faster than it really can.
+      2. So the run with the least interference is the fastest one, and it is the best estimate of the code's own cost: **11.8 ms**, option **D**.
+      3. A is the most disturbed run. B, the mean $(12.4 + 11.9 + 15.0 + 11.8 + 12.1)/5 = 12.64$, is pulled up by the 15.0 ms outlier. C, the first run, is often slow because caches are still cold.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In a doubling experiment, each time you double $n$ the running time roughly doubles too. How does the time grow?
+    options:
+      - 'Like a constant'
+      - 'Like $n$ (linear)'
+      - 'Like $n^2$ (quadratic)'
+      - 'Like $\log n$'
+    answer: B
+    solution: |
+      1. If $T(n) \approx c\,n^b$, then $T(2n)/T(n) = 2^b$.
+      2. A ratio of 2 means $2^b = 2$, so $b = 1$: linear growth, **B**.
+      3. A constant would give a ratio of 1. Quadratic (C) gives 4. Logarithmic (D) time barely changes: doubling $n$ adds just one step to $\log_2 n$, so the ratio would be close to 1, not 2.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      How many times does the body of this loop run when `n` starts at 100?
+    code: |
+      while n > 1:
+          n = n // 2
+    options:
+      - '6'
+      - '7'
+      - '50'
+      - '10'
+    answer: A
+    solution: |
+      1. Trace the values of `n`: 100 → 50 → 25 → 12 → 6 → 3 → 1.
+      2. Count the arrows (each arrow is one run of the body): **6**, option **A**.
+      3. Check with the formula: the loop runs $\lfloor \log_2 n \rfloor$ times, and $2^6 = 64 \le 100 < 128 = 2^7$, so $\lfloor \log_2 100 \rfloor = 6$.
+      4. B (7) counts the values instead of the steps. C (50) is $n/2$, the value after one step. D (10) is $\sqrt{100}$, a square root rather than a logarithm.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Which name does the lesson give to the growth rate $n \log n$?
+    options:
+      - 'Logarithmic'
+      - 'Quadratic'
+      - 'Linearithmic'
+      - 'Exponential'
+    answer: C
+    solution: |
+      1. The lesson's names are: $1$ constant, $\log n$ logarithmic, $n$ linear, $n \log n$ **linearithmic** (or "n log n"), $n^2$ quadratic, $2^n$ exponential.
+      2. So the answer is **C**.
+      3. A is the name for $\log n$ alone, B for $n^2$, and D for $2^n$.
+
+  - id: q008
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      When counting steps, a **basic operation** is one that takes a fixed, small amount of time however big the input is. Which of these are basic operations? Select all that apply.
+    options:
+      - 'Comparing two numbers'
+      - 'Reading `a[i]` from a list'
+      - 'Assigning a value to a variable'
+      - 'Computing `sum(a)` of a whole list'
+      - 'Sorting a list with `sorted(a)`'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C each take a fixed amount of time that does not depend on the length of any list: they are basic operations, as the lesson lists.
+      2. D is not: `sum(a)` visits every element, so its cost grows with the length of `a`.
+      3. E is not: sorting also has to look at every element (and more), so its cost grows with $n$.
+      4. So the answer is **A, B, C**.
+
+  - id: q009
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      The "compare every pair" loop `for i in range(n): for j in range(i + 1, n): ...` runs its body $T(n) = n(n-1)/2$ times. What is $T(10)$?
+    options:
+      - '100'
+      - '90'
+      - '55'
+      - '45'
+    answer: D
+    solution: |
+      1. Substitute $n = 10$: $T(10) = 10 \times 9 / 2 = 45$.
+      2. Check by adding the inner-loop lengths: $9 + 8 + 7 + \dots + 1 + 0 = 45$.
+      3. So the answer is **D**.
+      4. A is $n^2$ (counting every ordered pair, including each element with itself). B is $n(n-1)$, which counts each pair twice. C is $n(n+1)/2 = 1 + 2 + \dots + 10$, which is one row too many.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      count = 0
+      n = 6
+      for i in range(n):
+          for j in range(i):
+              count += 1
+      print(count)
+    options:
+      - '36'
+      - '15'
+      - '21'
+      - '30'
+    answer: B
+    solution: |
+      1. For each `i`, the inner loop `range(i)` runs `i` times.
+      2. `i = 0`: 0 runs; `i = 1`: 1; `i = 2`: 2; `i = 3`: 3; `i = 4`: 4; `i = 5`: 5.
+      3. Total: $0 + 1 + 2 + 3 + 4 + 5 = 15 = 6 \times 5 / 2$. The program prints **15**, option **B**.
+      4. A (36) is $n^2$, as if the inner loop always ran 6 times. C (21) is $1 + 2 + \dots + 6$, as if `i` went up to 6. D (30) is $n(n-1)$, double counting.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A function takes 0.02 s on $n = 1{,}000$, 0.08 s on $n = 2{,}000$ and 0.32 s on $n = 4{,}000$. Assuming the pattern continues, about how long will it take on $n = 16{,}000$?
+    options:
+      - '1.28 s'
+      - '0.64 s'
+      - '5.12 s'
+      - '81.92 s'
+    answer: C
+    solution: |
+      1. Doubling ratios: $0.08 / 0.02 = 4$ and $0.32 / 0.08 = 4$. A ratio of 4 means the time grows like $n^2$.
+      2. From 4,000 to 16,000 is two doublings (4,000 → 8,000 → 16,000).
+      3. Each doubling multiplies the time by 4, so the factor is $4^2 = 16$: $0.32 \times 16 = 5.12$ s. Check directly: $(16000/4000)^2 = 16$. Answer **C**.
+      4. A (1.28 s) applies only one doubling. B (0.64 s) assumes linear growth (factor 2). D (81.92 s) uses a factor of $4^4 = 256$, as if there were four doublings.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      A student wants to time `sorted` on a list of 100,000 random numbers and writes the code below. Which mistakes from the lesson does it make? Select all that apply.
+    code: |
+      import random, time
+
+      start = time.perf_counter()
+      data = [random.random() for _ in range(100_000)]
+      result = sorted(data)
+      print(result)
+      elapsed = time.perf_counter() - start
+      print("sorted took", elapsed, "seconds")
+    options:
+      - 'Building the input list happens inside the timed region'
+      - 'Printing happens inside the timed region'
+      - 'It takes only one measurement'
+      - 'It uses `time.perf_counter()` instead of `time.time()`'
+      - 'It keeps the result of `sorted` instead of throwing it away'
+    answer: [A, B, C]
+    solution: |
+      1. A is a mistake: the list comprehension that generates random data runs after `start`, so its cost is added to the sort's.
+      2. B is a mistake: `print(result)` prints 100,000 numbers before the second clock reading, and printing is far slower than arithmetic, so most of the measured time may be `print`.
+      3. C is a mistake: one measurement includes random noise; the lesson says to repeat and keep the minimum.
+      4. D is not a mistake: `perf_counter` is exactly the right clock.
+      5. E is not a mistake: keeping the result lets you check the timed code gave the right answer; the lesson recommends it.
+      6. So the answer is **A, B, C**.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      You run `timeit.repeat(lambda: f(data), number=1000, repeat=5)` and the smallest of the five returned times is 0.25 seconds. About how long does one call of `f(data)` take?
+    options:
+      - '0.25 seconds'
+      - '250 microseconds'
+      - '50 milliseconds'
+      - '1.25 seconds'
+    answer: B
+    solution: |
+      1. `number=1000` means each of the 5 measurements runs `f(data)` 1,000 times and reports the total time for those 1,000 calls.
+      2. So the best measurement, 0.25 s, covers 1,000 calls. One call takes $0.25 / 1000 = 0.00025$ s $= 250$ microseconds: **B**.
+      3. A forgets to divide by `number`. C divides by `repeat` (5) instead of `number`. D multiplies by 5, adding up the repeats, which is not what any single measurement means.
+
+  - id: q014
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      For large $n$, which of these step counts **at least quadruple** when $n$ doubles? Select all that apply.
+    options:
+      - '$n^2$'
+      - '$n \log_2 n$'
+      - '$2^n$'
+      - '$n^3$'
+      - '$n$'
+    answer: [A, C, D]
+    solution: |
+      1. A: $(2n)^2 = 4n^2$, exactly four times as many. Included.
+      2. B: $2n \log_2(2n) = 2n(\log_2 n + 1)$, which is slightly more than double, far less than four times for large $n$. Not included.
+      3. C: $2^{2n} = (2^n)^2$: the count is squared, which is enormously more than four times. Included.
+      4. D: $(2n)^3 = 8n^3$, eight times as many. Included.
+      5. E: $2n$ is just double. Not included.
+      6. So the answer is **A, C, D**.
+
+  - id: q015
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      `halvings(n)` counts how many times `n` can be replaced by `n // 2` before it becomes 1 or less. For which starting values does `halvings(n)` return exactly 4? Select all that apply.
+    options:
+      - '15'
+      - '16'
+      - '24'
+      - '31'
+      - '32'
+    answer: [B, C, D]
+    solution: |
+      1. `halvings(n)` equals $\lfloor \log_2 n \rfloor$, which is 4 exactly when $2^4 \le n < 2^5$, that is $16 \le n \le 31$.
+      2. Trace the edge cases. 15 → 7 → 3 → 1: 3 halvings, so A is out. 16 → 8 → 4 → 2 → 1: 4 halvings (B). 24 → 12 → 6 → 3 → 1: 4 (C). 31 → 15 → 7 → 3 → 1: 4 (D). 32 → 16 → 8 → 4 → 2 → 1: 5 halvings, so E is out.
+      3. So the answer is **B, C, D**.
+
+  - id: q016
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      `dup_check_count` compares pairs in the order (0,1), (0,2), …, (0,n-1), (1,2), … and stops at the first match, returning `(found, comparisons)`. What does `dup_check_count([4, 7, 9, 7])` return?
+    code: |
+      def dup_check_count(items):
+          n = len(items)
+          comparisons = 0
+          for i in range(n):
+              for j in range(i + 1, n):
+                  comparisons += 1
+                  if items[i] == items[j]:
+                      return True, comparisons
+          return False, comparisons
+    options:
+      - '`(True, 3)`'
+      - '`(True, 6)`'
+      - '`(True, 5)`'
+      - '`(False, 6)`'
+    answer: C
+    solution: |
+      1. `i = 0` (value 4): compare with 7, 9, 7. Comparisons 1, 2, 3, no match.
+      2. `i = 1` (value 7): compare with 9 (comparison 4, no match), then with 7 (comparison 5): match, return.
+      3. Result: `(True, 5)`, option **C**.
+      4. A stops after the first row of comparisons. B counts all $4 \times 3 / 2 = 6$ pairs, ignoring the early exit. D says no duplicate, but 7 appears twice.
+
+  - id: q017
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A program takes 0.04 s on $n = 10{,}000$ and 1.26 s on $n = 100{,}000$. If its time grows like $n^b$, what is $b$, to one decimal place?
+    options:
+      - '1.0'
+      - '1.5'
+      - '2.0'
+      - '3.2'
+    answer: B
+    solution: |
+      1. From $t_2/t_1 = (n_2/n_1)^b$ we get $b = \log(t_2/t_1) / \log(n_2/n_1)$.
+      2. Here $t_2/t_1 = 1.26/0.04 = 31.5$ and $n_2/n_1 = 10$.
+      3. $b = \log_{10} 31.5 / \log_{10} 10 = \log_{10} 31.5 \approx 1.498$, so $b \approx 1.5$: **B**. (Indeed $10^{1.5} \approx 31.6$.)
+      4. A would give a time ratio of 10, C a ratio of 100. D (3.2) comes from dividing 31.5 by 10 instead of taking a logarithm.
+
+  - id: q018
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      This loop runs its body once for each choice of positions $i < j < k$. How many times does the body run for $n = 10$, and roughly what happens to that count when $n$ doubles (for large $n$)?
+    code: |
+      for i in range(n):
+          for j in range(i + 1, n):
+              for k in range(j + 1, n):
+                  pass  # body
+    options:
+      - '120 times; it grows about 8 times'
+      - '1,000 times; it grows about 8 times'
+      - '720 times; it grows about 6 times'
+      - '120 times; it grows about 4 times'
+    answer: A
+    solution: |
+      1. The body runs once per set of three different positions, which is $\binom{n}{3} = n(n-1)(n-2)/6$.
+      2. For $n = 10$: $10 \times 9 \times 8 / 6 = 720 / 6 = 120$.
+      3. For large $n$ this is about $n^3/6$, so doubling $n$ multiplies it by about $2^3 = 8$: the loop is cubic. Answer **A**.
+      4. B uses $n^3 = 1000$, counting ordered triples with repeats. C uses $n(n-1)(n-2) = 720$, counting each set of positions in all 6 orders, and its growth factor is also wrong. D gets the count right but treats the loop as quadratic.
+
+  - id: q019
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about growth rates are true? Select all that apply.
+    options:
+      - 'For $2^n$ steps, increasing $n$ by just 1 doubles the number of steps'
+      - 'For $\log_2 n$ steps, doubling $n$ adds just one step'
+      - 'At $10^9$ steps per second, an algorithm needing $n^2$ steps on $n = 10^6$ takes about 17 minutes'
+      - 'At $n = 10^6$, $n \log_2 n$ is about $2 \times 10^6$'
+      - 'A faster computer could make an exponential algorithm practical for $n = 1000$'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: $2^{n+1} = 2 \cdot 2^n$.
+      2. B is true: $\log_2(2n) = \log_2 n + 1$.
+      3. C is true: $(10^6)^2 = 10^{12}$ steps, and $10^{12}$ ns $= 1000$ s, about 16.7 minutes.
+      4. D is false: $\log_2 10^6 \approx 19.9$, so $n \log_2 n \approx 2 \times 10^7$, not $2 \times 10^6$.
+      5. E is false: $2^{1000} \approx 10^{301}$ steps. Even a computer a billion times faster would need far longer than the age of the universe. No hardware rescues an exponential algorithm on large inputs.
+      6. So the answer is **A, B, C**.
+
+  - id: q020
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A computer does $10^9$ steps per second and you can wait one minute, so your budget is $6 \times 10^{10}$ steps. For an algorithm that needs exactly $2^n$ steps on input size $n$, what is the largest whole $n$ you can afford?
+    options:
+      - '35'
+      - '60'
+      - '244,948'
+      - '$6 \times 10^{10}$'
+    answer: A
+    solution: |
+      1. You need the largest $n$ with $2^n \le 6 \times 10^{10}$, that is $n \le \log_2(6 \times 10^{10}) \approx 35.8$.
+      2. Check: $2^{35} \approx 3.4 \times 10^{10} \le 6 \times 10^{10}$, but $2^{36} \approx 6.9 \times 10^{10}$ is too many. So $n = 35$: **A**.
+      3. B confuses the budget in seconds (60) with $n$. C (244,948) is the answer for an $n^2$ algorithm, since $\sqrt{6 \times 10^{10}} \approx 244{,}949$. D is the answer for a linear algorithm. The contrast is the point: a minute buys an $n^2$ algorithm a quarter of a million items, but an exponential one only 35.
+
+  - id: q021
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      A colleague times a function once on $n = 100$ and once on $n = 200$, sees the time go up by a factor of 3.1, and announces "it's somewhere between linear and quadratic". Which responses follow the lesson's advice? Select all that apply.
+    options:
+      - 'One ratio of 3.1 could be noise around 2 or around 4, so look at several doublings'
+      - 'At such small sizes the times are tiny and dominated by overhead, so test with much larger $n$'
+      - 'Repeat each measurement and keep the minimum before computing ratios'
+      - 'The exponent is exactly $\log_2 3.1 \approx 1.63$, so the conclusion is proven'
+      - 'Count the basic operations to see why the time grows as it does'
+    answer: [A, B, C, E]
+    solution: |
+      1. A follows "do not trust one doubling": a single ratio of 3.1 is not enough to decide.
+      2. B follows "do not time tiny inputs": at $n = 100$ almost everything runs in microseconds and overhead hides growth.
+      3. C follows "repeat, keep the minimum": a single measurement includes random noise.
+      4. D is wrong: $\log_2 3.1 \approx 1.63$ is only an estimate from noisy data, not a proof of anything.
+      5. E is right: counting steps explains the growth and does not depend on noise at all ("timing tells you the ratio; counting tells you why").
+      6. So the answer is **A, B, C, E**.
+
+  - id: q022
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      The early-exit duplicate checker below compares pairs in the order (0,1), (0,2), …, (1,2), … and stops at the first match. For a list of $n = 8$ items, which inputs make it perform the maximum number of comparisons, $n(n-1)/2 = 28$? Select all that apply.
+    code: |
+      def has_duplicate(items):
+          n = len(items)
+          for i in range(n):
+              for j in range(i + 1, n):
+                  if items[i] == items[j]:
+                      return True
+          return False
+    options:
+      - '`[0, 1, 2, 3, 4, 5, 6, 7]` (no duplicates)'
+      - '`[0, 1, 2, 3, 4, 5, 6, 6]` (only the last two are equal)'
+      - '`[1, 1, 2, 3, 4, 5, 6, 7]` (only the first two are equal)'
+      - '`[9, 1, 2, 3, 4, 5, 6, 9]` (only the first and last are equal)'
+      - '`[3, 3, 3, 3, 3, 3, 3, 3]` (all equal)'
+    answer: [A, B]
+    solution: |
+      1. A: with no duplicates nothing ever matches, so every one of the 28 pairs is compared. Maximum.
+      2. B: the only matching pair is (6, 7), and it is the very last pair in the order, so the function makes all 28 comparisons and returns `True` on the last one. Also maximum.
+      3. C: the first pair compared, (0, 1), matches: 1 comparison.
+      4. D: the match (0, 7) is the 7th comparison in row `i = 0`, so it stops after 7.
+      5. E: (0, 1) matches at once: 1 comparison.
+      6. So the answer is **A, B**. This is why you test such code with its worst case: the input that makes it work hardest.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Big-O notation
+  # ------------------------------------------------------------------
+  - id: q023
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What is the simplest big-O form of $f(n) = 6n \log n + 2n + 50$?
+    options:
+      - '$O(n)$'
+      - '$O(1)$'
+      - '$O(n^2)$'
+      - '$O(n \log n)$'
+    answer: D
+    solution: |
+      1. Compare the terms: $n \log n$ grows faster than $n$ (divide both by $n$: $\log n$ grows, 1 does not), and both grow faster than the constant 50.
+      2. The sum rule keeps the dominant term, and the factor 6 vanishes: **$O(n \log n)$**, option **D**.
+      3. A keeps a smaller term: $6n \log n \le c\,n$ would need $\log n \le c/6$ for all large $n$, which fails. B keeps only the constant. C is a true upper bound but not the simplest tight one; it is not what the expression simplifies to.
+
+  - id: q024
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Which of these is the formal definition of $f(n) = O(g(n))$?
+    options:
+      - '$f(n) \le g(n)$ for every $n$'
+      - 'There exist positive constants $c$ and $n_0$ such that $f(n) \le c \cdot g(n)$ for all $n \ge n_0$'
+      - 'There exist positive constants $c$ and $n_0$ such that $f(n) \ge c \cdot g(n)$ for all $n \ge n_0$'
+      - '$f(n)/g(n)$ gets closer and closer to 1 as $n$ grows'
+    answer: B
+    solution: |
+      1. Big-O says that from some point on ($n \ge n_0$), $f$ never rises above a fixed multiple ($c$) of $g$. That is option **B**.
+      2. A has no constant $c$ and no threshold $n_0$, so it would make $3n^2 = O(n^2)$ false, and it would let small inputs spoil the comparison.
+      3. C reverses the inequality: that is the definition of $f = \Omega(g)$.
+      4. D is far too strict: $3n^2 = O(n^2)$ even though $3n^2/n^2 = 3$, not 1, and $n = O(n^2)$ even though $n/n^2 \to 0$.
+
+  - id: q025
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What does $f(n) = \Omega(g(n))$ ("big-Omega") say?
+    options:
+      - '$f$ grows at least as fast as $g$, up to a constant factor, from some point on'
+      - '$f$ grows no faster than $g$, up to a constant factor, from some point on'
+      - '$f$ grows at exactly the same rate as $g$, up to constant factors'
+      - '$f$ is the best-case running time of the algorithm'
+    answer: A
+    solution: |
+      1. By definition, $f = \Omega(g)$ if there are positive constants $c, n_0$ with $f(n) \ge c \cdot g(n)$ for all $n \ge n_0$. It is the "$\ge$" of growth rates: **A**.
+      2. B describes big-O (the "$\le$").
+      3. C describes big-Theta (the "$=$"), which means both $O$ and $\Omega$.
+      4. D mixes up two independent ideas: $\Omega$ is a statement about functions, while "best case" is a choice of input. You can give an $\Omega$ bound for the worst case or an $O$ bound for the best case.
+
+  - id: q026
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which of these functions are $\Theta(n)$? Select all that apply.
+    options:
+      - '$7n + 2$'
+      - '$n / 1000$'
+      - '$3n + \log_2 n$'
+      - '$n \log_2 n$'
+      - '$100$'
+    answer: [A, B, C]
+    solution: |
+      1. A: drop the constant term and the factor 7: $\Theta(n)$.
+      2. B: $1/1000$ is still a constant factor, however small: $\Theta(n)$.
+      3. C: $n$ dominates $\log_2 n$, so the sum is $\Theta(n)$.
+      4. D: $n \log_2 n / n = \log_2 n$ grows without bound, so $n \log n$ grows strictly faster than $n$; it is not $\Theta(n)$.
+      5. E: a constant is $\Theta(1)$, which grows strictly slower than $n$.
+      6. So the answer is **A, B, C**.
+
+  - id: q027
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which of these functions are $\Theta(\log n)$? Select all that apply.
+    options:
+      - '$(\log_2 n)^2$'
+      - '$\log_3 n$'
+      - '$\log_2 (n^5)$'
+      - '$\sqrt{n}$'
+      - '$\ln n$ (the natural logarithm)'
+    answer: [B, C, E]
+    solution: |
+      1. B: $\log_3 n = \log_2 n / \log_2 3$, a constant multiple of $\log_2 n$. Log bases do not matter: $\Theta(\log n)$.
+      2. C: $\log_2(n^5) = 5 \log_2 n$: $\Theta(\log n)$.
+      3. E: $\ln n = \log_2 n / \log_2 e$, again a constant multiple: $\Theta(\log n)$.
+      4. A: $(\log_2 n)^2 / \log_2 n = \log_2 n$ is unbounded, so the square grows strictly faster. Not $\Theta(\log n)$.
+      5. D: $\sqrt n$ is a positive power of $n$, and every positive power of $n$ eventually beats any power of a logarithm. Not $\Theta(\log n)$.
+      6. So the answer is **B, C, E**.
+
+  - id: q028
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What is the running time of `x in a` when `a` is a Python **list** of $n$ items (worst case)?
+    options:
+      - '$O(1)$'
+      - '$O(\log n)$'
+      - '$O(n)$'
+      - '$O(n \log n)$'
+    answer: C
+    solution: |
+      1. Membership in a list compares `x` with the elements one by one until it finds a match. If `x` is absent it must compare with all $n$ items.
+      2. So the worst case is $O(n)$: **C**. This is the classic "line that hides a loop".
+      3. A is the average cost for a **set** or dict, not a list. B would need the list to be sorted and a binary search, which `in` does not do. D is the cost of sorting.
+
+  - id: q029
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which of these operations on a Python list `a` of length $n$ take $O(1)$ time (amortised, where relevant)? Select all that apply.
+    options:
+      - '`len(a)`'
+      - '`a.append(x)`'
+      - '`a.pop(0)`'
+      - '`a[i] = x`'
+      - '`a.insert(0, x)`'
+    answer: [A, B, D]
+    solution: |
+      1. A: a list stores its length, so `len` is $O(1)$.
+      2. B: `append` is $O(1)$ amortised: occasionally the list grows and copies itself, but averaged over many appends the cost is constant.
+      3. D: assigning to a position is $O(1)$.
+      4. C: `pop(0)` removes the first element, and every other element shifts one place left: $O(n)$.
+      5. E: `insert(0, x)` shifts every element one place right to make room: $O(n)$.
+      6. So the answer is **A, B, D**.
+
+  - id: q030
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What is the running time of this code, in terms of $n$?
+    code: |
+      for i in range(n):
+          total += i
+      for j in range(n):
+          total -= j
+    options:
+      - '$\Theta(n^2)$'
+      - '$\Theta(n)$'
+      - '$\Theta(2^n)$'
+      - '$\Theta(\log n)$'
+    answer: B
+    solution: |
+      1. The first loop runs $n$ times with $O(1)$ work: $\Theta(n)$.
+      2. The second loop runs **after** the first, not inside it, also $\Theta(n)$.
+      3. Statements in sequence add: $n + n = 2n$, which is $\Theta(n)$: **B**.
+      4. A is the classic mistake of multiplying loops that are one after another; only nested loops multiply. C and D match no part of the code.
+
+  - id: q031
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      The **auxiliary space** of an algorithm is the extra memory it uses beyond its input. Which of these use only $O(1)$ auxiliary space? Select all that apply.
+    options:
+      - 'Adding up a list with a loop and one running total'
+      - 'The lesson''s `common_fast(a, b)`, which builds `set(b)` from a list of $m$ items'
+      - 'Iterative binary search, which keeps only `lo`, `hi` and `mid`'
+      - 'Recursive binary search, which makes up to $\log_2 n + 1$ nested calls'
+      - 'Finding the largest element of a list with a loop and one variable `best`'
+    answer: [A, C, E]
+    solution: |
+      1. A uses a few variables whatever the length of the list: $O(1)$.
+      2. C keeps three integers: $O(1)$.
+      3. E keeps one variable plus the loop variable: $O(1)$.
+      4. B builds a set holding up to $m$ items: $O(m)$ extra space, the price of its speed.
+      5. D: each active recursive call needs a stack frame, and up to about $\log_2 n$ calls are waiting at once: $O(\log n)$ space.
+      6. So the answer is **A, C, E**.
+
+  - id: q032
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What is the running time of this loop in terms of $n$?
+    code: |
+      i = 1
+      while i < n:
+          i *= 3
+    options:
+      - '$\Theta(n)$'
+      - '$\Theta(\sqrt{n})$'
+      - '$\Theta(n \log n)$'
+      - '$\Theta(\log n)$'
+    answer: D
+    solution: |
+      1. `i` takes the values $1, 3, 9, 27, \dots, 3^k$; the loop stops once $3^k \ge n$.
+      2. So it runs about $\log_3 n$ times.
+      3. $\log_3 n = \log_2 n / \log_2 3$ differs from $\log_2 n$ only by a constant factor, so the time is $\Theta(\log n)$: **D**.
+      4. A would need `i` to grow by adding, not multiplying. B and C match no part of the loop: there is no nested loop and no square-root behaviour.
+
+  - id: q033
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What is the running time of this code in terms of $n$?
+    code: |
+      count = 0
+      for i in range(n):
+          j = 1
+          while j < n:
+              j *= 2
+              count += 1
+    options:
+      - '$\Theta(n \log n)$'
+      - '$\Theta(n^2)$'
+      - '$\Theta(n)$'
+      - '$\Theta(\log n)$'
+    answer: A
+    solution: |
+      1. The inner `while` loop doubles `j` from 1 until it reaches $n$: about $\log_2 n$ iterations. Its length does not depend on `i`.
+      2. The outer loop runs it $n$ times.
+      3. Nested loops multiply: $n \times \Theta(\log n) = \Theta(n \log n)$: **A**.
+      4. B assumes every pair of nested loops is quadratic. C ignores the inner loop. D ignores the outer loop.
+
+  - id: q034
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      You want to prove $f(n) = 2n^2 + 10n$ is $O(n^2)$ with the constant $c = 3$. What is the **smallest** $n_0$ that works, i.e. the smallest $n_0$ such that $f(n) \le 3n^2$ for every $n \ge n_0$?
+    options:
+      - '1'
+      - '5'
+      - '11'
+      - '10'
+    answer: D
+    solution: |
+      1. $2n^2 + 10n \le 3n^2$ is the same as $10n \le n^2$, that is (for $n > 0$) $n \ge 10$.
+      2. Check the boundary: $f(10) = 200 + 100 = 300 = 3 \times 100$, so equality holds and $\le$ is satisfied. $f(9) = 162 + 90 = 252 > 3 \times 81 = 243$, so 9 fails.
+      3. The smallest threshold is $n_0 = 10$: **D**.
+      4. A and B are too small: the inequality fails at $n = 1$ ($12 > 3$) and at $n = 5$ ($100 > 75$). C works but is not the smallest; 10 already works because of the equality case.
+
+  - id: q035
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which statements are true? Select all that apply.
+    options:
+      - '$n^2 = \Omega(n)$'
+      - '$2^{n+1} = O(2^n)$'
+      - '$3^n = O(2^n)$'
+      - '$\log_2(n^5) = \Theta(\log n)$'
+      - '$n \log n = O(n)$'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: $n^2 \ge 1 \cdot n$ for all $n \ge 1$, so $n^2$ grows at least as fast as $n$.
+      2. B is true: $2^{n+1} = 2 \cdot 2^n$, a constant multiple of $2^n$ (witness $c = 2$, $n_0 = 1$).
+      3. C is false: $3^n / 2^n = 1.5^n$ is unbounded, so no constant $c$ can make $3^n \le c\,2^n$ for all large $n$. Exponential bases matter.
+      4. D is true: $\log_2(n^5) = 5\log_2 n$, and the 5 is a constant.
+      5. E is false: $n \log n / n = \log n$ is unbounded.
+      6. So the answer is **A, B, D**. Notice the contrast between B and C: changing the exponent by a constant (+1) is harmless, changing the base is not.
+
+  - id: q036
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What is the worst-case running time of `repeats(a)`, where $n$ = `len(a)`?
+    code: |
+      def repeats(a):
+          total = 0
+          for x in a:
+              if a.count(x) > 1:
+                  total += 1
+          return total
+    options:
+      - '$\Theta(n)$'
+      - '$\Theta(n \log n)$'
+      - '$\Theta(n^2)$'
+      - '$\Theta(1)$'
+    answer: C
+    solution: |
+      1. The `for` loop runs $n$ times.
+      2. Inside it, `a.count(x)` is a library call that scans the whole list every time: $\Theta(n)$ comparisons, not one step.
+      3. Nested costs multiply: $n \times \Theta(n) = \Theta(n^2)$: **C**. (Unlike `in`, `count` cannot stop early, so this holds for every input.)
+      4. A treats `count` as one step, the classic "line that hides a loop" mistake. B and D do not match the code: nothing halves, and the work certainly grows with $n$.
+
+  - id: q037
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      `a` is a list of length $n$. What is the running time of this loop?
+    code: |
+      while a:
+          a.pop(0)
+    options:
+      - '$\Theta(n)$'
+      - '$\Theta(n^2)$'
+      - '$\Theta(\log n)$'
+      - '$\Theta(n \log n)$'
+    answer: B
+    solution: |
+      1. The loop runs $n$ times, once per element removed.
+      2. `pop(0)` removes the **first** element, so all remaining elements shift one place left: about $n-1$ moves, then $n-2$, and so on.
+      3. Total: $(n-1) + (n-2) + \dots + 0 = n(n-1)/2 = \Theta(n^2)$: **B**.
+      4. A would be right for `a.pop()` (from the end), which is $O(1)$ each. C and D do not match: the list shrinks by one each time, not by half.
+
+  - id: q038
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      `a` is a list of length $n$ and the bodies marked `...` are $O(1)$. Which fragments take $\Theta(n^2)$ time? Select all that apply.
+    options:
+      - '`for i in range(n):` / `for j in range(i, n): ...`'
+      - '`for i in range(n):` / `b = a[:]`'
+      - '`for i in range(n):` / `for j in range(10): ...`'
+      - '`s = set(a)` then `for x in a:` / `if x in s: ...`'
+      - '`for x in a:` / `total += sum(a)`'
+    answer: [A, B, E]
+    solution: |
+      1. A: the inner loop runs $n - i$ times, so the total is $n + (n-1) + \dots + 1 = n(n+1)/2$: $\Theta(n^2)$.
+      2. B: the slice `a[:]` copies all $n$ elements, $\Theta(n)$, and it happens $n$ times: $\Theta(n^2)$.
+      3. C: the inner loop runs a constant 10 times: $10n = \Theta(n)$. Not quadratic.
+      4. D: building the set is $O(n)$ once, then $n$ set lookups at $O(1)$ on average: $\Theta(n)$ on average. Not quadratic.
+      5. E: `sum(a)` visits all $n$ elements, and it runs $n$ times: $\Theta(n^2)$.
+      6. So the answer is **A, B, E**.
+
+  - id: q039
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      For positive functions $f$ and $g$, let $L = \lim_{n \to \infty} f(n)/g(n)$. Which statements are true? Select all that apply.
+    options:
+      - 'If $L = 5$, then $f = \Theta(g)$'
+      - 'If $L = \infty$, then $f = O(g)$'
+      - 'If $L = 0$, then $f = O(g)$ but $f$ is not $\Theta(g)$'
+      - 'If the limit does not exist, $f$ and $g$ cannot be compared with $O$, $\Omega$ or $\Theta$'
+      - 'Since $\lim (\log n)/n = 0$, we have $\log n = O(n)$'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: a positive, finite limit means $f$ and $g$ grow at the same rate up to constants.
+      2. B is false: $L = \infty$ means $f$ grows strictly faster, so $f = \Omega(g)$, and certainly not $O(g)$.
+      3. C is true: $L = 0$ means $f$ grows strictly slower than $g$.
+      4. D is false: the limit test simply says nothing in that case; the definitions with $c$ and $n_0$ still work.
+      5. E is true: this is the lesson's own example (by L'Hôpital's rule the limit is 0), so $\log n$ grows strictly slower than $n$.
+      6. So the answer is **A, C, E**.
+
+  - id: q040
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      In this fragment the inner loop's length doubles each time round the outer loop. What is the final value of `ops` when `n = 100`, and what is the running time in terms of $n$?
+    code: |
+      ops = 0
+      i = 1
+      while i < n:
+          for j in range(i):
+              ops += 1
+          i *= 2
+    options:
+      - '127; $\Theta(n \log n)$'
+      - '700; $\Theta(n \log n)$'
+      - '127; $\Theta(n)$'
+      - '100; $\Theta(n)$'
+    answer: C
+    solution: |
+      1. The outer loop runs with `i` = 1, 2, 4, 8, 16, 32, 64 (the next value, 128, is not below 100).
+      2. Each pass adds `i` to `ops`: $1 + 2 + 4 + 8 + 16 + 32 + 64 = 127 = 2^7 - 1$.
+      3. In general the total is a geometric series $1 + 2 + \dots + 2^{k-1} = 2^k - 1$, where $2^{k-1} < n$, so the total is below $2n$ and at least $n - 1$: $\Theta(n)$. Answer **C**.
+      4. A has the right count but the loose bound "about $\log n$ passes of up to $n$ steps"; that is a true upper bound but not tight. B multiplies 7 passes by 100. D assumes exactly $n$ operations.
+
+  - id: q041
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Which argument correctly proves that $4^n$ is **not** $O(2^n)$?
+    options:
+      - '$4^n > 2^n$ for every $n \ge 1$, so $4^n$ cannot be $O(2^n)$'
+      - 'Suppose $4^n \le c \cdot 2^n$ for all $n \ge n_0$. Dividing by $2^n$ gives $2^n \le c$ for all $n \ge n_0$, which is false once $n > \log_2 c$ and $n \ge n_0$. So no witness exists'
+      - 'Log bases do not matter, so exponential bases do not matter either; therefore $4^n$ is in fact $O(2^n)$'
+      - 'A program checks every $n$ from 1 to 1,000 with $c = 1000$ and finds the bound fails, which proves it'
+    answer: B
+    solution: |
+      1. To show something is **not** big-O you must show that **no** witness $c, n_0$ works. B assumes one exists and derives a contradiction: since $4^n = 2^n \cdot 2^n$, the inequality becomes $2^n \le c$, but $2^n$ grows without bound. So **B** is a correct proof.
+      2. A is not a proof: being bigger does not stop a function being $O(g)$. For example $3 \cdot 2^n > 2^n$, yet $3 \cdot 2^n = O(2^n)$.
+      3. C reaches the wrong conclusion: log bases change things only by a constant factor, but $4^n / 2^n = 2^n$ is not a constant.
+      4. D tests only one value of $c$ and finitely many $n$; a larger $c$ might work over that range. Only an argument for all $c$ proves impossibility.
+
+  - id: q042
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      For which pairs is it true that $f = O(g)$ but $f$ is **not** $\Theta(g)$ (that is, $f$ grows strictly slower than $g$)? Select all that apply.
+    options:
+      - '$f(n) = (\log n)^3$, $g(n) = \sqrt{n}$'
+      - '$f(n) = n^{100}$, $g(n) = 1.01^n$'
+      - '$f(n) = n!$, $g(n) = 2^n$'
+      - '$f(n) = \log_2(n^2)$, $g(n) = \log_2 n$'
+      - '$f(n) = n \log n$, $g(n) = n^{1.5}$'
+    answer: [A, B, E]
+    solution: |
+      1. A is true: any power of a logarithm grows slower than any positive power of $n$, even though $(\log n)^3$ is the bigger of the two for quite large $n$ (at $n = 1000$ it is about 1,000 against 32).
+      2. B is true: any polynomial grows slower than any exponential $b^n$ with $b > 1$, however huge the polynomial looks for moderate $n$.
+      3. C is false: it is the other way round. From the third factor onwards each factor of $n! = 1 \cdot 2 \cdots n$ exceeds 2, so $n!$ grows strictly **faster** than $2^n$.
+      4. D is false: $\log_2(n^2) = 2\log_2 n$, so they are $\Theta$ of each other.
+      5. E is true: divide both by $n$ and compare $\log n$ with $\sqrt n$; the root wins.
+      6. So the answer is **A, B, E**.
+
+  - id: q043
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Algorithm X needs $10^6 \cdot n$ steps and algorithm Y needs $n^2$ steps on input size $n$. For which input sizes does X take **fewer** steps than Y?
+    options:
+      - 'Only for $n > 1{,}000{,}000$'
+      - 'For every $n \ge 1$, because X is $O(n)$ and Y is $O(n^2)$'
+      - 'Only for $n < 1{,}000{,}000$'
+      - 'Never: the huge constant makes X slower for all $n$'
+    answer: A
+    solution: |
+      1. X is cheaper when $10^6 n < n^2$, which (for $n > 0$) means $n > 10^6$.
+      2. At $n = 10^6$ the two are equal; below it Y is cheaper; above it X is cheaper and the gap grows without limit. So **A**.
+      3. B is the mistake of forgetting what big-O hides: growth rate says who wins **eventually**, not for every input.
+      4. C has the inequality the wrong way round. D ignores that $n^2$ eventually overtakes any constant multiple of $n$.
+
+  - id: q044
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Linear search makes 1 comparison when the target is first and $n$ when it is absent. Which statements are correct? Select all that apply.
+    options:
+      - 'Since linear search is $O(n)$, it takes $\Theta(n)$ time on every input'
+      - 'Its best-case running time is $O(1)$'
+      - '$O$, $\Omega$ and $\Theta$ describe functions, while best, worst and average case describe which inputs you feed the algorithm'
+      - 'Its running time is $\Omega(1)$ on every input'
+      - 'Calling it "an $O(n^2)$ algorithm" would be false'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: on the best-case input (target at the front) it takes constant time. "$\Theta(n)$" is true only of its worst (and average) case.
+      2. B is true: the best case is 1 comparison, and "best case is $O(1)$" is a perfectly sensible statement.
+      3. C is true: these are independent ideas that you can combine freely.
+      4. D is true: every input needs at least one comparison (for a non-empty list), so the time is at least a constant.
+      5. E is false: big-O is only an upper bound and need not be tight. Linear search never does worse than $n^2$, so "$O(n^2)$" is true, just not useful.
+      6. So the answer is **B, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Linear search and binary search
+  # ------------------------------------------------------------------
+  - id: q045
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about the lesson's `linear_search(a, target)` are true? Select all that apply.
+    code: |
+      def linear_search(a, target):
+          for i in range(len(a)):
+              if a[i] == target:
+                  return i
+          return -1
+    options:
+      - 'It works on lists that are not sorted'
+      - 'It requires the list to be sorted'
+      - 'With duplicates, it returns the index of the first occurrence'
+      - 'Its best case is a single comparison'
+      - 'Its worst case is $\Theta(\log n)$ comparisons'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: it simply checks every item in turn, so order does not matter.
+      2. B is false for the same reason; it is binary search that needs sorted data.
+      3. C is true: it scans from the front and returns at the first match.
+      4. D is true: if the target is at position 0, one comparison finds it.
+      5. E is false: the worst case (target last or absent) is $n$ comparisons, $\Theta(n)$. $\Theta(\log n)$ is binary search.
+      6. So the answer is **A, C, D**.
+
+  - id: q046
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Linear search looks for a value that is **not** in a list of 50 items. How many comparisons `a[i] == target` does it make?
+    options:
+      - '6'
+      - '25.5'
+      - '51'
+      - '50'
+    answer: D
+    solution: |
+      1. When the target is absent, linear search cannot stop early: it compares with every element once.
+      2. That is $n = 50$ comparisons: **D**.
+      3. A (6) is about $\log_2 50$, binary search territory. B (25.5) is $(n+1)/2$, the average when the target **is** present. C (51) counts one comparison too many; the loop runs exactly 50 times.
+
+  - id: q047
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Which condition is essential for binary search to give correct answers?
+    options:
+      - 'The length of the list is a power of 2'
+      - 'The target is somewhere in the list'
+      - 'The list is sorted'
+      - 'The list has no duplicate values'
+    answer: C
+    solution: |
+      1. Binary search discards half the list after comparing with the middle element. That decision is only valid if everything to the left is smaller and everything to the right is larger, which requires a **sorted** list: **C**.
+      2. A is not needed: `mid = (lo + hi) // 2` works for any length.
+      3. B is not needed: if the target is absent, the range becomes empty and the function correctly returns −1.
+      4. D is not needed: with duplicates it still returns an index holding the target (not necessarily the first one).
+
+  - id: q048
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      At most how many probes (comparisons with a middle element) does binary search need on a sorted list of 100 items?
+    options:
+      - '6'
+      - '7'
+      - '50'
+      - '100'
+    answer: B
+    solution: |
+      1. The worst case is $\lfloor \log_2 n \rfloor + 1$ probes.
+      2. $2^6 = 64 \le 100 < 128 = 2^7$, so $\lfloor \log_2 100 \rfloor = 6$, and the worst case is $6 + 1 = 7$: **B**.
+      3. A forgets the final probe on a one-element range. C is roughly linear search's average. D is linear search's worst case.
+
+  - id: q049
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about Python's `bisect` module are true? Select all that apply.
+    options:
+      - '`bisect_left(a, x)` returns the first index `i` with `a[i] >= x`'
+      - '`bisect_left(a, x)` returns -1 when `x` is not in `a`'
+      - '`bisect_right(a, x)` returns the first index `i` with `a[i] > x`'
+      - 'The `bisect` functions give correct results on unsorted lists'
+      - '`insort(a, x)` finds the position in $O(\log n)$ but takes $O(n)$ overall, because later elements must shift'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: `bisect_left` gives the insertion point **before** any equal items.
+      2. B is false: `bisect` functions never return −1. They return an insertion point between 0 and `len(a)`; you then check whether `x` is really there.
+      3. C is true: `bisect_right` gives the insertion point **after** any equal items.
+      4. D is false: like any binary search, they assume a sorted list and silently give wrong results otherwise.
+      5. E is true: the search is logarithmic but inserting into a list shifts every later element.
+      6. So the answer is **A, C, E**.
+
+  - id: q050
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Linear search runs on a list of 9 distinct items, looking for a target that is present and equally likely to be at any position. What is the average number of comparisons?
+    options:
+      - '4.5'
+      - '9'
+      - '5'
+      - 'about 3.17'
+    answer: C
+    solution: |
+      1. If the target is at position $i$ (counting from 1) it takes $i$ comparisons.
+      2. The average over the 9 equally likely positions is $(1 + 2 + \dots + 9)/9 = 45/9 = 5$, which matches the formula $(n+1)/2 = 10/2 = 5$: **C**.
+      3. A ($n/2$) forgets that even the first position costs one comparison. B is the worst case. D is $\log_2 9$, which belongs to binary search on sorted data.
+
+  - id: q051
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Which statement is the loop invariant the lesson uses to prove its inclusive binary search correct?
+    options:
+      - 'If `target` is anywhere in `a`, then it is in `a[lo..hi]`'
+      - '`a[mid] == target`'
+      - '`lo < hi`'
+      - '`hi - lo` is a power of 2'
+    answer: A
+    solution: |
+      1. The invariant is "if the target is anywhere in the list, it is in the current search range `a[lo..hi]`". It holds at the start (the range is the whole list), each update keeps it true, and when the range becomes empty it proves the target is absent: **A**.
+      2. B is the condition for returning, not something true on every pass.
+      3. C is false on the last pass of a successful search with a one-element range (`lo == hi`), and it is false when the loop ends.
+      4. D is not true in general (lengths need not be powers of 2) and plays no part in the proof.
+
+  - id: q052
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about the lesson's recursive binary search (which passes `lo` and `hi`) are true? Select all that apply.
+    options:
+      - 'Passing slices such as `a[mid + 1:]` instead of indices would keep it $O(\log n)$'
+      - 'It runs in $\Theta(\log n)$ time in the worst case'
+      - 'It uses $\Theta(\log n)$ space for the stack of waiting calls'
+      - 'Python''s default recursion limit of 1,000 makes it fail on a list of a million items'
+      - 'Its base case is the empty range, `lo > hi`'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: a slice is a copy, costing $O(n)$ per call, which makes the whole search $O(n)$; it also returns indices relative to the slice.
+      2. B is true: each call does $O(1)$ work and makes at most one call on half the range.
+      3. C is true: unlike the loop, each active call keeps a stack frame, and up to about $\log_2 n$ are waiting at once.
+      4. D is false: a million items needs only about 20 nested calls, far below 1,000.
+      5. E is true: an empty range means the target is absent, so the function returns −1 directly.
+      6. So the answer is **B, C, E**.
+
+  - id: q053
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which pieces belong together in the **inclusive** convention for binary search, where the range is `a[lo..hi]` with both ends included? Select all that apply.
+    options:
+      - '`hi = len(a) - 1` at the start'
+      - '`while lo <= hi:`'
+      - '`hi = mid` when the target is to the left'
+      - '`lo = mid + 1` when the target is to the right'
+      - '`hi = len(a)` at the start'
+    answer: [A, B, D]
+    solution: |
+      1. A is right: `hi` is the last index that is still in the range.
+      2. B is right: a one-element range (`lo == hi`) must still be examined.
+      3. D is right: `mid` has been checked, so the new range starts just past it.
+      4. C belongs to the **half-open** convention. With an inclusive range it may stop the range from shrinking and loop forever; the inclusive rule is `hi = mid - 1`.
+      5. E also belongs to the half-open convention; with `while lo <= hi` it lets `mid` reach `len(a)` and raise `IndexError`.
+      6. So the answer is **A, B, D**.
+
+  - id: q054
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does `binary_search(a, 42)` return for `a = [3, 8, 15, 21, 30, 42, 57]`, and after how many probes?
+    code: |
+      def binary_search(a, target):
+          lo, hi = 0, len(a) - 1
+          while lo <= hi:
+              mid = (lo + hi) // 2
+              if a[mid] == target:
+                  return mid
+              elif a[mid] < target:
+                  lo = mid + 1
+              else:
+                  hi = mid - 1
+          return -1
+    options:
+      - 'It returns 5, after 2 probes'
+      - 'It returns 5, after 3 probes'
+      - 'It returns 6, after 2 probes'
+      - 'It returns 5, after 6 probes'
+    answer: A
+    solution: |
+      1. Pass 1: `lo = 0`, `hi = 6`, `mid = 3`, `a[3] = 21 < 42`, so `lo = 4`.
+      2. Pass 2: `lo = 4`, `hi = 6`, `mid = 5`, `a[5] = 42`: equal, return 5.
+      3. So it returns **5 after 2 probes**: **A**.
+      4. B counts one probe too many. C confuses the position (index 5) with the count of elements before and including it. D is what linear search would need (6 comparisons).
+
+  - id: q055
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Using the same `binary_search` (inclusive convention) on `a = [3, 8, 15, 21, 30, 42, 57]`, you search for 10. It returns −1. What is the value of `lo` when the loop ends?
+    options:
+      - '1'
+      - '3'
+      - '0'
+      - '2'
+    answer: D
+    solution: |
+      1. Pass 1: `lo = 0`, `hi = 6`, `mid = 3`, `a[3] = 21 > 10`, so `hi = 2`.
+      2. Pass 2: `lo = 0`, `hi = 2`, `mid = 1`, `a[1] = 8 < 10`, so `lo = 2`.
+      3. Pass 3: `lo = 2`, `hi = 2`, `mid = 2`, `a[2] = 15 > 10`, so `hi = 1`.
+      4. Now `lo = 2 > hi = 1`: the range is empty, return −1 with `lo = 2`: **D**.
+      5. Check: 10 belongs between 8 (index 1) and 15 (index 2), so the insertion point is 2. When binary search fails, `lo` is the insertion point.
+      6. A is the final `hi`. B is the first `mid`. C is the starting `lo`.
+
+  - id: q056
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Let `a = [1, 3, 3, 3, 7]`. Which of these expressions evaluate to 4? Select all that apply.
+    options:
+      - '`bisect_left(a, 3)`'
+      - '`bisect_right(a, 3)`'
+      - '`bisect_right(a, 7)`'
+      - '`bisect_left(a, 4)`'
+      - '`bisect_left(a, 7)`'
+    answer: [B, D, E]
+    solution: |
+      1. The 3s occupy indices 1, 2, 3; 7 is at index 4.
+      2. A: the first index with `a[i] >= 3` is 1. Not 4.
+      3. B: the first index with `a[i] > 3` is 4 (the 7). Yes.
+      4. C: no element is greater than 7, so `bisect_right(a, 7)` is `len(a) = 5`. Not 4.
+      5. D: the first index with `a[i] >= 4` is 4 (the 7). Yes: 4 would be inserted just before 7.
+      6. E: the first index with `a[i] >= 7` is 4. Yes.
+      7. So the answer is **B, D, E**. Notice that `bisect_right(a, 3) - bisect_left(a, 3) = 4 - 1 = 3` counts the 3s.
+
+  - id: q057
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      In the inclusive binary search, the line `lo = mid + 1` is replaced by `lo = mid`. What happens when you search `[2, 4]` for 4?
+    options:
+      - 'It returns 1'
+      - 'It returns -1'
+      - 'It loops forever'
+      - 'It raises `IndexError`'
+    answer: C
+    solution: |
+      1. Start: `lo = 0`, `hi = 1`.
+      2. `mid = (0 + 1) // 2 = 0`; `a[0] = 2 < 4`, so the buggy line sets `lo = mid = 0`.
+      3. Nothing has changed: the next pass computes `mid = 0` again, and so on forever. Answer **C**.
+      4. A is what the correct code returns (it would set `lo = 1` and find 4). B and D do not happen: the range never becomes empty and `mid` stays a valid index.
+
+  - id: q058
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      This version mixes conventions. What does `binary_search([1, 2, 3], 1)` return?
+    code: |
+      def binary_search(a, target):
+          lo, hi = 0, len(a)
+          while lo < hi:
+              mid = (lo + hi) // 2
+              if a[mid] == target:
+                  return mid
+              elif a[mid] < target:
+                  lo = mid + 1
+              else:
+                  hi = mid - 1
+          return -1
+    options:
+      - '0'
+      - '-1'
+      - 'It raises `IndexError`'
+      - 'It loops forever'
+    answer: B
+    solution: |
+      1. Start: `lo = 0`, `hi = 3` (half-open range `a[0:3]`).
+      2. `mid = 1`, `a[1] = 2 > 1`, so `hi = mid - 1 = 0`.
+      3. Now `lo < hi` is `0 < 0`, false: the loop ends and the function returns **−1** (B), although 1 is at index 0.
+      4. The cause: in the half-open convention `hi` is already excluded, so `hi = mid - 1` throws away both `mid` **and** `mid - 1`. The fix is `hi = mid` (or make everything inclusive).
+      5. A is the correct answer it should have given. C and D do not happen here: `mid` is always a valid index and the range shrinks every pass.
+
+  - id: q059
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      The correct inclusive `binary_search` is run on the **unsorted** list `[5, 1, 4, 2]`. For which targets does it return a wrong answer? Select all that apply.
+    options:
+      - '5'
+      - '1'
+      - '4'
+      - '2'
+    answer: [A, D]
+    solution: |
+      1. Every search starts with `lo = 0`, `hi = 3`, `mid = 1`, `a[1] = 1`.
+      2. Target 5: `1 < 5`, so `lo = 2`; `mid = 2`, `a[2] = 4 < 5`, so `lo = 3`; `mid = 3`, `a[3] = 2 < 5`, so `lo = 4`. Range empty: returns −1, but 5 is at index 0. **Wrong.**
+      3. Target 1: found at once at index 1. Correct (by luck).
+      4. Target 4: `1 < 4`, so `lo = 2`; `mid = 2`, `a[2] = 4`: returns 2. Correct.
+      5. Target 2: `1 < 2`, so `lo = 2`; `mid = 2`, `a[2] = 4 > 2`, so `hi = 1`. Range empty: returns −1, but 2 is at index 3. **Wrong.**
+      6. So the answer is **A, D**. Binary search on unsorted data does not crash; it just gives wrong answers silently.
+
+  - id: q060
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      from bisect import bisect_left, bisect_right
+
+      s = [2, 4, 4, 4, 6, 9, 9, 12]
+      print(bisect_right(s, 9) - bisect_left(s, 4))
+    options:
+      - '6'
+      - '4'
+      - '3'
+      - '7'
+    answer: A
+    solution: |
+      1. `bisect_left(s, 4)` is the first index with a value $\ge 4$: index 1.
+      2. `bisect_right(s, 9)` is the first index with a value $> 9$: the 12, at index 7.
+      3. $7 - 1 = 6$: the program prints **6** (A). These are the values 4, 4, 4, 6, 9, 9, everything from 4 to 9 inclusive.
+      4. B (4) is what `bisect_left(s, 9) - bisect_left(s, 4) = 5 - 1` gives: it misses the 9s. C (3) is `bisect_right(s, 9) - bisect_right(s, 4) = 7 - 4`: it misses the 4s. D adds an unnecessary 1.
+
+  - id: q061
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does the lesson's inclusive `binary_search([2, 2, 2, 2, 2], 2)` return?
+    options:
+      - '0'
+      - '2'
+      - '4'
+      - '-1'
+    answer: B
+    solution: |
+      1. `lo = 0`, `hi = 4`, `mid = 2`, and `a[2] = 2` equals the target on the very first probe.
+      2. The function returns `mid`, which is **2**: B.
+      3. A is the **first** occurrence; plain binary search returns *an* index of the target, not necessarily the first. Use `bisect_left` (or a lower-bound search) to get 0. C is the last occurrence. D is wrong because 2 is present.
+
+  - id: q062
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      This recursive search passes slices instead of indices. What does `bs([1, 3, 5, 7, 9, 11], 9)` return?
+    code: |
+      def bs(a, t):
+          if not a:
+              return -1
+          mid = len(a) // 2
+          if a[mid] == t:
+              return mid
+          if a[mid] < t:
+              return bs(a[mid + 1:], t)
+          return bs(a[:mid], t)
+    options:
+      - '4'
+      - '1'
+      - '-1'
+      - '0'
+    answer: D
+    solution: |
+      1. Call 1: `a = [1, 3, 5, 7, 9, 11]`, `mid = 3`, `a[3] = 7 < 9`, so recurse on the copy `[9, 11]`.
+      2. Call 2: `a = [9, 11]`, `mid = 1`, `a[1] = 11 > 9`, so recurse on `[9]`.
+      3. Call 3: `a = [9]`, `mid = 0`, `a[0] = 9`: return 0.
+      4. The 0 is passed back unchanged, so the result is **0** (D), although 9 is at index 4 of the original list. The index is relative to the slice.
+      5. A is the correct index, which the index-passing version returns. B is the `mid` of the second call. C would mean 9 was not found, but it was. (The slices also cost $O(n)$ copying, making the search no better than linear.)
+
+  - id: q063
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Binary search on the answer works when a yes/no question about a whole number is **monotone**: once the answer switches as the number grows, it never switches back. Which of these predicates (as functions of the number shown) are monotone? Select all that apply.
+    options:
+      - '"$T$ is divisible by 7", as a function of $T$'
+      - '"machines with periods `times` can make at least `parts` parts in $T$ seconds", as a function of $T$'
+      - '"$r \cdot r \le n$", as a function of $r \ge 0$ (for a fixed $n$)'
+      - '"$n$ is a prime number", as a function of $n$'
+      - '"$f(n) \le$ budget", as a function of $n$, where $f$ never decreases'
+    answer: [B, C, E]
+    solution: |
+      1. A is not monotone: it is true at 7, false at 8, true again at 14, so it switches back and forth.
+      2. B is monotone: each machine makes `T // t` parts, which never decreases as $T$ grows, so once there is enough time there is always enough.
+      3. C is monotone: $r^2$ grows with $r$, so the predicate is true for $r = 0, 1, \dots, \lfloor\sqrt n\rfloor$ and false from then on. This is the integer square root example.
+      4. D is not monotone: primes are scattered (2, 3, 5, 7, 11, …).
+      5. E is monotone: if $f$ never decreases, then once $f(n)$ exceeds the budget it stays above it. This is the "largest input you can afford" exercise from lesson 1.
+      6. So the answer is **B, C, E**.
+
+  - id: q064
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      In Java or C with 32-bit integers, `mid = (lo + hi) / 2` can overflow when `lo + hi` exceeds about 2.1 billion. Which replacement computes the same midpoint without overflow (for $0 \le$ `lo` $\le$ `hi`)?
+    options:
+      - '`mid = lo + (hi - lo) / 2`'
+      - '`mid = (lo + hi) / 2 + 1`'
+      - '`mid = (hi - lo) / 2`'
+      - '`mid = hi - lo`'
+    answer: A
+    solution: |
+      1. `hi - lo` is at most `hi`, so it never overflows, and `lo + (hi - lo) / 2` never exceeds `hi`. Algebraically it equals the midpoint: with integer division, $lo + \lfloor (hi - lo)/2 \rfloor = \lfloor (lo + hi)/2 \rfloor$ for non-negative integers. This is the fix Joshua Bloch described: **A**.
+      2. B still computes `lo + hi`, so it still overflows, and the `+ 1` shifts `mid`, which can even step past `hi`.
+      3. C forgets to add `lo`: it is the half-width of the range, not a position in it. For `lo = 10`, `hi = 20` it gives 5, outside the range.
+      4. D is the width of the range, not its middle.
+
+  - id: q065
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Over **all** possible targets (present or absent), what is the largest number of probes the inclusive binary search makes on a sorted list of exactly 1,024 items?
+    options:
+      - '10'
+      - '11'
+      - '12'
+      - '512'
+    answer: B
+    solution: |
+      1. The worst case is $\lfloor \log_2 n \rfloor + 1$ probes. For $n = 1024 = 2^{10}$, that is $10 + 1 = 11$: **B**.
+      2. Why the extra probe? The first probe at `mid = 511` leaves 511 elements on the left but 512 on the right. Following the larger side, the range sizes go 1024, 512, 256, …, 2, 1: that is 11 ranges, each probed once. (Running the code over every present and absent target confirms a maximum of 11.)
+      3. A assumes exactly $\log_2 n$ probes, forgetting the last one-element range. C adds one too many. D is a linear-search-sized number.
+
+  - id: q066
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      This is the lesson's **lower bound** search for the first occurrence of `target` in a sorted list. Which statements about it are true? Select all that apply.
+    code: |
+      def first_occurrence(a, target):
+          lo, hi = 0, len(a)
+          while lo < hi:
+              mid = (lo + hi) // 2
+              if a[mid] < target:
+                  lo = mid + 1
+              else:
+                  hi = mid
+          if lo < len(a) and a[lo] == target:
+              return lo
+          return -1
+    options:
+      - 'When the loop ends, `lo == hi`'
+      - 'Throughout, every element of `a[:lo]` is less than `target`'
+      - '`lo` can end up equal to `len(a)`, so the check `lo < len(a)` is needed before reading `a[lo]`'
+      - 'When `a[mid] == target` it returns `mid` at once'
+      - 'On a list of a million copies of the target it takes $\Theta(n)$ time'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: each pass keeps `lo <= hi` and shrinks the gap (`mid` is strictly less than `hi`), so the loop stops exactly when they meet.
+      2. B is true: this is half of the invariant. `lo` only moves to `mid + 1` when `a[mid] < target`, and since the list is sorted, everything up to `mid` is also smaller. (The other half: everything in `a[hi:]` is at least `target`.)
+      3. C is true: if every element is less than `target`, `lo` ends at `len(a)`, and `a[lo]` would raise `IndexError`.
+      4. D is false: on equality it sets `hi = mid` and keeps searching left, because an earlier copy might exist. That is what makes it find the **first** occurrence.
+      5. E is false: it still halves the range each pass, so it takes about $\log_2 10^6 \approx 20$ passes. Walking left one step at a time from a match would be the $\Theta(n)$ approach.
+      6. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Selection sort and insertion sort
+  # ------------------------------------------------------------------
+  - id: q067
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Which description is **selection sort**?
+    options:
+      - 'Take the next element and slide it left past every larger element into a growing sorted prefix'
+      - 'Repeatedly find the smallest element of the unsorted part and swap it into the next position'
+      - 'Repeatedly swap neighbouring elements that are in the wrong order until no swaps are needed'
+      - 'Split the list in half, sort each half, then merge the two halves'
+    answer: B
+    solution: |
+      1. Selection sort *selects* the minimum of the unsorted part `a[i:]` and swaps it into position `i`, moving the boundary between the sorted and unsorted parts one step right each pass: **B**.
+      2. A is insertion sort, the "hand of cards" method.
+      3. C is bubble sort, which the lesson mentions only as another algorithm that swaps neighbours.
+      4. D is merge sort, an $O(n \log n)$ algorithm you will meet in a later module.
+
+  - id: q068
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      How many comparisons between elements does selection sort make on a list of 8 elements?
+    options:
+      - '7'
+      - '64'
+      - '28'
+      - '56'
+    answer: C
+    solution: |
+      1. Pass `i` scans the unsorted part `a[i+1:]` against the current minimum: $n - 1 - i$ comparisons.
+      2. For $n = 8$: $7 + 6 + 5 + 4 + 3 + 2 + 1 = 28 = 8 \times 7 / 2$: **C**. This holds for every input of size 8, sorted or not.
+      3. A (7) is insertion sort's best case. B is $n^2$. D is $n(n-1)$, which counts each comparison twice.
+
+  - id: q069
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      How many comparisons between elements does insertion sort make on an **already sorted** list of 8 distinct elements?
+    options:
+      - '28'
+      - '8'
+      - '0'
+      - '7'
+    answer: D
+    solution: |
+      1. Insertion sort takes keys `a[1]` to `a[7]`: 7 passes.
+      2. In each pass, the key is compared once with its left neighbour, which is smaller, so the inner loop stops at once and nothing shifts.
+      3. Total: $n - 1 = 7$ comparisons: **D**. This is the $\Theta(n)$ best case.
+      4. A (28) is the worst case, or selection sort on any input. B counts a pass for `a[0]`, which has nothing to its left. C forgets that each key must be checked at least once.
+
+  - id: q070
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about selection sort are true? Select all that apply.
+    options:
+      - 'It sorts in place, using $O(1)$ extra memory'
+      - 'It is stable'
+      - 'It makes at most $n - 1$ swaps'
+      - 'It is adaptive: it runs faster on nearly sorted input'
+      - 'It takes $\Theta(n^2)$ time in the best, worst and average case alike'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: it rearranges the list itself with a few variables.
+      2. B is false: its long swaps can carry an element over an equal one (for example `("Bo", 2)` jumps over `("Al", 2)` in the lesson's example).
+      3. C is true: exactly one swap per pass, and there are $n - 1$ passes.
+      4. D is false: it always scans the whole unsorted part, so it cannot notice that a list is already sorted.
+      5. E is true: it always makes $n(n-1)/2$ comparisons.
+      6. So the answer is **A, C, E**.
+
+  - id: q071
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      An **inversion** is a pair of positions $i < j$ with $a[i] > a[j]$. How many inversions does `[4, 1, 3, 2]` have?
+    options:
+      - '3'
+      - '4'
+      - '6'
+      - '2'
+    answer: B
+    solution: |
+      1. List the pairs by their first element. 4 is before and bigger than 1, 3 and 2: 3 inversions.
+      2. 1 is smaller than everything after it: 0. 3 is before and bigger than 2: 1.
+      3. Total: $3 + 0 + 1 = 4$: **B**.
+      4. A misses the pair (3, 2). C is the total number of pairs, $4 \times 3/2 = 6$, which would be a reversed list. D counts only adjacent out-of-order pairs ((4, 1) and (3, 2)).
+
+  - id: q072
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What does it mean for a sorting algorithm to be **stable**?
+    options:
+      - 'It never uses more than $O(1)$ extra memory'
+      - 'Its running time is the same on every input of a given size'
+      - 'Records with equal keys keep their original relative order'
+      - 'It never makes more than $n - 1$ swaps'
+    answer: C
+    solution: |
+      1. By definition, a sort is stable if, whenever record $x$ comes before record $y$ in the input and they have equal keys, $x$ still comes before $y$ in the output: **C**.
+      2. A describes sorting **in place**.
+      3. B describes an algorithm whose best and worst case coincide, like selection sort (which is not stable).
+      4. D is a property of selection sort's swaps, unrelated to stability.
+
+  - id: q073
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      On which kinds of input of $n$ elements does insertion sort take $\Theta(n^2)$ time? Select all that apply.
+    options:
+      - 'Reverse-sorted input'
+      - 'A random ordering of distinct values (on average)'
+      - 'Already sorted input'
+      - 'A list in which every element is equal'
+      - 'A sorted list, except that the largest element has been moved to the front'
+    answer: [A, B]
+    solution: |
+      1. Insertion sort makes one shift per inversion. Its time is about $n$ plus the number of inversions.
+      2. A: every pair is inverted, $n(n-1)/2$ inversions: $\Theta(n^2)$.
+      3. B: on average half the pairs are inverted, $n(n-1)/4$: still $\Theta(n^2)$.
+      4. C: no inversions, $n - 1$ comparisons: $\Theta(n)$.
+      5. D: equal elements are not inversions (the loop uses strict `>`), so nothing shifts: $\Theta(n)$.
+      6. E: the large element at the front forms an inversion with each of the other $n - 1$ elements, and nothing else is out of order, so $n - 1$ shifts: $\Theta(n)$.
+      7. So the answer is **A, B**.
+
+  - id: q074
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      A list is sorted (in increasing order) if `a[0] <= a[1] <= ... <= a[n-1]`. Which of these lists are sorted? Select all that apply.
+    options:
+      - '`[3, 2, 1]`'
+      - '`[]`'
+      - '`[1, 3, 2]`'
+      - '`[1, 2, 2, 3]`'
+      - '`[5]`'
+    answer: [B, D, E]
+    solution: |
+      1. B: the empty list has no pairs of neighbours, so the condition holds vacuously: sorted.
+      2. D: equal neighbours are allowed by `<=`: sorted.
+      3. E: one element has no neighbours: sorted.
+      4. A: `3 <= 2` is false. Not sorted (it is sorted in decreasing order, which is not what the definition asks).
+      5. C: `3 <= 2` is false for the last pair. Not sorted.
+      6. So the answer is **B, D, E**.
+
+  - id: q075
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In insertion sort's inner loop `while j >= 0 and a[j] > key:`, why must `j >= 0` come first?
+    options:
+      - 'So that when `j` reaches -1, `and` stops before evaluating `a[-1]`, which in Python would silently read the last element of the list'
+      - 'To make the loop run faster on sorted input'
+      - 'Because Python evaluates the two sides of `and` from right to left'
+      - 'Because `a[j]` raises `IndexError` when `j` is -1'
+    answer: A
+    solution: |
+      1. `and` uses short-circuit evaluation: if the left side is false, the right side is never evaluated.
+      2. When the key has moved past every element, `j` becomes −1. With `j >= 0` first, the test stops there and `a[-1]` is never read. Negative indices are legal in Python and mean "count from the end", so `a[-1]` would quietly compare the key with the **last** element: **A**.
+      3. B is not the reason: the order of the tests does not change the count of comparisons on sorted input.
+      4. C is false: Python evaluates `and` from left to right; that is exactly why the order matters.
+      5. D is false in Python: `a[-1]` is a valid index. (In languages without negative indices it might be an error, but here the danger is a silent wrong read.)
+
+  - id: q076
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Selection sort (as in the lesson, swapping the minimum into place) runs on `[4, 2, 5, 1, 3]`. What is the list after the first **two** passes (`i = 0` and `i = 1`)?
+    options:
+      - '`[2, 4, 5, 1, 3]`'
+      - '`[1, 2, 3, 4, 5]`'
+      - '`[1, 2, 5, 4, 3]`'
+      - '`[1, 2, 4, 5, 3]`'
+    answer: C
+    solution: |
+      1. Pass 0: the minimum of `[4, 2, 5, 1, 3]` is 1 at index 3. Swap with index 0: `[1, 2, 5, 4, 3]`.
+      2. Pass 1: the minimum of `a[1:] = [2, 5, 4, 3]` is 2, already at index 1. It swaps with itself: still `[1, 2, 5, 4, 3]`.
+      3. So the answer is **C**.
+      4. A is what **insertion** sort gives after two passes. B is the fully sorted list (reached after pass 2). D is what you get if you rotate the minimum into place instead of swapping (the stable variant), because the 4 is not carried to index 3.
+
+  - id: q077
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      How many shifts does insertion sort make on `[3, 5, 1, 4, 2]`?
+    options:
+      - '6'
+      - '4'
+      - '10'
+      - '5'
+    answer: A
+    solution: |
+      1. Insertion sort makes exactly one shift per inversion, so count the inversions.
+      2. 3 is before and bigger than 1 and 2: 2. 5 is before and bigger than 1, 4, 2: 3. 1: 0. 4 is before and bigger than 2: 1. Total $2 + 3 + 0 + 1 = 6$.
+      3. Check by tracing: key 5 shifts nothing `[3, 5, 1, 4, 2]`; key 1 shifts 5 and 3 (2 shifts) `[1, 3, 5, 4, 2]`; key 4 shifts 5 (1) `[1, 3, 4, 5, 2]`; key 2 shifts 5, 4, 3 (3) `[1, 2, 3, 4, 5]`. Total $0 + 2 + 1 + 3 = 6$: **A**.
+      4. B undercounts the inversions. C is the maximum possible for 5 elements ($5 \times 4 / 2$), a reversed list. D is off by one.
+
+  - id: q078
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Insertion sort runs on `[6, 3, 8, 2, 5]`. What is the list after pass `i = 3` (that is, after the key `2` has been inserted)?
+    options:
+      - '`[3, 6, 8, 2, 5]`'
+      - '`[2, 3, 5, 6, 8]`'
+      - '`[2, 3, 8, 6, 5]`'
+      - '`[2, 3, 6, 8, 5]`'
+    answer: D
+    solution: |
+      1. Pass 1: key 3 shifts 6: `[3, 6, 8, 2, 5]`.
+      2. Pass 2: key 8 is already larger than 6, nothing moves: `[3, 6, 8, 2, 5]`.
+      3. Pass 3: key 2 shifts 8, 6 and 3 one place right and drops into index 0: `[2, 3, 6, 8, 5]`: **D**.
+      4. A is the list after pass 2. B is the final sorted list (after pass 4). C is what **selection** sort has after two passes; insertion sort never touches elements to the right of the key.
+
+  - id: q079
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Each option makes one change to the lesson's insertion sort. Which changed versions **still sort every list correctly** (even if they lose stability or do pointless work)? Select all that apply.
+    code: |
+      def insertion_sort(a):
+          for i in range(1, len(a)):
+              key = a[i]
+              j = i - 1
+              while j >= 0 and a[j] > key:
+                  a[j + 1] = a[j]
+                  j -= 1
+              a[j + 1] = key
+    options:
+      - 'Change `a[j] > key` to `a[j] >= key`'
+      - 'Change the last line to `a[j] = key`'
+      - 'Change the outer loop to `for i in range(0, len(a)):`'
+      - 'Change the outer loop to `for i in range(1, len(a) - 1):`'
+    answer: [A, C]
+    solution: |
+      1. A still sorts: equal elements are now shifted past each other too, which wastes moves and destroys stability, but the result is in order.
+      2. B breaks it: when the loop stops, `j` points at the element that is **not** larger, so the gap is at `j + 1`. Writing to `a[j]` overwrites a good element (for `[3, 1, 2]` the result is `[3, 3, 1]`).
+      3. C still sorts: the extra pass with `i = 0` has `j = -1`, so the inner loop does not run and `a[0] = key` writes the element back where it was. Harmless.
+      4. D breaks it: the last element is never inserted (for `[1, 3, 2]` the result stays `[1, 3, 2]`).
+      5. So the answer is **A, C**.
+
+  - id: q080
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      For the input `[2, 3, 4, 5, 1]`, how many swaps that actually exchange two different positions does selection sort make, and how many shifts does insertion sort make?
+    options:
+      - '1 swap; 4 shifts'
+      - '4 swaps; 4 shifts'
+      - '4 swaps; 1 shift'
+      - '1 swap; 1 shift'
+    answer: B
+    solution: |
+      1. Selection sort. Pass 0: minimum 1 at index 4, swap: `[1, 3, 4, 5, 2]`. Pass 1: minimum 2 at index 4, swap: `[1, 2, 4, 5, 3]`. Pass 2: minimum 3 at index 4, swap: `[1, 2, 3, 5, 4]`. Pass 3: minimum 4 at index 4, swap: `[1, 2, 3, 4, 5]`. That is **4 swaps**.
+      2. Insertion sort. Shifts equal inversions: only the 1 is out of place, and it is after 2, 3, 4 and 5, giving 4 inversions. Keys 3, 4, 5 move nothing; key 1 shifts all four. That is **4 shifts**.
+      3. So the answer is **B**.
+      4. A and D assume selection sort can fix this list with one swap; but swapping 1 with 2 gives `[1, 3, 4, 5, 2]`, which is not sorted. C and D assume one shift moves the 1 home, but each shift moves an element one place only.
+
+  - id: q081
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      On average over all orderings of 100 distinct values, how many shifts does insertion sort make?
+    options:
+      - '4,950'
+      - '99'
+      - '2,475'
+      - 'about 664'
+    answer: C
+    solution: |
+      1. Shifts equal inversions. Each of the $\binom{100}{2} = 4950$ pairs is inverted with probability $\tfrac12$ in a random ordering.
+      2. So the expected number of inversions (and shifts) is $n(n-1)/4 = 100 \times 99 / 4 = 2475$: **C**.
+      3. A is the worst case (reversed input). B is the number of comparisons in the best case. D is about $n \log_2 n$, the cost of an $O(n \log n)$ sort, which insertion sort is not.
+
+  - id: q082
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      The records `[("Bo", 2), ("Al", 2), ("Cy", 1)]` are sorted by their number only. Which methods produce `[("Cy", 1), ("Bo", 2), ("Al", 2)]`, with Bo still ahead of Al? Select all that apply.
+    options:
+      - 'Insertion sort comparing keys with `key(a[j]) > key(item)`'
+      - 'Selection sort that swaps the minimum into place'
+      - '`sorted(records, key=lambda r: r[1])`'
+      - 'Insertion sort comparing keys with `key(a[j]) >= key(item)`'
+    answer: [A, C]
+    solution: |
+      1. A: pass 1, key Al (2): Bo's 2 is not greater, so Al stays. Pass 2, key Cy (1) slides past both 2s, which keep their order: `[Cy, Bo, Al]`. Stable, so yes.
+      2. B: pass 0 finds Cy at index 2 and swaps it with Bo at index 0, carrying Bo over Al: `[Cy, Al, Bo]`. Not stable.
+      3. C: Python's `sorted` is guaranteed stable, so equal keys keep their input order: `[Cy, Bo, Al]`. Yes.
+      4. D: with `>=`, pass 1 shifts Bo past the equal Al, giving `[Al, Bo, Cy]`, and the final result is `[Cy, Al, Bo]`. Not stable.
+      5. So the answer is **A, C**.
+
+  - id: q083
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      **Binary insertion sort** finds each key's position in the sorted prefix with binary search, then shifts the larger elements right as usual. What is its worst-case running time?
+    options:
+      - '$\Theta(n \log n)$, because binary search finds each position in $O(\log n)$'
+      - '$\Theta(n^2)$, because the shifts are unchanged: one per inversion, up to $n(n-1)/2$'
+      - '$\Theta(n)$, because Python''s Timsort uses it'
+      - '$\Theta(\log n)$, because each insertion is a binary search'
+    answer: B
+    solution: |
+      1. The comparisons drop to about $\log_2 1 + \log_2 2 + \dots + \log_2(n-1) = \Theta(n \log n)$.
+      2. But each key must still be moved into place by shifting every larger element one step right. That is one shift per inversion, $n(n-1)/2$ on reversed input.
+      3. So the total is $\Theta(n \log n) + \Theta(n^2) = \Theta(n^2)$: **B**. It wins only when comparisons are expensive and moves cheap.
+      4. A counts only the comparisons. C misreads why Timsort uses it: Timsort applies it to short runs (32 to 64 items), where the quadratic shifts are cheap. D ignores that there are $n$ insertions.
+
+  - id: q084
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      A list of a million items is **3-sorted**: every element is at most 3 positions away from where it belongs. Which statements are true? Select all that apply.
+    options:
+      - 'Insertion sort makes fewer than $2 \times 3 \times 10^6 = 6$ million shifts on it'
+      - 'Insertion sort runs in $O(nk)$ time on a $k$-sorted list'
+      - 'Selection sort still makes about $5 \times 10^{11}$ comparisons on it'
+      - 'Insertion sort needs $\Theta(n^2)$ time on it, like any $\Theta(n^2)$ algorithm'
+      - 'In a $k$-sorted list, the two elements of any inversion are fewer than $2k$ positions apart'
+    answer: [A, B, C, E]
+    solution: |
+      1. E is the key fact: if $i < j$ form an inversion, the element at $i$ belongs after the one at $j$; with final positions $p > q$ and $p \le i + k$, $q \ge j - k$, we get $j - i < 2k$. True.
+      2. So each element is in fewer than $2k$ inversions with later elements, and the number of inversions is below $2kn$. Insertion sort costs $O(n + \text{inversions}) = O(nk)$. B is true.
+      3. With $k = 3$, $n = 10^6$: fewer than $6 \times 10^6$ shifts. A is true.
+      4. C is true: selection sort always makes $n(n-1)/2 \approx 5 \times 10^{11}$ comparisons; it is not adaptive.
+      5. D is false: insertion sort's worst case is $\Theta(n^2)$, but on this input it is effectively linear. A worst-case bound does not describe every input.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q085
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements are true? Select all that apply.
+    options:
+      - 'Selection sort makes fewer comparisons on sorted input than on random input'
+      - 'Any sorting algorithm that only ever swaps adjacent elements needs $\Omega(n^2)$ moves on average'
+      - 'Every comparison sort needs $\Omega(n \log n)$ comparisons in the worst case'
+      - 'The stable version of selection sort, which rotates the minimum into place, still makes at most $n - 1$ moves'
+      - 'On an input with $I$ inversions, insertion sort makes between $I$ and $I + n - 1$ comparisons'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: selection sort always makes $n(n-1)/2$ comparisons.
+      2. B is true: each adjacent swap fixes at most one inversion, and a random list has $n(n-1)/4$ inversions on average.
+      3. C is true: this is the deeper result mentioned in the lesson, which is why $n \log n$ sorts are the best possible comparison sorts.
+      4. D is false: a rotation moves every element between position `i` and the minimum, so the moves can total $\Theta(n^2)$. Stability costs selection sort its main advantage.
+      5. E is true: each comparison either triggers a shift (there are $I$ of those) or stops the pass (at most one per pass, $n - 1$ passes).
+      6. So the answer is **B, C, E**.
+
+  - id: q086
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Insertion sort runs on `[2, 1, 3, 5, 4]`. Counting only comparisons between two elements (`a[j] > key`), how many does it make?
+    options:
+      - '4'
+      - '6'
+      - '5'
+      - '10'
+    answer: C
+    solution: |
+      1. Pass 1, key 1: compare with 2 (greater, shift). Now `j = -1`, so `j >= 0` fails and no element comparison is made. 1 comparison.
+      2. Pass 2, key 3: compare with 2 (not greater, stop). 1 comparison.
+      3. Pass 3, key 5: compare with 3, stop. 1 comparison.
+      4. Pass 4, key 4: compare with 5 (greater, shift), then with 3 (not greater, stop). 2 comparisons.
+      5. Total $1 + 1 + 1 + 2 = 5$: **C**. Check against the bounds: $I = 2$ inversions, so between 2 and $2 + 4 = 6$; it is 5 rather than 6 because pass 1 ended by reaching the front, not by a failed comparison.
+      6. A forgets one of the comparisons in pass 4. B is the upper bound $I + n - 1$, which assumes every pass ends with a failed comparison. D is the worst case $n(n-1)/2$.
+
+  - id: q087
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Selection sort runs on the reversed list `[6, 5, 4, 3, 2, 1]`. How many swaps actually exchange two different positions (`smallest != i`)?
+    options:
+      - '5'
+      - '15'
+      - '6'
+      - '3'
+    answer: D
+    solution: |
+      1. Pass 0: minimum 1 at index 5, swap with 6: `[1, 5, 4, 3, 2, 6]`.
+      2. Pass 1: minimum 2 at index 4, swap with 5: `[1, 2, 4, 3, 5, 6]`.
+      3. Pass 2: minimum 3 at index 3, swap with 4: `[1, 2, 3, 4, 5, 6]`.
+      4. Passes 3 and 4 find each minimum already in place: no real swaps.
+      5. Total: **3** (D). Each swap of a reversed list fixes **two** positions at once, so about $n/2$ swaps suffice.
+      6. A is $n - 1$, the maximum number of passes, assuming every pass swaps. B is $n(n-1)/2$, the number of comparisons (or insertion sort's shifts on this input). C is $n$.
+
+  - id: q088
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      For which of these inputs does insertion sort make **exactly 3** shifts? Select all that apply.
+    options:
+      - '`[2, 1, 4, 3]`'
+      - '`[4, 1, 2, 3]`'
+      - '`[1, 4, 3, 2]`'
+      - '`[2, 3, 4, 1]`'
+      - '`[4, 3, 2, 1]`'
+    answer: [B, C, D]
+    solution: |
+      1. Shifts equal inversions, so count inversions.
+      2. A: (2, 1) and (4, 3): 2 inversions. No.
+      3. B: 4 is before 1, 2, 3: 3 inversions. Yes.
+      4. C: 4 is before 3 and 2, and 3 is before 2: 3 inversions. Yes.
+      5. D: 2, 3 and 4 are each before 1: 3 inversions. Yes.
+      6. E: every pair is inverted, $4 \times 3 / 2 = 6$. No.
+      7. So the answer is **B, C, D**. Lists that look very different can cost insertion sort exactly the same.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Choosing the right algorithm
+  # ------------------------------------------------------------------
+  - id: q089
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Which algorithm do Python's `sorted` and `list.sort` use?
+    options:
+      - 'Insertion sort'
+      - 'Timsort'
+      - 'Selection sort'
+      - 'Binary search'
+    answer: B
+    solution: |
+      1. Both use **Timsort**, designed by Tim Peters for Python in 2002 and later adopted by Java (for objects), Android and other platforms: **B**.
+      2. A: insertion sort is $\Theta(n^2)$ in the worst case; Timsort only uses binary insertion sort inside it, for short runs.
+      3. C: selection sort is $\Theta(n^2)$ on every input and not stable; Python's sort is neither.
+      4. D: binary search is a searching algorithm, not a sorting algorithm.
+
+  - id: q090
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      What is the difference between `sorted(a)` and `a.sort()` for a list `a`?
+    options:
+      - 'Both return a new sorted list and leave `a` unchanged'
+      - '`sorted(a)` sorts `a` in place and returns `None`; `a.sort()` returns a new list'
+      - '`a.sort()` is stable but `sorted(a)` is not'
+      - '`sorted(a)` returns a new sorted list and leaves `a` unchanged; `a.sort()` sorts `a` in place and returns `None`'
+    answer: D
+    solution: |
+      1. `sorted(iterable)` builds and returns a new list; the argument is untouched.
+      2. `a.sort()` rearranges `a` itself and, like other in-place methods, returns `None`.
+      3. So the answer is **D**.
+      4. A is wrong about `a.sort()`. B swaps the two. C is false: both use Timsort and both are guaranteed stable.
+
+  - id: q091
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      What does `x in s` cost when `s` is a Python **set** of $n$ items?
+    options:
+      - '$O(n)$'
+      - '$O(\log n)$'
+      - '$O(1)$ on average'
+      - '$O(n \log n)$'
+    answer: C
+    solution: |
+      1. A set uses **hashing**: from `x` itself Python computes a number (its hash) that tells it where in its table `x` would be stored, and it looks only there (rarely, at a few neighbours).
+      2. So membership takes $O(1)$ time on average, however large the set: **C**.
+      3. A is the cost for a list. B is binary search on a sorted list. D is the cost of sorting.
+
+  - id: q092
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about Python sets, compared with lists, are true? Select all that apply.
+    options:
+      - 'A set does not keep the order of its items'
+      - 'A set can answer "what is the smallest item $\ge x$?" in $O(\log n)$'
+      - 'Set items must be hashable (numbers, strings, tuples; not lists)'
+      - 'A set uses several times more memory than a list of the same items'
+      - 'Membership testing in a set takes $O(n)$ time'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: sets have no order (and no duplicates).
+      2. B is false: a set knows nothing about order, so such a question means examining every item, $O(n)$. A sorted list with `bisect` answers it in $O(\log n)$.
+      3. C is true: hashing requires hashable items, so lists cannot be set members.
+      4. D is true: the hash table is roomier than a compact list; that is the price of fast lookups.
+      5. E is false: membership is $O(1)$ on average.
+      6. So the answer is **A, C, D**.
+
+  - id: q093
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which of these values can be put into a Python set? Select all that apply.
+    options:
+      - '`[1, 2]`'
+      - '`42`'
+      - '`(1, 2)`'
+      - '`{"a": 1}`'
+      - '`"abc"`'
+    answer: [B, C, E]
+    solution: |
+      1. Set members must be **hashable**: numbers, strings and tuples (of hashable items) are.
+      2. B (an integer), C (a tuple of integers) and E (a string) can all go in a set.
+      3. A is a list, which can change after it is created, so it is not hashable: `{[1, 2]}` raises `TypeError`. Convert it to a tuple first.
+      4. D is a dict, which is also mutable and unhashable.
+      5. So the answer is **B, C, E**.
+
+  - id: q094
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which questions can a **sorted list with `bisect`** answer in $O(\log n)$, but a **set** cannot answer efficiently? Select all that apply.
+    options:
+      - 'What is the smallest item $\ge x$?'
+      - 'How many items lie between $a$ and $b$?'
+      - 'Is $x$ present?'
+      - 'How many items are smaller than $x$?'
+      - 'Add a new item quickly'
+    answer: [A, B, D]
+    solution: |
+      1. A, B and D all depend on **order**: the sorted list answers each with one or two `bisect` calls, while a set would have to examine every item, $O(n)$.
+      2. C is answered efficiently by **both**: $O(\log n)$ with `bisect`, $O(1)$ on average with a set. So it does not fit the question.
+      3. E is the other way round: a set adds an item in $O(1)$ on average, while `insort` must shift elements, $O(n)$.
+      4. So the answer is **A, B, D**.
+
+  - id: q095
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      You need to check **once** whether the word "zebra" appears in a list of 300 words. What should you do?
+    options:
+      - 'Build a set of the words, then test membership'
+      - 'Sort the words, then use binary search'
+      - 'Just use `"zebra" in words`'
+      - 'Build a dict that maps each word to its position'
+    answer: C
+    solution: |
+      1. There is one query on 300 items. A plain linear search costs at most 300 comparisons, done in fast C code, with no preparation and no extra memory: **C**.
+      2. A, B and D all prepare the data first: building a set or dict touches all 300 words anyway, and sorting costs about $300 \log_2 300 \approx 2{,}500$ comparisons. Preparation only pays off when you will ask many questions about the same data.
+
+  - id: q096
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about Timsort, the algorithm behind `sorted` and `list.sort`, are true? Select all that apply.
+    options:
+      - 'It takes $O(n^2)$ time on reverse-sorted input'
+      - 'It is stable'
+      - 'It is written in Python, so a hand-written sort is usually just as fast'
+      - 'It takes $O(n \log n)$ time in the worst case'
+      - 'It uses binary insertion sort to extend short runs'
+    answer: [B, D, E]
+    solution: |
+      1. A is false: Timsort detects a strictly descending run and reverses it, so reversed input takes $O(n)$ time.
+      2. B is true: equal keys keep their original order, guaranteed.
+      3. C is false: it is written in C, so its constant factor is tiny; the lesson's insertion sort in Python is hundreds of times slower on 2,000 numbers.
+      4. D is true: its worst case matches the best general-purpose sorts.
+      5. E is true: short runs are extended to a minimum length (32 to 64 items) with binary insertion sort.
+      6. So the answer is **B, D, E**.
+
+  - id: q097
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      st = [("Ivy", 70), ("Ben", 85), ("Ann", 70), ("Cal", 85), ("Dot", 90)]
+      print(sorted(st, key=lambda s: (-s[1], s[0])))
+    options:
+      - '`[(''Dot'', 90), (''Ben'', 85), (''Cal'', 85), (''Ivy'', 70), (''Ann'', 70)]`'
+      - '`[(''Ann'', 70), (''Ivy'', 70), (''Ben'', 85), (''Cal'', 85), (''Dot'', 90)]`'
+      - '`[(''Dot'', 90), (''Ben'', 85), (''Cal'', 85), (''Ann'', 70), (''Ivy'', 70)]`'
+      - '`[(''Dot'', 90), (''Cal'', 85), (''Ben'', 85), (''Ivy'', 70), (''Ann'', 70)]`'
+    answer: C
+    solution: |
+      1. The keys are: Ivy `(-70, "Ivy")`, Ben `(-85, "Ben")`, Ann `(-70, "Ann")`, Cal `(-85, "Cal")`, Dot `(-90, "Dot")`.
+      2. Tuples compare element by element. The smallest first element is −90 (Dot), then the two −85s, then the two −70s: grade from high to low.
+      3. Ties are broken by name: Ben before Cal, Ann before Ivy.
+      4. Result: Dot, Ben, Cal, Ann, Ivy: **C**.
+      5. A is what `sorted(st, key=lambda s: s[1], reverse=True)` gives: ties keep their input order (Ivy was before Ann). B sorts by grade from low to high. D is `key=lambda s: (s[1], s[0])` with `reverse=True`, which also reverses the names.
+
+  - id: q098
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      What does `list(dict.fromkeys([4, 2, 4, 1, 2]))` return?
+    options:
+      - '`[1, 2, 4]`'
+      - '`[4, 2, 1]`'
+      - '`[4, 2, 4, 1, 2]`'
+      - 'Some order of 1, 2 and 4 that cannot be predicted, because dicts have no order'
+    answer: B
+    solution: |
+      1. `dict.fromkeys` makes a dict whose keys are the items; a repeated key is simply not added again.
+      2. Since Python 3.7, dicts remember insertion order, so the keys are 4, 2, 1 in order of first appearance.
+      3. `list(...)` of a dict gives its keys: `[4, 2, 1]`: **B**. This is the idiomatic one-line $O(n)$ order-keeping dedupe.
+      4. A is `sorted(set(...))`, which sorts rather than keeping first-appearance order. C ignores that dict keys are unique. D was true of dicts in very old Python versions, but not since 3.7.
+
+  - id: q099
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      You have $n = 2^{20}$ (about a million) items and $k = 2^{10}$ queries, mostly for absent values. Using the cost model "sorting costs $n \log_2 n$ comparisons, each binary search costs $\log_2 n$", about how many comparisons does **sort once, then binary search** cost in total?
+    options:
+      - 'About $2.1 \times 10^7$'
+      - 'About $1.07 \times 10^9$'
+      - 'About $1.05 \times 10^6$'
+      - 'About $2 \times 10^4$'
+    answer: A
+    solution: |
+      1. $\log_2 n = 20$.
+      2. Sorting: $n \log_2 n = 2^{20} \times 20 = 20{,}971{,}520$.
+      3. Queries: $k \log_2 n = 2^{10} \times 20 = 20{,}480$.
+      4. Total: $20{,}992{,}000 \approx 2.1 \times 10^7$: **A**. Almost all of it is the one-off sort.
+      5. B is $k \times n = 2^{30}$, the cost of repeated linear search. C is $n + k$, roughly the cost of building a set and querying it. D counts only the queries and forgets the sort.
+
+  - id: q100
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      `a` and `b` are lists, each of length $n$. Which expressions run in $O(n)$ time on average? Select all that apply.
+    options:
+      - '`s = set(b)` and then `[x for x in a if x in s]`'
+      - '`[x for x in a if x in b]`'
+      - '`[x for x in a if x in set(b)]`'
+      - '`list(dict.fromkeys(a))`'
+      - '`sorted(a)`'
+    answer: [A, D]
+    solution: |
+      1. A: building the set once is $O(n)$, then $n$ lookups at $O(1)$ on average: $O(n)$.
+      2. B: each `x in b` scans a list, $O(n)$, done $n$ times: $O(n^2)$.
+      3. C: `set(b)` is rebuilt on **every** iteration, $O(n)$ each time: $O(n^2)$, no better than B.
+      4. D: one pass, each dict insertion $O(1)$ on average: $O(n)$.
+      5. E: sorting random data is $O(n \log n)$ (it is $O(n)$ only for special inputs such as already sorted ones).
+      6. So the answer is **A, D**.
+
+  - id: q101
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Algorithm A costs $100\,n \log_2 n$ steps and algorithm B costs $n^2$ steps. This program finds where A starts to win. What does it print?
+    code: |
+      import math
+      A = lambda n: 100 * n * math.log2(n)
+      B = lambda n: n ** 2
+      n = 2
+      while A(n) >= B(n):
+          n += 1
+      print("A beats B from n =", n)
+    options:
+      - 'A beats B from n = 100'
+      - 'A beats B from n = 997'
+      - 'A beats B from n = 10'
+      - 'A beats B from n = 10000'
+    answer: B
+    solution: |
+      1. A beats B when $100\,n \log_2 n < n^2$, that is when $100 \log_2 n < n$.
+      2. Try values: at $n = 100$, $100 \times 6.64 = 664 > 100$, so B is still cheaper. At $n = 1000$, $100 \times 9.97 = 997 < 1000$, so A is cheaper. The switch happens just below 1,000.
+      3. At $n = 996$: $100 \log_2 996 \approx 996.0$, just above 996, so A is not yet strictly cheaper; at $n = 997$: $100 \log_2 997 \approx 996.1 < 997$. The loop stops at **997**: B.
+      4. A (100) and C (10) are far too early; at those sizes the factor 100 dominates. D overshoots; by 10,000 A has long been winning. This is why sorting libraries switch to insertion sort for small pieces.
+
+  - id: q102
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Someone tries to sort by grade (high to low) and then by name, using two stable sorts, but does them in this order. What does it print?
+    code: |
+      st = [("Ivy", 70), ("Ben", 85), ("Ann", 70), ("Cal", 85), ("Dot", 90)]
+      by_grade = sorted(st, key=lambda s: s[1], reverse=True)
+      print(sorted(by_grade, key=lambda s: s[0]))
+    options:
+      - '`[(''Dot'', 90), (''Ben'', 85), (''Cal'', 85), (''Ann'', 70), (''Ivy'', 70)]`'
+      - '`[(''Dot'', 90), (''Ben'', 85), (''Cal'', 85), (''Ivy'', 70), (''Ann'', 70)]`'
+      - 'It raises an error, because a sorted list cannot be sorted again'
+      - '`[(''Ann'', 70), (''Ben'', 85), (''Cal'', 85), (''Dot'', 90), (''Ivy'', 70)]`'
+    answer: D
+    solution: |
+      1. `by_grade` is `[Dot 90, Ben 85, Cal 85, Ivy 70, Ann 70]` (ties in their input order).
+      2. The second sort is by name only. All names are different, so there are no ties to preserve, and the grade order is lost completely: Ann, Ben, Cal, Dot, Ivy: **D**.
+      3. The rule is: with stable passes, sort by the **least** important criterion first and the most important **last**. Doing the name pass first, then the grade pass, would give A.
+      4. B is `by_grade` itself, the result after the first pass only. C is false: any list can be sorted again.
+
+  - id: q103
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      This version of `has_pair_with_sum` adds each value to `seen` **before** checking for its partner. What does `has_pair_with_sum([3, 4], 6)` return?
+    code: |
+      def has_pair_with_sum(nums, target):
+          seen = set()
+          for x in nums:
+              seen.add(x)
+              if target - x in seen:
+                  return True
+          return False
+    options:
+      - '`True`'
+      - '`False`'
+      - 'It raises `KeyError`'
+      - '`None`'
+    answer: A
+    solution: |
+      1. First iteration: `x = 3`. Add 3, so `seen = {3}`. Then `6 - 3 = 3` is in `seen`: return `True`.
+      2. So it returns **`True`** (A), although no two **different positions** add up to 6 (3 + 4 = 7). The 3 was paired with itself.
+      3. The lesson's version checks **before** adding, so when `x = 3` the set is still empty, and when `x = 4`, `2` is not in `{3}`: it correctly returns `False` (B).
+      4. C is wrong: `in` on a set never raises `KeyError`. D is wrong: the function always returns a bool.
+
+  - id: q104
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      An unsorted list holds $n = 2^{20}$ distinct numbers and you will receive $k$ queries for absent values. Cost model (comparisons only): linear search costs $n$ per query; sorting costs $n \log_2 n$ once; binary search costs $\log_2 n$ per query. What is the **smallest** $k$ for which "sort once, then binary search" does fewer comparisons than "linear search every time"?
+    options:
+      - '1'
+      - '1,000'
+      - '21'
+      - '$2^{20}$'
+    answer: C
+    solution: |
+      1. Linear: $k n$. Sort and search: $n \log_2 n + k \log_2 n$, with $\log_2 n = 20$.
+      2. Sorting wins when $k n > 20 n + 20 k$, i.e. $k(n - 20) > 20n$, i.e. $k > 20n/(n - 20) \approx 20.0004$.
+      3. Check the boundary: at $k = 20$, linear costs $20{,}971{,}520$ and sort-and-search costs $20{,}971{,}920$, so linear is still (just) cheaper. At $k = 21$, linear costs $22{,}020{,}096$ against $20{,}971{,}940$. So $k = 21$: **C**.
+      4. A ignores the one-off cost of sorting. B and D are far larger than needed: the break-even point is about $\log_2 n$ queries, much smaller than intuition suggests.
+
+  - id: q105
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      In which situations is a plain **set**, built once, the most suitable tool? Select all that apply.
+    options:
+      - 'A spell checker that looks up every word of a novel in a dictionary of 100,000 words'
+      - 'Reporting every sensor reading between two given values, for many pairs of values'
+      - 'Removing repeated email addresses from a mailing list when the order does not matter'
+      - 'Finding the cheapest product whose price is at least a given amount, many times'
+      - 'Counting how many times each word occurs in a text'
+    answer: [A, C]
+    solution: |
+      1. A: hundreds of thousands of exact membership questions on fixed data: a set gives $O(1)$ average lookups, and the preparation pays off. Yes.
+      2. B: range queries need order, which a set does not keep: sort once and use `bisect`.
+      3. C: `set(emails)` removes duplicates in $O(n)$, and losing the order is acceptable here. Yes.
+      4. D: "smallest item $\ge x$" is an order question: sorted list plus `bisect`.
+      5. E: counting needs a value per key: a dict or `collections.Counter`, not a set.
+      6. So the answer is **A, C**.
+
+  - id: q106
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      What does `min_gap([15, 3, 9, 20, 11])` return?
+    code: |
+      def min_gap(nums):
+          s = sorted(nums)
+          return min(s[i + 1] - s[i] for i in range(len(s) - 1))
+    options:
+      - '6'
+      - '5'
+      - '2'
+      - '4'
+    answer: C
+    solution: |
+      1. `s = sorted([15, 3, 9, 20, 11]) = [3, 9, 11, 15, 20]`.
+      2. Adjacent differences: $9 - 3 = 6$, $11 - 9 = 2$, $15 - 11 = 4$, $20 - 15 = 5$.
+      3. The minimum is **2**: C. In a sorted list the closest pair must be adjacent, so checking neighbours after an $O(n \log n)$ sort replaces the $O(n^2)$ comparison of every pair.
+      4. A is the smallest difference between neighbours in the **unsorted** list (15 and 9), which misses 9 and 11. B is the last gap. D is the gap between 11 and 15, not the smallest.
+
+  - id: q107
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      What does `pair_in_sorted([1, 2, 4, 7, 11, 15], 15)` return, and how many passes of the `while` loop does it make?
+    code: |
+      def pair_in_sorted(a, target):
+          i, j = 0, len(a) - 1
+          while i < j:
+              s = a[i] + a[j]
+              if s == target:
+                  return (i, j)
+              if s < target:
+                  i += 1
+              else:
+                  j -= 1
+          return None
+    options:
+      - '`(2, 4)`, after 4 passes'
+      - '`(0, 5)`, after 1 pass'
+      - '`None`, after 5 passes'
+      - '`(2, 4)`, after 3 passes'
+    answer: A
+    solution: |
+      1. Pass 1: `i = 0`, `j = 5`, $1 + 15 = 16 > 15$, so `j = 4`.
+      2. Pass 2: `i = 0`, `j = 4`, $1 + 11 = 12 < 15$, so `i = 1`.
+      3. Pass 3: `i = 1`, `j = 4`, $2 + 11 = 13 < 15$, so `i = 2`.
+      4. Pass 4: `i = 2`, `j = 4`, $4 + 11 = 15$: return `(2, 4)`.
+      5. So **A**. Each pass moves one pointer inward, so at most $n - 1$ passes are ever needed.
+      6. B stops at the first pair, but $1 + 15 = 16$, not 15. C is wrong because 4 + 11 = 15 exists. D misses one of the passes.
+
+  - id: q108
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      You must answer $k$ queries "how many values in `data` are at most $q$?" for a list of $n$ values. The plan is `s = sorted(data)` and then one `bisect` call per query. Which statements are true? Select all that apply.
+    options:
+      - '`bisect_right(s, q)` is exactly the number of values $\le q$'
+      - '`bisect_left(s, q)` is exactly the number of values $\le q$'
+      - 'A set built once would answer each query in $O(1)$ on average'
+      - 'The total time is $O((n + k) \log n)$'
+      - 'For a single query, one counting pass over the unsorted list ($O(n)$) is cheaper than sorting first'
+    answer: [A, D, E]
+    solution: |
+      1. A is true: `bisect_right(s, q)` is the first index whose value is greater than `q`, so exactly that many values are $\le q$.
+      2. B is false: `bisect_left(s, q)` counts the values **strictly less** than `q`; it misses values equal to `q`.
+      3. C is false: the question is about order, not membership. A set would still have to look at every value for each query.
+      4. D is true: sorting is $O(n \log n)$ once, each query $O(\log n)$, so $O(n \log n + k \log n)$.
+      5. E is true: with one query, preparation does not pay off; $O(n)$ beats $O(n \log n)$.
+      6. So the answer is **A, D, E**.
+
+  - id: q109
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Donald Knuth wrote: "premature optimization is the root of all evil. Yet we should not pass up our opportunities in that critical 3%." Which reading matches the lesson?
+    options:
+      - 'Never spend effort on performance; hardware will catch up'
+      - 'Always optimise every function before measuring anything'
+      - 'Always pick the asymptotically fastest algorithm, even for ten items'
+      - 'Do not make code complicated to save time nobody will notice, but do take the big wins, such as choosing a $\Theta(n)$ approach over a $\Theta(n^2)$ one'
+    answer: D
+    solution: |
+      1. The first half warns against complicating code to save microseconds. The second half says some choices matter a lot, and replacing a quadratic method by a linear one is not a "small efficiency"; it is usually no harder to write. That is **D**.
+      2. A ignores the second half of the quote; the lesson shows that no hardware rescues a bad growth rate on large inputs.
+      3. B contradicts the checklist, which says to measure where time goes before changing anything.
+      4. C ignores constant factors: for small inputs the simplest code is usually fast enough, and sometimes the fastest.
+
+  - id: q110
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about constant factors and big-O are true? Select all that apply.
+    options:
+      - 'An $O(n \log n)$ algorithm can be slower than an $O(n^2)$ one on small inputs'
+      - '`x in a_list` is $O(1)$ because the loop runs in C'
+      - 'Practical sorting libraries switch to insertion sort on small pieces, where its simple inner loop wins'
+      - 'Big-O tells you how many seconds a program will take'
+      - 'For a few hundred items, the clearest code is usually the right choice'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: big-O hides constant factors. With $100\,n \log_2 n$ against $n^2$, the quadratic one wins below about 1,000 items.
+      2. B is false: running in C makes each step much cheaper (typically 5 to 20 times), but the list is still scanned element by element, so it remains $O(n)$.
+      3. C is true: these hybrids (like Timsort) use insertion-style sorting for short pieces.
+      4. D is false: big-O predicts how the cost **grows**, not seconds; the same algorithm can differ tenfold between a Python loop and a built-in.
+      5. E is true: for small $n$ almost anything is fast, so clarity wins.
+      6. So the answer is **A, C, E**.
