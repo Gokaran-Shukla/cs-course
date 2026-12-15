@@ -83,7 +83,7 @@ def walk(nodes, report, where):
 
 
 def main():
-    targets = [Path(a) for a in sys.argv[1:]] or [ROOT / "content" / "lessons"]
+    targets = [Path(a).resolve() for a in sys.argv[1:]] or [ROOT / "content" / "lessons"]
     files = []
     for t in targets:
         files += sorted(t.rglob("*.md")) if t.is_dir() else [t]
