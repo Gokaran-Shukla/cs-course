@@ -27,8 +27,9 @@ def run(code: str, timeout=60):
         f.write(code)
         name = f.name
     try:
+        # Run each block in its own scratch folder so files it writes don't litter the course.
         p = subprocess.run([sys.executable, name], input="5\n" * 50, capture_output=True,
-                           text=True, timeout=timeout)
+                           text=True, timeout=timeout, cwd=tempfile.mkdtemp())
         return p.returncode, p.stdout, p.stderr
     except subprocess.TimeoutExpired:
         return 1, "", "TIMEOUT"
