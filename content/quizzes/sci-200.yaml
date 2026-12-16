@@ -1,0 +1,2408 @@
+module: sci-200
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: NumPy arrays
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which properties of a NumPy array make arithmetic on it much faster than on a Python list of numbers? Select all that apply.
+    options:
+      - 'Every element has the same type (the array is homogeneous)'
+      - 'The raw numbers sit side by side in one contiguous block of memory'
+      - 'The element-by-element loop runs in compiled C code inside NumPy'
+      - 'Each element is stored as a separate Python object reached through a pointer'
+      - 'An array can grow cheaply one element at a time with `np.append`'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: because every element shares one dtype, NumPy checks the type once for the whole array instead of once per element.
+      2. B is true: the numbers are stored next to each other with no pointers to follow, which is fast for the processor to stream through.
+      3. C is true: the loop over elements runs in compiled C inside NumPy, not in the Python interpreter.
+      4. D is false: that describes a Python **list**, whose elements are separate objects reached through pointers. It is the reason lists are slow.
+      5. E is false: `np.append` copies the whole array every call, so growing an array one element at a time is slow. The lesson says to build a list and convert once, or create the array at its final size.
+      6. So the answer is **A, B, C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What does `print(np.linspace(0, 1, 5))` print?
+    options:
+      - '`[0.  0.2 0.4 0.6 0.8]`'
+      - '`[0.   0.25 0.5  0.75 1.  ]`'
+      - '`[0.  0.2 0.4 0.6 0.8 1. ]`'
+      - '`[0 1 2 3 4]`'
+    answer: B
+    solution: |
+      1. `np.linspace(start, stop, num)` returns exactly `num` equally spaced points, with **both** ends included.
+      2. Five points from 0 to 1 make four gaps, so the spacing is $1/4 = 0.25$: the points are 0, 0.25, 0.5, 0.75, 1.
+      3. A is what `np.arange(0, 1, 0.2)` gives: the stop value is excluded and the step is 0.2.
+      4. C has six points (spacing 0.2), which would need `np.linspace(0, 1, 6)`: the classic fencepost slip of dividing by `num` instead of `num - 1`.
+      5. D is `np.arange(5)`, integers from 0 to 4.
+      6. So the answer is **B**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What does `print(np.arange(2, 11, 3))` print?
+    options:
+      - '`[2 5 8 11]`'
+      - '`[3 6 9]`'
+      - '`[2 5 8 10]`'
+      - '`[2 5 8]`'
+    answer: D
+    solution: |
+      1. `np.arange(start, stop, step)` works like `range`: start at 2 and add 3 while the value is below the stop, 11.
+      2. The values are 2, 5, 8; the next would be 11, which is not below 11, so it is excluded.
+      3. The inputs are integers, so the result has an integer dtype and prints without decimal points: `[2 5 8]`.
+      4. A includes the stop value, which `arange` never does. B starts at 3 instead of 2. C forces the end point 10 into the array, which is what `linspace` style thinking would expect, but `arange` only adds whole steps.
+      5. So the answer is **D**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What is `np.zeros((4, 5)).nbytes`?
+    options:
+      - '`20`'
+      - '`40`'
+      - '`160`'
+      - '`80`'
+    answer: C
+    solution: |
+      1. `np.zeros((4, 5))` has shape `(4, 5)`, so `size` is $4 \times 5 = 20$ elements.
+      2. `np.zeros` makes `float64` by default, and each `float64` takes 8 bytes (`itemsize` is 8).
+      3. `nbytes` is size times itemsize: $20 \times 8 = 160$ bytes.
+      4. A is `size`, the number of elements, not bytes. B would be 2 bytes per element and D 4 bytes per element (`float32`); neither matches the default dtype.
+      5. So the answer is **C**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which of these calls create an array with dtype `float64`? Select all that apply.
+    options:
+      - '`np.zeros(3)`'
+      - '`np.array([1, 2, 3])`'
+      - '`np.array([1, 2.0])`'
+      - '`np.arange(5)`'
+      - '`np.linspace(0, 1, 3)`'
+    answer: [A, C, E]
+    solution: |
+      1. A: `np.zeros` creates `float64` by default. Float.
+      2. B: every element is a Python `int`, so NumPy picks an integer dtype (`int64` on most machines). Not float.
+      3. C: one element is the float `2.0`, so NumPy upcasts the whole array to `float64`. Float.
+      4. D: `np.arange` with integer arguments gives integers `[0 1 2 3 4]`. Not float.
+      5. E: `linspace` computes fractional spacings and always returns floats (here `[0.  0.5 1. ]`). Float.
+      6. So the answer is **A, C, E**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Which call makes a 2 by 3 array of ones?
+    options:
+      - '`np.ones(2, 3)`'
+      - '`np.ones((2, 3))`'
+      - '`np.ones([3, 2])`'
+      - '`np.ones(6)`'
+    answer: B
+    solution: |
+      1. The shape of a new array is passed as **one** argument, a tuple such as `(2, 3)` (2 rows, 3 columns).
+      2. B passes the tuple `(2, 3)` and gives the 2 by 3 array of `1.0`.
+      3. A passes two separate arguments; the second positional argument of `np.ones` is the dtype, so NumPy raises `TypeError: Cannot interpret '3' as a data type`.
+      4. C is a valid shape, but it is 3 rows by 2 columns, the transpose of what was asked.
+      5. D gives a 1D array of six ones, shape `(6,)`.
+      6. So the answer is **B**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      `m` has shape `(3, 4)`. What is the shape of `m.sum(axis=0)`?
+    options:
+      - '`(3,)`'
+      - '`(4,)`'
+      - '`(3, 4)`'
+      - '`(1, 4)`'
+    answer: B
+    solution: |
+      1. A reduction with `axis=k` **collapses** axis `k`: that axis disappears from the shape.
+      2. Axis 0 has length 3 (the rows). Removing it from `(3, 4)` leaves `(4,)`: one sum per column, adding down the rows.
+      3. A is what `axis=1` gives (one sum per row). C is the unreduced shape. D keeps the collapsed axis with length 1, which only happens with `keepdims=True`.
+      4. So the answer is **B**.
+
+  - id: q008
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      `a = np.arange(6)`. Which of these give a **view** that shares memory with `a`? Select all that apply.
+    options:
+      - '`a[1:4]`'
+      - '`a.copy()`'
+      - '`a.reshape(2, 3)`'
+      - '`a.T`'
+      - '`a + 0`'
+    answer: [A, C, D]
+    solution: |
+      1. A: basic slicing makes a view, a new header looking into the same memory. View.
+      2. B: `.copy()` exists precisely to make an independent array. Copy.
+      3. C: `reshape` gives the same numbers a new shape and returns a view whenever it can (it always can for a fresh contiguous array). View.
+      4. D: `.T` just swaps the strides in the header; no data moves. View (for a 1D array it is the same shape, but still a view).
+      5. E: arithmetic always creates a brand-new result array, even when adding 0. Copy.
+      6. So the answer is **A, C, D**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      small = np.array([100, 120], dtype=np.int8)
+      print(small + small)
+    options:
+      - '`[200 240]`'
+      - '`[127 127]`'
+      - '`[-56 -16]`'
+      - 'An `OverflowError`'
+    answer: C
+    solution: |
+      1. `int8` holds whole numbers from $-128$ to $127$ (256 possible values).
+      2. The true sums are $200$ and $240$, which do not fit.
+      3. NumPy integers are fixed-size like C integers and **wrap around** silently: the stored value is the true value minus 256. $200 - 256 = -56$ and $240 - 256 = -16$.
+      4. So the line prints `[-56 -16]`, with no error and no warning.
+      5. A is what Python's own unlimited integers would give. B describes saturation (clamping at the maximum), which NumPy integer arithmetic does not do. D: array arithmetic does not raise on overflow.
+      6. So the answer is **C**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      counts = np.zeros(3, dtype=int)
+      counts[0] = 2.9
+      counts[1] = -1.7
+      print(counts)
+    options:
+      - '`[ 3 -2  0]`'
+      - '`[ 2 -2  0]`'
+      - '`[2.9 -1.7 0. ]`'
+      - '`[ 2 -1  0]`'
+    answer: D
+    solution: |
+      1. `counts` has an integer dtype, and storing a float into an integer array converts it to an integer without any warning.
+      2. The conversion **truncates** towards zero: it throws away the fractional part. `2.9` becomes `2`, and `-1.7` becomes `-1`.
+      3. `counts[2]` was never changed and stays `0`. The printout is `[ 2 -1  0]`.
+      4. A rounds to the nearest integer, which is not what happens. B rounds down (floor), which would turn `-1.7` into `-2`. C assumes the array changes its dtype to hold floats; an array's dtype never changes on assignment.
+      5. So the answer is **D**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      a = np.arange(6)
+      b = a.reshape(2, 3)
+      b[1, 0] = 50
+      print(a)
+    options:
+      - '`[ 0  1  2 50  4  5]`'
+      - '`[0 1 2 3 4 5]`'
+      - '`[ 0 50  2  3  4  5]`'
+      - '`[[ 0  1  2] [50  4  5]]`'
+    answer: A
+    solution: |
+      1. `a` is `[0 1 2 3 4 5]`.
+      2. `a.reshape(2, 3)` returns a **view**: the same six numbers seen as two rows of three, laid out row by row. Row 0 is `0 1 2` and row 1 is `3 4 5`.
+      3. `b[1, 0]` is row 1, column 0, which is the fourth number in memory, `a[3]`.
+      4. Setting it to 50 changes the shared memory, so `a` becomes `[ 0  1  2 50  4  5]`.
+      5. B assumes `reshape` copied the data. C confuses `b[1, 0]` with `a[1]`. D prints `b`, not `a`: `a` keeps its own 1D shape.
+      6. So the answer is **A**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      `m = np.arange(12).reshape(3, 4)`. Which statements are true? Select all that apply.
+    options:
+      - '`m.sum(axis=1)` is `[ 6 22 38]`'
+      - '`m.max(axis=0)` is `[ 8  9 10 11]`'
+      - '`m.argmax(axis=1)` is `[3 3 3]`'
+      - '`m.mean(axis=0, keepdims=True).shape` is `(1, 4)`'
+      - '`m.sum()` is `78`'
+    answer: [A, B, C, D]
+    solution: |
+      1. The rows of `m` are `[0 1 2 3]`, `[4 5 6 7]` and `[8 9 10 11]`.
+      2. A: `axis=1` collapses the columns, giving one total per row: $0+1+2+3 = 6$, $4+5+6+7 = 22$, $8+9+10+11 = 38$. True.
+      3. B: `axis=0` collapses the rows, giving the largest value in each column, which is always the bottom row: `[ 8  9 10 11]`. True.
+      4. C: in every row the largest value is in the last column, index 3, so `argmax` along axis 1 gives `[3 3 3]`. True.
+      5. D: `keepdims=True` keeps the collapsed axis 0 with length 1, so `(3, 4)` becomes `(1, 4)`. True.
+      6. E: the total of $0 + 1 + \dots + 11$ is $11 \times 12 / 2 = 66$, not 78 (78 would be the sum up to 12). False.
+      7. So the answer is **A, B, C, D**.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which of these lines raise an error in current NumPy? Select all that apply.
+    options:
+      - '`np.array([[1, 2], [3]])`'
+      - '`np.arange(12).reshape(3, 5)`'
+      - '`np.arange(12).reshape(-1, 4)`'
+      - '`np.arange(12).reshape(2, -1, 3)`'
+      - '`np.arange(12).reshape(-1, -1)`'
+    answer: [A, B, E]
+    solution: |
+      1. A: the rows have lengths 2 and 1, so the data is ragged and cannot form a 2D array. Recent NumPy raises `ValueError` ("inhomogeneous shape"). Error.
+      2. B: `reshape` must keep the total size; $3 \times 5 = 15 \ne 12$, so it raises `ValueError: cannot reshape array of size 12 into shape (3,5)`. Error.
+      3. C: `-1` means "work it out": $12 / 4 = 3$, giving shape `(3, 4)`. Fine.
+      4. D: $12 / (2 \times 3) = 2$, so the shape is `(2, 2, 3)`. Fine.
+      5. E: only **one** length may be `-1`; with two unknowns NumPy cannot work them out and raises `ValueError: can only specify one unknown dimension`. Error.
+      6. So the answer is **A, B, E**.
+
+  - id: q014
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Each snippet starts from a fresh `a = np.arange(5)`. After which snippets is `a` still `[0 1 2 3 4]`? Select all that apply.
+    options:
+      - '`b = a[:3]; b += 1`'
+      - '`b = a[:3].copy(); b += 1`'
+      - '`b = a + 1`'
+      - '`b = a; b[0] = 9`'
+      - '`b = a * 2; b[0] = 9`'
+    answer: [B, C, E]
+    solution: |
+      1. A: `a[:3]` is a view, and `b += 1` changes the view in place, so `a` becomes `[1 2 3 3 4]`. Changed.
+      2. B: `.copy()` makes an independent array; changing it leaves `a` alone. Unchanged.
+      3. C: `a + 1` builds a new array; `a` itself is not touched. Unchanged.
+      4. D: plain assignment `b = a` copies nothing at all; `b` is a second name for the same array, so `a` becomes `[9 1 2 3 4]`. Changed.
+      5. E: `a * 2` is a new array, so writing into it does not affect `a`. Unchanged.
+      6. So the answer is **B, C, E**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      print(np.arange(24).reshape(2, 3, 4)[1].sum(axis=0))
+    options:
+      - '`[48 51 54 57]`'
+      - '`[12 13 14 15]`'
+      - '`[ 54  70  86]`'
+      - '`[12 16 20]`'
+    answer: A
+    solution: |
+      1. `np.arange(24).reshape(2, 3, 4)` holds two blocks of shape `(3, 4)`. Block 0 holds 0 to 11 and block 1 holds 12 to 23 (row-major order).
+      2. `[1]` picks block 1, a `(3, 4)` array with rows `[12 13 14 15]`, `[16 17 18 19]`, `[20 21 22 23]`.
+      3. `.sum(axis=0)` collapses the 3 rows, adding down each column: $12+16+20 = 48$, $13+17+21 = 51$, $14+18+22 = 54$, $15+19+23 = 57$.
+      4. The result, shape `(4,)`, is `[48 51 54 57]`.
+      5. B is just the first row of the block. C is the row sums (`axis=1`): $12+13+14+15 = 54$ and so on. D is the first column, not a sum.
+      6. So the answer is **A**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      `m = np.arange(12, dtype=np.int64).reshape(3, 4)`. Which statements are true? Select all that apply.
+    options:
+      - '`m.strides` is `(32, 8)`'
+      - '`m.T.strides` is `(8, 32)`'
+      - '`m[::2, :].strides` is `(64, 8)`'
+      - '`m[:, ::2].strides` is `(32, 8)`'
+      - '`np.shares_memory(m, m.T)` is `True`'
+    answer: [A, B, C, E]
+    solution: |
+      1. Each `int64` is 8 bytes and each row holds 4 of them, so moving to the next row jumps $4 \times 8 = 32$ bytes and to the next column 8 bytes.
+      2. A: strides are `(32, 8)`. True.
+      3. B: transposing swaps the two strides without moving any data: `(8, 32)`. True.
+      4. C: taking every second row means jumping two rows, $2 \times 32 = 64$ bytes; columns are untouched: `(64, 8)`. True.
+      5. D: every second column is a jump of $2 \times 8 = 16$ bytes, so the strides are `(32, 16)`, not `(32, 8)`. False.
+      6. E: `m.T` is a view of the same memory. True.
+      7. So the answer is **A, B, C, E**.
+
+  - id: q017
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      This computes a moving average with `cumsum`. What does it print?
+    code: |
+      import numpy as np
+      x = np.array([2., 4, 6, 8])
+      S = np.concatenate([[0.], np.cumsum(x)])
+      print((S[2:] - S[:-2]) / 2)
+    options:
+      - '`[2. 4. 6. 8.]`'
+      - '`[3. 5. 7.]`'
+      - '`[ 6. 10. 14.]`'
+      - '`[3. 5. 7. 4.]`'
+    answer: B
+    solution: |
+      1. `np.cumsum(x)` is `[ 2.  6. 12. 20.]`; with a leading 0, `S` is `[ 0.  2.  6. 12. 20.]` (length 5).
+      2. `S[2:]` is `[ 6. 12. 20.]` and `S[:-2]` is `[ 0.  2.  6.]`; both have length $5 - 2 = 3$.
+      3. Their difference is `[ 6. 10. 14.]`: the sums of the windows `(2, 4)`, `(4, 6)` and `(6, 8)`.
+      4. Dividing by the window size 2 gives the averages `[3. 5. 7.]`.
+      5. A is the original data. C forgets to divide by `k`. D has four values, but a window of 2 over 4 numbers gives only $4 - 2 + 1 = 3$ windows.
+      6. So the answer is **B**.
+
+  - id: q018
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+
+      def scale(v):
+          v /= np.abs(v).max()
+          return v
+
+      data = np.array([2.0, -4.0])
+      w = scale(data)
+      print(data, np.shares_memory(data, w))
+    options:
+      - '`[ 2. -4.] False`'
+      - '`[ 2. -4.] True`'
+      - '`[ 0.5 -1. ] True`'
+      - '`[ 0.5 -1. ] False`'
+    answer: C
+    solution: |
+      1. Inside `scale`, `v` is another name for the caller's array `data`; passing an array to a function copies nothing.
+      2. `np.abs(v).max()` is 4.0.
+      3. `v /= 4.0` divides **in place**, writing into the same memory, so `data` itself becomes `[ 0.5 -1. ]`.
+      4. The function returns that same array, so `w` and `data` are the same object and certainly share memory: `True`.
+      5. A and B assume the input is left alone, which would only be true with `v = v / ...` (a new array). D gets the values right but forgets that no new array was ever made. This is exactly the trap the lesson's "normalise without side effects" exercise warns about.
+      6. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Vectorisation and broadcasting
+  # ------------------------------------------------------------------
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      `x` is a NumPy array of angles. Which line computes the sine of every element in one vectorised call?
+    options:
+      - '`math.sin(x)`'
+      - '`x.sin()`'
+      - '`np.sin(x)`'
+      - '`sin(x)` with no import'
+    answer: C
+    solution: |
+      1. `np.sin` is a **universal function** (ufunc): it applies the sine element by element, in compiled code, and returns an array of the same shape.
+      2. A: the `math` module's functions only accept single numbers; `math.sin(x)` on an array raises `TypeError`.
+      3. B: arrays have methods such as `sum` and `mean`, but no `sin` method, so this raises `AttributeError`.
+      4. D: without an import there is no name `sin` at all, so Python raises `NameError`.
+      5. So the answer is **C**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which of these shapes can be broadcast together with an array of shape `(5, 3)`? Select all that apply.
+    options:
+      - '`(3,)`'
+      - '`(5,)`'
+      - '`(5, 1)`'
+      - '`(1, 3)`'
+      - '`(3, 5)`'
+    answer: [A, C, D]
+    solution: |
+      1. Rule: pad the shorter shape with 1s on the **left**, then each pair of lengths must be equal or contain a 1.
+      2. A: `(3,)` pads to `(1, 3)`; 5 vs 1 is fine and 3 vs 3 matches. Compatible (added to every row).
+      3. B: `(5,)` pads to `(1, 5)`; 3 vs 5 clash. Error.
+      4. C: `(5, 1)`: 5 vs 5 match and 1 vs 3 stretches. Compatible (added to every column).
+      5. D: `(1, 3)`: 1 stretches to 5 and 3 matches. Compatible.
+      6. E: `(3, 5)`: 5 vs 3 clash on the first axis (and 3 vs 5 on the second). Error.
+      7. So the answer is **A, C, D**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What is the shape of `np.ones((4, 1)) * np.ones((1, 6))`?
+    options:
+      - '`(4, 1)`'
+      - '`(4, 6)`'
+      - '`(1, 6)`'
+      - 'An error, because 1 and 6 differ'
+    answer: B
+    solution: |
+      1. Both shapes already have two axes, so no padding is needed.
+      2. Axis 0: 4 vs 1, compatible; the 1 stretches to 4.
+      3. Axis 1: 1 vs 6, compatible; the 1 stretches to 6.
+      4. The result takes the larger length on each axis: `(4, 6)`, an "outer" table of every combination.
+      5. A and C keep only one operand's shape. D misreads the rule: lengths must be equal **or one of them is 1**, and here one of them is always 1.
+      6. So the answer is **B**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      `x = np.arange(5.0)` has shape `(5,)`. What is the shape of `x[None, :]`?
+    options:
+      - '`(5,)`'
+      - '`(5, 1)`'
+      - '`(1, 5)`'
+      - '`(1, 1, 5)`'
+    answer: C
+    solution: |
+      1. `np.newaxis` is simply `None`, and indexing with it inserts a new axis of length 1 at that position.
+      2. In `x[None, :]` the `None` comes first, so the new axis is axis 0, and the original length 5 moves to axis 1: shape `(1, 5)`, a row.
+      3. A ignores the new axis. B is `x[:, None]`, with the new axis at the end (a column). D inserts two axes, which would need two `None`s.
+      4. So the answer is **C**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which pairings of a loop pattern with its vectorised NumPy form are correct? Select all that apply.
+    options:
+      - '`y[i] = x[i+1] - x[i]` ↔ `y = np.diff(x)`'
+      - '`s[i] = s[i-1] + x[i]` (running total) ↔ `s = np.cumsum(x)`'
+      - '`count += (x[i] > c)` ↔ `count = (x > c).sum()`'
+      - '`best = max(best, x[i])` ↔ `best = x.argmax()`'
+      - '`if x[i] > 0: y[i] = f(x[i]) else: y[i] = g(x[i])` ↔ `y = np.where(x > 0, f(x), g(x))`'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: `np.diff(x)` is exactly the differences of neighbours, `x[1:] - x[:-1]`. Correct.
+      2. B: a running total is a cumulative sum, `np.cumsum`. Correct.
+      3. C: the comparison gives a boolean array, and summing it counts the `True` values. Correct.
+      4. D: `argmax` returns the **index** of the largest element, not its value. The loop computes the value, which is `x.max()`. Incorrect.
+      5. E: `np.where(cond, A, B)` takes `A` where the condition holds and `B` elsewhere. Correct.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q024
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      `x = np.array([1.0, -2.0, 3.0])`. What happens when Python runs `if x > 0: print("positive")`?
+    options:
+      - 'It prints "positive", because the first element is positive'
+      - 'It raises `ValueError`: the truth value of an array with more than one element is ambiguous'
+      - 'It prints "positive" if any element is positive'
+      - 'It prints nothing, because not every element is positive'
+    answer: B
+    solution: |
+      1. `x > 0` is an array, `[ True False  True]`, not a single `True` or `False`.
+      2. `if` needs one truth value, and NumPy refuses to guess whether you meant "any" or "all", so it raises `ValueError: The truth value of an array with more than one element is ambiguous`.
+      3. A, C and D each assume NumPy silently picks one interpretation, but it never does. You must say which: `(x > 0).any()`, `(x > 0).all()`, or use `np.where` for element-wise choices.
+      4. So the answer is **B**.
+
+  - id: q025
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      `data` has shape `(3, 2)`. Which expressions have shape `(3, 1)`, ready to broadcast across each row of `data`? Select all that apply.
+    options:
+      - '`data.mean(axis=1, keepdims=True)`'
+      - '`data.mean(axis=1)[:, None]`'
+      - '`data.mean(axis=1)`'
+      - '`data.mean(axis=0, keepdims=True)`'
+      - '`data[:, :1]`'
+    answer: [A, B, E]
+    solution: |
+      1. A: `axis=1` collapses the 2 columns; `keepdims=True` keeps that axis with length 1: `(3, 1)`.
+      2. B: `data.mean(axis=1)` is `(3,)`, and `[:, None]` adds an axis at the end: `(3, 1)`.
+      3. C: without `keepdims` the result is `(3,)`, which would pad to `(1, 3)` and clash with `(3, 2)`.
+      4. D: `axis=0` collapses the rows instead, giving `(1, 2)`, one value per column.
+      5. E: a slice keeps its axis, so the first column taken as `:1` has shape `(3, 1)`.
+      6. So the answer is **A, B, E**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      M = np.arange(6).reshape(2, 3)
+      print(M + np.array([10, 20, 30]))
+    options:
+      - '`[[10 21 32] [13 24 35]]`'
+      - '`[[10 11 12] [23 24 25]]`'
+      - 'A `ValueError`, because the shapes differ'
+      - '`[[10 20 30] [10 20 30]]`'
+    answer: A
+    solution: |
+      1. `M` is `[[0 1 2], [3 4 5]]`, shape `(2, 3)`.
+      2. The added array has shape `(3,)`, which pads to `(1, 3)`: a row, stretched down to both rows of `M`.
+      3. Row 0: `[0+10, 1+20, 2+30]` = `[10 21 32]`. Row 1: `[3+10, 4+20, 5+30]` = `[13 24 35]`.
+      4. B adds 10 to row 0 and 20 to row 1, as if the vector were a column; that needs shape `(2, 1)`. C forgets that a length-1 (padded) axis stretches. D ignores `M`'s values.
+      5. So the answer is **A**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      a = np.array([1, 2, 3])
+      b = np.array([10, 20])
+      t = a[:, None] * b
+      print(t.shape, t[2, 1])
+    options:
+      - '`(2, 3) 30`'
+      - '`(3, 2) 60`'
+      - '`(3, 2) 30`'
+      - 'An error, because 3 and 2 differ'
+    answer: B
+    solution: |
+      1. `a[:, None]` has shape `(3, 1)`; `b` has shape `(2,)`, which pads to `(1, 2)`.
+      2. Broadcasting gives a `(3, 2)` table with entry `t[i, j] = a[i] * b[j]`: an outer product.
+      3. `t[2, 1]` is `a[2] * b[1] = 3 * 20 = 60`.
+      4. A swaps the axes (that would be `b[:, None] * a`). C uses `b[0]` instead of `b[1]`. D forgets that the `None` axis has length 1, so nothing clashes.
+      5. So the answer is **B**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Consider the code below. Which statements are true? Select all that apply.
+    code: |
+      import numpy as np
+      x = np.array([-2.0, 1.0, 3.0])
+      y = np.where(x > 0, x**2, -x)
+    options:
+      - '`y` is `[2. 1. 9.]`'
+      - 'Both `x**2` and `-x` are computed for all three elements'
+      - '`x` is changed in place to `[2. 1. 9.]`'
+      - 'Writing `if x > 0: y = x**2 else: y = -x` instead would raise a `ValueError`'
+    answer: [A, B, D]
+    solution: |
+      1. The condition `x > 0` is `[False  True  True]`.
+      2. A: where it is true take `x**2` (giving 1 and 9), elsewhere take `-x` (giving 2 for the first element): `[2. 1. 9.]`. True.
+      3. B: the arguments are evaluated before `np.where` is called, so both whole arrays `x**2` and `-x` are computed for every element; the lesson warns this matters when one branch would produce warnings. True.
+      4. C: `np.where` returns a new array and leaves `x` as `[-2.  1.  3.]`. False.
+      5. D: `if` on a 3-element boolean array raises "truth value ... is ambiguous". True.
+      6. So the answer is **A, B, D**.
+
+  - id: q029
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      `f` holds samples of $f(x) = x^2$ at $x = 0, 1, 2, 3, 4$ (so `h = 1`). What does the three-point second-derivative formula print?
+    code: |
+      import numpy as np
+      f = np.array([0., 1., 4., 9., 16.])
+      h = 1
+      print((f[2:] - 2 * f[1:-1] + f[:-2]) / h**2)
+    options:
+      - '`[2. 2. 2.]`'
+      - '`[2. 2. 2. 2. 2.]`'
+      - '`[1. 3. 5. 7.]`'
+      - '`[ 4. 10. 18.]`'
+    answer: A
+    solution: |
+      1. `f[2:]` is `[ 4.  9. 16.]`, `f[1:-1]` is `[1. 4. 9.]` and `f[:-2]` is `[0. 1. 4.]`: three aligned slices for the three interior points.
+      2. Element by element: $4 - 2 + 0 = 2$, $9 - 8 + 1 = 2$, $16 - 18 + 4 = 2$. Dividing by $h^2 = 1$ changes nothing.
+      3. The result is `[2. 2. 2.]`, matching $f'' = 2$ exactly (the formula is exact for a parabola).
+      4. B has five values, but the formula only exists at interior points, so there are $5 - 2 = 3$. C is `np.diff(f)`, the first differences. D adds the three slices without the $-2$ weight on the middle one.
+      5. So the answer is **A**.
+
+  - id: q030
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      x = np.array([3, 1, 4, 1, 5])
+      print(np.cumsum(np.diff(x)))
+    options:
+      - '`[3 1 4 1 5]`'
+      - '`[-2  3 -3  4]`'
+      - '`[ 3  4  8  9 14]`'
+      - '`[-2  1 -2  2]`'
+    answer: D
+    solution: |
+      1. `np.diff(x)` gives neighbour differences: $1-3 = -2$, $4-1 = 3$, $1-4 = -3$, $5-1 = 4$, so `[-2  3 -3  4]` (one element shorter).
+      2. `np.cumsum` adds them up as it goes: $-2$, $-2+3 = 1$, $1-3 = -2$, $-2+4 = 2$, so `[-2  1 -2  2]`.
+      3. These are `x[1:] - x[0]`: the cumulative sum of differences rebuilds the signal relative to its first value.
+      4. A assumes `cumsum` exactly undoes `diff`, but the starting value 3 was lost. B stops after `diff`. C is `np.cumsum(x)`.
+      5. So the answer is **D**.
+
+  - id: q031
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which loops can be replaced directly by a single vectorised NumPy expression (no recurrence tricks)? Select all that apply.
+    options:
+      - '`for i in range(n): y[i] = x[i]**2 + 1`'
+      - '`for n in range(N - 1): x[n+1] = x[n] + dt * np.sin(x[n])`'
+      - '`for i in range(n): for j in range(m): c[i, j] = a[i] - b[j]`'
+      - '`for i in range(n): count += x[i] > 0.5`'
+    answer: [A, C, D]
+    solution: |
+      1. A: each `y[i]` depends only on `x[i]`, so `y = x**2 + 1`. Vectorisable.
+      2. B: this is a nonlinear time step; `x[n+1]` cannot be computed before `x[n]` is known, so the steps must run in order. Not vectorisable (you can only vectorise across independent systems).
+      3. C: a double loop over independent pairs is an outer operation: `c = a[:, None] - b[None, :]`. Vectorisable.
+      4. D: counting is `(x > 0.5).sum()`. Vectorisable.
+      5. So the answer is **A, C, D**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      What is the shape of `np.ones((8, 1, 6, 1)) + np.ones((7, 1, 5))`?
+    options:
+      - '`(8, 1, 6, 5)`'
+      - '`(7, 8, 6, 5)`'
+      - 'A broadcasting `ValueError`'
+      - '`(8, 7, 6, 5)`'
+    answer: D
+    solution: |
+      1. Pad the shorter shape on the left: `(7, 1, 5)` becomes `(1, 7, 1, 5)`.
+      2. Compare axis by axis with `(8, 1, 6, 1)`: 8 vs 1 → 8; 1 vs 7 → 7; 6 vs 1 → 6; 1 vs 5 → 5. Every pair contains a 1 or is equal, so nothing clashes.
+      3. The result takes the larger length on each axis: `(8, 7, 6, 5)`.
+      4. A forgets that the second axis stretches to 7. B pads on the wrong side and reorders the axes. C would only happen if some pair differed with neither being 1.
+      5. So the answer is **D**.
+
+  - id: q033
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A student checks that two arrays holding the same three numbers agree, but one came out as a column. What does this print?
+    code: |
+      import numpy as np
+      x = np.array([1., 2., 3.])
+      y = np.array([[1.], [2.], [3.]])
+      print(np.abs(x - y).max())
+    options:
+      - '`0.0`'
+      - '`2.0`'
+      - '`[0. 0. 0.]`'
+      - 'A `ValueError`, because the shapes differ'
+    answer: B
+    solution: |
+      1. `x` has shape `(3,)` (padded to `(1, 3)`) and `y` has shape `(3, 1)`.
+      2. They broadcast to a `(3, 3)` table with entry `[i, j] = x[j] - y[i]`, every value minus every other value, not an element-wise difference.
+      3. The largest absolute difference in that table is $|3 - 1| = 2$, so it prints `2.0`.
+      4. A is what the student expected from an element-wise comparison. C is an element-wise difference, which never happens here. D: the shapes are compatible, which is exactly why this bug is silent. The fix is `y.ravel()` or `x[:, None]`.
+      5. So the answer is **B**.
+
+  - id: q034
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      `pos` has shape `(N, 3)`, the positions of $N$ particles (with $N \ne 3$). Which expressions give the `(N, N)` matrix of distances $|\mathbf{r}_i - \mathbf{r}_j|$? Select all that apply.
+    options:
+      - '`np.sqrt(((pos[:, None, :] - pos[None, :, :])**2).sum(axis=-1))`'
+      - '`np.linalg.norm(pos[:, None] - pos[None], axis=2)`'
+      - '`np.sqrt(((pos - pos.T)**2).sum(axis=1))`'
+      - '`np.sqrt(((pos[:, None, :] - pos[None, :, :])**2).sum(axis=0))`'
+    answer: [A, B]
+    solution: |
+      1. A: `(N, 1, 3) - (1, N, 3)` broadcasts to `(N, N, 3)`, the difference vectors. Squaring and summing over the last axis (the coordinates) gives `(N, N)` squared distances; the square root gives distances. Correct.
+      2. B: `pos[:, None]` is `(N, 1, 3)` and `pos[None]` is `(1, N, 3)`, the same difference array; `np.linalg.norm(..., axis=2)` takes the length along the coordinate axis. Correct.
+      3. C: `pos` is `(N, 3)` and `pos.T` is `(3, N)`; these do not broadcast unless $N = 3$, so it raises a `ValueError`.
+      4. D: summing over axis 0 adds over particle $i$ instead of over the coordinates, giving an `(N, 3)` array that is not a distance matrix.
+      5. So the answer is **A, B**.
+
+  - id: q035
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      The vectorised energy code builds `diff = pos[:, None, :] - pos[None, :, :]` in `float64`. Roughly how much memory does `diff` need for $N = 10^4$ particles?
+    options:
+      - 'About 2.4 MB'
+      - 'About 240 MB'
+      - 'About 2.4 GB'
+      - 'About 24 GB'
+    answer: C
+    solution: |
+      1. `diff` has shape `(N, N, 3)`, so it holds $3N^2 = 3 \times 10^8$ numbers.
+      2. Each `float64` takes 8 bytes: $3 \times 10^8 \times 8 = 2.4 \times 10^9$ bytes, about 2.4 GB.
+      3. A and B are off by factors of 1000 and 10 (for instance forgetting the factor 3 and 8, or using $N$ instead of $N^2$). D is ten times too big.
+      4. This is the lesson's warning: vectorisation trades memory for speed, and for large $N$ you work in blocks.
+      5. So the answer is **C**.
+
+  - id: q036
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      The resonance-curve example simulates 400 driven oscillators with one time loop, where `omega`, `x` and `v` are arrays of length 400. Which statements are true? Select all that apply.
+    options:
+      - 'The time loop must remain, because each step needs the result of the previous step'
+      - 'Inside each time step, all 400 oscillators are updated with array arithmetic'
+      - 'The loop over frequencies can disappear because oscillators with different driving frequencies do not affect each other'
+      - 'The time loop could be replaced by a `cumsum`, because each update is a sum'
+      - 'Semi-implicit Euler updates `x` with the old `v`, then updates `v`'
+    answer: [A, B, C]
+    solution: |
+      1. A: step $n+1$ uses `x` and `v` from step $n$, so time stepping is inherently sequential. True.
+      2. B: `a`, `v` and `x` are computed for all oscillators at once with array expressions. True.
+      3. C: the oscillators are independent systems, so they can live on one array axis. True.
+      4. D: the update depends on the current state through the force, so it is not a plain running sum of known numbers; `cumsum` cannot replace it. False.
+      5. E: semi-implicit Euler does the opposite: it updates `v` first and then uses the **new** `v` to update `x`. False.
+      6. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Indexing, masks and fancy indexing
+  # ------------------------------------------------------------------
+  - id: q037
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      `m = np.arange(20).reshape(4, 5)`. What is `m[1, 3]`?
+    options:
+      - '`16`'
+      - '`13`'
+      - '`3`'
+      - '`8`'
+    answer: D
+    solution: |
+      1. The rows of `m` are `0..4`, `5..9`, `10..14`, `15..19` (5 numbers per row, row-major order).
+      2. `m[1, 3]` is row 1, column 3. Row 1 is `[5 6 7 8 9]`, and its column 3 is `8`. Equivalently, $1 \times 5 + 3 = 8$.
+      3. A swaps the indices (row 3, column 1: $3 \times 5 + 1 = 16$). B is row 2, column 3. C ignores the row.
+      4. So the answer is **D**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      `m = np.arange(20).reshape(4, 5)`. Which expressions have shape `(4,)`? Select all that apply.
+    options:
+      - '`m[:, 2]`'
+      - '`m[:, 2:3]`'
+      - '`m[1]`'
+      - '`m[..., 0]`'
+      - '`m[:, -1]`'
+    answer: [A, D, E]
+    solution: |
+      1. An integer index removes its axis; a slice keeps it.
+      2. A: all 4 rows, integer column 2: the column axis disappears, shape `(4,)`.
+      3. B: the slice `2:3` keeps the column axis with length 1: `(4, 1)`.
+      4. C: integer row 1 removes axis 0, leaving one row of 5: `(5,)`.
+      5. D: `...` stands for all remaining axes, so `m[..., 0]` is `m[:, 0]`: `(4,)`.
+      6. E: column `-1` (the last) is an integer index: `(4,)`.
+      7. So the answer is **A, D, E**.
+
+  - id: q039
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      `E` and `angle` are arrays of the same length. Which expression is the correct mask for "E above 50 **and** angle below 30"?
+    options:
+      - '`(E > 50) & (angle < 30)`'
+      - '`E > 50 and angle < 30`'
+      - '`E > 50 & angle < 30`'
+      - '`(E > 50) and (angle < 30)`'
+    answer: A
+    solution: |
+      1. Combining masks needs the element-wise operator `&`, and each comparison must sit in parentheses.
+      2. A does both: two boolean arrays combined element by element. Correct.
+      3. B and D use Python's `and`, which asks whether a whole array is true and raises "truth value ... is ambiguous".
+      4. C has no parentheses; `&` binds more tightly than `>`, so Python reads it as `E > (50 & angle) < 30`, which fails or gives nonsense.
+      5. So the answer is **A**.
+
+  - id: q040
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      `x = np.array([1.0, np.nan, 3.0])`. Which expression correctly finds the NaN entries?
+    options:
+      - '`x == np.nan`'
+      - '`np.isnan(x)`'
+      - '`x is np.nan`'
+      - '`x == None`'
+    answer: B
+    solution: |
+      1. NaN is never equal to anything, not even itself: `np.nan == np.nan` is `False`.
+      2. A therefore gives `[False False False]` and finds nothing.
+      3. B: `np.isnan(x)` tests each element for NaN and gives `[False  True False]`. Correct.
+      4. C asks whether the whole array object is the NaN object, a single `False`.
+      5. D compares with `None`, which is not how missing numbers are stored in a float array; it gives all `False`.
+      6. So the answer is **B**.
+
+  - id: q041
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      `E = np.array([12.0, 75.5, 48.2, 103.1])` and `mask = E > 50`. Which statements are true? Select all that apply.
+    options:
+      - '`mask.sum()` is `2`'
+      - '`mask.mean()` is `0.5`'
+      - '`E[mask]` is `[ 75.5 103.1]`'
+      - '`E[mask]` has the same shape as `E`'
+      - '`mask.any()` is `True`'
+    answer: [A, B, C, E]
+    solution: |
+      1. `mask` is `[False  True False  True]`.
+      2. A: `True` counts as 1 and `False` as 0, so the sum counts the selected elements: 2. True.
+      3. B: the mean is the fraction selected, $2/4 = 0.5$. True.
+      4. C: indexing with the mask keeps only the elements where it is `True`: `[ 75.5 103.1]`. True.
+      5. D: mask indexing returns a 1D array of just the selected elements, shape `(2,)`, not `(4,)`. False.
+      6. E: at least one element is `True`, so `mask.any()` is `True`. True.
+      7. So the answer is **A, B, C, E**.
+
+  - id: q042
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      `a = np.array([10, 20, 30, 40, 50])`. What is `a[[4, 0, 0, 2]]`?
+    options:
+      - '`[50 10 10 30]`'
+      - '`[40 10 10 20]`'
+      - '`[50 10 30]`'
+      - 'An `IndexError`, because 0 appears twice'
+    answer: A
+    solution: |
+      1. Indexing with a list of integers (fancy indexing) picks the elements at those positions, in that order, and indices may repeat.
+      2. Position 4 is 50, position 0 is 10 (twice), position 2 is 30: `[50 10 10 30]`.
+      3. B counts positions from 1 instead of 0. C drops the repeat, but fancy indexing keeps every index asked for. D: repeats are allowed.
+      4. So the answer is **A**.
+
+  - id: q043
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which of these functions return **indices** (positions) rather than the values themselves? Select all that apply.
+    options:
+      - '`np.argsort(a)`'
+      - '`np.nonzero(mask)`'
+      - '`np.sort(a)`'
+      - '`np.argmax(a)`'
+      - '`np.cumsum(a)`'
+    answer: [A, B, D]
+    solution: |
+      1. A: `argsort` returns the indices that would sort `a`. Indices.
+      2. B: `nonzero` returns the indices where the mask is true, one array per axis. Indices.
+      3. C: `np.sort` returns a sorted copy of the values. Values.
+      4. D: `argmax` returns the index of the largest element. Indices.
+      5. E: `cumsum` returns running totals of the values. Values.
+      6. So the answer is **A, B, D**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      m = np.arange(12).reshape(3, 4)
+      print(m[[0, 1, 2], [3, 2, 1]])
+    options:
+      - '`[[ 3  2  1] [ 7  6  5] [11 10  9]]`'
+      - '`[ 3  7 11]`'
+      - '`[ 1  6 11]`'
+      - '`[3 6 9]`'
+    answer: D
+    solution: |
+      1. The rows of `m` are `[0 1 2 3]`, `[4 5 6 7]`, `[8 9 10 11]`.
+      2. Two index arrays are **paired element by element**: positions `(0, 3)`, `(1, 2)`, `(2, 1)`.
+      3. Those elements are `m[0, 3] = 3`, `m[1, 2] = 6`, `m[2, 1] = 9`, so the result is the 1D array `[3 6 9]` (single-digit numbers print without padding).
+      4. A is the block of all rows and columns 3, 2, 1, which needs `m[:, [3, 2, 1]]` or `np.ix_`. B is column 3 of every row (`m[:, 3]`), as if only the first column index counted. C reverses the column list, pairing rows 0, 1, 2 with columns 1, 2, 3.
+      5. So the answer is **D**.
+
+  - id: q045
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      With `m = np.arange(12).reshape(3, 4)`, what is `m[np.ix_([0, 2], [1, 3])]`?
+    options:
+      - '`[1 11]`'
+      - '`[[ 1  3] [ 9 11]]`'
+      - '`[[ 1  9] [ 3 11]]`'
+      - '`[[ 0  2] [ 8 10]]`'
+    answer: B
+    solution: |
+      1. `np.ix_` turns the two lists into a row selector and a column selector, so the result is the **block** of rows 0 and 2 and columns 1 and 3.
+      2. Row 0 is `[0 1 2 3]`: columns 1 and 3 give `[1 3]`. Row 2 is `[8 9 10 11]`: columns 1 and 3 give `[ 9 11]`.
+      3. The block is `[[ 1  3] [ 9 11]]`.
+      4. A is what `m[[0, 2], [1, 3]]` gives without `ix_`: the paired elements `(0, 1)` and `(2, 3)`. C is the transpose of the block. D uses columns 0 and 2 instead of 1 and 3.
+      5. So the answer is **B**.
+
+  - id: q046
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Each snippet starts from a fresh `a = np.arange(5)`. After which snippets is `a` still `[0 1 2 3 4]`? Select all that apply.
+    options:
+      - '`b = a[a > 2]; b[:] = 0`'
+      - '`a[a > 2] = 0`'
+      - '`a[[1, 3]] = 7`'
+      - '`b = a[[1, 3]]; b += 100`'
+      - '`a[a > 2][0] = 99`'
+    answer: [A, D, E]
+    solution: |
+      1. Indexing with a mask or an integer array **copies**; assigning through one writes into the original.
+      2. A: `a[a > 2]` is a copy `[3 4]`; zeroing it leaves `a` alone. Unchanged.
+      3. B: assignment through a mask writes into `a`: `[0 1 2 0 0]`. Changed.
+      4. C: assignment through an index list writes into `a`: `[0 7 2 7 4]`. Changed.
+      5. D: `a[[1, 3]]` is a copy, so adding to it does not touch `a`. Unchanged.
+      6. E: chained indexing: `a[a > 2]` makes a copy, and `[0] = 99` changes the copy, which is then thrown away. Unchanged.
+      7. So the answer is **A, D, E**.
+
+  - id: q047
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      t = np.zeros(4)
+      idx = np.array([1, 1, 3, 1])
+      np.add.at(t, idx, 2)
+      print(t)
+    options:
+      - '`[0. 2. 0. 2.]`'
+      - '`[0. 6. 0. 2.]`'
+      - '`[0. 4. 0. 2.]`'
+      - '`[2. 2. 2. 2.]`'
+    answer: B
+    solution: |
+      1. `np.add.at(target, idx, values)` adds the value once for **every** index, repeats included (it is "unbuffered").
+      2. Index 1 appears three times, so `t[1]` gets $2 + 2 + 2 = 6$. Index 3 appears once, so `t[3]` gets 2. Indices 0 and 2 never appear.
+      3. The result is `[0. 6. 0. 2.]`.
+      4. A is what `t[idx] += 2` gives: the repeated writes to index 1 overwrite each other and only one addition survives. C counts index 1 twice instead of three times. D adds 2 everywhere.
+      5. So the answer is **B**.
+
+  - id: q048
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does `np.bincount([0, 2, 2, 4, 2, 0], minlength=6)` return?
+    options:
+      - '`[2 3 1]`'
+      - '`[0 2 2 4 2 0]`'
+      - '`[2 0 3 0 1]`'
+      - '`[2 0 3 0 1 0]`'
+    answer: D
+    solution: |
+      1. Without weights, `bincount` counts how many times each label 0, 1, 2, ... occurs.
+      2. Label 0 appears twice, 1 never, 2 three times, 3 never, 4 once.
+      3. The largest label is 4, which alone would give 5 bins, but `minlength=6` pads with a 0 for label 5: `[2 0 3 0 1 0]`.
+      4. A lists only the non-zero counts and loses which label each belongs to. B is the input itself. C forgets `minlength`.
+      5. So the answer is **D**.
+
+  - id: q049
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      `table = np.array([[3., 5], [1., 30], [2., 10]])` has one row per event. Which expressions sort the rows by column 0 (ascending) while keeping each row together, giving `[[1, 30], [2, 10], [3, 5]]`? Select all that apply.
+    options:
+      - '`table[np.argsort(table[:, 0])]`'
+      - '`np.sort(table, axis=0)`'
+      - '`table[np.argsort(table[:, 0])[::-1]][::-1]`'
+      - '`np.column_stack([np.sort(table[:, 0]), table[:, 1]])`'
+      - '`table[table[:, 0].argsort()]`'
+    answer: [A, C, E]
+    solution: |
+      1. `np.argsort(table[:, 0])` is `[1 2 0]`: the row order that sorts column 0.
+      2. A: using that index array on the rows gives rows 1, 2, 0: `[[1, 30], [2, 10], [3, 5]]`. Correct.
+      3. B: `np.sort(..., axis=0)` sorts **each column separately**, giving `[[1, 5], [2, 10], [3, 30]]`; the second column no longer belongs to the right events. Wrong.
+      4. C: the reversed index sorts rows in descending order, and the final `[::-1]` reverses the rows again, giving the same ascending table. Correct.
+      5. D: sorts column 0 but leaves column 1 in its original order: `[[1, 5], [2, 30], [3, 10]]`. Wrong.
+      6. E: `.argsort()` is the method form of `np.argsort`, identical to A. Correct.
+      7. So the answer is **A, C, E**.
+
+  - id: q050
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      x = np.array([2.0, np.nan, 4.0])
+      print(x.mean(), np.nanmean(x), x[~np.isnan(x)].sum())
+    options:
+      - '`3.0 3.0 6.0`'
+      - '`2.0 3.0 6.0`'
+      - '`nan 3.0 6.0`'
+      - '`nan nan nan`'
+    answer: C
+    solution: |
+      1. Any arithmetic with NaN gives NaN, so `x.mean()` is `nan`.
+      2. `np.nanmean` skips NaNs: the mean of 2 and 4 is `3.0`.
+      3. `~np.isnan(x)` is `[ True False  True]`, so `x[...]` is `[2. 4.]` and its sum is `6.0`.
+      4. A assumes the plain mean skips NaN, which it does not. B treats NaN as 0 and divides by 3: $6/3 = 2$. D forgets that the last two expressions remove the NaN first.
+      5. So the answer is **C**.
+
+  - id: q051
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      a = np.arange(6)
+      a[a % 2 == 0][1] = -1
+      idx = np.nonzero(a % 2 == 0)[0]
+      a[idx[1]] = 100
+      print(a)
+    options:
+      - '`[  0   1 100   3   4   5]`'
+      - '`[ 0  1 -1  3  4  5]`'
+      - '`[  0 100   2   3   4   5]`'
+      - '`[  0   1  -1   3 100   5]`'
+    answer: A
+    solution: |
+      1. `a` is `[0 1 2 3 4 5]`, and `a % 2 == 0` is `[ True False  True False  True False]`.
+      2. Line 3 is chained indexing: `a[a % 2 == 0]` makes a **copy** `[0 2 4]`, then `[1] = -1` changes the copy. `a` is untouched.
+      3. Line 4: `np.nonzero(...)[0]` gives the positions of the even numbers, `idx = [0 2 4]`.
+      4. Line 5: `idx[1]` is 2, so `a[2] = 100` writes into `a` directly.
+      5. The output is `[  0   1 100   3   4   5]`.
+      6. B believes the chained assignment worked and misses the second one. C uses position 1 instead of `idx[1]`. D believes both assignments worked and misreads which index the second one hits.
+      7. So the answer is **A**.
+
+  - id: q052
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      `pos` is a float array of shape `(N, 3)`. Which expressions select the rows that lie within distance 1 of the origin **and** have a positive $x$-coordinate? Select all that apply.
+    options:
+      - '`pos[(np.linalg.norm(pos, axis=1) < 1) & (pos[:, 0] > 0)]`'
+      - '`pos[np.linalg.norm(pos, axis=1) < 1 & pos[:, 0] > 0]`'
+      - '`pos[(np.linalg.norm(pos, axis=1) < 1) and (pos[:, 0] > 0)]`'
+      - '`near = np.linalg.norm(pos, axis=1) < 1` then `pos[near][pos[near][:, 0] > 0]`'
+      - '`pos[np.nonzero((np.linalg.norm(pos, axis=1) < 1) & (pos[:, 0] > 0))[0]]`'
+    answer: [A, D, E]
+    solution: |
+      1. A: two row masks of shape `(N,)`, each in parentheses, combined with `&`, then used to select rows. Correct.
+      2. B: without parentheses `&` binds first, so Python evaluates `1 & pos[:, 0]`; `&` is not defined for floats and NumPy raises `TypeError`. Wrong.
+      3. C: `and` asks for the truth value of a whole array and raises `ValueError`. Wrong.
+      4. D: `pos[near]` is a (copied) array of the near rows; selecting from it again with a mask built from the same array gives exactly the near rows with $x > 0$. Chaining is only a problem for **assignment**, not for reading. Correct.
+      5. E: `np.nonzero(mask)[0]` turns the row mask into the row indices, and fancy indexing with them selects the same rows. Correct.
+      6. So the answer is **A, D, E**.
+
+  - id: q053
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      In the histogram example, a particle at $(x, y)$ in the unit box goes to cell `i = floor(10 x)`, `j = floor(10 y)` and gets the single label `label = 10 * i + j`. For a particle at $(0.37, 0.92)$, what is its label, and what does `np.unravel_index(label, (10, 10))` give back?
+    options:
+      - 'Label `93`; `(9, 3)`'
+      - 'Label `39`; `(3, 9)`'
+      - 'Label `12`; `(1, 2)`'
+      - 'Label `39`; `(9, 3)`'
+    answer: B
+    solution: |
+      1. `i = floor(3.7) = 3` and `j = floor(9.2) = 9`.
+      2. `label = 10 * 3 + 9 = 39`: in a row-major `(10, 10)` grid this is row 3, column 9.
+      3. `np.unravel_index(39, (10, 10))` converts the flat position back to `(row, column)` = `(3, 9)`.
+      4. A swaps the roles of `i` and `j`. C adds the digits ($3 + 9 = 12$) instead of using place value. D gets the label right but unravels it backwards.
+      5. So the answer is **B**.
+
+  - id: q054
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A short sensor record is cleaned of dropouts and spikes. What does the last line print?
+    code: |
+      import numpy as np
+      p = np.array([1.0, np.nan, 50.0, 2.0])
+      med = np.nanmedian(p)
+      with np.errstate(invalid="ignore"):
+          spike = np.abs(p - med) > 10
+      bad = np.isnan(p) | spike
+      p[bad] = med
+      print(bad.sum(), p)
+    options:
+      - '`1 [ 1. nan  2.  2.]`'
+      - '`2 [ 1.  2. 50.  2.]`'
+      - '`3 [2. 2. 2. 2.]`'
+      - '`2 [1. 2. 2. 2.]`'
+    answer: D
+    solution: |
+      1. `np.nanmedian` ignores the NaN: the median of 1, 50, 2 is `2.0`.
+      2. `np.abs(p - med)` is `[1, nan, 48, 0]`. Comparing with 10 gives `[False False  True False]`: a comparison with NaN is `False`, so the NaN is not a spike.
+      3. `np.isnan(p)` is `[False  True False False]`, and `bad = nan | spike` is `[False  True  True False]`, with 2 `True` values.
+      4. `p[bad] = med` writes 2.0 into positions 1 and 2: `[1. 2. 2. 2.]`.
+      5. A forgets the NaN mask. B forgets the spike mask. C counts the NaN as a spike too and also overwrites the good reading 1.0.
+      6. So the answer is **D**.
+
+  - id: q055
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      `a = np.arange(12).reshape(3, 4)`. For which expressions is `np.shares_memory(a, expr)` `True`? Select all that apply.
+    options:
+      - '`a[1]`'
+      - '`a[:, [0, 2]]`'
+      - '`a[a > 5]`'
+      - '`a[..., 1]`'
+      - '`a[::2, ::-1]`'
+    answer: [A, D, E]
+    solution: |
+      1. Basic indexing (integers, slices, `...`) gives views; masks and integer arrays give copies.
+      2. A: an integer row index is basic indexing. View, shares memory.
+      3. B: the list `[0, 2]` is fancy indexing. Copy.
+      4. C: a boolean mask. Copy.
+      5. D: `...` plus an integer is basic indexing. View.
+      6. E: slices with steps, even negative ones, only change the strides. View.
+      7. So the answer is **A, D, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Linear algebra and random numbers in NumPy
+  # ------------------------------------------------------------------
+  - id: q056
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      A = np.array([[1, 2], [3, 4]])
+      print(A @ A)
+    options:
+      - '`[[ 1  4] [ 9 16]]`'
+      - '`[[ 7 10] [15 22]]`'
+      - '`[[ 2  4] [ 6  8]]`'
+      - '`[[ 5 11] [11 25]]`'
+    answer: B
+    solution: |
+      1. `@` is the matrix product: entry $(i, j)$ is row $i$ of the left matrix dotted with column $j$ of the right.
+      2. $(0,0)$: $1 \cdot 1 + 2 \cdot 3 = 7$. $(0,1)$: $1 \cdot 2 + 2 \cdot 4 = 10$. $(1,0)$: $3 \cdot 1 + 4 \cdot 3 = 15$. $(1,1)$: $3 \cdot 2 + 4 \cdot 4 = 22$.
+      3. The result is `[[ 7 10] [15 22]]`.
+      4. A is `A * A`, the element-wise square. C is `A + A`. D is `A @ A.T`, rows dotted with rows.
+      5. So the answer is **B**.
+
+  - id: q057
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      `x` and `y` are 1D arrays of the same length. Which expressions give their dot product, a single number? Select all that apply.
+    options:
+      - '`x @ y`'
+      - '`np.dot(x, y)`'
+      - '`(x * y).sum()`'
+      - '`x * y`'
+      - '`np.outer(x, y)`'
+    answer: [A, B, C]
+    solution: |
+      1. A: `@` between two 1D arrays is the dot product $\sum_i x_i y_i$. A number.
+      2. B: `np.dot` of two 1D arrays is the same dot product. A number.
+      3. C: multiply element-wise, then add up: the definition of the dot product. A number.
+      4. D: `x * y` is the element-wise product, an array, not yet summed.
+      5. E: `np.outer` builds the matrix of every product $x_i y_j$.
+      6. So the answer is **A, B, C**.
+
+  - id: q058
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      You need to solve $A\mathbf{x} = \mathbf{b}$ for a square matrix `A`. Which line does the lesson recommend?
+    options:
+      - '`x = np.linalg.inv(A) @ b`'
+      - '`x = b / A`'
+      - '`x = np.linalg.solve(A, b)`'
+      - '`x = b @ np.linalg.inv(A)`'
+    answer: C
+    solution: |
+      1. `np.linalg.solve` uses an LU factorisation (Gaussian elimination) and never forms the inverse.
+      2. A gives the right answer in exact arithmetic but does about three times as much work and is usually less accurate.
+      3. B is element-wise division, which has nothing to do with solving a linear system.
+      4. D multiplies in the wrong order: `b @ inv(A)` treats `b` as a row and solves $\mathbf{x}^T A = \mathbf{b}^T$, a different problem.
+      5. So the answer is **C**.
+
+  - id: q059
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Your matrix is a symmetric stiffness matrix and you want its eigenvalues and eigenvectors. Which function should you use?
+    options:
+      - '`np.linalg.eigh`'
+      - '`np.linalg.eig`'
+      - '`np.linalg.solve`'
+      - '`np.linalg.det`'
+    answer: A
+    solution: |
+      1. `eigh` is designed for symmetric (or Hermitian) matrices: it is faster and more accurate, returns **real** eigenvalues in increasing order and orthonormal eigenvectors.
+      2. B works for any square matrix, but for a symmetric one it may return complex numbers with tiny imaginary parts in no particular order.
+      3. C solves linear systems and D computes a determinant; neither returns eigenpairs.
+      4. So the answer is **A**.
+
+  - id: q060
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      `rng = np.random.default_rng(1)`. Which lines simulate 10 rolls of a fair six-sided die, each an integer from 1 to 6 with equal probability? Select all that apply.
+    options:
+      - '`rng.integers(1, 7, size=10)`'
+      - '`rng.integers(1, 6, size=10)`'
+      - '`rng.integers(0, 6, size=10) + 1`'
+      - '`rng.choice([1, 2, 3, 4, 5, 6], size=10)`'
+      - '`(rng.random(10) * 6).astype(int)`'
+    answer: [A, C, D]
+    solution: |
+      1. In `rng.integers(low, high)` the high end is **excluded**.
+      2. A: values 1 to 6. Correct.
+      3. B: values 1 to 5; a 6 never appears. Wrong.
+      4. C: values 0 to 5, shifted up by 1, so 1 to 6. Correct.
+      5. D: picks uniformly from the list of the six faces. Correct.
+      6. E: `rng.random()` is in $[0, 1)$, so times 6 and truncated gives 0 to 5, never 6. Wrong (it would need `+ 1`).
+      7. So the answer is **A, C, D**.
+
+  - id: q061
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A Monte Carlo estimate is the mean of $N$ independent samples whose sample standard deviation is $s$. What is its standard error?
+    options:
+      - '$s/N$'
+      - '$s\sqrt N$'
+      - '$s^2/N$'
+      - '$s/\sqrt N$'
+    answer: D
+    solution: |
+      1. By the central limit theorem, the mean of $N$ independent samples has standard deviation $\sigma/\sqrt N$, estimated from the data by $s/\sqrt N$.
+      2. A shrinks too fast: it would make one extra digit cost only 10 times more samples.
+      3. B grows with $N$, which would make more data worse.
+      4. C is the variance of the mean ($s^2/N$), not its standard deviation; you need its square root.
+      5. So the answer is **D**.
+
+  - id: q062
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      rng = np.random.default_rng(7)
+      a = rng.random(3)
+      rng2 = np.random.default_rng(7)
+      b = rng2.random(3)
+      c = rng.random(3)
+      print(np.array_equal(a, b), np.array_equal(a, c))
+    options:
+      - '`True True`'
+      - '`False False`'
+      - '`True False`'
+      - '`False True`'
+    answer: C
+    solution: |
+      1. `rng` and `rng2` are both seeded with 7, so they produce the same sequence: their first three draws are identical, `a == b`. `True`.
+      2. `c` is the **next** three numbers from `rng`, which has moved on past `a`, so `c` differs from `a`. `False`.
+      3. A assumes a generator repeats itself on every call. B assumes the same seed gives different numbers. D gets both backwards.
+      4. So the answer is **C**.
+
+  - id: q063
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      `R` rotates vectors by 90° about the $z$-axis. The particle positions are the rows of `pos`. What does this print?
+    code: |
+      import numpy as np
+      R = np.array([[0, -1, 0],
+                    [1,  0, 0],
+                    [0,  0, 1]])
+      pos = np.array([[1, 0, 0],
+                      [0, 2, 0]])
+      print(pos @ R.T)
+    options:
+      - '`[[ 0 -1  0] [ 2  0  0]]`'
+      - 'A shape error'
+      - '`[[ 0  1  0] [-2  0  0]]`'
+      - '`[[ 1  0  0] [ 0  2  0]]`'
+    answer: C
+    solution: |
+      1. Row $i$ of `pos @ R.T` is $\mathbf{r}_i^T R^T = (R\,\mathbf{r}_i)^T$, so each row is rotated.
+      2. $R\,(1, 0, 0) = (0, 1, 0)$: the $x$ unit vector turns into the $y$ direction.
+      3. $R\,(0, 2, 0) = (-2, 0, 0)$: the $y$ vector turns into the negative $x$ direction.
+      4. Output: `[[ 0  1  0] [-2  0  0]]`.
+      5. A is `pos @ R`, which rotates by $-90°$ (it applies $R^T$). B would happen for `R @ pos`, where `(3, 3) @ (2, 3)` needs 3 to match 2. D leaves the vectors unrotated.
+      6. So the answer is **C**.
+
+  - id: q064
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      `A` has shape `(10, 3, 3)` (a stack of ten 3×3 matrices) and `B` has shape `(10, 3, 2)`. What is the shape of `A @ B`?
+    options:
+      - '`(10, 3, 2)`'
+      - '`(3, 2)`'
+      - '`(10, 10, 3, 2)`'
+      - 'An error, because `@` only works on 2D arrays'
+    answer: A
+    solution: |
+      1. `@` treats the last two axes as matrices and broadcasts over the leading axes.
+      2. Both stacks have leading length 10, so NumPy performs 10 products, each `(3, 3) @ (3, 2) = (3, 2)`.
+      3. The result is `(10, 3, 2)`.
+      4. B forgets the stack axis. C pairs every matrix of `A` with every matrix of `B`, an outer product over the stacks, which `@` does not do. D: `@` (`np.matmul`) works on stacks; so do `solve`, `inv`, `det` and `eigh`.
+      5. So the answer is **A**.
+
+  - id: q065
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about solving $A\mathbf{x} = \mathbf{b}$ in floating point are true? Select all that apply.
+    options:
+      - 'A relative residual $\|\mathbf{b} - A\mathbf{x}\| / (\|A\|\,\|\mathbf{x}\|)$ near $10^{-16}$ shows the solver did its job'
+      - 'A tiny residual guarantees that every digit of $\mathbf{x}$ is correct'
+      - 'With condition number $\kappa(A) \approx 10^{10}$ you should expect only about 6 correct digits in $\mathbf{x}$'
+      - 'For many right-hand sides with the same `A`, you can pass them as the columns of a matrix `B` to `np.linalg.solve(A, B)`'
+      - '`np.linalg.inv(A) @ b` is preferred because it is faster than `solve`'
+    answer: [A, C, D]
+    solution: |
+      1. A: a relative residual at the level of machine precision is the sign of a backward-stable solve. True.
+      2. B: the error in $\mathbf{x}$ can be up to about $\kappa(A)$ times machine precision even with a tiny residual, so an ill-conditioned matrix loses digits. False.
+      3. C: $\kappa \cdot \varepsilon \approx 10^{10} \times 10^{-16} = 10^{-6}$, about 6 correct digits. True.
+      4. D: `solve` accepts a matrix of right-hand sides and solves for all columns at once. True.
+      5. E: computing the inverse does about three times as much work and is usually less accurate. False.
+      6. So the answer is **A, C, D**.
+
+  - id: q066
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      The heated-rod example with only 3 interior points. What does this print?
+    code: |
+      import numpy as np
+      L, k, q, n = 1.0, 1.0, 100.0, 3
+      h = L / (n + 1)
+      A = 2 * np.eye(n) - np.eye(n, k=1) - np.eye(n, k=-1)
+      b = np.full(n, h**2 * q / k)
+      T = np.linalg.solve(A, b)
+      print(np.round(T, 4))
+    options:
+      - '`[ 6.25  6.25  6.25]`'
+      - '`[ 9.375 12.5    9.375]`'
+      - '`[12.5  12.5  12.5 ]`'
+      - '`[ 4.6875  6.25    4.6875]`'
+    answer: B
+    solution: |
+      1. $h = 1/4 = 0.25$, so the interior points are $x = 0.25, 0.5, 0.75$, and each entry of `b` is $h^2 q/k = 0.0625 \times 100 = 6.25$.
+      2. The three-point formula is exact for a parabola, so the solution equals the exact $T(x) = q\,x(L - x)/(2k) = 50\,x(1 - x)$ at the grid points.
+      3. $T(0.25) = 50 \times 0.25 \times 0.75 = 9.375$; $T(0.5) = 50 \times 0.25 = 12.5$; $T(0.75) = 9.375$.
+      4. Check one row: $2(9.375) - 12.5 = 6.25$. Correct.
+      5. A is `b`, the right-hand side, not the solution. C is the peak value everywhere. D is half the true solution (a forgotten factor 2 in the matrix).
+      6. So the answer is **B**.
+
+  - id: q067
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      `K = np.array([[2., -1.], [-1., 2.]])` and `w, V = np.linalg.eigh(K)`. Which statements are true? Select all that apply.
+    options:
+      - '`w` is `[1. 3.]`'
+      - 'The column `V[:, 0]` is proportional to `[1, 1]`'
+      - '`w` has a complex dtype, with imaginary parts equal to zero'
+      - '`K @ V[:, 1]` equals `3 * V[:, 1]` up to rounding'
+      - '`w[0]` is the largest eigenvalue'
+    answer: [A, B, D]
+    solution: |
+      1. The eigenvalues of $\begin{pmatrix} 2 & -1 \\ -1 & 2 \end{pmatrix}$ are $2 \mp 1$, i.e. 1 and 3, and `eigh` returns them in increasing order: `[1. 3.]`. A is true and E is false.
+      2. For $\lambda = 1$: $(K - I)\mathbf{v} = 0$ gives $v_1 = v_2$, so the eigenvector is along $(1, 1)$ (NumPy returns $\pm(0.707, 0.707)$). B is true.
+      3. C is false: `eigh` returns **real** eigenvalues as a `float64` array; complex output with tiny imaginary parts is what `eig` may give for a symmetric matrix.
+      4. D: column 1 is the eigenvector for $\lambda = 3$, so `K @ V[:, 1]` equals `3 * V[:, 1]`. True.
+      5. So the answer is **A, B, D**.
+
+  - id: q068
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A Monte Carlo run uses $N = 2500$ samples whose sample standard deviation is $s = 2.0$. What is the standard error of the mean?
+    options:
+      - '0.0008'
+      - '0.04'
+      - '0.4'
+      - '0.0016'
+    answer: B
+    solution: |
+      1. Standard error $= s/\sqrt N = 2.0/\sqrt{2500} = 2.0/50 = 0.04$.
+      2. A is $s/N = 2/2500$. C uses $\sqrt{25} = 5$ by mistake. D is $s^2/N = 4/2500$, a variance rather than a standard deviation.
+      3. So the answer is **B**.
+
+  - id: q069
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      A helper function makes noise for a simulation. What does the last line print, and why?
+    code: |
+      import numpy as np
+
+      def noise(n, seed=0):
+          return np.random.default_rng(seed).normal(size=n)
+
+      x = noise(3)
+      y = noise(3)
+      print(np.allclose(x, y))
+    options:
+      - '`False`, because each call draws fresh random numbers'
+      - '`True`, because each call creates a new generator with the same seed 0'
+      - '`False`, because `default_rng` ignores the seed after the first call'
+      - '`True`, because `normal` always returns zeros'
+    answer: B
+    solution: |
+      1. Each call to `noise` builds a brand-new generator with `seed=0`.
+      2. A freshly seeded generator always starts the same sequence, so both calls return the same three numbers and `np.allclose` prints `True`.
+      3. A is what the author intended; it would need one generator created once and passed in (`noise(n, rng)`). C is not how seeds work: the seed fully decides the sequence every time. D is false: `normal` draws Gaussian numbers, not zeros.
+      4. This is the lesson's "reseeded randomness" mistake: two supposedly independent noise sources are identical.
+      5. So the answer is **B**.
+
+  - id: q070
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about plain Monte Carlo estimates are true? Select all that apply.
+    options:
+      - 'Multiplying $N$ by 100 shrinks the error bar by a factor of 10'
+      - 'Each extra correct decimal digit costs about 100 times more samples'
+      - 'The actual error is always smaller than the error bar $s/\sqrt N$'
+      - 'The $1/\sqrt N$ rate does not depend on the dimension of the integral'
+      - 'A grid method always beats Monte Carlo, whatever the dimension'
+    answer: [A, B, D]
+    solution: |
+      1. A: the error bar is $s/\sqrt N$, and $\sqrt{100} = 10$. True.
+      2. B: one more digit means an error 10 times smaller, so $\sqrt N$ must grow by 10 and $N$ by 100. True.
+      3. C: the error bar is a typical size, not a bound; the lesson notes actual errors are sometimes two or three times larger. False.
+      4. D: the central-limit rate holds in any dimension, which is why Monte Carlo wins for high-dimensional integrals. True.
+      5. E: grids win easily in one or two dimensions but their cost explodes with dimension, where Monte Carlo is the method of choice. False.
+      6. So the answer is **A, B, D**.
+
+  - id: q071
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      `X = rng.uniform(0, 2, size=N)` holds $N$ uniform samples on $[0, 2]$. Which expression estimates $\int_0^2 x^2\,dx = 8/3$?
+    options:
+      - '`np.mean(X**2)`'
+      - '`np.mean(X**2) / 2`'
+      - '`2 * np.std(X**2)`'
+      - '`2 * np.mean(X**2)`'
+    answer: D
+    solution: |
+      1. The Monte Carlo rule is $\int_a^b f(x)\,dx \approx (b - a)\,\overline{f(X)}$ with $X$ uniform on $[a, b]$.
+      2. Here $b - a = 2$, so the estimate is `2 * np.mean(X**2)`; with a million samples it gives about 2.667.
+      3. A is the average value of $x^2$ on the interval ($4/3$), missing the width. B divides by the width instead of multiplying ($2/3$). C uses the spread of the samples, which sets the error bar, not the value.
+      4. So the answer is **D**.
+
+  - id: q072
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      `R` has shape `(3, 3)` and `pos` has shape `(N, 3)`. Which expression gives the same array as `np.einsum('ij,nj->ni', R, pos)`?
+    options:
+      - '`pos @ R.T`'
+      - '`pos @ R`'
+      - '`R @ pos.T`'
+      - '`R.T @ pos`'
+    answer: A
+    solution: |
+      1. The einsum formula says: result$[n, i] = \sum_j R_{ij}\,\text{pos}_{nj}$, so row $n$ of the result is $R$ applied to row $n$ of `pos`.
+      2. `pos @ R.T` has entry $[n, i] = \sum_j \text{pos}_{nj} (R^T)_{ji} = \sum_j \text{pos}_{nj} R_{ij}$. The same.
+      3. B gives $\sum_j \text{pos}_{nj} R_{ji}$, which applies $R^T$ instead of $R$.
+      4. C has the right numbers but transposed: shape `(3, N)` instead of `(N, 3)`.
+      5. D tries `(3, 3) @ (N, 3)`, which fails unless $N = 3$.
+      6. So the answer is **A**.
+
+  - id: q073
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      For the tridiagonal system of the heated rod with $n = 2000$ unknowns, which statements are true? Select all that apply.
+    options:
+      - 'Stored densely, the matrix holds $4 \times 10^6$ numbers'
+      - 'A banded solver stores only about $3n = 6000$ numbers'
+      - 'The work of a banded solve grows like $n$'
+      - '`scipy.linalg.solve_banded` needs the full $n \times n$ matrix as input'
+      - 'Doubling $n$ makes a dense solve about 8 times slower'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: $n^2 = 2000^2 = 4 \times 10^6$. True.
+      2. B: only the three diagonals are stored, $3n$ numbers. True.
+      3. C: a banded solver does $O(n)$ work. True.
+      4. D: `solve_banded` takes the diagonals stacked as the rows of a `(3, n)` array, never the full matrix. False.
+      5. E: a dense solve costs $O(n^3)$, and $2^3 = 8$. True.
+      6. So the answer is **A, B, C, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Plotting for science
+  # ------------------------------------------------------------------
+  - id: q074
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      In Matplotlib's object-oriented interface, what is an **Axes**?
+    options:
+      - 'One plotting area inside a figure, with its own x-axis, y-axis, data, labels and legend'
+      - 'The whole image or canvas that gets saved to a file'
+      - 'Just the two black lines along the left and bottom of a plot'
+      - 'A list of the tick labels on one axis'
+    answer: A
+    solution: |
+      1. A **Figure** is the whole canvas; an **Axes** (with an *s*, even for one) is a single plotting area inside it, and a figure can hold many.
+      2. `fig, ax = plt.subplots()` returns one of each, and you draw with methods such as `ax.plot` and `ax.set_xlabel`.
+      3. B describes the Figure. C describes the axis lines (spines), only one part of an Axes. D describes ticks, also only a part.
+      4. So the answer is **A**.
+
+  - id: q075
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which axis labels follow the lesson's rule "every axis gets a label with units (or says what it is scaled by)"? Select all that apply.
+    options:
+      - '`"Time $t$ (s)"`'
+      - '`"Energy (eV)"`'
+      - '`"x"`'
+      - '`"$\omega/\omega_0$"`'
+      - '`"Value"`'
+    answer: [A, B, D]
+    solution: |
+      1. A names the quantity and its unit. Good.
+      2. B names the quantity and its unit. Good.
+      3. C gives a symbol but no unit and no meaning. Bad.
+      4. D is dimensionless and says what it is scaled by, which the lesson accepts. Good.
+      5. E says nothing about what is plotted or in which unit. Bad.
+      6. So the answer is **A, B, D**.
+
+  - id: q076
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      You have measurements `y` at positions `x`, each with an uncertainty `s`. Which call shows them as the lesson recommends?
+    options:
+      - '`ax.plot(x, y)`'
+      - '`ax.hist(y, bins=10)`'
+      - '`ax.imshow(y)`'
+      - '`ax.errorbar(x, y, yerr=s, fmt="o")`'
+    answer: D
+    solution: |
+      1. Measurements are drawn as markers, not joined by lines, and their uncertainties as error bars.
+      2. `ax.errorbar(..., yerr=s, fmt="o")` draws a marker at each point with a vertical bar of half-length `s`. Correct.
+      3. A joins the points with a line, suggesting you know what happens between them, and shows no uncertainty.
+      4. B makes a histogram of the values, throwing away their positions.
+      5. C is for quantities on a 2D grid.
+      6. So the answer is **D**.
+
+  - id: q077
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Data that follow $y = A e^{-x/\tau}$ become a straight line on which kind of plot?
+    options:
+      - 'Linear axes'
+      - 'A logarithmic y-axis only (semi-log)'
+      - 'Logarithmic x- and y-axes (log-log)'
+      - 'A logarithmic x-axis only'
+    answer: B
+    solution: |
+      1. Take logarithms: $\ln y = \ln A - x/\tau$, a straight line in $x$ with slope $-1/\tau$.
+      2. So only the $y$-axis must be logarithmic, with $x$ left linear: `ax.set_yscale("log")` or `ax.semilogy`.
+      3. A shows a curve. C straightens power laws $y = C x^p$, not exponentials. D straightens $y = a + b\ln x$.
+      4. So the answer is **B**.
+
+  - id: q078
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which of these relations appear as straight lines on log-log axes (both axes logarithmic, $x > 0$)? Select all that apply.
+    options:
+      - '$y = 3x^2$'
+      - '$y = x^{-1.5}$'
+      - '$y = 5 e^{-x/2}$'
+      - '$y = 10\sqrt{x}$'
+      - '$y = 2x + 1$'
+    answer: [A, B, D]
+    solution: |
+      1. A power law $y = C x^p$ gives $\ln y = \ln C + p\ln x$, a straight line of slope $p$ on log-log axes.
+      2. A: power law with $p = 2$. Straight.
+      3. B: power law with $p = -1.5$. Straight.
+      4. C: an exponential is straight on a semi-log plot, but curved on log-log axes.
+      5. D: $\sqrt{x} = x^{1/2}$, a power law with $p = 0.5$. Straight.
+      6. E: the "+1" spoils the power law; $\ln(2x + 1)$ is not linear in $\ln x$ (it bends from slope 0 to slope 1).
+      7. So the answer is **A, B, D**.
+
+  - id: q079
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      You show a 2D field `V[iy, ix]` with `ax.imshow(V)` and the picture comes out upside down compared with your $y$-axis. What fixes it?
+    options:
+      - 'Pass `cmap="viridis"`'
+      - 'Transpose the data with `V.T`'
+      - 'Pass `origin="lower"` (and `extent=[...]` for physical coordinates)'
+      - 'Call `fig.tight_layout()`'
+    answer: C
+    solution: |
+      1. By default `imshow` draws row 0 at the **top**, like a picture. For physics with $y$ pointing up, `origin="lower"` puts row 0 at the bottom.
+      2. `extent=[xmin, xmax, ymin, ymax]` also makes the axes show physical coordinates instead of array indices.
+      3. A changes the colours, not the orientation. B swaps $x$ and $y$, which mirrors along the diagonal and is wrong when rows already hold $y$. D only adjusts spacing between elements of the figure.
+      4. So the answer is **C**.
+
+  - id: q080
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which colour maps are **sequential** and designed to be perceptually uniform, good for a magnitude that runs from low to high? Select all that apply.
+    options:
+      - '`viridis`'
+      - '`cividis`'
+      - '`jet`'
+      - '`RdBu_r`'
+      - '`magma`'
+    answer: [A, B, E]
+    solution: |
+      1. A: `viridis`, the default, is sequential and perceptually uniform. Yes.
+      2. B: `cividis` is sequential and designed to be colour-blind friendly. Yes.
+      3. C: `jet` is the old rainbow map; its brightness changes unevenly, inventing false boundaries. No.
+      4. D: `RdBu_r` is a **diverging** map, for signed quantities with a meaningful zero. No.
+      5. E: `magma` is another sequential, perceptually uniform map. Yes.
+      6. So the answer is **A, B, E**.
+
+  - id: q081
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      You are saving a line plot for a journal paper. Which `savefig` calls follow the lesson's advice? Select all that apply.
+    options:
+      - '`fig.savefig("fig1.pdf", bbox_inches="tight")`'
+      - '`fig.savefig("fig1.svg")`'
+      - '`fig.savefig("fig1.png", dpi=72)`'
+      - '`fig.savefig("fig1.jpg", dpi=50)`'
+    answer: [A, B]
+    solution: |
+      1. A line plot should be saved in a **vector** format, which stays sharp at any zoom.
+      2. A: PDF is a vector format, and `bbox_inches="tight"` trims empty margins. Good.
+      3. B: SVG is also a vector format. Good.
+      4. C: PNG is a pixel format; the lesson keeps it for images with millions of points and then asks for `dpi=300` or more. At 72 dpi a printed figure looks blurry.
+      5. D: JPEG at 50 dpi is pixelated and its compression smears thin lines and text.
+      6. So the answer is **A, B**.
+
+  - id: q082
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      f = np.fft.rfftfreq(1000, 0.002)
+      print(len(f), f[1], f[-1])
+    options:
+      - '`500 0.5 500.0`'
+      - '`1000 0.5 250.0`'
+      - '`501 0.5 250.0`'
+      - '`501 2.0 250.0`'
+    answer: C
+    solution: |
+      1. `rfftfreq(N, dt)` gives the non-negative frequencies $k/(N\Delta t)$ for $k = 0, 1, \dots, N/2$, which is $N/2 + 1 = 501$ values for $N = 1000$.
+      2. The spacing is $1/(N\Delta t) = 1/(1000 \times 0.002) = 1/2 = 0.5$ Hz, so `f[1]` is `0.5`.
+      3. The last value is the Nyquist frequency $1/(2\Delta t) = 1/0.004 = 250$ Hz.
+      4. A forgets the zero frequency and doubles the Nyquist frequency. B counts all $N$ frequencies, as the full `fftfreq` would (with negative ones too). D inverts the spacing ($N\Delta t = 2$ s is the duration, not a frequency).
+      5. So the answer is **C**.
+
+  - id: q083
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      After `fig, axs = plt.subplots(2, 3)`, which statements are true? Select all that apply.
+    options:
+      - '`axs.shape` is `(2, 3)`'
+      - '`axs[1, 2]` is the bottom-right panel'
+      - '`fig` is a `Figure` that holds all six panels'
+      - '`axs` is a single `Axes` object'
+      - 'A call to `plt.xlabel("t")` right now would label `axs[1, 2]`, the last Axes created'
+    answer: [A, B, C, E]
+    solution: |
+      1. `plt.subplots(nrows, ncols)` returns a figure and a NumPy **array** of Axes with shape `(nrows, ncols)`.
+      2. A: `(2, 3)`. True.
+      3. B: row 1 is the bottom row and column 2 the rightmost column. True.
+      4. C: the figure is the whole canvas holding every panel. True.
+      5. D: with more than one panel `axs` is an array of Axes, not one Axes. False.
+      6. E: the `plt.` functions act on the "current" Axes, which after `subplots` is the last one created, `axs[1, 2]`; this is why the lesson says to call `ax.set_xlabel` on the Axes you mean. True.
+      7. So the answer is **A, B, C, E**.
+
+  - id: q084
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A method's error follows $3h^2$ exactly. What does the fitted slope print?
+    code: |
+      import numpy as np
+      h = np.array([1e-1, 1e-2, 1e-3])
+      err = 3 * h**2
+      p = np.polyfit(np.log(h), np.log(err), 1)
+      print(round(p[0], 6))
+    options:
+      - '`3.0`'
+      - '`1.098612`'
+      - '`0.5`'
+      - '`2.0`'
+    answer: D
+    solution: |
+      1. Taking logs: $\ln(\text{err}) = \ln 3 + 2\ln h$, a straight line in $\ln h$.
+      2. `np.polyfit(..., 1)` returns `[slope, intercept]`; `p[0]` is the slope, 2 (the order of accuracy).
+      3. A confuses the prefactor 3 with the exponent. B is $\ln 3$, the intercept `p[1]`. C inverts the exponent.
+      4. So the answer is **D**.
+
+  - id: q085
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      `x = np.linspace(-2, 2, 201)` and `y = np.linspace(-1.5, 1.5, 151)`. What is the shape of `X` after `X, Y = np.meshgrid(x, y)`?
+    options:
+      - '`(201, 151)`'
+      - '`(201,)`'
+      - '`(151, 201)`'
+      - '`(201, 201)`'
+    answer: C
+    solution: |
+      1. `np.meshgrid(x, y)` builds 2D arrays in which **rows correspond to $y$** and **columns to $x$**.
+      2. So the shape is `(len(y), len(x)) = (151, 201)`, which is also what `imshow` expects.
+      3. A swaps the axes (rows as $x$). B is the 1D input `x`. D assumes both inputs have length 201.
+      4. So the answer is **C**.
+
+  - id: q086
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      You test a plotting function by asking the Axes what it contains. Which assertions pass? Select all that apply.
+    code: |
+      import numpy as np
+      import matplotlib.pyplot as plt
+
+      def plot_decay(ax, t, y):
+          ax.semilogy(t, y, "o")
+          ax.set_xlabel("Time (s)")
+
+      fig, ax = plt.subplots()
+      plot_decay(ax, np.arange(5), np.exp(-np.arange(5.0)))
+    options:
+      - '`assert ax.get_yscale() == "log"`'
+      - '`assert ax.get_xlabel() == "Time (s)"`'
+      - '`assert len(ax.lines) == 1`'
+      - '`assert ax.get_xscale() == "log"`'
+      - '`assert ax.get_title() == "Decay"`'
+    answer: [A, B, C]
+    solution: |
+      1. Every `ax.set_...` has a matching `ax.get_...`, so the test can read back what the function did.
+      2. A: `semilogy` makes the $y$-axis logarithmic. Passes.
+      3. B: the label was set to exactly "Time (s)". Passes.
+      4. C: one call to `semilogy` adds one line (of markers) to `ax.lines`. Passes.
+      5. D: `semilogy` leaves the $x$-axis linear, so `get_xscale()` is `"linear"`. Fails.
+      6. E: no title was set, so `get_title()` is the empty string. Fails.
+      7. So the answer is **A, B, C**.
+
+  - id: q087
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      dt, N = 0.01, 100
+      t = np.arange(N) * dt
+      s = 3 * np.sin(2 * np.pi * 5 * t)
+      X = np.fft.rfft(s)
+      f = np.fft.rfftfreq(N, dt)
+      amp = 2 * np.abs(X) / N
+      k = amp.argmax()
+      print(f[k], round(amp[k], 6))
+    options:
+      - '`5.0 3.0`'
+      - '`5.0 150.0`'
+      - '`50.0 3.0`'
+      - '`5.0 1.5`'
+    answer: A
+    solution: |
+      1. The signal is a sine of amplitude 3 at 5 Hz, sampled for $N\Delta t = 1$ s, so the frequency spacing is 1 Hz and 5 Hz sits exactly on a grid frequency.
+      2. The FFT puts all of the sine into one bin, $k = 5$, with $|X_5| = 3N/2 = 150$.
+      3. The amplitude formula `2 * |X| / N` gives $2 \times 150/100 = 3.0$, and `f[5]` is `5.0`.
+      4. B forgets the `2/N` scaling (it prints $|X|$ itself). C mistakes the frequency by a factor of 10. D forgets the factor 2 that accounts for the negative-frequency half that `rfft` drops.
+      5. So the answer is **A**.
+
+  - id: q088
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A convergence plot on log-log axes shows a method's error falling on a line of slope 3. The error is $10^{-3}$ at the current step $h$. By what factor must you reduce $h$ to reach an error of $10^{-6}$?
+    options:
+      - 'Divide $h$ by 10'
+      - 'Divide $h$ by 1000'
+      - 'Divide $h$ by 100'
+      - 'Divide $h$ by 3'
+    answer: A
+    solution: |
+      1. Slope 3 on log-log axes means error $\approx C h^3$.
+      2. We need the error 1000 times smaller, so $h^3$ must shrink by 1000 and $h$ by $1000^{1/3} = 10$.
+      3. Check: $(1/10)^3 = 10^{-3}$, and $10^{-3} \times 10^{-3} = 10^{-6}$.
+      4. B is right only for a first-order method (slope 1). C would be right for slope 1.5. D confuses the slope with the factor.
+      5. So the answer is **A**.
+
+  - id: q089
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      You plot the potential $V$ of a dipole with `imshow`. $V$ is positive near one charge and negative near the other, ranging from about $-20$ to $+20$, and the rows of `V` correspond to $y$. Which choices are good? Select all that apply.
+    options:
+      - 'A diverging map such as `cmap="RdBu_r"` with `vmin=-m, vmax=m`'
+      - '`origin="lower"` and `extent=[x[0], x[-1], y[0], y[-1]]`'
+      - '`cmap="jet"`, because a rainbow shows the most detail'
+      - '`vmin=-3, vmax=20` taken from a cropped region, with a diverging map'
+      - 'A colour bar labelled "Potential $V$ (arb. units)"'
+    answer: [A, B, E]
+    solution: |
+      1. A: a signed quantity with a meaningful zero needs a diverging map, and symmetric limits make zero the neutral colour. Good.
+      2. B: `origin="lower"` puts $y$ upwards, and `extent` makes the axes show physical coordinates instead of indices. Good.
+      3. C: `jet` changes brightness unevenly, invents sharp boundaries that are not in the data, and fails for colour-blind readers and greyscale print. Bad.
+      4. D: unequal limits move zero away from the neutral colour, so slightly positive values look negative or neutral and the two signs look unequally strong. Bad.
+      5. E: the colour bar is the axis label of the colour dimension and needs a quantity and units. Good.
+      6. So the answer is **A, B, E**.
+
+  - id: q090
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A signal sampled with `dt = 1e-3` s for `N = 2000` samples contains a pure tone at 50.25 Hz of amplitude 1. In the amplitude spectrum `2 * np.abs(np.fft.rfft(s)) / N`, the tallest bins come out near 0.64 rather than 1. Which explanation and fix are right?
+    options:
+      - 'The peak is exactly at 50.25 Hz, and the height is lower only because of rounding error'
+      - 'The Nyquist frequency is 1000 Hz, so the tone is aliased; halve `dt` to fix it'
+      - 'The grid frequencies are 0.5 Hz apart, so 50.25 Hz falls between the bins at 50.0 and 50.5 Hz and leaks into neighbouring bins; multiplying the signal by `np.hanning(N)` before the FFT reduces the leakage'
+      - 'Taking fewer samples (a smaller `N`) removes the leakage'
+    answer: C
+    solution: |
+      1. The frequency spacing is $1/(N\Delta t) = 1/2 = 0.5$ Hz, so the grid has bins at 50.0 and 50.5 Hz but none at 50.25 Hz.
+      2. A tone between grid frequencies smears its energy over neighbouring bins (**spectral leakage**): the two nearest bins share the peak, each about 0.64, and smaller amounts leak further away.
+      3. A smooth window such as `np.hanning(N)` tapers the ends of the record and strongly reduces the far-away leakage.
+      4. A: no bin exists at 50.25 Hz, and the loss is far too large for rounding. B: the Nyquist frequency is $1/(2\Delta t) = 500$ Hz, well above 50 Hz, so there is no aliasing. D: fewer samples make the grid coarser ($1/(N\Delta t)$ grows), and a tone that falls between grid frequencies still leaks.
+      5. So the answer is **C**.
+
+  - id: q091
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      After this code runs, which statements are true? Select all that apply.
+    code: |
+      import matplotlib.pyplot as plt
+      fig, (ax1, ax2) = plt.subplots(1, 2)
+      ax1.plot([0, 1], [0, 1])
+      ax2.plot([0, 1], [1, 0])
+      plt.xlabel("Time (s)")
+    options:
+      - '`ax1.get_xlabel()` is the empty string `""`'
+      - '`ax2.get_xlabel()` is `"Time (s)"`'
+      - '`ax1.get_xlabel()` is `"Time (s)"`'
+      - '`len(fig.axes)` is `2`'
+    answer: [A, B, D]
+    solution: |
+      1. `plt.xlabel` labels the **current** Axes, which after `plt.subplots(1, 2)` is the last one created, `ax2`. Plotting on `ax1` with its own method does not make it current.
+      2. A: `ax1` never received a label, so its label is `""`. True.
+      3. B: `ax2` got the label. True.
+      4. C: false, for the reason in step 1. This is the lesson's "mixing `plt.` and `ax.` styles" mistake; use `ax1.set_xlabel(...)`.
+      5. D: the figure holds the two Axes created by `subplots`. True.
+      6. So the answer is **A, B, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Numerical error and floating point in practice
+  # ------------------------------------------------------------------
+  - id: q092
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which of these numbers are stored **exactly** in a `float64`? Select all that apply.
+    options:
+      - '0.5'
+      - '0.1'
+      - '3.75'
+      - '1/3'
+      - '0.25'
+    answer: [A, C, E]
+    solution: |
+      1. A float stores (an integer) $\times\ 2^k$ exactly; other numbers are rounded to the nearest such value.
+      2. A: $0.5 = 2^{-1}$. Exact.
+      3. B: $0.1 = 1/10$ needs a factor 5 in the denominator, so its binary expansion repeats forever. Not exact.
+      4. C: $3.75 = 15 \times 2^{-2}$. Exact.
+      5. D: $1/3$ repeats forever in binary, just as in decimal. Not exact.
+      6. E: $0.25 = 2^{-2}$. Exact.
+      7. So the answer is **A, C, E**.
+
+  - id: q093
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      What is machine epsilon for `float64`, the gap between 1 and the next larger float?
+    options:
+      - 'About $1.2 \times 10^{-7}$'
+      - 'About $1.1 \times 10^{-16}$'
+      - 'About $2.2 \times 10^{-16}$'
+      - 'About $1.8 \times 10^{308}$'
+    answer: C
+    solution: |
+      1. A `float64` has 53 bits of precision (52 stored plus the implicit leading 1), so the next float after 1 is $1 + 2^{-52}$.
+      2. $\varepsilon = 2^{-52} \approx 2.2 \times 10^{-16}$, which `np.finfo(np.float64).eps` reports.
+      3. A is epsilon for `float32` ($2^{-23}$). B is $\varepsilon/2$, the largest relative error of a single rounding, not the gap itself. D is the largest `float64`.
+      4. So the answer is **C**.
+
+  - id: q094
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A computed float `a` should equal 0.3. How should a test check this?
+    options:
+      - '`np.isclose(a, 0.3)`'
+      - '`a == 0.3`'
+      - '`round(a) == 0.3`'
+      - '`a is 0.3`'
+    answer: A
+    solution: |
+      1. Computed floats carry rounding error, so compare with a tolerance: `np.isclose` tests $|a - b| \le \text{atol} + \text{rtol}\,|b|$.
+      2. B fails for `a = 0.1 + 0.2`, which is `0.30000000000000004`.
+      3. C rounds to an integer (0), which is never 0.3.
+      4. D tests whether two objects are the same object in memory, not whether their values agree.
+      5. So the answer is **A**.
+
+  - id: q095
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which replacements make a formula **more** accurate by avoiding cancellation or overflow? Select all that apply.
+    options:
+      - '`np.exp(x) - 1` → `np.expm1(x)` for small `x`'
+      - '`np.log(1 + x)` → `np.log1p(x)` for small `x`'
+      - '`1 - np.cos(x)` → `np.cos(1 - x)`'
+      - '`np.sqrt(x**2 + y**2)` → `np.hypot(x, y)`'
+      - '`np.log(1 + x)` → `np.log(x) + 1`'
+    answer: [A, B, D]
+    solution: |
+      1. A: `expm1` computes $e^x - 1$ directly, without subtracting 1 from a number very close to 1. Better.
+      2. B: `log1p` computes $\ln(1 + x)$ without first rounding $1 + x$, which would wipe out a small $x$. Better.
+      3. C: $\cos(1 - x)$ is a different function; the stable rewrite is $2\sin^2(x/2)$. Wrong.
+      4. D: `hypot` avoids overflow of the squares when $x$ or $y$ is huge. Better.
+      5. E: $\ln(1 + x) \ne \ln x + 1$; this changes the mathematics. Wrong.
+      6. So the answer is **A, B, D**.
+
+  - id: q096
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      with np.errstate(all="ignore"):
+          print(np.exp(710.0), np.exp(-750.0))
+    options:
+      - 'An `OverflowError`'
+      - '`1.7976931348623157e+308 5e-324`'
+      - '`nan 0.0`'
+      - '`inf 0.0`'
+    answer: D
+    solution: |
+      1. $e^{710} \approx 2.2 \times 10^{308}$ is larger than the largest `float64` ($\approx 1.8 \times 10^{308}$), so it **overflows** to `inf`.
+      2. $e^{-750} \approx 10^{-326}$ is smaller than even the smallest denormal float ($\approx 5 \times 10^{-324}$), so it **underflows** to `0.0`.
+      3. NumPy does not raise; it would print a `RuntimeWarning`, which `errstate` silences here. So A is wrong.
+      4. B imagines clamping to the extreme floats, which IEEE arithmetic does not do. C: overflow gives `inf`, not `nan`; `nan` comes from undefined operations.
+      5. So the answer is **D**.
+
+  - id: q097
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      About how many significant decimal digits does a `float32` carry?
+    options:
+      - 'About 7'
+      - 'About 16'
+      - '23'
+      - '38'
+    answer: A
+    solution: |
+      1. `float32` has 24 bits of precision, and $2^{-23} \approx 1.2 \times 10^{-7}$, so it carries about 7 significant decimal digits.
+      2. B is `float64`. C is the number of stored significand bits, not decimal digits. D is the decimal exponent of the largest `float32` ($\approx 3.4 \times 10^{38}$).
+      3. So the answer is **A**.
+
+  - id: q098
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      With warnings silenced, which of these produce `nan`? Select all that apply.
+    options:
+      - '`np.array(0.0) / 0.0`'
+      - '`np.inf - np.inf`'
+      - '`np.sqrt(-1.0)`'
+      - '`np.float64(1e308) * 10`'
+      - '`np.exp(-750.0)`'
+    answer: [A, B, C]
+    solution: |
+      1. `nan` comes from **undefined** operations.
+      2. A: $0/0$ is undefined. `nan`.
+      3. B: $\infty - \infty$ is undefined. `nan`.
+      4. C: the square root of a negative real number is undefined for real floats. `nan`.
+      5. D: the result is too large, which is overflow: `inf`, not `nan`.
+      6. E: the result is too small, which is underflow: `0.0`.
+      7. So the answer is **A, B, C**.
+
+  - id: q099
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      print(1e16 + 1 == 1e16, 1e16 + 2 == 1e16)
+    options:
+      - '`False False`'
+      - '`True True`'
+      - '`True False`'
+      - '`False True`'
+    answer: C
+    solution: |
+      1. The spacing between floats grows with their size: `np.spacing(1e16)` is `2.0`, so near $10^{16}$ only even integers are representable.
+      2. $10^{16} + 1$ lies exactly halfway between $10^{16}$ and $10^{16} + 2$; IEEE rounding breaks the tie to the value with an even last bit, which is $10^{16}$. So the first comparison is `True`.
+      3. $10^{16} + 2$ is itself a float, so the sum is exact and differs from $10^{16}$: `False`.
+      4. A and D assume adding 1 always changes the number, true only for numbers small enough. B assumes even adding 2 is lost, which would need a spacing above 4.
+      5. So the answer is **C**.
+
+  - id: q100
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      `np.isclose(a, b)` tests $|a - b| \le 10^{-8} + 10^{-5}\,|b|$ by default. What does this print?
+    code: |
+      import numpy as np
+      print(np.isclose(100.0, 100.001), np.isclose(1.0, 1.001))
+    options:
+      - '`False False`'
+      - '`True True`'
+      - '`False True`'
+      - '`True False`'
+    answer: D
+    solution: |
+      1. First call: $|a - b| \approx 0.001$ and the tolerance is $10^{-8} + 10^{-5} \times 100.001 \approx 0.0010000$, just larger. `True`.
+      2. Second call: $|a - b| = 0.001$ but the tolerance is only $10^{-8} + 10^{-5} \times 1.001 \approx 1.0 \times 10^{-5}$. `False`.
+      3. The relative tolerance scales with the size of `b`: the same absolute difference counts as close near 100 but not near 1.
+      4. A and C forget the relative part of the test. B treats the tolerance as absolute and generous.
+      5. So the answer is **D**.
+
+  - id: q101
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about accumulating many floating-point numbers are true? Select all that apply.
+    options:
+      - '`np.sum` uses pairwise summation, so its error grows only like $\varepsilon \log n$'
+      - '`math.fsum` returns the correctly rounded sum of its inputs'
+      - 'In a time loop, `t += dt` is more accurate than computing `t = n * dt`'
+      - 'Near $10^5$, neighbouring `float32` numbers are about 0.0078 apart, so adding 0.1 to a `float32` running total of that size is rounded badly'
+      - 'Accumulating in `float32` is recommended because it halves the memory'
+    answer: [A, B, D]
+    solution: |
+      1. A: NumPy adds in a tree of halves, whose error grows like $\varepsilon\log n$ instead of up to $n\varepsilon$ for a left-to-right loop. True.
+      2. B: `math.fsum` tracks the lost low-order bits and returns the exact sum rounded once. True.
+      3. C: the opposite: `t += dt` accumulates one rounding error per step (the Patriot bug), while `n * dt` makes a single rounding. False.
+      4. D: `np.spacing(np.float32(1e5))` is $0.0078125$, so each 0.1 is rounded to a multiple of that, an error of several percent per addition. True.
+      5. E: the lesson says to accumulate in `float64` even when the data are `float32`; the accumulator is a single number, so memory is not the issue. False.
+      6. So the answer is **A, B, D**.
+
+  - id: q102
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import math
+      total = 0.0
+      for _ in range(10):
+          total += 0.1
+      print(total == 1.0, math.fsum([0.1] * 10) == 1.0)
+    options:
+      - '`True True`'
+      - '`False False`'
+      - '`False True`'
+      - '`True False`'
+    answer: C
+    solution: |
+      1. The float nearest 0.1 is slightly more than 0.1, and each of the ten additions also rounds; the loop ends at `0.9999999999999999`, so `total == 1.0` is `False`.
+      2. `math.fsum` computes the exact sum of the ten stored values and rounds once; that exact sum is so close to 1 that it rounds to exactly `1.0`. `True`.
+      3. A ignores rounding entirely. B assumes `fsum` is no better than the loop. D has the two methods backwards.
+      4. So the answer is **C**.
+
+  - id: q103
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      a = np.array([1000.0, 1000.0])
+      with np.errstate(all="ignore"):
+          naive = np.log(np.exp(a).sum())
+      m = a.max()
+      stable = m + np.log(np.exp(a - m).sum())
+      print(naive, round(stable, 4))
+    options:
+      - '`inf 1000.6931`'
+      - '`nan 1000.6931`'
+      - '`inf inf`'
+      - '`2000.0 1000.6931`'
+    answer: A
+    solution: |
+      1. Naive: $e^{1000}$ overflows to `inf`, the sum is `inf`, and $\ln(\infty) = \infty$. It prints `inf`.
+      2. Stable (log-sum-exp): $m = 1000$, the shifted exponents are $0$ and $0$, so the sum is $1 + 1 = 2$ and the result is $1000 + \ln 2 = 1000.6931\ldots$
+      3. B: `inf` is not undefined, so no `nan` appears. C forgets that the shifted exponents are all $\le 0$ and cannot overflow. D adds the exponents instead of the exponentials.
+      4. So the answer is **A**.
+
+  - id: q104
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Consider this code. Which statements are true? Select all that apply.
+    code: |
+      import numpy as np
+      x = 1e-8
+      naive = (1 - np.cos(x)) / x**2
+      stable = 2 * np.sin(x / 2)**2 / x**2
+      print(naive, stable)
+    options:
+      - '`naive` prints `0.0`'
+      - '`stable` prints `0.5`, the correct limit'
+      - 'The naive result fails because `np.cos(1e-8)` rounds to exactly `1.0`'
+      - 'Switching to `float32` would fix the naive formula'
+      - 'The subtraction `1 - np.cos(x)` itself is computed with a large rounding error'
+    answer: [A, B, C]
+    solution: |
+      1. $\cos(10^{-8}) = 1 - 5 \times 10^{-17}$, which is closer to 1 than half the spacing of floats near 1, so it rounds to exactly `1.0` (C is true).
+      2. Then $1 - 1 = 0$ and the naive formula prints `0.0` (A is true).
+      3. The identity $1 - \cos x = 2\sin^2(x/2)$ computes the small quantity directly, and $\sin(5 \times 10^{-9})$ is accurate, so `stable` prints `0.5` (B is true).
+      4. D: `float32` has even fewer digits, so the cancellation would be worse. False.
+      5. E: subtracting two floats is exact here; the damage was done earlier, when `cos(x)` was rounded. Cancellation **exposes** existing errors. False.
+      6. So the answer is **A, B, C**.
+
+  - id: q105
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      The **forward** difference $(f(x+h) - f(x))/h$ has truncation error about $h\,|f''|/2$ and rounding error about $\varepsilon |f|/h$. For $f$ and its derivatives of order 1, roughly which step $h$ gives the smallest total error in `float64`?
+    options:
+      - '$10^{-2}$'
+      - '$10^{-5}$'
+      - '$10^{-8}$'
+      - '$10^{-16}$'
+    answer: C
+    solution: |
+      1. The two errors balance when $h/2 \approx \varepsilon/h$, i.e. $h^2 \approx 2\varepsilon \approx 4 \times 10^{-16}$, so $h \approx 2 \times 10^{-8}$, of order $\sqrt\varepsilon$.
+      2. At $h = 10^{-8}$ the total error is a few times $10^{-8}$, about the best this formula can do.
+      3. A leaves a truncation error of about $5 \times 10^{-3}$. B is the optimum for the **central** difference ($\varepsilon^{1/3}$), whose truncation error falls like $h^2$; for the forward difference at $10^{-5}$ the truncation error is still about $5 \times 10^{-6}$. D makes the rounding term $\varepsilon/h \approx 2$, so the answer is garbage.
+      4. So the answer is **C**.
+
+  - id: q106
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Solve $x^2 - 10^8 x + 1 = 0$ with `a, b, c = 1.0, -1e8, 1.0` and `d = np.sqrt(b*b - 4*a*c)`. The roots are about $10^8$ and $10^{-8}$. Which expression gives the **small** root accurately?
+    options:
+      - '`(-b - d) / (2 * a)`'
+      - '`(-b + d) / (2 * a)`'
+      - '`np.sqrt(c / a)`'
+      - '`c / q` with `q = -0.5 * (b + np.sign(b) * d)`'
+    answer: D
+    solution: |
+      1. Here $-b = 10^8$ and $d \approx 10^8$, so they agree in about 16 digits.
+      2. A subtracts them, $10^8 - d$: catastrophic cancellation. It gives about $7.45 \times 10^{-9}$ instead of $1.0 \times 10^{-8}$, wrong in the first digit.
+      3. B adds them and gives the **large** root $10^8$ accurately, but not the small one.
+      4. C is the geometric mean of the roots, $\sqrt{x_1 x_2} = 1$, not a root.
+      5. D: $q = -\tfrac12(b + \operatorname{sign}(b)\,d) = \tfrac12(10^8 + d)$ adds two numbers of the same sign, so nothing cancels; $q \approx 10^8$ is the large root, and Vieta's formula $x_1 x_2 = c/a$ gives the small root as $c/q = 1.0 \times 10^{-8}$ to full precision.
+      6. So the answer is **D**.
+
+  - id: q107
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      A unit-mass, unit-spring oscillator starts with energy 0.5. After 20,000 steps of `dt = 0.05`, explicit Euler (`x, v = x + dt*v, v - dt*x`) reports an energy of about $2.4 \times 10^{21}$, while symplectic Euler (update `v` first, then `x` with the new `v`) reports about 0.49. Which statements are true? Select all that apply.
+    options:
+      - 'Each explicit Euler step multiplies the energy by exactly $1 + \Delta t^2$'
+      - 'Running the explicit Euler code with a 128-bit float type would stop the energy growth'
+      - 'Symplectic Euler keeps the energy within a small, bounded wobble for all time'
+      - 'The growth under explicit Euler is truncation error: it would happen even with exact arithmetic'
+      - 'The growth comes from rounding errors piling up over 20,000 steps'
+    answer: [A, C, D]
+    solution: |
+      1. A: with $x' = x + \Delta t\,v$ and $v' = v - \Delta t\,x$, we get $x'^2 + v'^2 = (1 + \Delta t^2)(x^2 + v^2)$ exactly. True; indeed $0.5 \times 1.0025^{20000} \approx 2.4 \times 10^{21}$.
+      2. B: the growth is a property of the method, not of the number format, so extra precision changes nothing. False.
+      3. C: symplectic Euler exactly conserves a slightly modified energy, so the true energy only wobbles. True.
+      4. D: the factor $1 + \Delta t^2$ comes from the formulas themselves, so exact arithmetic gives the same growth. True.
+      5. E: rounding errors are around $10^{-16}$ per step and could never produce a factor of $10^{21}$. False.
+      6. So the answer is **A, C, D**.
+
+  - id: q108
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Two energy levels at a very low temperature. What does this print?
+    code: |
+      import numpy as np
+      E = np.array([0.0, 1.0])
+      kT = 0.0005
+      a = -(E - 0.5) / kT                 # [1000, -1000]
+      with np.errstate(all="ignore"):
+          w = np.exp(a)
+          p_naive = w / w.sum()
+      m = a.max()
+      lnZ = m + np.log(np.exp(a - m).sum())
+      p_stable = np.exp(a - lnZ)
+      print(p_naive, p_stable)
+    options:
+      - '`[nan  0.] [1. 0.]`'
+      - '`[1. 0.] [1. 0.]`'
+      - '`[inf  0.] [1. 0.]`'
+      - '`[nan  0.] [nan  0.]`'
+    answer: A
+    solution: |
+      1. Naive: `w = np.exp([1000, -1000])` is `[inf, 0.]` (overflow and underflow). Then `w.sum()` is `inf`, and `inf / inf` is `nan` while `0 / inf` is `0.`: `p_naive` is `[nan  0.]`.
+      2. Stable: $m = 1000$, so `a - m` is `[0, -2000]` and `np.exp` of it is `[1, 0]`. Then $\ln Z = 1000 + \ln 1 = 1000$.
+      3. `np.exp(a - lnZ)` is `np.exp([0, -2000])` = `[1. 0.]`: the whole population is in the ground state, as expected near absolute zero.
+      4. B assumes the naive version survives. C forgets that `inf / inf` is undefined. D assumes the stable version overflows too, but every shifted exponent is $\le 0$.
+      5. So the answer is **A**.
+
+  - id: q109
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      You plot the error of the central difference for $f = e^x$ at $x = 1$ against $h$ from $10^{-1}$ down to $10^{-13}$ on log-log axes. Which statements are true? Select all that apply.
+    options:
+      - 'For large $h$ the error follows a line of slope 2'
+      - 'For small $h$ the error follows a rough line of slope $-1$'
+      - 'The smallest error occurs at $h$ of a few times $10^{-6}$'
+      - 'The smallest error is about machine epsilon, $2 \times 10^{-16}$'
+      - 'The error at $h = 10^{-13}$ is smaller than at $h = 10^{-5}$'
+    answer: [A, B, C]
+    solution: |
+      1. The total error is about $\tfrac{h^2}{6}|f'''| + \varepsilon|f|/h$.
+      2. A: for large $h$ the truncation term $\propto h^2$ dominates: slope 2. True.
+      3. B: for small $h$ the rounding term $\propto 1/h$ dominates: slope $-1$, scattered because rounding is erratic. True.
+      4. C: the terms balance near $h^* \sim \varepsilon^{1/3} \approx 6 \times 10^{-6}$; the measured best is about $2.5 \times 10^{-6}$. True.
+      5. D: the best error is about $\varepsilon^{2/3} \approx 10^{-11}$, not $\varepsilon$; the measured minimum is about $1.9 \times 10^{-11}$. False.
+      6. E: at $h = 10^{-13}$ the error is about $5 \times 10^{-4}$, far worse than about $6 \times 10^{-11}$ at $h = 10^{-5}$. Smaller steps make things worse here. False.
+      7. So the answer is **A, B, C**.
+
+  - id: q110
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      This code prints `2.0 1.25`: the two formulas for the variance disagree. Which statements are true? Select all that apply.
+    code: |
+      import numpy as np
+      x = 1e8 + np.array([1.0, 2.0, 3.0, 4.0])
+      print(np.mean(x**2) - np.mean(x)**2, np.var(x))
+    options:
+      - '`np.mean(x**2)` and `np.mean(x)**2` are both about $10^{16}$, where floats are 2 apart, so their difference cannot resolve 1.25'
+      - '`np.var` subtracts the mean first, so it squares small numbers such as $\pm 0.5$ and $\pm 1.5$ and is accurate'
+      - 'The formula $\overline{x^2} - \bar x^2$ is mathematically wrong for the variance'
+      - 'Storing `x` as `float32` would fix the first formula'
+      - 'Subtracting a shift such as $10^8$ from `x` before using the first formula would give 1.25'
+    answer: [A, B, E]
+    solution: |
+      1. A: $x^2 \approx 10^{16}$, where `np.spacing` is 2, so each of the two large terms carries a rounding error of order 1 and their difference (the true value is 1.25) is garbage: it came out as 2.0. True.
+      2. B: the deviations from the mean are $-1.5, -0.5, 0.5, 1.5$; squaring and averaging them gives $(2.25 + 0.25 + 0.25 + 2.25)/4 = 1.25$ with no cancellation. True.
+      3. C: on paper $\overline{x^2} - \bar x^2$ is exactly the variance; the problem is only floating-point cancellation. False.
+      4. D: `float32` carries about 7 digits, far fewer than the 16 needed, so it is much worse. False.
+      5. E: after the shift the data are $1, 2, 3, 4$, so $\overline{x^2} = 7.5$ and $\bar x^2 = 6.25$, both small and exact, giving exactly 1.25. True. (The variance does not change when every value is shifted.)
+      6. So the answer is **A, B, E**.
