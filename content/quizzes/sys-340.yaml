@@ -1,0 +1,2279 @@
+module: sys-340
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Instruction-level parallelism
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A profiler reports that a core executed 12 billion instructions in 4 billion clock cycles. What are its IPC and CPI?
+    options:
+      - 'IPC 0.33 and CPI 3'
+      - 'IPC 12 and CPI 4'
+      - 'IPC 3 and CPI 0.33'
+      - 'IPC 3 and CPI 3'
+    answer: C
+    solution: |
+      1. IPC (instructions per cycle) is instructions divided by cycles: $12 \times 10^9 / 4 \times 10^9 = 3$.
+      2. CPI (cycles per instruction) is the inverse: $4 / 12 \approx 0.33$.
+      3. A swaps the two quantities. B copies the raw counts in billions instead of dividing them. D gives both the value 3, but CPI and IPC are reciprocals, so they can only be equal when both are 1.
+      4. An IPC of 3 is only possible on a superscalar core, which issues several instructions per cycle; the five-stage pipeline of sys-240 is limited to IPC 1.
+      5. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In program order, instruction $i$ is `fadd.d f0, f0, f3` and a later instruction $j$ is `fld f3, 8(x1)`. What dependence does $j$ have on $i$?
+    options:
+      - 'WAR on `f3`'
+      - 'RAW on `f3`'
+      - 'WAW on `f3`'
+      - 'RAW on `f0`'
+    answer: A
+    solution: |
+      1. Find what each instruction reads and writes. $i$ reads `f0` and `f3` and writes `f0`. $j$ writes `f3` (the loaded value) and reads only `x1`.
+      2. $j$ *writes* a register (`f3`) that the earlier $i$ *reads*: write after read, an anti-dependence (WAR). $j$ must not overwrite `f3` before $i$ has read it.
+      3. B is wrong: RAW would need the later instruction to read what the earlier one wrote; $j$ does not read `f3`. C is wrong: WAW needs both to write `f3`, but $i$ writes `f0`. D is wrong: $j$ does not read `f0` at all.
+      4. WAR is a name dependence, so register renaming removes it: the load simply gets a fresh physical register.
+      5. So the answer is **A**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about dependences between instructions are correct? Select all that apply.
+    options:
+      - 'Register renaming removes control dependences on earlier branches'
+      - 'Only RAW dependences carry a value from one instruction to another'
+      - 'A memory RAW dependence is always found at decode, because both addresses are written in the instructions'
+      - 'WAR and WAW are called name dependences because they exist only through reuse of a register name'
+      - 'A WAW dependence disappears if the later instruction writes a different register'
+    answer: [B, D, E]
+    solution: |
+      1. A is false: control dependences tie instructions to the branches before them, and they are handled by branch prediction and speculation (lesson 3), not by renaming.
+      2. B is true: in a RAW (read after write) dependence the later instruction needs the value the earlier one computes. WAR and WAW move no data.
+      3. C is false: the address of a load or store, such as `8(x11)`, is only known when the base register's value is known, at run time. That is why memory dependences are harder than register ones.
+      4. D is true: WAR and WAW arise only because two instructions use the same register *name*.
+      5. E is true: if the second write went to another register, neither write could clobber the other. Renaming does exactly that in hardware.
+      6. So the answer is **B, D, E**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Using the lesson's latencies (load 4, `fadd` 3, `fmul` 5, `fdiv` 20), how many cycles does this trace take on the ideal dataflow machine with renaming (unlimited units, only RAW dependences matter, first instructions start at cycle 0)?
+    code: |
+      fld    f1, 0(x1)
+      fld    f2, 8(x1)
+      fmul.d f3, f1, f2
+      fdiv.d f4, f3, f1
+      fadd.d f5, f1, f2
+    lang: text
+    options:
+      - '9'
+      - '32'
+      - '36'
+      - '29'
+    answer: D
+    solution: |
+      1. Both loads have no register sources that are written in the trace, so they start at cycle 0 and finish at cycle 4.
+      2. `fmul.d f3` needs `f1` and `f2`, both ready at 4: it runs from 4 to 9.
+      3. `fdiv.d f4` needs `f3` (ready at 9) and `f1` (ready at 4): it starts at 9 and finishes at $9 + 20 = 29$.
+      4. `fadd.d f5` needs only the loads: it runs from 4 to 7, in parallel with the multiply and divide.
+      5. The time is the largest finish time, 29 cycles; the critical path is load → multiply → divide. The lesson's `dataflow` function gives the same finish times `[4, 4, 9, 29, 7]`.
+      6. A stops at the multiply. B adds the `fadd` after the divide, although the `fadd` does not depend on it. C adds every latency as if nothing overlapped ($4 + 4 + 5 + 20 + 3$).
+      7. So the answer is **D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements describe register renaming as the lesson presents it? Select all that apply.
+    options:
+      - 'It lets a later instruction read a value before the instruction producing it has executed'
+      - 'Each instruction that writes a register is given a fresh physical register'
+      - 'It increases the number of architectural registers that programs can name'
+      - 'The register alias table (RAT) maps each architectural register to the physical register that holds its latest value'
+      - 'Sources are looked up in the RAT before the destination''s new mapping is written'
+    answer: [B, D, E]
+    solution: |
+      1. A is false: renaming removes name dependences only. A true (RAW) dependence still has to wait for the producer's value.
+      2. B is true: every write gets a new physical register from a pool much larger than the 32 architectural ones.
+      3. C is false: the instruction set still names 32 registers; the extra physical registers are invisible to programs.
+      4. D is true: that table is the RAT, consulted for every source.
+      5. E is true: in `addi x1, x1, 16` the source must be the *old* `x1`, so it is looked up before `x1` is remapped.
+      6. So the answer is **B, D, E**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A core has two fully pipelined floating-point FMA units, each able to start one operation per cycle, with a latency of 4 cycles. How many independent accumulators does a long sum need to keep both units busy every cycle?
+    options:
+      - '2'
+      - '8'
+      - '4'
+      - '6'
+    answer: B
+    solution: |
+      1. Little's law: operations in flight = rate × latency.
+      2. The rate is 2 new additions per cycle (one per unit) and each takes 4 cycles, so $2 \times 4 = 8$ additions must be in flight at once.
+      3. Each accumulator's chain can have only one addition in flight (the next needs its result), so 8 independent accumulators are needed.
+      4. A counts the units only. C counts the latency only (enough for one unit). D has no basis in the formula.
+      5. This is why optimised BLAS kernels on such cores keep 8 vector accumulators.
+      6. So the answer is **B**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Consider this trace with the lesson's latencies (load 4, `fmul` 5, `fadd` 3, store 1), on the ideal dataflow machine. Which statements are true? Select all that apply.
+    code: |
+      fld    f1, 0(x1)
+      fmul.d f2, f1, f1
+      fld    f1, 8(x1)
+      fadd.d f3, f1, f1
+      fsd    f3, 0(x2)
+    lang: text
+    options:
+      - 'With renaming, the `fadd` must wait for the `fmul` to finish'
+      - 'With renaming, the trace takes 9 cycles'
+      - 'Without renaming, the second `fld` cannot start until cycle 5, one cycle after the `fmul` starts reading `f1`'
+      - 'With renaming, the `fsd` is on the critical path'
+      - 'Without renaming, the trace takes 13 cycles'
+    answer: [B, C, E]
+    solution: |
+      1. With renaming (only RAW counts): load 1 runs 0-4, `fmul` 4-9. The second load writes a *new* `f1`, so it starts at 0 and finishes at 4. The `fadd` reads that new `f1`: 4-7. The store needs `f3`: 7-8. The last finish is 9 (the `fmul`), so B is true.
+      2. Without renaming, the second load writes `f1`, which the `fmul` reads (WAR) and the first load wrote (WAW). The lesson's model lets it start one cycle after the reader starts ($4 + 1 = 5$) and not before the previous writer finished (4): start 5, finish 9. C is true.
+      3. Then the `fadd` runs 9-12 and the store 12-13: 13 cycles. E is true. The lesson's `dataflow(trace, rename=False)` gives the same finish times `[4, 9, 9, 12, 13]`.
+      4. A is false: the `fadd` reads `f1` from the second load, not `f2`; it has no dependence on the multiply.
+      5. D is false: with renaming the store finishes at 8, while the multiply finishes at 9; the critical path is load → multiply.
+      6. So the answer is **B, C, E**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Rename this trace with the lesson's `rename` function (fresh names `p1`, `p2`, ... in order; stores write no register; sources not yet written keep their architectural names). What does the store become?
+    code: |
+      addi x5, x5, 4
+      lw   x6, 0(x5)
+      add  x5, x6, x5
+      sw   x5, 4(x6)
+      add  x6, x5, x5
+    lang: text
+    options:
+      - '`sw x5, 4(x6)`'
+      - '`sw p4, 4(p2)`'
+      - '`sw p1, 4(p2)`'
+      - '`sw p3, 4(p2)`'
+    answer: D
+    solution: |
+      1. `addi x5, x5, 4`: the source `x5` has no writer yet, so it stays `x5`; the destination gets `p1`. RAT: `x5 → p1`. Result `addi p1, x5, 4`.
+      2. `lw x6, 0(x5)`: base `x5 → p1`; destination `x6` gets `p2`. Result `lw p2, 0(p1)`.
+      3. `add x5, x6, x5`: sources `p2` and `p1`; destination `x5` gets `p3`. RAT: `x5 → p3`, `x6 → p2`.
+      4. `sw x5, 4(x6)`: a store has no destination, so both operands are sources: `x5 → p3`, `x6 → p2`. Result `sw p3, 4(p2)`, and no new name is used.
+      5. (The last instruction becomes `add p4, p3, p3`, which the lesson's function confirms.)
+      6. A ignores renaming. B gives the store a new name, as if it wrote a register. C uses the *old* mapping of `x5` (`p1`), missing the update made by the `add`.
+      7. So the answer is **D**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      The lesson compares in-order and out-of-order cores on a 32-element dot product with one or four accumulators. Which conclusions match its table? Select all that apply.
+    options:
+      - 'Four accumulators raise the in-order core''s IPC to about 2'
+      - 'The in-order core stays below IPC 0.5 at every width, with one or four accumulators'
+      - 'With four accumulators, an out-of-order core with an 8-entry window already reaches IPC 2.67'
+      - 'With one accumulator, a wide out-of-order core with a large window is stuck near IPC 1.22, the dataflow limit of the `fadd` chain'
+      - 'Four accumulators pay off only on an out-of-order core that is both wide and has a big window'
+    answer: [B, D, E]
+    solution: |
+      1. B is true: the table shows in-order IPC of 0.36, 0.40 and 0.44 at widths 1, 2 and 4, for both versions. The in-order core stalls behind each waiting `fmul` and `fadd`.
+      2. A is false for the same reason: the parallelism exists, but the in-order machine cannot reach past the stalled instruction.
+      3. C is false: with an 8-entry window the out-of-order core gets only about 0.94; 2.67 needs width 4 and a 128-entry window.
+      4. D is true: 128 instructions in 105 cycles is the dataflow limit set by 32 dependent additions; no width or window can beat it.
+      5. E is true: the four-accumulator version reaches 2.67 only at width 4 with a large window. The program must contain ILP *and* the machine must be able to see it.
+      6. So the answer is **B, D, E**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      An in-order, 2-wide core (the lesson's rule: never issue before the previous instruction, at most 2 per cycle, wait for operands; integer ops latency 1, loads 4) runs this code. How many cycles until everything is done?
+    code: |
+      lw   x5, 0(x10)
+      add  x6, x5, x7
+      lw   x8, 4(x10)
+      add  x9, x8, x7
+      sub  x11, x6, x9
+      addi x10, x10, 8
+    lang: text
+    options:
+      - '6'
+      - '10'
+      - '12'
+      - '14'
+    answer: B
+    solution: |
+      1. `lw x5` issues at cycle 0; `x5` is ready at 4.
+      2. `add x6` needs `x5`: cycle 4, result at 5.
+      3. `lw x8` may not issue before the `add` (in order), so it also issues at cycle 4 (dual issue); `x8` is ready at 8.
+      4. `add x9` needs `x8`: cycle 8, result at 9.
+      5. `sub x11` needs `x6` (5) and `x9` (9): cycle 9. `addi` issues with it at cycle 9 (two per cycle) and finishes at 10.
+      6. Total: 10 cycles. The lesson's `inorder_schedule` gives issue cycles `[0, 4, 4, 8, 9, 9]`.
+      7. A is what you get after hoisting the second load next to the first, so both loads hide under one 4-cycle wait. C is the 1-wide time. D has no basis here.
+      8. So the answer is **B**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `dot_trace` and `dataflow` model (load 4, `fmul` 5, `fadd` 3), a dot product of 64 elements is written with 8 accumulators, combined at the end by a pairwise tree. How many cycles does it take on the ideal dataflow machine with renaming?
+    options:
+      - '24'
+      - '42'
+      - '33'
+      - '201'
+    answer: B
+    solution: |
+      1. The first product is ready after a load and a multiply: $4 + 5 = 9$ cycles.
+      2. Each accumulator gets $64 / 8 = 8$ elements, so its chain has 8 dependent additions: $8 \times 3 = 24$ cycles. The 8 chains run side by side.
+      3. Combining 8 partial sums pairwise takes $\log_2 8 = 3$ levels of additions: $3 \times 3 = 9$ cycles.
+      4. Total $9 + 24 + 9 = 42$, which the model confirms.
+      5. A counts only the chains. C forgets the final tree. D is the one-accumulator version: $9 + 64 \times 3 = 201$.
+      6. So the answer is **B**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Instruction $i$ is `add x1, x1, x2` and the next instruction $j$ is `sub x2, x1, x3`. Which dependences does $j$ have on $i$? Select all that apply.
+    options:
+      - 'WAW on `x1`'
+      - 'RAW on `x1`'
+      - 'RAW on `x2`'
+      - 'WAR on `x2`'
+      - 'WAR on `x1`'
+    answer: [B, D]
+    solution: |
+      1. $i$ reads `x1` and `x2` and writes `x1`. $j$ reads `x1` and `x3` and writes `x2`.
+      2. B is true: $j$ reads `x1`, which $i$ wrote (RAW).
+      3. D is true: $j$ writes `x2`, which $i$ read (WAR).
+      4. A is false: only $i$ writes `x1`. C is false: $i$ does not write `x2`, so there is nothing for $j$ to read from it. E is false: $j$ does not write `x1`.
+      5. The lesson's `dependences` function reports exactly `RAW x1` and `WAR x2` for this pair.
+      6. So the answer is **B, D**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      One fully pipelined adder (it can start an addition every cycle) has latency 4. A long sum of $n = 100$ additions is split into $k = 3$ independent accumulators. Using the lesson's model, time $= \max(n, \lceil n/k \rceil \times \text{latency})$, ignoring the final combining step, how many cycles does it take?
+    options:
+      - '100'
+      - '133'
+      - '136'
+      - '400'
+    answer: C
+    solution: |
+      1. Each accumulator's chain holds $\lceil 100 / 3 \rceil = 34$ additions (the elements do not divide evenly, so one chain is longer).
+      2. Consecutive additions in one chain are 4 cycles apart, so the longest chain takes $34 \times 4 = 136$ cycles.
+      3. The adder's throughput limit is $n = 100$ cycles (one start per cycle). The time is the larger of the two: 136, so the sum is still latency-bound.
+      4. A is the throughput bound, reached only with at least 4 accumulators (latency × units = 4). B divides without rounding up ($100/3 \times 4$). D is the single-accumulator time.
+      5. So the answer is **C**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      The lesson's out-of-order model runs 64 independent loads (latency 4) at width 4. With a 64-entry window they finish in 19 cycles. Instruction $i$ may only enter the window once instruction $i - \text{window}$ has committed (in order). What happens with an 8-entry window?
+    options:
+      - 'Still about 19 cycles (IPC about 3.4), because the loads are independent'
+      - 'About 33 cycles (IPC about 1.9), close to window / latency = 2'
+      - 'About 64 cycles (IPC 1), one load per cycle'
+      - 'About 128 cycles (IPC 0.5), because each load waits for the previous one'
+    answer: B
+    solution: |
+      1. With a large window, load $i$ enters at cycle $\lfloor i/4 \rfloor$; the last enters at 15 and finishes at 19.
+      2. With 8 entries: loads 0-3 enter at 0 and commit at 4; loads 4-7 enter at 1 and commit at 5.
+      3. Loads 8-11 must wait for loads 0-3 to commit: they enter at 4 and finish at 8. Loads 12-15 wait for loads 4-7: enter at 5, finish at 9. The pattern repeats: 8 loads every 4 cycles.
+      4. The last group of 4 enters at cycle 29 and finishes at 33: IPC $= 64/33 \approx 1.94$. Little's law predicts it: at most window / latency $= 8/4 = 2$ instructions per cycle can complete when each occupies the window for 4 cycles. The model gives 33 cycles.
+      5. A ignores the window limit. C and D treat the loads as dependent or the core as 1-wide; they are neither.
+      6. So the answer is **B**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the limits of ILP are supported by the lesson? Select all that apply.
+    options:
+      - 'Real programs have so little ILP that even a perfect machine would find only about 2'
+      - 'With a realistic predictor, window and memory latency, integer programs show ILP of roughly 3 to 8'
+      - 'Wake-up logic, rename ports and bypass networks grow faster than linearly with issue width, costing power'
+      - 'Since the mid-2000s, cores have stopped growing their width and window size'
+      - 'Branch mispredictions throw away the window''s work, which limits how far ahead a core can usefully look'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: Wall's study and Hennessy and Patterson report ILP in the hundreds (scientific) and tens (integer) on a perfect machine.
+      2. B is true: realistic hardware brings that down to roughly 3 to 8 for integer code.
+      3. C is true: it is the "power and complexity" row of the lesson's table, and the reason designers stopped relying on width alone.
+      4. D is false: the lesson stresses that the best cores still push width and window size every generation; ILP just stopped being the only answer.
+      5. E is true: about one instruction in five is a branch, and each misprediction discards the window.
+      6. So the answer is **B, C, E**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      To fill stall cycles in the SAXPY loop, a student hoists `addi x2, x2, 8` above the store `fsd f4, 0(x2)` but leaves the store unchanged. What is the effect?
+    options:
+      - 'Nothing: renaming makes the store use the old value of `x2`'
+      - 'The store writes `y[k-1]`; it should be `fsd f4, 8(x2)`'
+      - 'The program is still correct, only slower, because the store waits for the `addi`'
+      - 'The store writes `y[k+1]` instead of `y[k]`; it should be `fsd f4, -8(x2)`'
+    answer: D
+    solution: |
+      1. The store computes its address from `x2` at the moment it executes *in program order*. After the hoisted `addi`, `x2` already points 8 bytes further, at `y[k+1]`.
+      2. So `fsd f4, 0(x2)` writes the result into the next element, a wrong answer, not just a slow one. There was a RAW dependence through `x2` from the `addi` to the store, and moving the `addi` up changed which value the store sees.
+      3. To keep the same address, the offset must compensate: `fsd f4, -8(x2)`, exactly as the lesson's scheduled version does.
+      4. A is wrong: renaming preserves program-order semantics; it never lets an instruction see a value that program order says it should not. B gets the direction wrong. C is wrong because the result is incorrect, not merely delayed.
+      5. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Out-of-order execution
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements describe the structures of Tomasulo's algorithm correctly? Select all that apply.
+    options:
+      - 'The common data bus writes results to memory in program order'
+      - 'Reservation stations hold decoded instructions until their operands are available'
+      - 'Reservation stations re-read the register file every cycle until the value appears'
+      - 'The common data bus broadcasts each result with its tag to every waiting operand'
+      - 'The register status table records, for each register, the tag of the latest in-flight instruction that will write it'
+    answer: [B, D, E]
+    solution: |
+      1. A is false: the CDB carries results to waiting reservation stations (and the register file or ROB), not to memory; stores reach memory only at commit.
+      2. B is true: that is the purpose of a reservation station, letting an instruction wait without blocking the others.
+      3. C is false: an operand holds either a value or a tag, captured at issue; the station never goes back to the register file. That is how WAR hazards disappear.
+      4. D is true: every station whose operand waits for that tag captures the value from the broadcast.
+      5. E is true: the register status table is the register alias table, where renaming happens.
+      6. So the answer is **B, D, E**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      `fdiv.d f10, f0, f6` issues, then later `fadd.d f6, f8, f2` issues and finishes long before the divide starts. Why does Tomasulo's algorithm still give the divide the *old* `f6`?
+    options:
+      - 'At issue, the divide copied either the value of `f6` or the tag of its producer into its reservation station, and never reads the register file again'
+      - 'The `fadd` is held in its reservation station until the divide has finished'
+      - 'The register file keeps two copies of every register'
+      - 'The compiler renamed `f6` before the program ran'
+    answer: A
+    solution: |
+      1. This is a WAR situation: the divide reads `f6`, a later instruction writes it.
+      2. In Tomasulo's algorithm, each source operand is resolved at issue: if no instruction is pending on `f6`, its value is copied; otherwise the producer's tag is copied and the value is caught from the CDB.
+      3. After that, the divide's operand is independent of the register `f6`, so the `fadd` can write a new `f6` at any time.
+      4. B describes an in-order stall, which Tomasulo avoids. C is not how it works: versions live in reservation stations and the ROB, not in duplicated registers. D is wrong: the renaming is done by hardware at run time.
+      5. So the answer is **A**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      In an out-of-order core with a reorder buffer, which of these happen when an instruction **commits**? Select all that apply.
+    options:
+      - 'A store writes its data to the cache'
+      - 'The instruction starts executing on a functional unit'
+      - 'The instruction''s result becomes part of the architectural state'
+      - 'The result is broadcast on the common data bus'
+      - 'An exception raised by the instruction is taken, and every younger instruction is flushed'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: stores wait in the store queue and write memory only at commit, so a flush can discard them.
+      2. B is false: execution happens out of order, as soon as operands are ready, long before commit.
+      3. C is true: commit copies the result to the register file (or, in a physical-register design, frees the previous mapping), in program order.
+      4. D is false: the CDB broadcast is the write-result step, which wakes up waiting instructions before commit.
+      5. E is true: exceptions are handled when the faulting instruction reaches the head of the ROB, which makes them precise.
+      6. So the answer is **A, C, E**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A core issues 4 instructions per cycle. A load that misses to DRAM blocks commit for 120 cycles. By Little's law, roughly how many ROB entries does the core need to keep issuing at full rate during the miss?
+    options:
+      - '124'
+      - '240'
+      - '4,800'
+      - '480'
+    answer: D
+    solution: |
+      1. Little's law: entries in the window $N = X \times L$, throughput times latency.
+      2. $X = 4$ instructions per cycle and $L = 120$ cycles give $N = 480$ instructions that must be held while the load sits at the ROB head.
+      3. A adds the two numbers instead of multiplying. B halves the width. C is ten times too large.
+      4. Real ROBs of a few hundred entries can therefore cover L2 misses well but not a full DRAM miss at full width.
+      5. So the answer is **D**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What does it mean for an exception to be **precise**?
+    options:
+      - 'The exception is raised in the same cycle as the faulting instruction executes'
+      - 'The processor can tell exactly which functional unit caused the exception'
+      - 'Every instruction before the faulting one has completed, and no instruction after it has changed registers or memory'
+      - 'All instructions in flight are allowed to finish before the exception is taken'
+    answer: C
+    solution: |
+      1. The operating system must be able to handle the exception and then restart the program from the faulting instruction as if execution had stopped exactly there.
+      2. That requires a clean cut in program order: everything older is done, nothing younger is visible. The ROB provides it by committing in order and flushing younger entries.
+      3. A is about timing, not state; in fact the exception is taken at commit, later than execution. B is irrelevant to the program's state. D is wrong: letting younger instructions finish would make their effects visible.
+      4. So the answer is **C**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about the load/store queue are correct? Select all that apply.
+    options:
+      - 'A load may forward data from a younger store if that store''s data are ready'
+      - 'Stores write the cache only at commit'
+      - 'A load always waits until every older store has committed'
+      - 'A load takes its data from the youngest older store to the same address, if that store has its data'
+      - 'A memory dependence predictor such as store sets makes only the loads that collided with stores before wait'
+    answer: [B, D, E]
+    solution: |
+      1. A is false: a younger store comes after the load in program order, so the load must never see its value.
+      2. B is true: a store that wrote memory early could not be undone by a flush.
+      3. C is false: loads execute out of order; they only compare addresses with older stores in the queue.
+      4. D is true: that is store-to-load forwarding, and it must use the *youngest older* match, the most recent write in program order.
+      5. E is true: the predictor (Chrysos and Emer's store sets) learns which loads to hold back, so the rest can speculate past unknown store addresses.
+      6. So the answer is **B, D, E**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      The lesson's `tomasulo` model (ROB 8, 2 stations per class, 1 issue and 1 commit per cycle, 1 CDB) runs this code. Its table gives, for `fadd.d f4`, the execute cycles and the commit cycle. Which are they?
+    code: |
+      0  fld    f1, 0(x1)        issue 0, execute 1-4,  write 5,  commit 6
+      1  fmul.d f2, f1, f3       issue 1, execute 6-10, write 11, commit 12
+      2  fadd.d f4, f5, f6       issue 2, execute ?,    write ?,  commit ?
+      3  fsub.d f7, f2, f4       issue 3, ...
+    lang: text
+    options:
+      - 'Executes 3-5, commits 7'
+      - 'Executes 7-9, commits 13'
+      - 'Executes 12-14, commits 16'
+      - 'Executes 3-5, commits 13'
+    answer: D
+    solution: |
+      1. The `fadd` issues at cycle 2. Its sources `f5` and `f6` are not written by any older in-flight instruction, so they are values: it can start at cycle 3 and runs 3-5 (latency 3), then writes at 6.
+      2. It could commit at 7, but commit is in program order: the older `fmul` commits at 12, so the `fadd` commits at 13.
+      3. The model's table confirms: execute 3-5, write 6, commit 13. The `fsub` then executes 12-14 (it waits for the multiply's broadcast at 11) and commits at 16.
+      4. A forgets in-order commit. B waits for an operand the `fadd` does not need. C describes the `fsub`.
+      5. So the answer is **D**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Four instructions, in program order, wrote their results in cycles `[4, 9, 6, 7]`. Each commits at least one cycle after its write, never before an older instruction, at most one per cycle. What are their commit cycles?
+    options:
+      - '`[5, 10, 7, 8]`'
+      - '`[5, 10, 10, 10]`'
+      - '`[5, 10, 11, 12]`'
+      - '`[4, 9, 9, 9]`'
+    answer: C
+    solution: |
+      1. Instruction 0: written at 4, commits at 5.
+      2. Instruction 1: written at 9, commits at 10.
+      3. Instruction 2: ready to commit at 7, but instruction 1 commits at 10, and only one commit per cycle is allowed, so 11.
+      4. Instruction 3: ready at 8, after instruction 2: 12.
+      5. A lets younger instructions commit before an older one, which would break precise state. B lets three commit in one cycle with width 1. D commits in the same cycle as the write.
+      6. So the answer is **C**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Four finished instructions, in program order, could broadcast from cycles `ready = [4, 3, 3, 3]`. There is one common data bus and the oldest waiting instruction wins each cycle. In which cycles do they broadcast?
+    options:
+      - '`[4, 3, 4, 5]`'
+      - '`[4, 5, 6, 7]`'
+      - '`[3, 4, 5, 6]`'
+      - '`[4, 3, 5, 6]`'
+    answer: D
+    solution: |
+      1. Cycle 3: instructions 1, 2 and 3 are ready (instruction 0 is not). The oldest, 1, wins: it broadcasts at 3.
+      2. Cycle 4: instruction 0 becomes ready and is the oldest waiting: it wins cycle 4.
+      3. Cycle 5: instruction 2. Cycle 6: instruction 3.
+      4. Result `[4, 3, 5, 6]`, which is also what processing in program order gives: each takes the first free cycle at or after its ready time.
+      5. A gives cycle 4 to two instructions with one bus. B makes instruction 1 wait for the older one, but an older instruction that is not ready does not block the bus. C broadcasts instruction 0 before it is ready.
+      6. So the answer is **D**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      A conservative load scans the store queue from the youngest older store towards the oldest: an unknown address (`None`) met before any match means wait; a match means forward that store's value. Each option gives a store queue (oldest first, `(address, value)`) and a load address. Which loads **forward** a value? Select all that apply.
+    options:
+      - 'queue `[(100, 7), (100, 9)]`, load 100'
+      - 'queue `[(100, 7), (None, 0)]`, load 100'
+      - 'queue `[(None, 0), (100, 7)]`, load 100'
+      - 'queue `[(200, 5)]`, load 100'
+      - 'queue `[(300, 2), (200, 5)]`, load 300'
+    answer: [A, C, E]
+    solution: |
+      1. A: the youngest store, `(100, 9)`, matches first: forward 9 (not 7, which is older).
+      2. B: the youngest store has an unknown address; it might write 100, so the conservative load waits.
+      3. C: the youngest store `(100, 7)` matches before the scan reaches the unknown one, which is older and would be overwritten anyway: forward 7.
+      4. D: no store matches and none is unknown: the load reads the cache.
+      5. E: `(200, 5)` does not match, then `(300, 2)` does: forward 2.
+      6. So the answer is **A, C, E**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A rename unit maps architectural `x1, x2, x3` to physical 0, 1, 2; the free list is `[3, 4, 5]`. It renames `addi x2, x1, 1` and then `add x2, x2, x3`. Then the first of these instructions commits. What is the free list now?
+    options:
+      - '`[5, 3]`'
+      - '`[5]`'
+      - '`[5, 1]`'
+      - '`[1, 3, 5]`'
+    answer: C
+    solution: |
+      1. `addi x2, x1, 1`: source `x1 → 0`; destination `x2` takes 3 from the free list. Its ROB entry records `(x2, new 3, old 1)`. Free list `[4, 5]`.
+      2. `add x2, x2, x3`: sources `x2 → 3`, `x3 → 2`; destination `x2` takes 4. ROB entry `(x2, new 4, old 3)`. Free list `[5]`.
+      3. The first instruction commits: its *previous* mapping of `x2`, register 1, can no longer be needed (all later readers see the new mappings), so 1 goes to the end of the free list: `[5, 1]`.
+      4. A frees the committing instruction's *own* new register 3, which still holds a value (and the second instruction reads it). B forgets the free at commit. D frees registers that are still mapped.
+      5. So the answer is **C**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      In the lesson's classic example (`fld f6`, `fld f2`, `fmul.d f0, f2, f4`, `fsub.d f8, f2, f6`, `fdiv.d f10, f0, f6`, `fadd.d f6, f8, f2`, numbered #0 to #5), which statements hold at the **end of cycle 4**? Select all that apply.
+    options:
+      - 'The register status table maps `f6` to #5, the `fadd`'
+      - 'The `fmul` holds the value of `f4` and the tag #1 for `f2`'
+      - 'The `fadd` is already waiting in a reservation station'
+      - 'The `fsub` waits for the tags #1 and #0'
+      - 'The `fdiv` waits for the tags #2 and #0'
+    answer: [B, D, E]
+    solution: |
+      1. At the end of cycle 4, instructions #0 to #4 have issued (one per cycle from cycle 0); #5 issues at cycle 5. Both loads are executing and have not broadcast.
+      2. B is true: `f4` has no in-flight writer, so its value was copied; `f2` is being produced by #1.
+      3. D is true: `f2` comes from #1 and `f6` from #0.
+      4. E is true: `f0` comes from the multiply #2 and `f6` from #0.
+      5. A is false: the `fadd` has not issued yet, so the status of `f6` is still #0. (At cycle 14 it does point to #5.) C is false for the same reason.
+      6. The lesson's `snapshot(rows, 4)` prints exactly these tags.
+      7. So the answer is **B, D, E**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A core has a 256-entry ROB. A load that misses for 200 cycles sits at the head of the ROB, and no other miss overlaps with it. What is the highest IPC the core can sustain over those 200 cycles?
+    options:
+      - '0.78'
+      - '1.28'
+      - '2.56'
+      - 'Its full issue width, whatever that is'
+    answer: B
+    solution: |
+      1. While the load blocks commit, no entry is freed, so at most 256 instructions (including the load) can enter the window during the miss.
+      2. Over 200 cycles that is at most $256 / 200 = 1.28$ instructions per cycle, Little's law rearranged: $X = N / L$.
+      3. A inverts the ratio. C uses 512 entries. D ignores the window: once the ROB is full, issue stops whatever the width.
+      4. This is why big cores also need hardware prefetchers and overlapping misses (memory-level parallelism), not just big windows.
+      5. So the answer is **B**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      With the lesson's model (4-wide, 4 CDBs), 8 loop iterations each contain a 100-cycle miss followed by 49 independent integer instructions. In one version the 8 loads are independent; in the other each load's address comes from the previous load (`ld x9, 0(x9)`, pointer chasing). The model gives these commit times. Which statements are true? Select all that apply.
+    code: |
+      ROB size   independent misses   pointer chasing
+        16            898 cycles          891 cycles
+        64            463 cycles          821 cycles
+       512            202 cycles          821 cycles
+    lang: text
+    options:
+      - 'With independent misses, growing the ROB from 16 to 512 entries cuts the time by more than a factor of 4'
+      - 'With pointer chasing and a 512-entry ROB, all eight misses are in flight together'
+      - 'With pointer chasing, growing the ROB from 16 to 512 entries saves less than 10% of the time'
+      - 'Pointer chasing is limited by each load''s address depending on the previous load''s value'
+      - 'A wider core would let pointer chasing benefit from the big ROB as much as the independent version does'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: $898 / 202 \approx 4.4$. With 512 entries the whole trace fits, and all eight independent misses overlap (memory-level parallelism).
+      2. C is true: $(891 - 821) / 891 \approx 8\%$. Only the integer work after the misses overlaps better.
+      3. D is true: a load cannot even compute its address until the previous miss returns, so the misses run one after another, about $8 \times 100$ cycles whatever the window.
+      4. B is false for the same reason: at most one pointer-chasing miss is ever in flight.
+      5. E is false: width does not remove a true dependence chain through memory.
+      6. So the answer is **A, C, D**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      A core with a physical register file, RAT and free list discovers that a branch was mispredicted. Which actions are part of correct recovery? Select all that apply.
+    options:
+      - 'Walk the squashed ROB entries from youngest to oldest, putting each entry''s previous mapping back into the RAT'
+      - 'Return each squashed instruction''s previous physical register to the free list'
+      - 'Return each squashed instruction''s newly allocated physical register to the free list'
+      - 'Write the squashed instructions'' results to the register file so the work is not lost'
+      - 'Alternatively, restore a checkpoint of the RAT taken when the branch was renamed'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: undoing youngest first matters when two squashed instructions wrote the same register; the older one's previous mapping is restored last.
+      2. C is true: the new registers were allocated on the wrong path and hold nothing anyone needs.
+      3. E is true: faster designs take a RAT checkpoint at each branch and restore it in one cycle.
+      4. B is false: the previous register holds the value the RAT now maps again; freeing it would lose a live value.
+      5. D is false: wrong-path results must never reach architectural state.
+      6. So the answer is **A, C, E**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      The lesson's `tomasulo` model (ROB 8, **2 reservation stations per class**, `fadd` and `fsub` share the add class) gives this table. Why does instruction 3 issue in cycle 7 rather than cycle 3?
+    code: |
+      #  instruction            issue  execute  write  commit
+      0  fdiv.d f0, f2, f4          0    1-20      21      22
+      1  fadd.d f10, f0, f8         1   22-24      25      26
+      2  fsub.d f12, f8, f14        2    3-5        6      27
+      3  fadd.d f2, f12, f8         7    8-10      11      28
+    lang: text
+    options:
+      - 'It has a RAW dependence on instruction 2, whose result is broadcast in cycle 6'
+      - 'The ROB is full until instruction 0 commits'
+      - 'It has a WAR hazard on `f2`, which instruction 0 reads'
+      - 'Both add-class reservation stations are occupied (by instructions 1 and 2) until instruction 2 writes its result in cycle 6'
+    answer: D
+    solution: |
+      1. A station is held from issue until the instruction writes its result. Instruction 1 waits for the divide and holds its station until cycle 25; instruction 2 holds the other until cycle 6.
+      2. Instruction 3 needs an add-class station; the first cycle with one free is 7. This is a structural stall, the only kind of stall left at issue.
+      3. A is wrong: a RAW dependence delays *execution*, not issue; the instruction would wait in its station holding a tag.
+      4. B is wrong: the ROB has 8 entries and only 4 instructions are in flight.
+      5. C is wrong: renaming removed the WAR hazard; the divide already captured `f2`'s value at issue.
+      6. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Branch prediction and speculation
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A core has a base CPI of 0.25. 20% of instructions are branches, 5% of branches are mispredicted, and each misprediction costs 20 cycles. What is the CPI including mispredictions?
+    options:
+      - '0.45'
+      - '0.27'
+      - '0.70'
+      - '1.25'
+    answer: A
+    solution: |
+      1. Use $\text{CPI} = \text{CPI}_{\text{base}} + b \times m \times P$.
+      2. Mispredictions per instruction: $0.20 \times 0.05 = 0.01$.
+      3. Cycles added: $0.01 \times 20 = 0.20$, so CPI $= 0.25 + 0.20 = 0.45$.
+      4. The core runs at IPC $1/0.45 \approx 2.2$ instead of 4: mispredictions almost halve its speed.
+      5. B forgets to multiply by the penalty ($0.25 + 0.01 \times 2$, a cost of 2 cycles). C counts the base CPI twice ($0.25 + 0.25 + 0.20$). D leaves out the branch fraction, as if every instruction were a branch ($0.25 + 0.05 \times 20$).
+      6. So the answer is **A**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about predicting *where* a branch goes are correct? Select all that apply.
+    options:
+      - 'A BTB hit tells the front end both that the instruction is a branch and where it goes'
+      - 'A perfect taken/not-taken predictor is enough to fetch from the right place after a taken branch'
+      - 'The BTB is indexed by the fetch address, before the instruction is decoded'
+      - 'A return address stack pushes the return address at each call and pops it at each return'
+      - 'A return address stack is most accurate in very deep recursion'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: the branch target buffer caches targets of recently taken branches, keyed by fetch address.
+      2. B is false: direction says *whether* to jump, not *where*; without the target the front end cannot fetch the next instruction in the next cycle.
+      3. C is true: predictions are needed at fetch time, before decode, so the BTB is looked up with the fetch address.
+      4. D is true: that is how a RAS predicts returns, which jump to many different places.
+      5. E is false: deep recursion overflows the stack, and then returns are mispredicted.
+      6. So the answer is **A, C, D**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A loop branch is taken 3 times and then not taken, over and over (a loop of 4 iterations). What accuracy does a bimodal predictor of 2-bit counters reach once warmed up?
+    options:
+      - '50%'
+      - '67%'
+      - '100%'
+      - '75%'
+    answer: D
+    solution: |
+      1. In the three taken outcomes the counter climbs to (or stays at) 3 and predicts taken: correct.
+      2. At the exit it predicts taken: wrong, and drops to 2.
+      3. At 2 it still predicts taken, so the next three takens are correct.
+      4. One miss in every 4: 75%, which matches the lesson's table for "loop of 4".
+      5. A would be a random guess. B is the accuracy on the pattern TTN (one miss in three). C needs history: the local and global predictors reach almost 100% by learning that after three takens comes a not-taken.
+      6. So the answer is **D**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A 2-bit saturating counter starts at 2 (predict taken at 2 or 3; increment on taken, decrement on not taken, staying within 0 to 3). The branch's outcomes are T, N, N, T, T. How many of the five predictions are correct, and what is the final counter value?
+    options:
+      - '2 correct, final value 3'
+      - '3 correct, final value 3'
+      - '2 correct, final value 2'
+      - '4 correct, final value 1'
+    answer: A
+    solution: |
+      1. State 2, predict T; outcome T: correct. Counter → 3.
+      2. State 3, predict T; outcome N: wrong. Counter → 2.
+      3. State 2, predict T; outcome N: wrong. Counter → 1.
+      4. State 1, predict N; outcome T: wrong. Counter → 2.
+      5. State 2, predict T; outcome T: correct. Counter → 3.
+      6. Two correct, final value 3. B counts one of the wrong predictions as right. C forgets the last increment. D gets both parts wrong: only the first and last predictions match, and two takens at the end leave the counter high, not at 1.
+      7. So the answer is **A**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      For which branches does a simple bimodal predictor (one 2-bit counter per branch) already get 90% accuracy or better? Select all that apply.
+    options:
+      - 'A loop branch that is taken 99 times and then exits'
+      - 'A branch that alternates T, N, T, N, ...'
+      - 'An error check that is almost never taken'
+      - 'A branch on a random input bit'
+      - 'A branch whose outcome always repeats that of a different, earlier, random branch'
+    answer: [A, C]
+    solution: |
+      1. A bimodal counter captures each branch's *bias*.
+      2. A is true: it mispredicts only the exit, about 99% accuracy.
+      3. C is true: a strongly biased branch saturates the counter at 0 and is almost always right.
+      4. B is false: the counter oscillates between 2 and 1 or 1 and 2 and gets about 50% (local and global history get almost 100%).
+      5. D is false: nothing beats 50% on a coin toss.
+      6. E is false: the branch on its own looks random to a counter; only global history, which holds the earlier outcome, can learn the correlation.
+      7. So the answer is **A, C**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      How does McFarling's **gshare** predictor choose which 2-bit counter to use for a branch?
+    options:
+      - 'It indexes the table with the branch address XORed with the global history register'
+      - 'It indexes the table with the low bits of the branch address only'
+      - 'It uses the branch''s own local history register as the index'
+      - 'It asks a chooser table which of two predictors to believe'
+    answer: A
+    solution: |
+      1. Gshare keeps one global history register of the last $h$ outcomes of all branches and one table of 2-bit counters.
+      2. The index is the PC XOR the history, which spreads the different (branch, history) pairs across the table.
+      3. B describes a bimodal predictor. C describes a local two-level predictor. D describes a tournament predictor.
+      4. So the answer is **A**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A branch is taken 9 times and then not taken once, repeating. Compare a 1-bit predictor (predict the last outcome) with a 2-bit saturating counter, both warmed up.
+    options:
+      - '1-bit 90%, 2-bit 90%'
+      - '1-bit 80%, 2-bit 100%'
+      - '1-bit 90%, 2-bit 80%'
+      - '1-bit 80%, 2-bit 90%'
+    answer: D
+    solution: |
+      1. 1-bit: it predicts the exit wrong (last outcome was taken), and then predicts the first taken of the next round wrong (last outcome was not taken). Two misses in 10: 80%.
+      2. 2-bit: at the exit it is at 3 and predicts taken (wrong), dropping to 2; at 2 it still predicts taken, so the re-entry is right. One miss in 10: 90%.
+      3. Simulating 10,000 outcomes gives 80.0% and 90.0%.
+      4. The second bit is exactly what keeps one surprise from flipping the prediction. A and C ignore this; B claims a counter can predict the exit, which needs history.
+      5. So the answer is **D**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A gshare predictor has 16 counters (4 index bits) and a 4-bit global history. Its index is `((pc >> 2) ^ ghr) & 0xF`. A branch at `pc = 0x4C` is predicted when `ghr = 0b1011`. Which counter is used?
+    options:
+      - '3'
+      - '19'
+      - '8'
+      - '24'
+    answer: C
+    solution: |
+      1. `0x4C` is 76; `76 >> 2 = 19`, which is `0b10011`.
+      2. XOR with the history `0b01011`: `0b10011 ^ 0b01011 = 0b11000`, which is 24.
+      3. Mask to 4 bits: `24 & 0xF = 0b1000 = 8`.
+      4. A is `0b1011` itself, the history alone. B forgets the XOR and the mask. D forgets the mask, giving an index outside a 16-entry table.
+      5. So the answer is **C**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the Spectre variant 1 (bounds check bypass) attack are correct? Select all that apply.
+    options:
+      - 'The attacker first calls the victim with in-bounds values, training the bounds check to be predicted taken'
+      - 'After the squash, the secret byte remains in an architectural register'
+      - 'The attack needs a victim bug that reads out of bounds architecturally'
+      - 'Flushing the probe array before the attack lets the attacker tell which line the speculative load brought in'
+      - 'The leak works because squashing restores registers and memory but not the cache'
+    answer: [A, D, E]
+    solution: |
+      1. A is true: step 1 of the attack trains the predictor so that the out-of-bounds call is also predicted taken.
+      2. B is false: squashing discards the speculative register values; architecturally nothing leaks (the lesson's toy model asserts the result is `None`).
+      3. C is false: the victim's code is correct; `x < array1_size` is checked. Only *speculative* execution goes out of bounds.
+      4. D is true: after the flush, exactly one probe line (number `s`) is cached, and timing the 256 lines reveals it.
+      5. E is true: caches are microarchitectural state, which the squash does not roll back.
+      6. So the answer is **A, D, E**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      An 8-wide core has a misprediction penalty of 14 cycles. Roughly how many instruction issue slots does one misprediction waste?
+    options:
+      - '112'
+      - '22'
+      - '14'
+      - '1.75'
+    answer: A
+    solution: |
+      1. During the penalty the front end has been fetching up to $W$ instructions per cycle on the wrong path, and all of them are flushed.
+      2. Slots lost $\approx W \times P = 8 \times 14 = 112$.
+      3. B adds width and penalty. C counts cycles, not slots, which understates the cost on a wide core. D divides the penalty by the width.
+      4. This is why wide cores need very accurate predictors: each miss throws away about a hundred instructions of work.
+      5. So the answer is **A**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      This is the lesson's branch-free sum, run on five values. What does it print?
+    code: |
+      data = [200, 77, 128, 127, 255]
+      total = 0
+      for v in data:
+          mask = -(v >= 128)
+          total += v & mask
+      print(total)
+    options:
+      - '`787`'
+      - '`455`'
+      - '`583`'
+      - '`0`'
+    answer: C
+    solution: |
+      1. `v >= 128` is a `bool`; in Python `True` is 1 and `False` is 0, so `mask` is `-1` or `0`.
+      2. `-1` has all bits set, so `v & -1` is `v`; `v & 0` is 0. The mask adds `v` exactly when `v >= 128`, with no branch.
+      3. `v = 200`: mask -1, total 200. `v = 77`: mask 0, total 200. `v = 128`: mask -1, total 328. `v = 127`: mask 0, total 328. `v = 255`: mask -1, total 583.
+      4. Running the code prints `583`.
+      5. A adds every value. B leaves out 128, treating the test as `>`. D treats the mask as if `v & -1` were 0.
+      6. So the answer is **C**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      In the lesson's experiment, a 7-iteration inner loop is followed by a random branch `x` and a branch that always does the opposite of `x`; a 4,096-counter gshare predictor is run with different global history lengths. Which statements match the results? Select all that apply.
+    options:
+      - 'Longer histories always help, so a single table should use the longest history it can afford'
+      - 'With no history bits (bimodal behaviour) the accuracy is about 78%'
+      - 'One or two history bits are enough to capture the branch that does the opposite of `x`'
+      - 'With 12 history bits the predictor beats the 94.4% limit, because it learns `x`'
+      - 'Around 8 history bits, the history is long enough to count the loop iterations, and accuracy reaches the limit'
+    answer: [B, C, E]
+    solution: |
+      1. The limit is $1 - 0.5/9 \approx 94.4\%$: 8 of every 9 branches are predictable and `x` is a coin toss.
+      2. B is true: the sweep prints 78.4% at 0 bits.
+      3. C is true: at 1 or 2 bits accuracy rises to 83.6%, because the opposite branch's outcome is determined by the most recent outcome.
+      4. E is true: at 8 bits the model gives 94.5%, the limit (within sampling noise).
+      5. A is false: beyond 8 bits nothing more is gained, and in real tables longer histories slow training and cause aliasing. That is the motivation for TAGE's several history lengths.
+      6. D is false: `x` is random; no history can predict it.
+      7. So the answer is **B, C, E**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      The lesson's 4-wide core has a base CPI of $1/3$, 20% branches and a 17-cycle penalty. How much faster does it run at 99% prediction accuracy than at 95%?
+    options:
+      - 'About 1.04 times'
+      - 'About 1.37 times'
+      - 'About 5 times'
+      - 'About 2.72 times'
+    answer: B
+    solution: |
+      1. At 95%: CPI $= 0.333 + 0.20 \times 0.05 \times 17 = 0.333 + 0.170 = 0.503$ (IPC 1.99).
+      2. At 99%: CPI $= 0.333 + 0.20 \times 0.01 \times 17 = 0.333 + 0.034 = 0.367$ (IPC 2.72).
+      3. Speedup $= 0.503 / 0.367 \approx 1.37$: four more points of accuracy are worth more than a third more speed.
+      4. A is the ratio of the accuracies, which is not how time scales. C is the ratio of the misprediction rates, ignoring the base CPI. D is the IPC at 99%, not a ratio.
+      5. So the answer is **B**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the lesson's tournament predictor are correct? Select all that apply.
+    options:
+      - 'It runs a local-history and a global-history predictor side by side'
+      - 'Its chooser is trained on every branch, even when both components agree'
+      - 'A table of 2-bit chooser counters learns, per branch, which component to believe'
+      - 'By combining two predictors it can beat 50% on a random branch'
+      - 'On the lesson''s correlated trace it reached about 65%, close to the 66.7% limit, by trusting the global component'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: the class holds a `Local()` and a `GShare()` and updates both on every branch.
+      2. B is false: `update` trains the chooser only when the two predictions differ (`if pl != pg`); when they agree there is nothing to learn about which is better.
+      3. C is true: `self.choice` holds 2-bit counters indexed by the PC; at 2 or more it trusts the global predictor. The Alpha 21264 used this design.
+      4. D is false: no combination of predictors beats a fair coin; the lesson's table shows 49.1% on the random trace.
+      5. E is true: 65.3% against a limit of $(0.5 + 0.5 + 1)/3 \approx 66.7\%$, because only global history contains branch A's outcome when C is predicted.
+      6. So the answer is **A, C, E**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A perceptron predictor predicts taken when $y = w_0 + \sum_i w_i x_i \ge 0$, where $x_i = +1$ for taken and $-1$ for not taken, $x_1$ being the most recent outcome. For a branch, $w_0 = -2$ and $(w_1, w_2, w_3, w_4) = (3, -1, 0, 2)$. The last four outcomes, most recent first, are taken, taken, not taken, not taken. What is the prediction?
+    options:
+      - 'Taken, $y = 2$'
+      - 'Not taken, $y = -4$'
+      - 'Taken, $y = 0$'
+      - 'Not taken, $y = -2$'
+    answer: D
+    solution: |
+      1. The history gives $x = (+1, +1, -1, -1)$.
+      2. Weighted sum: $3 \times 1 + (-1) \times 1 + 0 \times (-1) + 2 \times (-1) = 3 - 1 + 0 - 2 = 0$.
+      3. Add the bias: $y = -2 + 0 = -2$.
+      4. $y < 0$, so the prediction is not taken.
+      5. A adds the bias with the wrong sign. B subtracts the bias twice. C forgets the bias $w_0$, which would give $y = 0$ and a taken prediction.
+      6. So the answer is **D**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which of these are defences against Spectre-style speculative leaks described in the lesson? Select all that apply.
+    options:
+      - 'Making the reorder buffer larger'
+      - 'A fence such as `lfence` after the bounds check, so nothing after it runs speculatively'
+      - 'Masking the index so that even a speculative access stays in bounds, as Linux''s `array_index_nospec` does'
+      - 'A more accurate branch predictor'
+      - 'Flushing or partitioning predictor state between security domains'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: a bigger window lets the core speculate *further*, which if anything widens the window of attack.
+      2. B is true: the fence stops the speculative load of the secret.
+      3. C is true: if the index is clamped arithmetically, a mispredicted bounds check can no longer reach the secret.
+      4. D is false: the attacker *trains* the predictor deliberately; better accuracy makes the trained misprediction no less likely.
+      5. E is true: it stops one security domain from training the predictor that another domain uses.
+      6. So the answer is **B, C, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Multicore and cache coherence
+  # ------------------------------------------------------------------
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A program spends 90% of its time in work that spreads perfectly over any number of cores, and 10% in serial work. By Amdahl's law, what speedup does it get on 8 cores?
+    options:
+      - '8'
+      - '7.2'
+      - 'About 4.7'
+      - '10'
+    answer: C
+    solution: |
+      1. Amdahl's law: $S(n) = 1 / ((1 - p) + p/n)$ with $p = 0.9$, $n = 8$.
+      2. $(1 - 0.9) + 0.9/8 = 0.1 + 0.1125 = 0.2125$, so $S = 1/0.2125 \approx 4.71$. The lesson's table gives 4.71.
+      3. A ignores the serial part. B multiplies $0.9 \times 8$, which is not the law. D is the limit $1/(1 - p)$ for infinitely many cores.
+      4. So the answer is **C**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about cache coherence are correct? Select all that apply.
+    options:
+      - 'At any moment, a line is either writable by exactly one core or readable by any number of cores, never both'
+      - 'Coherence decides the order in which writes to different addresses become visible'
+      - 'Write serialisation means all cores see the writes to one location in the same order'
+      - 'Write propagation means a write by one core eventually becomes visible to the others'
+      - 'Coherence is kept per variable, so two variables in one cache line are independent'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: it is the single-writer, multiple-reader (SWMR) invariant.
+      2. B is false: ordering across *different* addresses is the memory consistency model (lesson 5).
+      3. C and D are true: they are the two conditions for a coherent memory system, per location.
+      4. E is false: coherence works on whole cache lines, which is exactly why false sharing exists.
+      5. So the answer is **A, C, D**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which MSI transitions are correct? Select all that apply.
+    options:
+      - 'A core in S that wants to write sends BusUpgr, which invalidates every other copy'
+      - 'A core in M that snoops a BusRd supplies the dirty data (Flush) and drops to S'
+      - 'A core in S that snoops a BusRd invalidates its copy'
+      - 'A read hit in S or M needs no bus transaction'
+      - 'A core in M that snoops a BusRdX keeps a copy in S'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: S is read-only; to write, the core must obtain M, and every transition into M knocks the other copies to I.
+      2. B is true: a reader does not need exclusivity, so the owner shares the data and keeps a clean copy.
+      3. C is false: another reader is harmless; a core in S stays in S on a snooped BusRd.
+      4. D is true: hits are served from the core's own cache.
+      5. E is false: BusRdX means the requester will write, so the owner flushes and goes to I. Keeping an S copy would break SWMR.
+      6. So the answer is **A, B, D**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Under MESI, a core reads a line that no other cache holds, and later writes it. What state does the read leave the line in, and what does the write cost on the bus?
+    options:
+      - 'S; a BusUpgr'
+      - 'M; nothing on the bus'
+      - 'E; a BusRdX'
+      - 'E; nothing on the bus'
+    answer: D
+    solution: |
+      1. The read misses and issues BusRd. No other cache answers the snoop, so the line enters E (Exclusive): the only copy, clean.
+      2. A write to E moves the line to M silently, with no bus transaction, because no other copy needs invalidating.
+      3. A is the MSI behaviour, which costs a second transaction. B is wrong because a read never grants M directly. C wrongly charges the write a transaction.
+      4. This saving on private data is the whole reason for the E state.
+      5. So the answer is **D**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about true and false sharing are correct? Select all that apply.
+    options:
+      - 'False sharing happens when cores write different variables that sit in the same cache line'
+      - 'True sharing happens when cores really communicate through the same data'
+      - 'Padding or aligning per-thread data to the line size removes false sharing'
+      - 'Padding removes true sharing as well'
+      - 'False sharing causes capacity misses'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the line, not the variable, is the unit of coherence, so each write invalidates the other core's copy.
+      2. B is true: a producer writing a value that a consumer reads is true sharing, and it is unavoidable communication.
+      3. C is true: with each counter in its own line, the cores keep their lines in M and hit (the lesson's example: from about 4,000 bus transactions down to 2 or 4).
+      4. D is false: true sharing is the program's real communication; moving data apart cannot remove it.
+      5. E is false: these are coherence misses, a fourth C beside compulsory, capacity and conflict misses.
+      6. So the answer is **A, B, C**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In the lesson's directory protocol, a core writes a line that 5 *other* cores hold in the shared state. How many network messages does the write cost?
+    options:
+      - '7'
+      - '12'
+      - '6'
+      - '16'
+    answer: B
+    solution: |
+      1. The lesson's count for a write to a line with $k$ other sharers is $2 + 2k$: a request to the home, $k$ invalidations, $k$ acknowledgements and one data or permission reply.
+      2. With $k = 5$: $2 + 10 = 12$.
+      3. A forgets the acknowledgements ($2 + 5$). C forgets the request and reply and the acknowledgements. D counts a broadcast to every core of a 16-core chip, which is what a directory avoids.
+      4. So the answer is **B**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Three cores use the MSI protocol with 64-byte lines. Starting with nothing cached, they make these accesses. What are the final states of the line in cores 0, 1 and 2, and how many bus transactions (BusRd, BusRdX, BusUpgr) occur?
+    code: |
+      core 0 reads  0x40
+      core 0 writes 0x40
+      core 1 reads  0x48
+      core 2 reads  0x40
+      core 1 writes 0x40
+    lang: text
+    options:
+      - 'I, M, I; 5 transactions'
+      - 'S, M, S; 5 transactions'
+      - 'I, M, I; 4 transactions'
+      - 'M, M, I; 3 transactions'
+    answer: A
+    solution: |
+      1. `0x40` and `0x48` are both in line 1 (64 to 127), so all accesses hit the same line.
+      2. Core 0 reads: BusRd, states S I I. Core 0 writes: a write to S needs BusUpgr: M I I.
+      3. Core 1 reads 0x48: BusRd; core 0 flushes its dirty line and drops to S: S S I.
+      4. Core 2 reads: BusRd: S S S.
+      5. Core 1 writes: BusUpgr invalidates cores 0 and 2: I M I.
+      6. Transactions: 3 BusRd + 2 BusUpgr = 5. The lesson's `Snoop` simulator gives the same.
+      7. B forgets that the upgrade invalidates the other sharers, breaking SWMR. C is the MESI count (core 0's first read gets E and its write is silent). D has two cores in M, which coherence forbids.
+      8. So the answer is **A**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A single core (no other core touches the data) reads `0x0`, writes `0x0`, reads `0x0` and writes `0x8`, all in one 64-byte line. How many bus transactions does this cost under MSI and under MESI?
+    options:
+      - 'MSI 4, MESI 2'
+      - 'MSI 2, MESI 2'
+      - 'MSI 2, MESI 1'
+      - 'MSI 3, MESI 1'
+    answer: C
+    solution: |
+      1. MSI: the first read misses (BusRd → S); the first write finds S and needs BusUpgr (→ M). The second read and the write to `0x8` (same line) hit in M. Total 2.
+      2. MESI: the first read misses with no sharers (BusRd → E); the write moves E to M silently; the rest hit. Total 1.
+      3. A charges every access a transaction, forgetting hits. B forgets MESI's silent upgrade. D charges the write to `0x8` a transaction, but it is in the same line, already in M.
+      4. So the answer is **C**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      In the lesson's false-sharing example, two threads each do `counter += 1` (a read then a write) 1,000 times, interleaved. Which statements match the simulator's results? Select all that apply.
+    options:
+      - 'With the counters 8 bytes apart, almost every access misses: about 4,000 bus transactions'
+      - 'With the counters 64 bytes apart, MESI needs only 2 bus transactions in total'
+      - 'MESI greatly reduces the traffic when the counters share a line'
+      - 'Each increment on the shared line costs a BusRd (with a flush from the other core) and a BusUpgr'
+      - 'Moving the counters 64 bytes apart changes the instructions the threads execute'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the simulator reports 4,000 transactions under MSI (3,999 under MESI), about 240,000 cycles at 60 cycles each.
+      2. B is true: each core's first read enters E and its first write is silent; afterwards every access hits in M.
+      3. C is false: with true ping-ponging, the line is never private, so E almost never helps (3,999 against 4,000).
+      4. D is true: each read finds the line in the other core's M (BusRd plus Flush), and each write must invalidate the other's S copy (BusUpgr).
+      5. E is false: the program is identical; only the data layout changes, yet the time differs by a factor of about 60.
+      6. So the answer is **A, B, D**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Why does a test-and-test-and-set (TTAS) spin lock generate far less coherence traffic than a test-and-set (TAS) lock while the lock is held?
+    options:
+      - 'TTAS hands the lock to waiters in first-come, first-served order'
+      - 'Waiting cores spin on plain reads of their own Shared copy, which hit until the release invalidates it'
+      - 'The atomic exchange in TTAS does not need the line in M'
+      - 'TTAS keeps the lock variable in a register instead of memory'
+    answer: B
+    solution: |
+      1. In TAS, every spin is an atomic exchange, a write. Each one needs the line in M, so the waiting cores keep stealing it from each other and the bus saturates.
+      2. In TTAS, a waiter first spins with `while (lock == 1)`, a plain read. After one miss its cache holds the line in S, and every later read hits: no traffic.
+      3. Only when the holder writes 0 (invalidating the S copies) do the waiters miss, see 0, and try the atomic exchange.
+      4. A describes a ticket lock. C is false: every atomic read-modify-write needs the line in M. D is false: a register copy would never see the release.
+      5. So the answer is **B**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A program is 95% parallel. What speedup does Amdahl's law predict on 16 cores?
+    options:
+      - '15.2'
+      - 'About 9.1'
+      - '20'
+      - '16'
+    answer: B
+    solution: |
+      1. $S(16) = 1 / (0.05 + 0.95/16) = 1 / (0.05 + 0.059375) = 1 / 0.109375 \approx 9.14$.
+      2. The lesson's table gives 9.14 for 95% on 16 cores.
+      3. A multiplies $0.95 \times 16$. C is the limit $1/0.05$ for infinitely many cores. D ignores the serial part.
+      4. Real programs do worse still, because Amdahl's law ignores communication such as coherence misses and synchronisation.
+      5. So the answer is **B**.
+
+  - id: q060
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about MESI and its extensions are correct? Select all that apply.
+    options:
+      - 'The E state changes which values a program can read'
+      - 'MOESI''s O state holds dirty data that other caches share, so the owner can supply readers without writing memory back'
+      - 'MESIF''s F state designates exactly one clean sharer to answer requests'
+      - 'MESI was introduced to reduce traffic for heavily shared data'
+      - 'In MESI, a write to a line in E moves it to M without a bus transaction'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: programs behave identically under MSI and MESI; E only saves a transaction.
+      2. B is true: that is AMD's Owned state.
+      3. C is true: Intel's Forward state makes one cache, rather than all or none, serve a read.
+      4. D is false: E helps *private* data (read then written by one core); shared data is in S anyway.
+      5. E is true: E means "only copy, clean", so no one else needs invalidating.
+      6. So the answer is **B, C, E**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      On a 16-core chip with the lesson's directory protocol, a line starts uncached. Cores 1, 2, 3 and 4 read it, then core 2 writes it, then core 0 reads it. Message costs: a read miss to an uncached or shared line 2; a write with $k$ other sharers $2 + 2k$; a read of a line modified elsewhere 4. How many messages in total?
+    options:
+      - '14'
+      - '22'
+      - '20'
+      - '90'
+    answer: C
+    solution: |
+      1. Four read misses to an uncached, then shared, line: $4 \times 2 = 8$.
+      2. Core 2 writes; the *other* sharers are cores 1, 3 and 4, so $k = 3$: $2 + 6 = 8$. The line is now modified, owned by core 2.
+      3. Core 0 reads a line modified elsewhere: request to the home, forward to core 2, data to core 0, update to the home: 4.
+      4. Total $8 + 8 + 4 = 20$.
+      5. A forgets the invalidations and acknowledgements of the write. B counts the writer as one of its own sharers ($k = 4$). D is roughly a broadcast protocol's cost: 6 bus transactions × 15 snooping cores.
+      6. So the answer is **C**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Three threads each increment their own counter 100 times, interleaved round-robin (read then write). The counters are 8 bytes apart, in one line. How many bus transactions does the lesson's simulator report under MSI, and how many under MESI after padding each counter to its own 64-byte line?
+    options:
+      - '600 and 3'
+      - '300 and 3'
+      - '600 and 6'
+      - '900 and 0'
+    answer: A
+    solution: |
+      1. Shared line, MSI: each increment's read finds the line in another core's M (BusRd, with a flush, except the very first) and its write needs a BusUpgr to invalidate that core's copy. 2 transactions × 300 increments = 600.
+      2. Padded, MESI: each core's first read is a BusRd into E; its write is silent; every later access hits in M. 3 transactions in total.
+      3. B counts one transaction per increment. C is the padded count under MSI (a BusRd and a BusUpgr per core). D counts three transactions per increment and forgets the cold misses.
+      4. So the answer is **A**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which changes reduce coherence traffic? Select all that apply.
+    options:
+      - 'Padding per-thread counters into separate 64-byte lines'
+      - 'Replacing a test-and-set spin loop with test-and-test-and-set'
+      - 'Spinning on an atomic exchange instead of a plain read'
+      - 'Using a queue lock such as MCS, where each waiter spins on its own cache line'
+      - 'Switching the protocol from MESI to MSI'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: it removes false sharing, so each core keeps its line in M.
+      2. B is true: waiters spin on Shared copies that hit locally.
+      3. C is false: every atomic needs M, so spinning on atomics makes the line ping-pong.
+      4. D is true: each waiter's line is touched only by its predecessor's handoff, so a release disturbs one waiter rather than all.
+      5. E is false: MSI needs an extra upgrade for private data; it never saves traffic.
+      6. So the answer is **A, B, D**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      You need a speedup of 10 on 16 cores. By Amdahl's law, what parallel fraction $p$ must the program have, at least?
+    options:
+      - '0.96'
+      - '0.90'
+      - '0.625'
+      - '0.99'
+    answer: A
+    solution: |
+      1. Solve $1 / ((1 - p) + p/16) = 10$, so $(1 - p) + p/16 = 0.1$.
+      2. $1 - \frac{15}{16} p = 0.1$, so $p = 0.9 \times \frac{16}{15} = 0.96$.
+      3. Check: $1 / (0.04 + 0.96/16) = 1 / (0.04 + 0.06) = 10$.
+      4. B gives only $1 / (0.1 + 0.05625) = 6.4$. C is $10/16$, a ratio with no meaning here. D is more than needed (about 13.9).
+      5. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Memory consistency models
+  # ------------------------------------------------------------------
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Which statement is Lamport's definition of sequential consistency?
+    options:
+      - 'Every load returns the value of the most recent store to that address in real time'
+      - 'The result is as if all operations ran in some single interleaving that keeps each thread''s operations in program order'
+      - 'All cores see the writes to each single location in the same order'
+      - 'Each thread''s operations may be reordered, as long as its single-threaded result is unchanged'
+    answer: B
+    solution: |
+      1. SC asks for one global sequence of all operations, in which each thread's operations appear in its program order.
+      2. A asks for real-time order, a stronger requirement than SC; SC only needs *some* interleaving consistent with program order, not the one a wall clock would show.
+      3. C is write serialisation, part of coherence, which concerns one location.
+      4. D describes what weak models and compilers may do, which can break SC for other threads.
+      5. So the answer is **B**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Under x86-TSO, which behaviours are allowed for a single core's memory operations? Select all that apply.
+    options:
+      - 'A store followed by a load to a different address may appear swapped (W→R)'
+      - 'Two stores to different addresses may become visible in the opposite order (W→W)'
+      - 'Two loads may be performed out of order (R→R)'
+      - 'A load followed by a store may appear swapped (R→W)'
+      - 'A load may read the core''s own buffered store before other cores can see it'
+    answer: [A, E]
+    solution: |
+      1. TSO gives each core a FIFO store buffer: stores drain to memory in order, loads read the newest own buffered store or memory.
+      2. A is true: a store can wait in the buffer while a later load reads memory, the one relaxation of TSO.
+      3. B is false: the buffer is FIFO, so stores become visible in program order.
+      4. C and D are false: loads stay in order, and a store never becomes visible before an earlier load has read.
+      5. E is true: store-to-load forwarding from the core's own buffer.
+      6. So the answer is **A, E**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Under a weak model such as RISC-V's RVWMO, which reorderings are allowed when no fence or acquire/release annotation is used? Select all that apply.
+    options:
+      - 'Two stores to different addresses become visible in the opposite order'
+      - 'Two loads from different addresses are performed out of order'
+      - 'Another core sees two stores to the same address in the opposite order'
+      - 'A load and a later store to a different address are reordered'
+      - 'A release store moves before an earlier memory operation of the same thread'
+    answer: [A, B, D]
+    solution: |
+      1. The lesson's table: weak models may reorder all four pairs (W→R, W→W, R→R, R→W) to *different* addresses.
+      2. A, B and D are three of those pairs: allowed.
+      3. C is false: operations to the same address are always kept in order; that is coherence.
+      4. E is false: the defining property of a release store is that it cannot move before any earlier memory operation.
+      5. So the answer is **A, B, D**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Two threads each execute 3 memory operations. How many interleavings must an SC explorer consider (ignoring states it has already seen)?
+    options:
+      - '6'
+      - '9'
+      - '20'
+      - '720'
+    answer: C
+    solution: |
+      1. An interleaving is decided by which 3 of the 6 time slots belong to thread 0; program order fixes the rest.
+      2. $\binom{6}{3} = 20$.
+      3. A is $\binom{4}{2}$, the count for SB's two operations per thread. B is $3 \times 3$. D is $6!$, which ignores program order within each thread.
+      4. So the answer is **C**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      What ordering does an **acquire** load (such as Arm's `ldar` or a RISC-V `.aq` access) guarantee?
+    options:
+      - 'It cannot be moved before any earlier memory operation of its thread'
+      - 'It waits until the core''s store buffer is empty'
+      - 'It makes the load atomic with the next store'
+      - 'No later memory operation of the same thread can be performed before it'
+    answer: D
+    solution: |
+      1. An acquire is a one-way barrier: everything after it stays after it, so nothing later can read "too early".
+      2. A is the guarantee of a *release* store, the other direction.
+      3. B describes a full fence such as `mfence`, which is more expensive.
+      4. C describes nothing in the lesson; atomicity of read-modify-write needs an atomic instruction.
+      5. So the answer is **D**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about language memory models are correct? Select all that apply.
+    options:
+      - 'A program with no data races, using atomics for synchronisation, behaves as if sequentially consistent'
+      - 'Declaring a variable `volatile` in C++ makes it safe for synchronisation between threads'
+      - 'In C++, an access to a `std::atomic` is `memory_order_seq_cst` unless you ask for something weaker'
+      - 'On x86, a C++ release store compiles to a plain `mov`'
+      - 'DRF-SC promises sequential consistency for every program, racy or not'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: it is the DRF-SC guarantee of Adve and Hill, adopted by Java, C and C++.
+      2. B is false: `volatile` gives neither hardware ordering nor atomicity; use `std::atomic`.
+      3. C is true: the default ordering is sequentially consistent.
+      4. D is true: TSO already keeps earlier stores before a store, so no fence is needed.
+      5. E is false: the promise holds only for data-race-free programs.
+      6. So the answer is **A, C, D**.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      How many distinct outcomes `(r0, r1)` does the lesson's `tso_outcomes` explorer find for the SB test (thread 0: `x = 1; r0 = y`; thread 1: `y = 1; r1 = x`)?
+    options:
+      - '3'
+      - '4'
+      - '6'
+      - '2'
+    answer: B
+    solution: |
+      1. Under SC there are three: (0, 1), (1, 0) and (1, 1).
+      2. TSO adds (0, 0): each thread's store waits in its store buffer while its load reads 0 from memory.
+      3. So TSO allows all four combinations; the explorer prints `{r0: 0, r1: 0}`, `{0, 1}`, `{1, 0}` and `{1, 1}`.
+      4. A is the SC answer. C counts the six SC interleavings rather than outcomes. D has no basis.
+      5. So the answer is **B**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Message passing (MP): thread 0 does `data = 42; flag = 1`; thread 1 does `r0 = flag; r1 = data`. Which outcomes are allowed on x86 (TSO)? Select all that apply.
+    options:
+      - '`r0 = 1, r1 = 0`'
+      - '`r0 = 0, r1 = 0`'
+      - '`r0 = 1, r1 = 42`'
+      - '`r0 = 0, r1 = 42`'
+    answer: [B, C, D]
+    solution: |
+      1. B: thread 1 runs entirely before thread 0's stores become visible. Allowed (even under SC).
+      2. C: thread 1 runs after both stores. Allowed.
+      3. D: thread 1 reads `flag` before it is visible and `data` after. Allowed.
+      4. A is forbidden under TSO: stores drain in order, so if `flag = 1` is visible, `data = 42` already is; and loads stay in order, so `data` is read after `flag`.
+      5. The lesson's explorer gives exactly B, C and D for TSO. Under the weak model it allows A as well, which is why MP breaks on Arm and RISC-V.
+      6. So the answer is **B, C, D**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Consider this litmus test, all variables 0 at the start. Which models allow the outcome `r0 = 1, r1 = 0, r2 = 1, r3 = 0`?
+    code: |
+      Thread 0          Thread 1
+      x = 1             y = 1
+      r0 = x            r2 = y
+      r1 = y            r3 = x
+    lang: text
+    options:
+      - 'SC, TSO and the weak model'
+      - 'TSO and the weak model, but not SC'
+      - 'Only the weak model'
+      - 'No model: it is forbidden everywhere'
+    answer: B
+    solution: |
+      1. Under SC: `r1 = 0` needs thread 0's load of `y` before `y = 1`; `r3 = 0` needs thread 1's load of `x` before `x = 1`. With program order this forms the same cycle as SB, so SC forbids it.
+      2. Under TSO: each thread puts its store in its buffer, reads its own store back by forwarding (`r0 = 1`, `r2 = 1`), and reads the other variable from memory, still 0. Allowed.
+      3. The weak model allows everything TSO allows here (the store-to-load reordering). The lesson's explorers give False for SC, True for TSO and True for the weak model.
+      4. A wrongly includes SC; C overlooks TSO's store buffers; D ignores them altogether.
+      5. So the answer is **B**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's one-pass model of Peterson's lock, each thread does `flag = 1; turn = other;` then loads `flag[other]` and `turn`. Which fence placement makes it correct under TSO with the fewest fences per thread?
+    options:
+      - 'No fence: TSO keeps stores in order, which is enough'
+      - 'A fence after the `flag` store only'
+      - 'A fence after the `turn` store (just before the loads)'
+      - 'A fence after each of the two stores'
+    answer: C
+    solution: |
+      1. The danger under TSO is SB hidden inside the lock: each thread's stores sit in its buffer while its loads read the other's `flag` as 0.
+      2. A fence after the `turn` store drains *both* stores before the loads, restoring the store→load order. The explorer finds 0 violating outcomes under TSO.
+      3. A is wrong: the explorer finds 5 violating outcomes without fences.
+      4. B is wrong: the `turn` store can still sit in the buffer while the loads run; the explorer still finds 2 violating outcomes under TSO.
+      5. D also works under TSO, but uses two fences; it is what the weak model needs, because there the two stores can also be reordered.
+      6. So the answer is **C**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which of these outcomes are allowed under the lesson's weak (Arm/RISC-V-like) model? Select all that apply.
+    options:
+      - 'MP with a release store of `flag` and an acquire load of `flag`: `flag` seen as 1 but `data` as 0'
+      - 'SB: `r0 = r1 = 0`'
+      - 'LB (each thread loads one variable, then stores 1 to the other): `r0 = r1 = 1`'
+      - 'SB with a fence between the store and the load in both threads: `r0 = r1 = 0`'
+      - 'MP with plain accesses: `flag` seen as 1 but `data` as 0'
+    answer: [B, C, E]
+    solution: |
+      1. B is allowed: the weak model may reorder a store and a later load (as TSO does).
+      2. C is allowed: each load may be performed after the thread's later store (R→W), so both loads can see the other's store.
+      3. E is allowed: the weak model may reorder the two stores or the two loads.
+      4. A is forbidden: the release keeps `data` before `flag`, and the acquire keeps the `data` load after the `flag` load. The explorer prints False.
+      5. D is forbidden: fences stop each load from bypassing its thread's store.
+      6. So the answer is **B, C, E**.
+
+  - id: q076
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A C++ producer stores `flag` with `memory_order_release`, and a consumer loads it with `memory_order_acquire`. What does the compiler typically emit for these two accesses on x86?
+    options:
+      - '`stlr` and `ldar`'
+      - 'A plain `mov` followed by `mfence` for each'
+      - 'Plain `mov` instructions for both, because TSO already gives the required order'
+      - 'An `xchg` for both'
+    answer: C
+    solution: |
+      1. A release store needs earlier accesses to stay before it; TSO never reorders a store with an earlier load or store, so a plain store suffices.
+      2. An acquire load needs later accesses to stay after it; TSO never reorders a load with later loads or stores, so a plain load suffices.
+      3. A is the Arm encoding. B and D are what a `seq_cst` store needs on x86 (a fence, or the implicit fence of `xchg`), not release/acquire.
+      4. So the answer is **C**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      In MP on the weak model, the producer's `flag` store is made a **release**, but the consumer still loads `flag` and `data` with plain loads. Can the consumer see `flag == 1` and `data == 0`?
+    options:
+      - 'No: the release keeps `data` before `flag`, which is enough'
+      - 'Yes: the consumer''s two loads can still be reordered, so it can read `data` before `flag`'
+      - 'No under the weak model, but yes under TSO'
+      - 'Only if `data` and `flag` share a cache line'
+    answer: B
+    solution: |
+      1. The release fixes the producer side: `data = 42` is visible before `flag = 1`.
+      2. But the weak model may also reorder the consumer's two loads (R→R). The consumer can read `data` early (0), then `flag` after the producer finishes (1).
+      3. The lesson's explorer confirms: the outcome is allowed with a release only, and forbidden only with release *and* acquire. Ordering is needed on both sides, the lesson's fifth common mistake.
+      4. A ignores the consumer. C reverses the models: TSO forbids it either way. D is wrong: ordering between different addresses has nothing to do with cache lines.
+      5. So the answer is **B**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements are confirmed by running the lesson's explorers? Select all that apply.
+    options:
+      - 'SB with a fence only in thread 0 still allows `r0 = r1 = 0` under TSO'
+      - 'LB allows `r0 = r1 = 1` under TSO'
+      - 'LB with a fence only in thread 1 still allows `r0 = r1 = 1` under the weak model'
+      - 'MP with a fence between the two stores and another between the two loads forbids `flag` 1, `data` 0 under the weak model'
+      - 'A fence in one thread of SB drains every core''s store buffer, so one fence is enough under TSO'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: thread 1's store can still sit in its buffer while its load reads `x = 0`, and thread 0's fenced load can run before `y = 1` reaches memory.
+      2. B is false: LB needs a load reordered after a later store, which TSO never does.
+      3. C is true: thread 0 may still perform its store to `y` before its load of `x`, so both loads can see 1.
+      4. D is true: each fence restores the order on its side, and both sides are needed.
+      5. E is false: a fence drains only its own core's buffer.
+      6. So the answer is **A, C, D**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about multi-copy atomicity and the IRIW litmus test are correct? Select all that apply.
+    options:
+      - 'IBM POWER guarantees multi-copy atomicity'
+      - 'IRIW detects machines where two readers see two independent writes in different orders'
+      - 'In a multi-copy atomic machine, a store becomes visible to all other cores at the same moment'
+      - 'Coherence alone forbids the IRIW outcome'
+      - 'Arm made its memory model multi-copy atomic in 2017'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: POWER (and older Arm) let different threads see independent stores in different orders.
+      2. B is true: in IRIW, threads 2 and 3 disagree about whether `x = 1` or `y = 1` came first.
+      3. C is true: that is the definition, and the lesson's weak model, with its single shared memory, is multi-copy atomic.
+      4. D is false: coherence orders writes to *one* location; IRIW involves two locations.
+      5. E is true: the change simplified Arm's model considerably.
+      6. So the answer is **B, C, E**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      With a fence after each thread's `turn` store, the lesson's Peterson model is correct under TSO, but the weak model still finds 2 violating outcomes. Why?
+    options:
+      - 'The weak model may reorder the two stores, so the other thread can see `turn` before `flag`'
+      - 'The weak model may reorder the two loads, and a fence cannot order loads'
+      - 'Fences have no effect on a weak machine'
+      - 'The weak model breaks coherence on `turn`'
+    answer: A
+    solution: |
+      1. The fence sits *after* both stores, so it orders the stores before the loads, but nothing orders the two stores relative to each other.
+      2. On the weak model, `turn = other` can become visible before `flag = 1`. The other thread can then read the new `turn` while still seeing `flag = 0`, and both threads enter.
+      3. Adding a fence after the `flag` store as well removes every violation (the explorer finds 0).
+      4. B is wrong: the loads come after the fence, and a fence does order loads. C is wrong: the fully fenced version is correct. D is wrong: coherence holds for every single location in the model.
+      5. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: GPUs
+  # ------------------------------------------------------------------
+  - id: q081
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about the GPU execution model (CUDA terms) are correct? Select all that apply.
+    options:
+      - 'A warp is 32 consecutive threads for which the scheduler issues one instruction at a time'
+      - 'Each thread block runs entirely on one streaming multiprocessor'
+      - 'Threads in different blocks communicate through the SM''s shared memory'
+      - 'Threads in one block can synchronise with `__syncthreads()`'
+      - 'A kernel launch creates a grid of thread blocks'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is true: this is SIMT. Each cycle a warp scheduler picks a ready warp and issues one instruction for all 32 threads.
+      2. B is true: a block never spans SMs, which is what lets its threads share the SM's scratchpad.
+      3. C is false: shared memory belongs to one block on one SM; different blocks may even run on different SMs.
+      4. D is true: `__syncthreads()` is a barrier for the threads of one block.
+      5. E is true: `saxpy<<<blocks, 256>>>` launches a grid of blocks of 256 threads.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      How many 32-bit floats does one AVX-512 instruction operate on?
+    options:
+      - '8'
+      - '4'
+      - '16'
+      - '64'
+    answer: C
+    solution: |
+      1. AVX-512 registers are 512 bits wide.
+      2. $512 / 32 = 16$ floats per instruction.
+      3. A is AVX2 (256 bits). B is SSE or Neon (128 bits). D would need 2,048-bit registers, the upper end of what SVE and RISC-V V allow.
+      4. So the answer is **C**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements contrast CPUs and GPUs correctly? Select all that apply.
+    options:
+      - 'A GPU hides memory latency mainly by switching to another ready warp'
+      - 'Each GPU SM runs its many warps in order, without a big out-of-order window'
+      - 'A CPU core typically keeps a thousand or more threads in flight'
+      - 'GPU branches are predicted and speculated like CPU branches'
+      - 'GPU memory (HBM) delivers several TB/s, against about 100 GB/s for a CPU''s DDR'
+    answer: [A, B, E]
+    solution: |
+      1. A is true: warp switching costs nothing because each warp's registers stay in the SM's large register file.
+      2. B is true: the GPU spends its transistors on arithmetic units and resident threads instead of big windows.
+      3. C is false: a CPU core runs 1 or 2 threads; an SM holds up to a couple of thousand.
+      4. D is false: divergent branches are executed under masks, both paths in turn.
+      5. E is true: those are the figures in the lesson's comparison table.
+      6. So the answer is **A, B, E**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A kernel has arithmetic intensity 0.5 FLOP/byte. The GPU has a peak of 20 TFLOP/s and 1 TB/s of memory bandwidth. What performance does the roofline model allow?
+    options:
+      - '0.5 TFLOP/s'
+      - '20 TFLOP/s'
+      - '10 TFLOP/s'
+      - '2 TFLOP/s'
+    answer: A
+    solution: |
+      1. Attainable $= \min(P, I \times B) = \min(20, 0.5 \times 1) = 0.5$ TFLOP/s.
+      2. The ridge point is $P / B = 20$ FLOP/byte; at 0.5 the kernel is far into the memory-bound region.
+      3. B ignores the memory roof. C multiplies the peak by the intensity, which has no meaning. D divides the bandwidth by the intensity instead of multiplying.
+      4. So the answer is **A**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A kernel contains `if (threadIdx.x % 32 < 16) A(); else B();`, where `A` and `B` are each 12 instructions. How many warp instructions does each warp issue for this `if`?
+    options:
+      - '12'
+      - '384'
+      - '6'
+      - '24'
+    answer: D
+    solution: |
+      1. In every warp, lanes 0 to 15 take `A` and lanes 16 to 31 take `B`, so every warp diverges.
+      2. The warp runs `A` with the upper half masked off, then `B` with the lower half masked off: $12 + 12 = 24$ issues.
+      3. How the threads split does not matter; any split inside a warp costs both paths (the lesson's halves and odd/even cases both give 88 instructions for 4 warps).
+      4. A is the cost with no divergence. B counts per thread ($12 \times 32$), but divergence serialises paths, not threads. C halves the work, which is impossible.
+      5. So the answer is **D**.
+
+  - id: q086
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      A warp's 32 threads (`t = 0..31`) each load one 4-byte float from an array `x` aligned to 128 bytes. Which access patterns touch **at most 4** 32-byte sectors? Select all that apply.
+    options:
+      - '`x[t]`'
+      - '`x[t + 8]`'
+      - '`x[t + 3]`'
+      - '`x[2 * t]`'
+      - '`x[t / 2]` (integer division)'
+    answer: [A, B, E]
+    solution: |
+      1. Count distinct sectors (byte address // 32), as the lesson's `sectors` function does.
+      2. A: bytes 0 to 127, sectors 0 to 3: 4 sectors.
+      3. B: bytes 32 to 159, sectors 1 to 4: still 4, because an offset of 8 floats is exactly one sector.
+      4. C: bytes 12 to 139 straddle sectors 0 to 4: 5 sectors, the lesson's "misaligned" case.
+      5. D: stride 2 spans 256 bytes: 8 sectors, half of each wasted.
+      6. E: pairs of threads read the same float, 16 distinct floats in bytes 0 to 63: 2 sectors.
+      7. So the answer is **A, B, E**.
+
+  - id: q087
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Each warp can issue $k = 20$ instructions of independent work before it needs a load of latency $L = 300$ cycles. By the lesson's formula, about how many warps does one scheduler need to always have a ready warp?
+    options:
+      - '15'
+      - '16'
+      - '6,000'
+      - '320'
+    answer: B
+    solution: |
+      1. One warp keeps the scheduler busy for $k$ cycles out of every $k + L$.
+      2. Warps needed $\approx (L + k) / k = 320 / 20 = 16$.
+      3. A is $L / k$, which forgets the $k$ busy cycles in the period. C multiplies instead of dividing. D is $L + k$, the length of the period in cycles.
+      4. Raising $k$ (more independent loads per thread) reduces the number of warps needed, which helps when occupancy is limited.
+      5. So the answer is **B**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Thread `t` of a warp loads `x[4 * t]` (4-byte floats, `x` aligned). How many 32-byte sectors does the warp touch, and what fraction of the bytes moved is useful?
+    options:
+      - '4 sectors, 100%'
+      - '8 sectors, 50%'
+      - '16 sectors, 25%'
+      - '32 sectors, 12.5%'
+    answer: C
+    solution: |
+      1. Thread `t` reads byte address $16t$, so the warp spans bytes 0 to 499.
+      2. Each 32-byte sector holds two of the wanted floats (at offsets 0 and 16), so 32 floats need 16 sectors; the lesson's `sectors` gives 16.
+      3. Bytes moved $16 \times 32 = 512$; useful $32 \times 4 = 128$: 25%.
+      4. A is unit stride. B is stride 2. D is stride 8 or more, where every thread needs its own sector.
+      5. So the answer is **C**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Shared memory has 32 banks, each 4 bytes wide, with successive 4-byte words in successive banks. Thread `t` of a warp reads the float at word index `2 * t`. What happens?
+    options:
+      - 'A 16-way bank conflict'
+      - 'No conflict: each thread reads a different word'
+      - 'A 32-way bank conflict'
+      - 'A 2-way bank conflict'
+    answer: D
+    solution: |
+      1. Word $2t$ lives in bank $2t \bmod 32$. For $t = 0..15$ that is banks 0, 2, ..., 30; for $t = 16..31$ the same even banks again.
+      2. Each even bank receives two *different* words (for example words 0 and 32 in bank 0), and the odd banks none.
+      3. Two different words in one bank are served in two steps: a 2-way conflict, so the access takes twice as long.
+      4. A would need 16 threads per bank. B confuses "different words" with "different banks". C is the column-of-a-32-wide-tile case (stride 32).
+      5. So the answer is **D**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      The lesson's masked SIMT executor runs 4 warps of a kernel made of a load, an `if` whose two sides are 10 instructions each, and a store. Which statements match its results? Select all that apply.
+    options:
+      - '`if (tid % 4 == 0)` issues 88 warp instructions, the same as `if (tid % 2 == 0)`'
+      - 'Splitting each warp in halves costs less than splitting odd and even threads'
+      - 'A condition that is uniform within each warp, such as `(tid / 32) % 2 == 0`, issues 48, as many as no branch at all'
+      - 'Divergence cost depends on how many threads take each side, not on how many paths a warp takes'
+      - 'An `if (tid % 32 == 0)` with an empty `else` issues 48 instructions but has a SIMD efficiency of only about 19%'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: any split inside a warp runs both sides: $1 + 10 + 10 + 1 = 22$ per warp, 88 for 4 warps. Running it gives 88 for `% 4` too.
+      2. B is false: halves and odd/even both cost 88; only *whether* a warp diverges matters.
+      3. C is true: different warps take different paths at no cost.
+      4. D is false: that is the per-thread view the lesson warns against; the warp pays for every path any of its threads takes.
+      5. E is true: 12 issues per warp, but during the 10-instruction body only 1 of 32 lanes works: $(32 + 10 + 32) / (12 \times 32) = 74/384 \approx 19.3\%$.
+      6. So the answer is **A, C, E**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      One warp runs: a load, then `if (lane == 0) { 10 instructions }` with no `else`, then a store. What is the SIMD efficiency (useful lane-slots divided by issued instructions × 32)?
+    options:
+      - 'About 19%'
+      - 'About 3%'
+      - '100%'
+      - 'About 55%'
+    answer: A
+    solution: |
+      1. Issued warp instructions: 1 (load) + 10 (body, only lane 0 active) + 1 (store) = 12. The empty `else` is skipped because no lane takes it.
+      2. Active lane-slots: $32 + 10 \times 1 + 32 = 74$.
+      3. Efficiency $= 74 / (12 \times 32) = 74 / 384 \approx 19.3\%$, as the lesson's table shows.
+      4. B looks only at the body (1 lane in 32). C ignores the masking. D is the efficiency of a full `if`/`else` split.
+      5. So the answer is **A**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Tiled matrix multiplication with $T \times T$ tiles in shared memory has arithmetic intensity $I = T/4$ FLOP/byte (single precision). On the lesson's GPU (50 TFLOP/s, 2 TB/s), what are the intensity and the attainable performance with $T = 16$?
+    options:
+      - '$I = 16$ FLOP/byte, 32 TFLOP/s'
+      - '$I = 0.25$ FLOP/byte, 0.5 TFLOP/s'
+      - '$I = 4$ FLOP/byte, 8 TFLOP/s'
+      - '$I = 4$ FLOP/byte, 50 TFLOP/s'
+    answer: C
+    solution: |
+      1. $I = 16 / 4 = 4$ FLOP/byte.
+      2. Attainable $= \min(50, 4 \times 2) = 8$ TFLOP/s: still memory-bound, since the ridge point is $50 / 2 = 25$ FLOP/byte.
+      3. To reach the ridge, $T/4 \ge 25$, so $T \ge 100$; two $100 \times 100$ float tiles need about 80 KB of shared memory, which is why libraries add register tiling instead.
+      4. A forgets the division by 4. B is the naive kernel, with no reuse. D ignores the memory roof.
+      5. So the answer is **C**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about latency hiding and occupancy on GPUs are correct? Select all that apply.
+    options:
+      - 'To sustain 2 TB/s with 400 ns of latency, about 800 KB of loads must be in flight'
+      - 'Occupancy is limited by the registers and shared memory each block uses'
+      - 'Giving each thread several independent loads reduces the number of warps needed'
+      - 'With $L = 400$ and $k = 10$, the four schedulers of an SM are easily kept busy by the 64 warps an SM can hold'
+      - 'Switching warps requires saving and restoring their registers to memory'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: Little's law, $2 \times 10^{12} \times 400 \times 10^{-9} = 8 \times 10^5$ bytes.
+      2. B is true: an SM's register file and shared memory are divided among the resident blocks, so heavy use per block means fewer warps.
+      3. C is true: a larger $k$ means each warp covers more of the latency itself (ILP inside each thread).
+      4. D is false: $(400 + 10)/10 = 41$ warps per scheduler, 164 for four, more than the 64 an SM can hold.
+      5. E is false: every resident warp keeps its registers in the register file, so a switch costs nothing.
+      6. So the answer is **A, B, C**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      A SAXPY kernel ($I \approx 0.17$ FLOP/byte) runs far below the GPU's peak. Which changes could make it faster? Select all that apply.
+    options:
+      - 'A GPU with faster arithmetic units (higher peak FLOP/s) and the same bandwidth'
+      - 'Making thread `i` access element `i`, so that loads coalesce'
+      - 'Storing `x` and `y` as 16-bit floats instead of 32-bit, if accuracy allows'
+      - 'Fusing it with the next kernel that reads `y`, so `y` is used again before it leaves the chip'
+      - 'Adding branches so that some threads skip their element'
+    answer: [B, C, D]
+    solution: |
+      1. The kernel is memory-bound: attainable performance is $I \times B$, so only less traffic, more useful bytes per transfer, or more reuse can help.
+      2. A is false: raising the compute roof changes nothing to the left of the ridge (the lesson's sixth common mistake).
+      3. B is true: uncoalesced accesses waste most of each sector, lowering the effective bandwidth.
+      4. C is true: halving the bytes per element doubles the intensity.
+      5. D is true: reusing data on chip raises the intensity of the combined work, the same idea as tiling.
+      6. E is false: SAXPY needs every element; branches only add divergence.
+      7. So the answer is **B, C, D**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      In a particle kernel, half the particles (at random positions) need a 30-instruction update and half a 10-instruction update, chosen by an `if`/`else`. Roughly what SIMD efficiency does the unsorted kernel get?
+    options:
+      - 'About 25%'
+      - 'About 50%'
+      - 'About 75%'
+      - 'About 100%'
+    answer: B
+    solution: |
+      1. With 32 random particles, a warp almost surely contains both kinds (the chance of a uniform warp is $2 \times 0.5^{32}$), so every warp pays $30 + 10 = 40$ instructions.
+      2. Useful work per lane averages $0.5 \times 30 + 0.5 \times 10 = 20$ instructions.
+      3. Efficiency $\approx 20 / 40 = 50\%$; the lesson's executor gives 49.8% for 8,192 particles.
+      4. A and C are guesses not supported by the counts. D would need warp-uniform branches, which sorting the particles by kind would give.
+      5. So the answer is **B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Domain-specific accelerators
+  # ------------------------------------------------------------------
+  - id: q096
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which reasons for building domain-specific accelerators does the lesson give? Select all that apply.
+    options:
+      - 'Dennard scaling ended around 2005, so power became the limit'
+      - 'A general-purpose core spends most of its energy on instruction handling and data movement rather than arithmetic'
+      - 'Moore''s law has sped up, so transistors are now free'
+      - 'Not all the cores on a chip can run at full speed at once (dark silicon)'
+      - 'With transistors no longer getting much cheaper or more efficient, using them better for the most important work is the remaining way to gain performance per watt'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is true: without voltage scaling, more transistors switching faster meant more power.
+      2. B is true: fetch, decode, rename, scheduling, bypassing, commit and cache accesses dwarf the cost of an add or multiply.
+      3. C is false: the lesson says Moore's law itself has slowed.
+      4. D is true: dark silicon is one of the walls multicore ran into.
+      5. E is true: that is the lesson's argument for specialising.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Using the lesson's 45 nm energy table, how many times less energy does an int8 multiply-add (8-bit multiply, 32-bit add: 0.2 + 0.1 pJ) use than an fp32 multiply-add (3.7 + 0.9 pJ)?
+    options:
+      - 'About 2 times'
+      - 'About 4 times'
+      - 'About 1,000 times'
+      - 'About 15 times'
+    answer: D
+    solution: |
+      1. fp32 multiply-add: $3.7 + 0.9 = 4.6$ pJ.
+      2. int8 multiply-add: $0.2 + 0.1 = 0.3$ pJ.
+      3. Ratio $4.6 / 0.3 \approx 15$, as the lesson's code prints.
+      4. A and B underestimate it (B is just the ratio of the bit widths, 32/8). C is roughly the ratio between a DRAM access and an fp32 multiply-add, not between two arithmetic operations.
+      5. So the answer is **D**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which of these follow Hennessy and Patterson's guidelines for domain-specific architectures? Select all that apply.
+    options:
+      - 'Use dedicated, software-controlled memories to minimise how far data moves'
+      - 'Use the most flexible form of parallelism available, such as general multithreading'
+      - 'Spend the area saved on branch predictors and out-of-order logic on more arithmetic units or bigger memories'
+      - 'Expose the accelerator''s instruction set directly to application programmers'
+      - 'Use the smallest data types the domain tolerates'
+    answer: [A, C, E]
+    solution: |
+      1. A is guideline 1.
+      2. B is false: guideline 3 says use the *easiest* form of parallelism that matches the domain, such as SIMD or systolic arrays for dense linear algebra.
+      3. C is guideline 2.
+      4. D is false: guideline 5 says use a domain-specific language (TensorFlow, PyTorch, JAX) and a compiler such as XLA; programmers never see the instruction set.
+      5. E is guideline 4.
+      6. So the answer is **A, C, E**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      An output-stationary $4 \times 4$ systolic array computes the product of a $4 \times 10$ and a $10 \times 4$ matrix ($n = 4$, $K = 10$). How many cycles does it take?
+    options:
+      - '16'
+      - '10'
+      - '13'
+      - '40'
+    answer: A
+    solution: |
+      1. $a_{ik}$ and $b_{kj}$ meet at PE $(i, j)$ in cycle $i + j + k$ because of the skew.
+      2. The last meeting is at $i = j = 3$, $k = 9$: cycle 15, counting from 0, so $K + 2(n - 1) = 10 + 6 = 16$ cycles. The lesson's simulator agrees.
+      3. B ignores filling and draining. C counts only one of the two skews ($K + n - 1$). D is the count for one multiplier doing a row's work at a time ($nK$).
+      4. So the answer is **A**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      What characterises the **weight-stationary** dataflow used by the TPU?
+    options:
+      - 'Each PE holds one output accumulator while rows of $A$ and columns of $B$ flow past'
+      - 'Each PE holds one weight, while activations flow through and partial sums flow down and out'
+      - 'Weights are streamed from DRAM to every PE on every cycle'
+      - 'Each PE holds one input activation and the weights flow through'
+    answer: B
+    solution: |
+      1. In the weight-stationary variant, the layer's weights are loaded into the PEs once and stay there.
+      2. Activations enter from the left and partial sums move down the columns, so each weight is reused for every input of the batch.
+      3. A is the output-stationary variant simulated in the lesson. C is the opposite of the point: the most-reused data should never move. D describes an input-stationary design, a third choice.
+      4. So the answer is **B**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about int8 quantisation are correct? Select all that apply.
+    options:
+      - 'Symmetric per-tensor quantisation uses the scale $s = \max |x| / 127$'
+      - 'Products of int8 values are accumulated in int32, because sums of many 16-bit products overflow smaller types'
+      - 'A single large outlier forces a large scale and can round small values to zero'
+      - 'Quantising fp32 weights to int8 quarters their memory and traffic'
+      - 'In the lesson''s example, int8 quantisation gave errors of about 30% of the output range'
+    answer: [A, B, C, D]
+    solution: |
+      1. A is true: that is the lesson's formula, with $q = \text{clip}(\text{round}(x/s), -127, 127)$.
+      2. B is true: one product needs 16 bits, and a sum of hundreds or thousands needs about 32.
+      3. C is true: that is the lesson's fourth common mistake; per-channel scales or clipping help.
+      4. D is true: 1 byte instead of 4 (the example's `W` shrinks from 524,288 to 131,072 bytes).
+      5. E is false: the largest error was about 1.35% of the largest output.
+      6. So the answer is **A, B, C, D**.
+
+  - id: q102
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      An accelerator has a $128 \times 128$ array of multiply-accumulate units at 1 GHz. Counting a multiply-accumulate as 2 operations, what is its peak?
+    options:
+      - 'About 16.4 tera-operations per second'
+      - 'About 32.8 tera-operations per second'
+      - 'About 65.5 tera-operations per second'
+      - 'About 92 tera-operations per second'
+    answer: B
+    solution: |
+      1. Units: $128 \times 128 = 16{,}384$.
+      2. Operations per second: $16{,}384 \times 2 \times 10^9 \approx 3.28 \times 10^{13}$, about 32.8 TOPS.
+      3. A forgets the factor 2. C uses 4 operations per unit. D is the original TPU's peak ($256 \times 256$ units at 700 MHz).
+      4. So the answer is **B**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's output-stationary systolic array (row $i$ of $A$ delayed by $i$ cycles, column $j$ of $B$ by $j$), in which cycle (counting from 0) do $a_{23}$ and $b_{31}$ meet at PE $(2, 1)$?
+    options:
+      - '6'
+      - '3'
+      - '5'
+      - '8'
+    answer: A
+    solution: |
+      1. Element $a_{ik}$ enters row $i$ at cycle $i + k$ and moves one PE right per cycle, reaching column $j$ at cycle $i + j + k$.
+      2. Element $b_{kj}$ enters column $j$ at cycle $j + k$ and moves down one PE per cycle, reaching row $i$ at cycle $i + j + k$.
+      3. Here $i = 2$, $j = 1$, $k = 3$: cycle $2 + 1 + 3 = 6$.
+      4. B ignores the skews ($k$ only). C adds only one of the two delays. D counts the skews twice.
+      5. So the answer is **A**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      A $256 \times 256$ output-stationary array processes a matrix product with $M = N = 512$ and $K = 1024$, tile by tile (each $256 \times 256$ output tile takes $K + 2 \times 255$ cycles, tiles one after another). What is its utilisation?
+    options:
+      - '100%'
+      - 'About 25%'
+      - 'About 67%'
+      - 'About 80%'
+    answer: C
+    solution: |
+      1. Output tiles: $(512/256) \times (512/256) = 4$, each taking $1024 + 510 = 1534$ cycles: 6,136 cycles in all.
+      2. Useful multiply-accumulates: $512 \times 1024 \times 512$. Available: $6136 \times 256^2$.
+      3. Utilisation $= 1024 / 1534 \approx 66.8\%$, which the lesson's `utilisation` function confirms.
+      4. A ignores fill and drain. B has no basis in the counts. D is the large layer with $K = 2048$ ($2048 / 2558$).
+      5. So the answer is **C**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      A tensor `x = [1.27, -0.5, 0.456, 0.004, -1.0]` is quantised with the lesson's symmetric int8 scheme. What are the quantised integers for 0.456 and 0.004, and the values they dequantise to?
+    options:
+      - '46 → 0.46, and 0 → 0.0'
+      - '45 → 0.45, and 0 → 0.0'
+      - '46 → 0.46, and 1 → 0.01'
+      - '58 → 0.456, and 1 → 0.004'
+    answer: A
+    solution: |
+      1. Scale: $s = \max|x| / 127 = 1.27 / 127 = 0.01$.
+      2. $0.456 / 0.01 = 45.6$, which rounds to 46; dequantised $46 \times 0.01 = 0.46$, an error of 0.004.
+      3. $0.004 / 0.01 = 0.4$, which rounds to 0: the small value is crushed to 0.0.
+      4. The lesson's `quantise` returns `[127, -50, 46, 0, -100]` with scale 0.01.
+      5. B truncates instead of rounding. C rounds 0.4 up. D uses a different scale and claims no rounding error.
+      6. So the answer is **A**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      The lesson estimates the energy per input of a $4096 \times 4096$ fully connected layer. Which statements match its results? Select all that apply.
+    options:
+      - 'With fp32 and batch 1, over 99% of the energy goes to reading weights from DRAM'
+      - 'A batch of 64 cuts the energy per input by about 56 times with the same arithmetic'
+      - 'Batching makes each multiply-add cheaper'
+      - 'Int8 weights quarter the DRAM traffic and cut the arithmetic energy by about 15 times'
+      - 'With int8 and batch 64, the energy per input is about 0.14 mJ, over 200 times less than fp32 at batch 1'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is true: about 34 mJ of DRAM reads against 0.077 mJ of arithmetic, 99.8%.
+      2. B is true: each weight read is shared by 64 inputs, giving about 0.6 mJ per input against 33.6.
+      3. C is false: the arithmetic per input is unchanged; batching attacks data movement only.
+      4. D is true: 4 int8 weights fit in one 32-bit word, and an int8 multiply-add costs 0.3 pJ against 4.6.
+      5. E is true: 0.136 mJ against 33.6 mJ, a factor of about 250.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Repeat the lesson's layer estimate ($4096 \times 4096$ weights, fp32 multiply-add 4.6 pJ, 2,000 pJ per 32-bit DRAM read, each weight read once per batch) for a batch of 16. About how much energy per input?
+    options:
+      - 'About 33.6 mJ'
+      - 'About 2.17 mJ'
+      - 'About 0.60 mJ'
+      - 'About 0.077 mJ'
+    answer: B
+    solution: |
+      1. Multiply-adds per input: $4096^2 \approx 1.68 \times 10^7$, costing $1.68 \times 10^7 \times 4.6$ pJ $\approx 0.077$ mJ.
+      2. DRAM per batch: $1.68 \times 10^7 \times 2000$ pJ $\approx 33.6$ mJ, shared by 16 inputs: about 2.10 mJ each.
+      3. Total $\approx 0.077 + 2.10 = 2.17$ mJ per input.
+      4. A is batch 1. C is batch 64. D is the arithmetic alone.
+      5. So the answer is **B**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      An output-stationary $4 \times 4$ array computes a product with $K = 4$. PE $(i, j)$ does useful work in cycle $t$ when $0 \le t - i - j < K$. What is the largest number of PEs busy in any cycle, and how many cycles does the product take?
+    options:
+      - '16 of 16; 10 cycles'
+      - '12 of 16; 7 cycles'
+      - '10 of 16; 8 cycles'
+      - '12 of 16; 10 cycles'
+    answer: D
+    solution: |
+      1. Total cycles: $K + 2(n - 1) = 4 + 6 = 10$.
+      2. At $t = 4$, PE $(i, j)$ is busy when $1 \le i + j \le 4$. Of the 16 PEs, one has $i + j = 0$ and three have $i + j \ge 5$ (two with 5, one with 6): $16 - 4 = 12$ busy. At $t = 5$ it is also 12; every other cycle has fewer (1, 3, 6, 10, 12, 12, 10, 6, 3, 1).
+      3. Full occupancy would need $K \ge 2n - 1 = 7$, so the array never fills completely.
+      4. A assumes every PE is busy at the peak. B forgets one skew in the cycle count. C is the count at cycle 3.
+      5. So the answer is **D**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the accelerator landscape are correct? Select all that apply.
+    options:
+      - 'FPGAs can be reconfigured as needs change, as in Microsoft''s Catapult'
+      - 'An ASIC costs tens of millions of dollars and years to design, so its workload must be large and stable'
+      - 'GPU tensor cores are small matrix units inside each SM and supply most of a data-centre GPU''s peak FLOP/s'
+      - 'A CPU has the lowest energy per operation of CPUs, GPUs, FPGAs and ASICs'
+      - 'Once the matrix multiplies are accelerated, the rest of the program can no longer limit the speedup'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: Catapult put FPGAs in every server for search ranking and network functions.
+      2. B is true: that is the design cost row of the lesson's table, and why the work must justify the silicon.
+      3. C is true: tensor cores are a DSA embedded in a GPU.
+      4. D is false: the CPU has the *highest* energy per operation; the ASIC the lowest.
+      5. E is false: Amdahl's law applies to the whole system; the unaccelerated parts and data transfers soon dominate.
+      6. So the answer is **A, B, C**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      A program spends 80% of its time in matrix multiplications. An accelerator makes them 100 times faster; nothing else changes. What is the overall speedup?
+    options:
+      - '100'
+      - '80'
+      - 'About 4.8'
+      - 'Exactly 5'
+    answer: C
+    solution: |
+      1. Amdahl's law with an accelerated fraction $p = 0.8$ and factor 100: $S = 1 / ((1 - 0.8) + 0.8/100) = 1 / (0.2 + 0.008) = 1 / 0.208 \approx 4.81$.
+      2. The untouched 20% now takes almost all the time.
+      3. A assumes the whole program is accelerated. B confuses the fraction with the speedup. D is the limit $1/0.2$ for an infinitely fast accelerator, which a factor of 100 does not quite reach.
+      4. So the answer is **C**.

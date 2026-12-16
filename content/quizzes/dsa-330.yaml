@@ -1,0 +1,2214 @@
+module: dsa-330
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Maximum flow
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      An $s$-$t$ cut $(S, T)$ splits the vertices of a flow network with $s \in S$ and $t \in T$. Which edges are added up to give the **capacity** of the cut?
+    options:
+      - 'Every edge with at least one end in $S$'
+      - 'Every edge between $S$ and $T$, in either direction'
+      - 'Only the edges that go from a vertex of $S$ to a vertex of $T$'
+      - 'Only the edges that go from a vertex of $T$ to a vertex of $S$'
+    answer: C
+    solution: |
+      1. The lesson defines $c(S, T) = \sum_{u \in S,\ v \in T} c(u, v)$: only edges leaving $S$ and entering $T$ count.
+      2. The reason: a cut is the set of lines to sabotage so that nothing can get from $s$ to $t$. Flow can only cross from $S$ to $T$ along edges pointing that way.
+      3. A is wrong: edges with both ends inside $S$ do not cross the cut at all.
+      4. B is wrong: edges from $T$ back to $S$ can only carry flow backwards, which lowers the net flow; they add nothing to the capacity (mistake 2 in the lesson).
+      5. D counts exactly the wrong direction.
+      6. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In the lesson's railway network (edges $s \to a$ 10, $s \to b$ 10, $a \to b$ 2, $a \to c$ 4, $a \to d$ 8, $b \to d$ 9, $d \to c$ 6, $c \to t$ 10, $d \to t$ 10), what is the capacity of the cut with source side $S = \{s, a\}$?
+    options:
+      - '14'
+      - '24'
+      - '22'
+      - '34'
+    answer: B
+    solution: |
+      1. $T = \{b, c, d, t\}$. List the edges that leave $S$ and enter $T$.
+      2. From $s$: $s \to b$ (10). The edge $s \to a$ stays inside $S$, so it does not count.
+      3. From $a$: $a \to b$ (2), $a \to c$ (4), $a \to d$ (8).
+      4. Total: $10 + 2 + 4 + 8 = 24$.
+      5. A (14) forgets $s \to b$. C (22) leaves out $a \to b$, perhaps because its head $b$ is near $s$; but $b \in T$, so it crosses. D (34) wrongly adds $s \to a$, an edge inside $S$.
+      6. This cut is not minimum (the minimum is 19), but its capacity is still an upper bound on every flow.
+      7. So the answer is **B**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which rules must an assignment $f(u, v)$ of numbers to the edges satisfy to be a **flow**? Select all that apply.
+    options:
+      - '$0 \le f(u, v) \le c(u, v)$ on every edge'
+      - 'At every vertex other than $s$ and $t$, the flow in equals the flow out'
+      - 'At $s$, the flow in equals the flow out'
+      - 'Every edge carries some positive flow'
+      - 'Every $f(u, v)$ is an integer'
+    answer: [A, B]
+    solution: |
+      1. The lesson gives exactly two rules: the capacity constraint and flow conservation.
+      2. A is the capacity constraint (it also forbids negative flow): true.
+      3. B is conservation at every inner vertex: true.
+      4. C is false: $s$ is exempt from conservation. Its net outflow is the value $|f|$, which is usually positive.
+      5. D is false: the zero flow is a valid flow, and maximum flows often leave some edges empty.
+      6. E is false: flows may be fractional. Integrality is a *theorem* about some maximum flow when capacities are integers, not part of the definition.
+      7. So the answer is **A, B**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      An edge $u \to v$ has capacity 7 and currently carries flow 5, and there is no edge $v \to u$. Which residual edges does it give?
+    options:
+      - '$u \to v$ with residual capacity 5 only'
+      - '$u \to v$ with residual capacity 7 and $v \to u$ with residual capacity 5'
+      - '$v \to u$ with residual capacity 2 only'
+      - '$u \to v$ with residual capacity 2 and $v \to u$ with residual capacity 5'
+    answer: D
+    solution: |
+      1. Forward residual edge: we can push $c(u, v) - f(u, v) = 7 - 5 = 2$ more units from $u$ to $v$.
+      2. Backward residual edge: we can cancel up to $f(u, v) = 5$ units, which acts like sending 5 from $v$ to $u$.
+      3. Both are positive, so both appear in $G_f$.
+      4. A confuses the spare capacity with the flow. B uses the full capacity, ignoring the 5 units already sent. C swaps the two numbers and drops the forward edge.
+      5. So the answer is **D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Which augmenting path does the **Edmonds-Karp** algorithm choose in each round?
+    options:
+      - 'A path with the fewest edges, found by breadth-first search in the residual graph'
+      - 'A path with the largest bottleneck'
+      - 'Any path, found by depth-first search'
+      - 'The path whose capacities have the smallest sum'
+    answer: A
+    solution: |
+      1. Edmonds-Karp is Ford-Fulkerson with one rule: always augment along a shortest path, measured in number of edges, found by BFS.
+      2. That rule is what makes the number of augmentations $O(nm)$, independent of the capacities.
+      3. B is the "fattest path" rule, a different variant.
+      4. C is plain Ford-Fulkerson, which can take $O(m|f^*|)$ time on bad networks.
+      5. D measures length by capacity, which is not what BFS does.
+      6. So the answer is **A**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      By the max-flow min-cut theorem, which of these conditions are **equivalent** to "$f$ is a maximum flow"? Select all that apply.
+    options:
+      - 'Every edge out of $s$ is saturated'
+      - 'The residual graph $G_f$ has no augmenting path'
+      - '$|f| = c(S, T)$ for some $s$-$t$ cut $(S, T)$'
+      - 'Every edge carries positive flow'
+    answer: [B, C]
+    solution: |
+      1. The theorem lists three equivalent statements: (1) $f$ is maximum, (2) $G_f$ has no augmenting path, (3) $|f|$ equals the capacity of some cut.
+      2. B is statement (2) and C is statement (3).
+      3. A is false: in the railway network the maximum flow 19 leaves $s \to b$ carrying 9 of its 10. The bottleneck can be deep inside the network.
+      4. D is false: a maximum flow may leave edges empty (in the five-edge example the final flow puts nothing on $a \to b$).
+      5. So the answer is **B, C**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What is the running time bound of Edmonds-Karp on a network with $n$ vertices and $m$ edges?
+    options:
+      - '$O(m |f^*|)$, where $f^*$ is a maximum flow'
+      - '$O(m \sqrt{n})$'
+      - '$O(n^2 m)$'
+      - '$O(n m^2)$'
+    answer: D
+    solution: |
+      1. Edmonds-Karp makes at most $O(nm)$ augmentations (each edge is critical at most $n/2$ times).
+      2. Each augmentation costs one BFS, $O(m)$.
+      3. Multiplying gives $O(nm^2)$, with no capacity in the bound.
+      4. A is plain Ford-Fulkerson with integer capacities: pseudo-polynomial.
+      5. B is Dinic's (or Hopcroft-Karp's) bound on unit networks such as bipartite matching.
+      6. C is Dinic's general bound.
+      7. So the answer is **D**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A network has edges $s \to a$ (4), $s \to b$ (6), $a \to b$ (3), $a \to t$ (5), $b \to t$ (4). What is the maximum flow from $s$ to $t$?
+    options:
+      - '8'
+      - '9'
+      - '10'
+      - '7'
+    answer: A
+    solution: |
+      1. With two inner vertices there are four cuts; compute each capacity (edges from $S$ to $T$ only).
+      2. $S = \{s\}$: $4 + 6 = 10$.
+      3. $S = \{s, a\}$: $s \to b$ (6) $+ a \to b$ (3) $+ a \to t$ (5) $= 14$.
+      4. $S = \{s, b\}$: $s \to a$ (4) $+ b \to t$ (4) $= 8$. ($a \to b$ goes from $T$ into $S$ and does not count.)
+      5. $S = \{s, a, b\}$: $a \to t$ (5) $+ b \to t$ (4) $= 9$.
+      6. So every flow is at most 8. A flow of 8 exists: send 4 along $s \to a \to t$ and 4 along $s \to b \to t$; every capacity holds. (networkx's `maximum_flow_value` also gives 8.)
+      7. B (9) is the cut into $t$, C (10) the cut out of $s$: both are cuts that are not minimum. D (7) is a flow that is not maximum.
+      8. So the answer is **A**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      In the lesson's bad-case network ($s \to a$, $s \to b$, $a \to t$, $b \to t$ all capacity 1000, and $a \to b$ capacity 1), Ford-Fulkerson first augments along $s \to a \to b \to t$ by 1. Using one residual number $r(u, v)$ per ordered pair, which of these values are correct afterwards? Select all that apply.
+    options:
+      - '$r(a, b) = 1$'
+      - '$r(b, a) = 1$'
+      - '$r(s, a) = 1000$'
+      - '$r(a, s) = 1$'
+      - '$r(s, b) = 1000$'
+    answer: [B, D, E]
+    solution: |
+      1. Start: $r$ equals the capacity on each edge and 0 on each reverse pair.
+      2. The bottleneck of $s \to a \to b \to t$ is $\min(1000, 1, 1000) = 1$.
+      3. For each edge $u \to v$ on the path: $r(u, v) \mathrel{-}= 1$ and $r(v, u) \mathrel{+}= 1$.
+      4. So $r(s, a) = 999$, $r(a, s) = 1$; $r(a, b) = 0$, $r(b, a) = 1$; $r(b, t) = 999$, $r(t, b) = 1$.
+      5. Edges not on the path keep their values: $r(s, b) = 1000$ and $r(a, t) = 1000$.
+      6. B, D and E match. A is wrong: the middle edge is now full, $r(a, b) = 0$. C is wrong: one unit was used, so $r(s, a) = 999$.
+      7. So the answer is **B, D, E**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      On the same bad-case network (four edges of capacity 1000 and the middle edge $a \to b$ of capacity 1), how many augmentations does **Edmonds-Karp** make?
+    options:
+      - '1000'
+      - '2000'
+      - '1'
+      - '2'
+    answer: D
+    solution: |
+      1. Edmonds-Karp takes a shortest path (fewest edges) each round.
+      2. Round 1: BFS finds $s \to a \to t$ (2 edges); its bottleneck is 1000. Value 1000.
+      3. Round 2: $s \to a$ is full, but $s \to b \to t$ (2 edges) has bottleneck 1000. Value 2000.
+      4. Now both edges out of $s$ are full, so $t$ is unreachable and it stops: 2 augmentations, at the maximum 2000.
+      5. The zig-zag paths through $a \to b$ have 3 edges and are never chosen while a 2-edge path exists.
+      6. B (2000) is the count for an unlucky Ford-Fulkerson that alternates zig-zags; A (1000) is half of that. C (1) is impossible: one path cannot use both edges out of $s$.
+      7. So the answer is **D**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      For the network $s \to a$ (4), $s \to b$ (6), $a \to b$ (3), $a \to t$ (5), $b \to t$ (4), Edmonds-Karp has finished. Which set of vertices is reachable from $s$ in the final residual graph?
+    options:
+      - '$\{s\}$'
+      - '$\{s, b\}$'
+      - '$\{s, a\}$'
+      - '$\{s, a, b\}$'
+    answer: B
+    solution: |
+      1. The reachable set $S$ is the source side of a minimum cut, and its capacity equals the maximum flow, 8.
+      2. The four cut capacities are 10 for $\{s\}$, 14 for $\{s, a\}$, 8 for $\{s, b\}$ and 9 for $\{s, a, b\}$. Only $\{s, b\}$ has capacity 8.
+      3. Check directly: a flow of 8 must send all 4 units entering $a$ on to $t$ (the other 4 can only use $b \to t$), so $a \to b$ is empty. Then $s \to a$ is full, $s \to b$ has spare 2, so $b$ is reachable; from $b$, $b \to t$ is full and there is no backward edge $b \to a$ because $a \to b$ carries nothing. So $a$ and $t$ are not reachable.
+      4. A, C and D are source sides of cuts with capacity 10, 14 and 9, larger than the flow, so none of them can be the reachable set at a maximum flow.
+      5. So the answer is **B**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about cuts and maximum flows are true? Select all that apply.
+    options:
+      - 'Edges from $T$ back to $S$ add nothing to the capacity of the cut $(S, T)$'
+      - 'In a maximum flow, every saturated edge belongs to every minimum cut'
+      - 'The set of vertices reachable from $s$ in the final residual graph is the source side of a minimum cut'
+      - 'A network can have more than one minimum cut'
+      - 'The capacity of a cut is the total flow crossing it in both directions'
+    answer: [A, C, D]
+    solution: |
+      1. A is the definition of cut capacity: only edges from $S$ to $T$ count.
+      2. C is the (2 ⇒ 3) step of the max-flow min-cut proof; it is how we read off the minimum cut.
+      3. D is true: the lesson notes that the reachable set gives the minimum cut with the smallest source side, and the set that can still reach $t$ gives the one with the smallest sink side; these can differ.
+      4. B is false: saturated edges can lie entirely inside $S$ or inside $T$. In the railway network $d \to t$ ends up full but both its ends are in $T$ (mistake 3 in the lesson).
+      5. E is false: capacity is a sum of capacities, not of flows, and it ignores edges from $T$ to $S$.
+      6. So the answer is **A, C, D**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      In the analysis of Edmonds-Karp, an edge $u \to v$ is **critical** in one augmentation and critical again in a later one. Write $d(u)$ for the BFS distance of $u$ from $s$ in the residual graph. What does the proof show about $d(u)$ between these two moments?
+    options:
+      - 'It stays the same'
+      - 'It has grown by at least 1'
+      - 'It has grown by at least 2'
+      - 'It has halved'
+    answer: C
+    solution: |
+      1. When $u \to v$ is critical on a shortest path, $d(v) = d(u) + 1$, and the augmentation removes it from the residual graph.
+      2. It can only return after some augmentation uses $v \to u$ on a shortest path; then $d'(u) = d'(v) + 1$.
+      3. Distances never decrease, so $d'(v) \ge d(v)$, giving $d'(u) \ge d(v) + 1 = d(u) + 2$.
+      4. Since $d(u) \le n - 1$, an edge can be critical at most about $n/2$ times; that is where $O(nm)$ augmentations comes from.
+      5. A and D contradict "distances never decrease, and the edge needs the reverse edge in between". B is true but weaker than what the proof shows, and a growth of 1 per time would only give $n$, not $n/2$, critical times.
+      6. So the answer is **C**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      In the railway network (maximum flow 19), a planner can raise the capacity of exactly one line by 1. Which single upgrades raise the maximum flow to 20? Select all that apply.
+    options:
+      - '$s \to a$'
+      - '$s \to b$'
+      - '$b \to d$'
+      - '$d \to t$'
+      - '$a \to d$'
+    answer: [A, C]
+    solution: |
+      1. The minimum cut found in the lesson has $S = \{s, b\}$ and consists of $s \to a$ (10) and $b \to d$ (9), total 19.
+      2. Any upgrade to a line outside this cut leaves this cut at 19, so the flow cannot rise: B, D and E cannot help.
+      3. For a line in the cut, the flow rises only if no *other* minimum cut avoids it. Recomputing with networkx after each upgrade gives 20 for $s \to a$ and 20 for $b \to d$: no other cut of capacity 19 exists.
+      4. Check $s \to a$ by hand: with capacity 11, send 11 into $a$ ($4$ to $c$, $7$ to $d$) and 9 along $s \to b \to d$; $d$ receives 16 and sends 6 to $c$ and 10 to $t$; $c$ sends 10 to $t$. Value 20.
+      5. So the answer is **A, C**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      An **undirected** network has links $s$-$a$ (1), $s$-$b$ (3), $a$-$b$ (2), $a$-$t$ (3), $b$-$t$ (1). Its true maximum flow is 4. A programmer stores each link as one directed edge, in the order written ($s \to a$, $s \to b$, $a \to b$, $a \to t$, $b \to t$). What maximum flow does the program report?
+    options:
+      - '4'
+      - '2'
+      - '3'
+      - '1'
+    answer: B
+    solution: |
+      1. In the directed version, flow can enter $a$ only from $s$ (capacity 1); $a \to b$ points away from $a$.
+      2. Flow can enter $b$ from $s$ (3) and from $a$, but leave $b$ only by $b \to t$ (1).
+      3. So the cut $S = \{s, a, b\}$ has capacity $a \to t$ (3) $+ b \to t$ (1) $= 4$, but the cut $S = \{s, b\}$ now has capacity $s \to a$ (1) $+ b \to t$ (1) $= 2$ (the link $a$-$b$ points from $T$ into $S$ and no longer counts).
+      4. A flow of 2 exists ($s \to a \to t$ and $s \to b \to t$), so the program reports 2. networkx agrees: 4 with both directions, 2 with one.
+      5. The correct model (mistake 4 in the lesson) uses two directed edges per link, so $b$ can send 2 units to $a$ and on to $t$: $s \to b \to a \to t$ (2), $s \to a \to t$ (1), $s \to b \to t$ (1), total 4.
+      6. A is the true undirected answer, not what the buggy program gives. C and D match no cut of the directed network.
+      7. So the answer is **B**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the running time of maximum-flow algorithms are true? Select all that apply.
+    options:
+      - 'With integer capacities, plain Ford-Fulkerson makes at most $|f^*|$ augmentations'
+      - 'With irrational capacities, Ford-Fulkerson may fail to stop'
+      - 'The running time bound of Edmonds-Karp grows with the largest capacity'
+      - 'Dinic''s algorithm runs in $O(m\sqrt{n})$ on unit networks such as bipartite matching'
+      - 'Edmonds-Karp never follows a backward residual edge'
+    answer: [A, B, D]
+    solution: |
+      1. A: each augmentation adds a positive integer, at least 1, to the value, so there are at most $|f^*|$ of them, $O(m|f^*|)$ time in total.
+      2. B: the lesson cites Zwick's six-edge example in which Ford-Fulkerson with irrational capacities runs for ever and converges to a value below the maximum.
+      3. D: the "Going deeper" box gives $O(m\sqrt{n})$ for Dinic on unit networks.
+      4. C is false: $O(nm^2)$ contains no capacity; that independence is the whole point of the shortest-path rule.
+      5. E is false: Edmonds-Karp searches the whole residual graph, backward edges included, whenever a shortest path uses one; without them it would be the stuck greedy algorithm.
+      6. So the answer is **A, B, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Applications of flow and matching
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      To turn bipartite matching into a flow problem, we add edges $s \to \ell$ for every $\ell \in L$ and $r \to t$ for every $r \in R$, all of capacity 1. Why must the edge $s \to \ell$ have capacity 1?
+    options:
+      - 'To make the flow value an integer'
+      - 'So that $t$ can be reached from $s$'
+      - 'So that each vertex of $L$ sends at most one unit, and is matched to at most one partner'
+      - 'So that Edmonds-Karp runs in linear time'
+    answer: C
+    solution: |
+      1. Vertex $\ell$ can only receive flow along $s \to \ell$. Capacity 1 limits its inflow, and by conservation its outflow, to one unit.
+      2. With an integral flow, one unit out of $\ell$ means exactly one middle edge out of $\ell$ is used: $\ell$ has at most one partner.
+      3. A is not the reason: integrality comes from integer capacities in general, and capacity 5 would also be an integer.
+      4. B is wrong: reachability needs the edge to exist, not to have capacity 1.
+      5. D is wrong: the capacity has nothing to do with linear time; matching runs in $O(nm)$ or $O(m\sqrt{n})$.
+      6. The lesson's mistake 2: without the capacity-1 edges a student could take two topics.
+      7. So the answer is **C**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A bipartite graph has 7 vertices on the left and 9 on the right, and its maximum matching has 5 edges. What is the size of a **minimum vertex cover**?
+    options:
+      - '7'
+      - '9'
+      - '16'
+      - '5'
+    answer: D
+    solution: |
+      1. König's theorem: in a bipartite graph, maximum matching size equals minimum vertex cover size.
+      2. So the minimum cover has **5** vertices.
+      3. A (7) is the whole left side, which is a cover but not necessarily minimum; B (9) is the whole right side; C (16) is every vertex.
+      4. Each of the 5 matching edges needs its own cover vertex, so nothing below 5 is possible either.
+      5. So the answer is **D**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements match **Hall's marriage theorem** for a bipartite graph with sides $L$ and $R$? Select all that apply.
+    options:
+      - 'A matching covering all of $L$ exists if and only if $|N(X)| \ge |X|$ for every $X \subseteq L$'
+      - 'A set $X \subseteq L$ with $|N(X)| < |X|$ proves that no matching covers $L$'
+      - 'It is enough to check $|N(\{\ell\})| \ge 1$ for every single vertex $\ell$'
+      - 'If $|L| \le |R|$, a matching covering $L$ always exists'
+    answer: [A, B]
+    solution: |
+      1. A is the statement of the theorem.
+      2. B is the "only if" direction read backwards: the $|X|$ vertices would need $|X|$ distinct partners inside $N(X)$, which is too small. Such an $X$ is a Hall violator.
+      3. C is false: three students who all accept only topics 1 and 2 each have a non-empty neighbourhood, but together they violate Hall's condition.
+      4. D is false: sizes alone say nothing about which edges exist; a student with no acceptable topic cannot be matched however many topics there are.
+      5. So the answer is **A, B**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      In a directed network, the smallest set of edges whose removal disconnects $t$ from $s$ has 3 edges. By Menger's theorem, what is the maximum number of **edge-disjoint** $s$-$t$ paths?
+    options:
+      - '3'
+      - '2'
+      - 'At least 4'
+      - 'It cannot be determined'
+    answer: A
+    solution: |
+      1. Give every edge capacity 1. A minimum cut then counts edges, so the minimum cut is 3.
+      2. Max-flow min-cut says the maximum flow is 3, and an integral flow of value 3 decomposes into 3 edge-disjoint paths.
+      3. Menger's theorem states exactly this equality: 3 paths.
+      4. B is too small (a flow of 3 exists); C is impossible because each path must use a different edge of the 3-edge cut; D ignores the theorem.
+      5. So the answer is **A**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      In the project-selection network, project $i$ **requires** project $j$. Which edge represents this?
+    options:
+      - '$j \to i$ with capacity $\infty$'
+      - '$i \to j$ with capacity $\infty$'
+      - '$i \to j$ with capacity 1'
+      - '$s \to j$ with capacity $p_j$'
+    answer: B
+    solution: |
+      1. The infinite edge must stop a finite cut from putting $i$ on the source side (chosen) and $j$ on the sink side (not chosen).
+      2. An edge $i \to j$ with infinite capacity does exactly this: if $i \in S$ and $j \in T$ it would cross the cut and make it infinite.
+      3. A reverses the direction (mistake 4 in the lesson): it would force choosing $i$ whenever $j$ is chosen, picking prerequisites without the projects.
+      4. C uses a finite capacity, so the cut could pay 1 to break the requirement.
+      5. D is the edge for a profitable project's profit, not for a requirement.
+      6. So the answer is **B**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about matching in graphs that are **not** bipartite are true? Select all that apply.
+    options:
+      - 'A triangle has maximum matching 1 and minimum vertex cover 2'
+      - 'König''s theorem can fail'
+      - 'The source-and-sink flow reduction works without change'
+      - 'Maximum matching needs a different method, such as Edmonds'' blossom algorithm'
+    answer: [A, B, D]
+    solution: |
+      1. A: any two edges of a triangle share a vertex, so a matching has 1 edge; one vertex touches only two of the three edges, so a cover needs 2.
+      2. B follows from A: matching size 1 differs from cover size 2.
+      3. D is mistake 1 in the lesson: general graphs use the blossom algorithm (`networkx.max_weight_matching` with `maxcardinality=True`).
+      4. C is false: the flow reduction needs two sides, one attached to $s$ and the other to $t$; with no split into sides there is nothing to attach.
+      5. So the answer is **A, B, D**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Five students accept these topics: A: {1, 2}, B: {2}, C: {2, 3}, D: {3}, E: {3, 4}. What is the size of a maximum matching?
+    options:
+      - '3'
+      - '5'
+      - '4'
+      - '2'
+    answer: C
+    solution: |
+      1. Look at B, C and D: B accepts only 2, D only 3, C only 2 or 3. Together they accept $\{2, 3\}$, two topics for three students, so at most 2 of them are matched.
+      2. A and E can add at most 2 more, so the maximum is at most 4.
+      3. A matching of size 4 exists: A–1, B–2, D–3, E–4 (C is left out).
+      4. networkx's `bipartite.maximum_matching` also gives 4 edges.
+      5. B (5) would need everyone matched, which the violator $\{B, C, D\}$ forbids. A (3) and D (2) are matchings that are not maximum.
+      6. So the answer is **C**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      With the same preferences (A: {1, 2}, B: {2}, C: {2, 3}, D: {3}, E: {3, 4}), which sets of students are **Hall violators**? Select all that apply.
+    options:
+      - '$\{B, C, D\}$'
+      - '$\{B, D\}$'
+      - '$\{A, B, C, D\}$'
+      - '$\{C, D, E\}$'
+      - '$\{B, C, D, E\}$'
+    answer: [A, C, E]
+    solution: |
+      1. A set $X$ is a violator when $|N(X)| < |X|$. Compute each neighbourhood.
+      2. A: $N = \{2, 3\}$, size 2 < 3. Violator.
+      3. B: $N = \{2, 3\}$, size 2, not less than 2. Not a violator (B–2, D–3 works).
+      4. C: $N = \{1, 2, 3\}$, size 3 < 4. Violator.
+      5. D: $N = \{2, 3, 4\}$, size 3, not less than 3. Not a violator (C–2, D–3, E–4 works).
+      6. E: $N = \{2, 3, 4\}$, size 3 < 4. Violator.
+      7. A brute-force check over all subsets finds exactly these, plus the whole set.
+      8. So the answer is **A, C, E**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Four students must each attend one tutorial. P and Q can only attend Monday, R can attend Monday or Tuesday, and S only Tuesday. Monday has 1 place and Tuesday has 2. In the flow network ($s \to$ student capacity 1, student $\to$ slot capacity 1, slot $\to t$ capacity = places), what is the maximum flow?
+    options:
+      - '3'
+      - '4'
+      - '2'
+      - '1'
+    answer: A
+    solution: |
+      1. The total number of places is $1 + 2 = 3$: the cut around $t$ has capacity 3, so at most 3 students are placed.
+      2. A placement of 3: P (or Q) on Monday, R and S on Tuesday.
+      3. Also see why 4 fails: P and Q can only use Monday's single place, a Hall violator with capacities. The cut with source side $\{s, P, Q, \text{Mon}\}$ cuts $s \to R$ (1), $s \to S$ (1) and $\text{Mon} \to t$ (1), total 3.
+      4. networkx returns 3.
+      5. B (4) would place P and Q both on Monday. C and D are flows that are not maximum.
+      6. So the answer is **A**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Project A earns 60 and project B earns 40. Tool X costs 50 and tool Y costs 30. A requires X; B requires X and Y. Using the project-selection cut, what is the best achievable profit?
+    options:
+      - '10'
+      - '100'
+      - '0'
+      - '20'
+    answer: D
+    solution: |
+      1. $P$, the sum of positive profits, is $60 + 40 = 100$.
+      2. Network: $s \to A$ (60), $s \to B$ (40), $X \to t$ (50), $Y \to t$ (30), and infinite edges $A \to X$, $B \to X$, $B \to Y$.
+      3. The minimum cut (networkx) has capacity 80, cutting $X \to t$ and $Y \to t$: everything is chosen. Profit $100 - 80 = 20$.
+      4. Check the closed sets by hand: $\{\}$ gives 0; $\{A, X\}$ gives 10; $\{B, X, Y\}$ gives $-40$; $\{A, B, X, Y\}$ gives $100 - 80 = 20$. The best is 20, because A and B share X.
+      5. A (10) is A alone, missing the shared tool. B (100) ignores the costs. C (0) is doing nothing.
+      6. So the answer is **D**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the augmenting-path (Kuhn) algorithm for bipartite matching are true? Select all that apply.
+    options:
+      - 'An augmenting path alternates between edges not in the matching and edges in the matching'
+      - 'Augmenting along such a path grows the matching by exactly one edge'
+      - 'An augmenting path starts and ends at vertices that are already matched'
+      - 'The `seen` set must be reset for each new student''s search'
+      - 'The algorithm runs in $O(nm)$ time'
+    answer: [A, B, D, E]
+    solution: |
+      1. A: the path goes forward along a non-matching edge, back along a matching edge to the current holder, and so on.
+      2. B: swapping the status of every edge on a path with one more non-matching than matching edge adds one edge to the matching.
+      3. D is mistake 6 in the lesson: sharing `seen` across students makes later searches skip topics they could still use.
+      4. E: one DFS of $O(m)$ for each of $n$ students.
+      5. C is false: an augmenting path starts at an *unmatched* student and ends at an *unmatched* topic; otherwise it could not add an edge.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      With preferences A: {1, 2}, B: {2}, C: {2, 3}, D: {3}, E: {3, 4}, the matching algorithm ends with A–1, B–2, D–3, E–4, and C unmatched. Searching alternating paths from C gives the reached set $Z$. What is the minimum vertex cover $C^* = (L \setminus Z) \cup (R \cap Z)$?
+    options:
+      - '$\{A, B, D, E\}$'
+      - '$\{A, E, 2, 3\}$'
+      - '$\{C, 2, 3\}$'
+      - '$\{A, E, 1, 4\}$'
+    answer: B
+    solution: |
+      1. From the unmatched student C, follow non-matching edges to topics 2 and 3.
+      2. Topic 2 is held by B and topic 3 by D (matching edges), so B and D join $Z$.
+      3. From B, the only topic is 2 (already seen); from D, only 3 (seen). So $Z = \{C, 2, 3, B, D\}$.
+      4. $L \setminus Z = \{A, E\}$ and $R \cap Z = \{2, 3\}$, so the cover is $\{A, E, 2, 3\}$, size 4 = matching size.
+      5. Check it touches every edge: A–1, A–2 (A); B–2 (2); C–2, C–3 (2, 3); D–3 (3); E–3, E–4 (E). Yes.
+      6. A takes $L \setminus \{C\}$, the matched students, and is not even a cover: the edge C–2 has neither end in it. C uses $Z$ itself instead of $L \setminus Z$; with 3 vertices it is smaller than the matching, which König forbids (the edge A–1 is uncovered). D swaps the right-hand part for the topics outside $Z$ and misses C–2.
+      7. So the answer is **B**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      A directed network has edges $s \to a$, $s \to b$, $a \to v$, $b \to v$, $v \to c$, $v \to d$, $c \to t$, $d \to t$. Which statements are true? Select all that apply.
+    options:
+      - 'There are 2 edge-disjoint $s$-$t$ paths'
+      - 'There are 2 vertex-disjoint (internally disjoint) $s$-$t$ paths'
+      - 'Removing the single vertex $v$ disconnects $t$ from $s$'
+      - 'Removing any single edge disconnects $t$ from $s$'
+    answer: [A, C]
+    solution: |
+      1. A: $s \to a \to v \to c \to t$ and $s \to b \to v \to d \to t$ share the vertex $v$ but no edge. With unit capacities the max flow is 2, and the cut $\{s\}$ has capacity 2, so 2 is the maximum.
+      2. C: every path passes through $v$, so deleting it disconnects $s$ from $t$.
+      3. B is false: both paths must use $v$, so at most 1 path is internally vertex-disjoint (vertex splitting gives a flow of 1; networkx's `node_connectivity` is 1).
+      4. D is false: 2 edge-disjoint paths exist, so by Menger at least 2 edges must be removed.
+      5. The example shows why vertex-disjoint paths need vertex splitting, not just unit edge capacities.
+      6. So the answer is **A, C**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the project-selection construction are true? Select all that apply.
+    options:
+      - 'The best profit equals $P - c(S, T)$, where $P$ is the sum of positive profits and $(S, T)$ a minimum cut'
+      - 'The optimal set of projects is $T \setminus \{t\}$'
+      - '"Infinite" capacity may be replaced by any number larger than the sum of all finite capacities'
+      - 'A finite cut can never put a project on the source side and its requirement on the sink side'
+    answer: [A, C, D]
+    solution: |
+      1. A is the project-selection theorem.
+      2. C is mistake 5 in the lesson: a value above every possible finite cut behaves like infinity, because the cut $\{s\}$ already costs at most that sum.
+      3. D: such a pair would put an infinite edge from $S$ to $T$, making the cut infinite.
+      4. B is false: the chosen set is the **source** side, $A = S \setminus \{s\}$. The sink side holds the projects not done.
+      5. So the answer is **A, C, D**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      In the proof of König's theorem, the middle edges $\ell \to r$ get capacity $\infty$ and $(S, T)$ is a minimum cut. Why must every neighbour $r$ of a vertex $\ell \in L \cap S$ also lie in $S$?
+    options:
+      - 'Because $\ell$ is matched to $r$'
+      - 'Because the cut separates $L$ from $R$'
+      - 'Because otherwise the infinite edge $\ell \to r$ would cross from $S$ to $T$ and the cut could not be minimum'
+      - 'Because every vertex of $R$ lies in $S$'
+    answer: C
+    solution: |
+      1. The cut $\{s\}$ has finite capacity $|L|$, so a minimum cut is finite.
+      2. If $\ell \in S$ and some neighbour $r \in T$, the edge $\ell \to r$ goes from $S$ to $T$ and adds $\infty$: impossible for a minimum cut.
+      3. That is what makes $C = (L \cap T) \cup (R \cap S)$ a cover: an edge with $\ell \in S$ has $r \in S$, hence $r \in C$.
+      4. A is wrong: $\ell$ has many neighbours, at most one of them its partner, and the argument covers all of them.
+      5. B is wrong: the cut generally puts some of $L$ and some of $R$ on each side.
+      6. D is wrong: $R \cap T$ is usually non-empty.
+      7. So the answer is **C**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Consider the cycle $C_5$ on five vertices (an odd cycle). Which statements are true? Select all that apply.
+    options:
+      - 'Its maximum matching has 2 edges'
+      - 'Its minimum vertex cover has 3 vertices'
+      - 'König''s theorem holds for it'
+      - 'It is bipartite'
+      - 'The LP relaxation of vertex cover on it has optimal value 2.5'
+    answer: [A, B, E]
+    solution: |
+      1. A: 5 vertices allow at most $\lfloor 5/2 \rfloor = 2$ disjoint edges, and 2 is easy to find.
+      2. B: two vertices touch at most 4 of the 5 edges, so a cover needs 3; brute force confirms 3.
+      3. E: setting every $x_v = \tfrac12$ satisfies $x_u + x_v \ge 1$ on each edge with total $2.5$, and summing the 5 edge constraints gives $2\sum x_v \ge 5$, so 2.5 is optimal (scipy's `linprog` returns 2.5). This anticipates lesson 7.
+      4. C is false: matching 2 differs from cover 3.
+      5. D is false: an odd cycle cannot be 2-coloured, which is exactly why König fails.
+      6. So the answer is **A, B, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: String matching
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      The text is $n$ copies of `a` and the pattern is $m - 1$ copies of `a` followed by `b`. How many character comparisons does the naive algorithm make, up to a constant factor?
+    options:
+      - '$\Theta(n + m)$'
+      - '$\Theta(n \log m)$'
+      - '$\Theta(m^2)$'
+      - '$\Theta(nm)$'
+    answer: D
+    solution: |
+      1. At every shift the first $m - 1$ pattern characters match `a`, and only the final `b` fails.
+      2. So each of the $n - m + 1$ shifts costs $m$ comparisons: $(n - m + 1)m$, which is $\Theta(nm)$ when $m$ is at most a constant fraction of $n$.
+      3. The naive algorithm then forgets what it learned and starts the next shift from scratch.
+      4. A is what KMP achieves on any input. B and C match no algorithm in the lesson.
+      5. So the answer is **D**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      How many times does the pattern `aa` occur in the text `aaaaa`, counting overlapping occurrences?
+    options:
+      - '2'
+      - '4'
+      - '5'
+      - '3'
+    answer: B
+    solution: |
+      1. The string-matching problem reports every shift $i$ with $T[i : i+2] = $ `aa`, and occurrences may overlap.
+      2. Shifts 0, 1, 2 and 3 all work (shift 4 has only one character left). That is 4 occurrences.
+      3. A (2) counts only non-overlapping copies. C (5) counts characters, not shifts. D (3) forgets the last shift, a common off-by-one.
+      4. So the answer is **B**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What is the prefix function $\pi$ of `aabaab`?
+    options:
+      - '`[0, 1, 0, 0, 1, 2]`'
+      - '`[0, 1, 2, 3, 4, 5]`'
+      - '`[0, 1, 0, 1, 2, 3]`'
+      - '`[0, 0, 0, 1, 2, 3]`'
+    answer: C
+    solution: |
+      1. $\pi[i]$ is the length of the longest proper prefix of $P[0..i]$ that is also its suffix.
+      2. `a`: 0. `aa`: border `a`, so 1. `aab`: no border, 0.
+      3. `aaba`: border `a`, 1. `aabaa`: border `aa`, 2. `aabaab`: border `aab`, 3.
+      4. So $\pi = [0, 1, 0, 1, 2, 3]$, which a direct run of the prefix-function code confirms.
+      5. A gets $\pi[3]$ wrong (`aaba` does end in `a`). B treats every prefix as a border of itself, ignoring "proper". D misses the border `a` of `aa`.
+      6. So the answer is **C**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which strings are **non-empty borders** of `abaaba`? Select all that apply.
+    options:
+      - '`a`'
+      - '`ab`'
+      - '`aba`'
+      - '`abaa`'
+      - '`ba`'
+    answer: [A, C]
+    solution: |
+      1. A border is a proper prefix that is also a suffix.
+      2. Proper prefixes: `a`, `ab`, `aba`, `abaa`, `abaab`. Suffixes of the same lengths: `a`, `ba`, `aba`, `aaba`, `baaba`.
+      3. They agree for lengths 1 and 3: `a` and `aba`.
+      4. B (`ab`) is a prefix but the string ends in `ba`. D (`abaa`) is a prefix, but the 4-character suffix is `aaba`. E (`ba`) is a suffix but not a prefix.
+      5. Note `a` is also the longest border of `aba`, as the borders-of-borders theorem predicts.
+      6. So the answer is **A, C**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What is the Z-function of `aaaa` (with the convention $Z[0] = |s|$)?
+    options:
+      - '`[4, 3, 2, 1]`'
+      - '`[4, 1, 1, 1]`'
+      - '`[0, 1, 2, 3]`'
+      - '`[4, 4, 4, 4]`'
+    answer: A
+    solution: |
+      1. $Z[i]$ is the length of the longest common prefix of $s$ and $s[i:]$.
+      2. $Z[0] = 4$ by convention. $s[1:] = $ `aaa` matches 3 characters, $s[2:] = $ `aa` matches 2, $s[3:] = $ `a` matches 1.
+      3. So $Z = [4, 3, 2, 1]$.
+      4. B stops after one character. C is the prefix function of `aaaa`, a different array. D ignores that each suffix is shorter.
+      5. So the answer is **A**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about Rabin-Karp fingerprints are true? Select all that apply.
+    options:
+      - 'If two windows have different fingerprints, the windows are certainly different'
+      - 'If two windows have equal fingerprints, the windows are certainly equal'
+      - 'Sliding the window one step updates the fingerprint in $O(1)$ arithmetic operations'
+      - 'Against inputs chosen by an adversary, the base should be chosen at random at run time'
+    answer: [A, C, D]
+    solution: |
+      1. A: the hash is a function, so equal strings always give equal fingerprints; different fingerprints prove the strings differ.
+      2. C: the rolling update $((h - a_0 x^{m-1}) x + a_m) \bmod p$ is a constant number of operations once $x^{m-1} \bmod p$ is known.
+      3. D: the collision theorem assumes $x$ is random and unknown to whoever chose the input; a fixed base invites hash flooding.
+      4. B is false: different windows can collide (a false positive), which is why the code verifies hits character by character.
+      5. So the answer is **A, C, D**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What is the prefix function of `abacabab`?
+    options:
+      - '`[0, 0, 1, 0, 1, 2, 3, 4]`'
+      - '`[0, 0, 1, 0, 1, 2, 3, 0]`'
+      - '`[0, 0, 1, 1, 2, 3, 4, 5]`'
+      - '`[0, 0, 1, 0, 1, 2, 3, 2]`'
+    answer: D
+    solution: |
+      1. Run the algorithm, keeping $k$ = current border length.
+      2. $i = 1$ (`b`): $P[1] \ne P[0]$, $\pi[1] = 0$. $i = 2$ (`a`): $= P[0]$, $k = 1$, $\pi[2] = 1$.
+      3. $i = 3$ (`c`): $\ne P[1] = $ `b`; fall back $k = \pi[0] = 0$; $\ne P[0]$; $\pi[3] = 0$.
+      4. $i = 4$ (`a`): $k = 1$. $i = 5$ (`b` $= P[1]$): $k = 2$. $i = 6$ (`a` $= P[2]$): $k = 3$. So $\pi[4..6] = 1, 2, 3$.
+      5. $i = 7$ (`b`): compare with $P[3] = $ `c`, mismatch; fall back $k = \pi[2] = 1$; $P[7] = $ `b` $= P[1]$, so $k = 2$; $\pi[7] = 2$.
+      6. Running the code gives `[0, 0, 1, 0, 1, 2, 3, 2]`.
+      7. A assumes the border always extends (it would need $P[7] = P[3]$). B stops at the first fallback and forgets to try the shorter border. C misreads $\pi[3]$: `abac` has no border.
+      8. So the answer is **D**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      KMP is searching for `abcabcd`, whose prefix function is `[0, 0, 0, 1, 2, 3, 0]`. It has matched `abcabc` ($k = 6$) and the next text character is not `d`. What does KMP do next?
+    options:
+      - 'Sets $k = 3$ and compares the same text character with $P[3] = $ `a`'
+      - 'Sets $k = 0$ and moves to the next text character'
+      - 'Moves back three characters in the text and restarts'
+      - 'Sets $k = \pi[6] = 0$'
+    answer: A
+    solution: |
+      1. On a mismatch with $k$ characters matched, KMP falls back to $k \leftarrow \pi[k - 1] = \pi[5] = 3$.
+      2. The last three text characters are `abc`, which is the longest border of `abcabc`, so they stay matched.
+      3. KMP does not move in the text; it compares the same character with $P[3] = $ `a`. (If that fails, it falls back again to $\pi[2] = 0$.)
+      4. B throws away the matched `abc` and could miss an occurrence starting there. C is what KMP avoids: it never steps back in the text. D uses $\pi[k]$ instead of $\pi[k-1]$, mistake 1 in the lesson.
+      5. So the answer is **A**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A rolling hash treats digits as character codes, with base $x = 10$ and prime $p = 13$, so $h(a_0 a_1 a_2) = (100 a_0 + 10 a_1 + a_2) \bmod 13$. The window `314` has hash 2. The window slides one step to `141`. Using the rolling update $h' = ((h - a_0 x^{2}) \cdot x + a_3) \bmod p$, what is the new hash?
+    options:
+      - '2'
+      - '10'
+      - '11'
+      - '141'
+    answer: C
+    solution: |
+      1. Check the start: $314 = 13 \times 24 + 2$, so $h(\texttt{314}) = 2$.
+      2. Remove the leading digit: $h - a_0 x^2 = 2 - 3 \times 100 = -298$.
+      3. Shift and append: $-298 \times 10 + 1 = -2979$.
+      4. Reduce: $-2979 \bmod 13 = 11$ (Python's `%` gives a non-negative result; $-2979 = 13 \times (-230) + 11$).
+      5. Direct check: $141 = 13 \times 10 + 11$, so $h(\texttt{141}) = 11$. The rolling update agrees.
+      6. A keeps the old hash. B is the quotient $141 // 13$, not the remainder. D forgets to reduce modulo $p$.
+      7. So the answer is **C**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      At which shifts does the pattern `aba` occur in the text `abababa`? Select all that apply.
+    options:
+      - '0'
+      - '1'
+      - '2'
+      - '4'
+      - '5'
+    answer: [A, C, D]
+    solution: |
+      1. Check each shift $i$ with $T[i : i+3]$: 0 `aba`, 1 `bab`, 2 `aba`, 3 `bab`, 4 `aba`. Shift 5 would need 3 characters but only 2 remain.
+      2. Occurrences at 0, 2 and 4; they overlap by one character.
+      3. KMP finds all three only if, after a full match, it sets $k \leftarrow \pi[m-1] = \pi[2] = 1$, keeping the final `a`. Resetting $k = 0$ would miss 2 and 4.
+      4. B (1) gives `bab`. E (5) runs past the end of the text.
+      5. So the answer is **A, C, D**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      To find $P$ (length 3) in $T$, you compute the Z-function of `P + '$' + T`. At index 10 of the combined string the Z-value is 3. At which position of $T$ does $P$ occur?
+    options:
+      - '10'
+      - '7'
+      - '6'
+      - '4'
+    answer: C
+    solution: |
+      1. The combined string holds $P$ at indices 0 to 2, the separator at index 3, and $T$ from index $m + 1 = 4$ on.
+      2. Index 10 of the combined string is index $10 - 4 = 6$ of $T$.
+      3. A Z-value equal to $|P| = 3$ there means $P$ matches at position 6.
+      4. A forgets the offset. B subtracts only $m$ and forgets the separator. D is the offset itself.
+      5. So the answer is **C**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Let $Z$ be the Z-function of `abacaba`. Which statements are true? Select all that apply.
+    options:
+      - '$Z[4] = 3$'
+      - '$Z[1] = 1$'
+      - '$Z[2] = 1$'
+      - '$Z[3] = 2$'
+      - '$Z[6] = 1$'
+    answer: [A, C, E]
+    solution: |
+      1. $Z[i]$ is the longest common prefix of `abacaba` and its suffix starting at $i$.
+      2. $i = 1$: `bacaba` starts with `b`, not `a`: $Z[1] = 0$.
+      3. $i = 2$: `acaba` vs `abacaba`: `a` matches, then `c` vs `b`: $Z[2] = 1$.
+      4. $i = 3$: `caba` starts with `c`: $Z[3] = 0$.
+      5. $i = 4$: `aba` matches the first 3 characters and the string ends: $Z[4] = 3$.
+      6. $i = 6$: `a` matches: $Z[6] = 1$.
+      7. The full array, from the linear-time code, is `[7, 0, 1, 0, 3, 0, 1]`. A, C and E hold; B and D do not.
+      8. So the answer is **A, C, E**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A **period** of a string $s$ of length $n$ is a number $q \ge 1$ with $s[i] = s[i + q]$ for every valid $i$. The prefix function of `abcabcab` is `[0, 0, 0, 1, 2, 3, 4, 5]`. What is its shortest period?
+    options:
+      - '5'
+      - '3'
+      - '8'
+      - '6'
+    answer: B
+    solution: |
+      1. $q$ is a period exactly when $s$ has a border of length $n - q$: shifting the string by $q$ lines the prefix of length $n - q$ up with the suffix of the same length.
+      2. The shortest period therefore comes from the longest border: $q = n - \pi[n-1] = 8 - 5 = 3$.
+      3. Check: `abc abc ab` repeats `abc`, and every character equals the one three places later.
+      4. A (5) is the border length itself, not the period. C (8) is the trivial period that every string has. D (6) is a period too (the border `ab` of length 2 gives $8 - 2 = 6$) but not the shortest.
+      5. So the answer is **B**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Two **different** strings of length 6 have character codes below the prime $p = 101$. The polynomial hash uses a base $x$ chosen uniformly from $\{0, 1, \dots, 100\}$. What is the best upper bound the lesson's theorem gives on the probability that they collide?
+    options:
+      - '$5/101$'
+      - '$6/101$'
+      - '$1/101$'
+      - '$1/6$'
+    answer: A
+    solution: |
+      1. $h(a) - h(b) \equiv \sum_{j=0}^{5} (a_j - b_j) x^{5 - j} \pmod{101}$ is a polynomial in $x$ of degree at most $m - 1 = 5$.
+      2. It is not the zero polynomial, because some $a_j \ne b_j$ and $|a_j - b_j| < p$.
+      3. Over the field of integers mod a prime, a non-zero polynomial of degree at most 5 has at most 5 roots, so at most 5 of the 101 equally likely bases cause a collision: probability at most $5/101$.
+      4. B uses $m$ instead of $m - 1$ for the degree. C is the collision rate of a truly random function, which a polynomial hash does not promise for every pair. D has no connection to $p$.
+      5. So the answer is **A**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about implementing KMP are true? Select all that apply.
+    options:
+      - 'After a full match, setting $k = 0$ instead of $k = \pi[m-1]$ misses overlapping occurrences such as `aa` in `aaa`'
+      - 'On a mismatch, falling back with $k \leftarrow \pi[k]$ instead of $\pi[k-1]$ is an off-by-one bug'
+      - 'After some mismatches KMP must move back in the text'
+      - 'The inner `while` loop can run several times for one text character, yet runs at most $n$ times over the whole search'
+      - '$\pi[i]$ describes the prefix $P[0..i-1]$, excluding position $i$'
+    answer: [A, B, D]
+    solution: |
+      1. A is mistake 2 in the lesson: `aa` occurs in `aaa` at 0 and 1, and a reset to 0 after the first match loses the shared `a`.
+      2. B is mistake 1: with $k$ characters matched, the relevant border is that of $P[0..k-1]$, which is $\pi[k-1]$.
+      3. D is the amortised argument: $k$ rises by at most 1 per character, each `while` step lowers it, and it never goes below 0.
+      4. C is false: KMP keeps its text position and only changes $k$; that is the whole point.
+      5. E is false: $\pi[i]$ is about $P[0..i]$ inclusive.
+      6. So the answer is **A, B, D**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      An attacker knows that a Rabin-Karp implementation uses the **fixed** base $x = 10$ and modulus $p = 7$, with digits as character codes, so a two-digit window `d1d2` has hash $(10 d_1 + d_2) \bmod 7$. Which pairs of windows collide? Select all that apply.
+    options:
+      - '`14` and `21`'
+      - '`13` and `20`'
+      - '`12` and `22`'
+      - '`15` and `25`'
+      - '`13` and `31`'
+    answer: [A, B]
+    solution: |
+      1. Each window's hash is just the two-digit number mod 7.
+      2. A: $14 \bmod 7 = 0$ and $21 \bmod 7 = 0$. Collide.
+      3. B: $13 \bmod 7 = 6$ and $20 \bmod 7 = 6$. Collide.
+      4. C: $12 \bmod 7 = 5$, $22 \bmod 7 = 1$. D: $15 \bmod 7 = 1$, $25 \bmod 7 = 4$. E: $13 \bmod 7 = 6$, $31 \bmod 7 = 3$. No collisions.
+      5. With the base and modulus known, any two numbers that differ by a multiple of 7 collide, so an attacker can fill a text with spurious hits and force a verification at every shift. That is why the lesson insists on a random, secret base and a large prime.
+      6. So the answer is **A, B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Suffix arrays and tries
+  # ------------------------------------------------------------------
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A trie stores the words `car`, `cat` and `dog`, with an end-of-word flag on the last node of each word. What does searching for `ca` report?
+    options:
+      - 'Present, because the walk for `ca` succeeds'
+      - 'Absent, because the node for `ca` is not marked as the end of a word'
+      - 'Present, because `ca` is a prefix of two stored words'
+      - 'Absent, because there is no node for `ca`'
+    answer: B
+    solution: |
+      1. Search walks down from the root: `c` then `a`. Both edges exist (they are shared by `car` and `cat`), so the walk succeeds.
+      2. A word is present only if the walk also ends on a node marked as a word end. The node for `ca` is unmarked.
+      3. So the search reports absent.
+      4. A and C confuse "a node exists" with "a word ends here", mistake 6 in the lesson. D is wrong about the reason: the node does exist.
+      5. So the answer is **B**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What is the suffix array of `cab`?
+    options:
+      - '`[0, 1, 2]`'
+      - '`[2, 1, 0]`'
+      - '`[1, 0, 2]`'
+      - '`[1, 2, 0]`'
+    answer: D
+    solution: |
+      1. The suffixes are 0: `cab`, 1: `ab`, 2: `b`.
+      2. In lexicographic order: `ab` < `b` < `cab`.
+      3. Their start positions in that order: `[1, 2, 0]`.
+      4. A is text order. B is reverse text order (sorting by length). C puts `cab` before `b`.
+      5. So the answer is **D**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Which observation lets a suffix array (or suffix trie) answer "does $P$ occur anywhere in $s$?"
+    options:
+      - 'Every substring of $s$ is a prefix of some suffix of $s$'
+      - 'Every suffix of $s$ is a substring of $P$'
+      - 'Every substring of $s$ is a suffix of $s$'
+      - 'Every substring of $s$ occurs at most once'
+    answer: A
+    solution: |
+      1. The substring $s[i : j]$ is the first $j - i$ characters of the suffix $s[i:]$.
+      2. So "$P$ occurs in $s$" is the same as "$P$ is a prefix of some suffix", which a sorted list of suffixes answers by binary search.
+      3. B reverses the roles of text and pattern. C is false: `an` is a substring of `banana` but not a suffix; substrings are prefixes of suffixes, not suffixes themselves. D is false: substrings can repeat (`ana` in `banana`).
+      4. So the answer is **A**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about tries are true? Select all that apply.
+    options:
+      - 'Inserting a word of length $L$ takes $O(L)$ time, however many words are stored'
+      - 'All stored words that start with a given prefix lie in the subtree below that prefix''s node'
+      - 'Searching takes time that grows with the number of stored words'
+      - 'A compressed trie (radix tree) merges chains of single-child nodes into one edge'
+      - 'A trie never uses more memory than a plain list of the words'
+    answer: [A, B, D]
+    solution: |
+      1. A: insertion follows or creates one node per character.
+      2. B: this is what makes prefix queries and autocomplete fast.
+      3. D: the lesson describes radix trees (PATRICIA trees) this way, with at most about twice as many nodes as words.
+      4. C is false: search also takes $O(L)$, independent of the number of words.
+      5. E is false: a trie can use much more memory, one node (in Python a dictionary) per unshared character.
+      6. So the answer is **A, B, D**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What does the entry $\text{LCP}[r]$ of the LCP array store (for $r \ge 1$)?
+    options:
+      - 'The length of the longest common prefix of suffix $r$ and suffix $r + 1$ in text order'
+      - 'The length of the longest repeated substring starting at position $r$'
+      - 'The length of the longest common prefix of the suffixes at ranks $r - 1$ and $r$ of the suffix array'
+      - 'The number of suffixes that share a prefix with the suffix at rank $r$'
+    answer: C
+    solution: |
+      1. By definition, $\text{LCP}[r] = \text{lcp}(s[\text{SA}[r-1]:], s[\text{SA}[r]:])$: neighbours in **sorted** order.
+      2. A uses neighbours in text order, which is what Kasai's algorithm *visits*, not what it stores.
+      3. B and D are quantities you can derive with the array, not its definition.
+      4. So the answer is **C**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A string has length 8. How many substrings does it have when each is counted by its position (so repeats count separately)?
+    options:
+      - '28'
+      - '36'
+      - '64'
+      - '8'
+    answer: B
+    solution: |
+      1. Suffix $s[i:]$ has $n - i$ non-empty prefixes, and every positional substring is exactly one of these.
+      2. The total is $8 + 7 + \dots + 1 = n(n+1)/2 = 8 \times 9 / 2 = 36$.
+      3. This is the starting point of the distinct-substring formula $n(n+1)/2 - \sum \text{LCP}$.
+      4. A (28) is $\binom{8}{2}$ and leaves out the 8 single characters. C (64) is $n^2$. D counts only the suffixes.
+      5. So the answer is **B**.
+
+  - id: q055
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements comparing suffix indexes are true? Select all that apply.
+    options:
+      - 'A suffix tree uses less memory per text character than a suffix array'
+      - 'A suffix array stores $n$ integers'
+      - 'A suffix trie of a text of length $n$ can have $\Theta(n^2)$ nodes'
+      - 'A suffix array must be rebuilt for every new pattern'
+      - 'Searching a suffix array for a pattern of length $m$ takes $O(m \log n)$ time'
+    answer: [B, C, E]
+    solution: |
+      1. B: it is the list of suffix start positions, about 4 bytes per character for texts under 4 GB.
+      2. C: the suffixes have total length $n(n+1)/2$, and without compression a suffix trie can need that many nodes.
+      3. E: two binary searches of $O(\log n)$ steps, each comparing up to $m$ characters.
+      4. A is false: suffix trees typically use 10 to 20 bytes or more per character, more than a suffix array.
+      5. D is false: the array is an index built once per text and reused for millions of queries.
+      6. So the answer is **B, C, E**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      What is the suffix array of `abracadabra`?
+    options:
+      - '`[0, 3, 5, 7, 10, 1, 8, 4, 6, 2, 9]`'
+      - '`[10, 0, 7, 3, 5, 1, 8, 4, 6, 2, 9]`'
+      - '`[10, 7, 0, 3, 5, 8, 1, 4, 6, 9, 2]`'
+      - '`[10, 7, 0, 3, 5, 1, 8, 4, 6, 9, 2]`'
+    answer: C
+    solution: |
+      1. The suffixes starting with `a` are at 0, 3, 5, 7, 10: `abracadabra`, `acadabra`, `adabra`, `abra`, `a`. Sorted: `a` (10) < `abra` (7) < `abracadabra` (0) < `acadabra` (3) < `adabra` (5).
+      2. Starting with `b`: `bra` (8) < `bracadabra` (1), since a prefix sorts first.
+      3. Then `cadabra` (4), `dabra` (6), and the `r` suffixes `ra` (9) < `racadabra` (2).
+      4. Result: `[10, 7, 0, 3, 5, 8, 1, 4, 6, 9, 2]`, matching `sorted(range(11), key=lambda i: s[i:])`.
+      5. A sorts by first character only and keeps text order within a letter. B puts longer suffixes before their own prefixes (`abracadabra` before `abra`). D gets the `a` and `r` groups right but puts `bracadabra` before `bra`.
+      6. So the answer is **C**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      The suffix array of `abab` is `[2, 0, 3, 1]`. What is its LCP array?
+    options:
+      - '`[0, 1, 0, 2]`'
+      - '`[0, 2, 0, 1]`'
+      - '`[0, 2, 1, 1]`'
+      - '`[0, 0, 0, 1]`'
+    answer: B
+    solution: |
+      1. In sorted order the suffixes are `ab` (2), `abab` (0), `b` (3), `bab` (1).
+      2. $\text{LCP}[0] = 0$ by convention.
+      3. `ab` vs `abab`: share `ab`, so 2.
+      4. `abab` vs `b`: first characters differ, so 0.
+      5. `b` vs `bab`: share `b`, so 1.
+      6. So $\text{LCP} = [0, 2, 0, 1]$.
+      7. A lists the values in the wrong ranks. C says `abab` and `b` share a character, which they do not. D misses the shared `ab`.
+      8. So the answer is **B**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Using $\text{LCP} = [0, 2, 0, 1]$ for `abab`, how many **distinct** substrings does `abab` have?
+    options:
+      - '10'
+      - '8'
+      - '6'
+      - '7'
+    answer: D
+    solution: |
+      1. The formula is $n(n+1)/2 - \sum_r \text{LCP}[r]$.
+      2. $n = 4$: $4 \times 5 / 2 = 10$ substrings by position.
+      3. $\sum \text{LCP} = 0 + 2 + 0 + 1 = 3$.
+      4. $10 - 3 = 7$. Listing them confirms it: `a`, `b`, `ab`, `ba`, `aba`, `bab`, `abab`.
+      5. A forgets to subtract the repeats. B subtracts only the largest LCP. C subtracts the number of suffixes instead of the LCP sum.
+      6. So the answer is **D**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      For $s = $ `mississippi` the suffix array is `[10, 7, 4, 1, 0, 9, 8, 6, 3, 5, 2]` and the LCP array is `[0, 1, 1, 4, 0, 0, 1, 0, 2, 1, 3]`. Which statements are true? Select all that apply.
+    options:
+      - '`mississippi` has 53 distinct substrings'
+      - 'Its longest repeated substring is `issi`, of length 4'
+      - '`ssi` occurs 3 times'
+      - 'Its longest repeated substring has length 3'
+      - 'The largest LCP value is between the suffixes starting at positions 4 and 1'
+    answer: [A, B, E]
+    solution: |
+      1. A: $n = 11$ gives $11 \times 12 / 2 = 66$; $\sum \text{LCP} = 0+1+1+4+0+0+1+0+2+1+3 = 13$; $66 - 13 = 53$. Brute force agrees.
+      2. E: the maximum LCP, 4, is at rank 3, between $\text{SA}[2] = 4$ (`issippi`) and $\text{SA}[3] = 1$ (`ississippi`).
+      3. B: those two suffixes share `issi`, which therefore occurs at positions 1 and 4 (overlapping).
+      4. D is false: the maximum LCP is 4, not 3 (3 is the last entry, `ssi` shared by `ssippi` and `ssissippi`).
+      5. C is false: `ssi` occurs at positions 2 and 5 only; its occurrences form a block of 2 consecutive suffixes (ranks 9 and 10).
+      6. So the answer is **A, B, E**.
+
+  - id: q060
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Prefix doubling on `banana` starts with ranks by first character: `a` = 0, `b` = 1, `n` = 2. In the round with $k = 1$, suffix $i$ is sorted by the pair $(\text{rank}_1(i), \text{rank}_1(i + 1))$, with $-1$ when $i + 1$ runs past the end. What is the pair for suffix 5?
+    options:
+      - '$(0, 0)$'
+      - '$(-1, 0)$'
+      - '$(0, -1)$'
+      - '$(1, 0)$'
+    answer: C
+    solution: |
+      1. Suffix 5 is `a`, so $\text{rank}_1(5) = 0$.
+      2. Position $5 + 1 = 6$ is past the end of a 6-character string, so the second component is $-1$.
+      3. The pair $(0, -1)$ sorts before every other pair starting with 0, such as $(0, 2)$ for `an...`: a shorter string sorts before its extensions, as it should.
+      4. A pretends there is an `a` after the end. B puts the components in the wrong order. D uses the rank of `b`.
+      5. (Suffixes 1 and 3 both get $(0, 2)$ for `an`; the next round, comparing 4 characters, separates them.)
+      6. So the answer is **C**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      You find the longest common substring of `abcdxyz` and `xyzabcd` by building suffix and LCP arrays for `abcdxyz#xyzabcd` and taking the largest LCP between adjacent suffixes that start in **different** strings. What do you get?
+    options:
+      - '`xyz`, length 3'
+      - '`abcdxyz`, length 7'
+      - '`zabcd`, length 5'
+      - '`abcd`, length 4'
+    answer: D
+    solution: |
+      1. A common substring is a common prefix of a suffix of the first string and a suffix of the second.
+      2. `abcdxyz#...` (from the first string) and `abcd` (the end of the second) share `abcd`, 4 characters; they are adjacent in sorted order, so the LCP array shows 4.
+      3. `xyz#...` and `xyzabcd` share `xyz`, only 3.
+      4. Brute force over substrings confirms the longest common one is `abcd`.
+      5. A is a common substring but not the longest. B is the whole first string, which does not occur in the second. C occurs in the second string but not the first (`abcdxyz` has no `z` before `a`).
+      6. The separator `#` stops a match from running from the first string into the second.
+      7. So the answer is **D**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about LCP arrays and Kasai's algorithm are true? Select all that apply.
+    options:
+      - 'For `banana` (LCP `[0, 1, 3, 0, 0, 2]`), the suffixes at ranks 1 and 3 share a prefix of length $\min(\text{LCP}[2], \text{LCP}[3]) = 0$'
+      - 'Kasai''s algorithm visits suffixes in sorted order'
+      - 'In Kasai''s algorithm the running value $h$ decreases at most once per suffix, so the total work is $O(n)$'
+      - 'If suffix $i$ has LCP $h > 0$ with its predecessor in sorted order, suffix $i + 1$ has LCP at least $h - 1$ with its predecessor'
+      - '$\text{LCP}[r]$ compares the suffixes at ranks $r$ and $r + 1$'
+    answer: [A, C, D]
+    solution: |
+      1. A: for non-adjacent ranks $p < q$, the common prefix is $\min(\text{LCP}[p+1..q])$. Ranks 1 and 3 are `ana` and `banana`, which share nothing, and $\min(3, 0) = 0$.
+      2. C: $h$ is at most $n$, drops by at most 1 per suffix, so it can rise at most about $2n$ times in total; each successful character comparison is one rise.
+      3. D is Kasai's lemma.
+      4. B is false: Kasai visits suffixes in **text** order $i = 0, 1, 2, \dots$; that is what makes the lemma usable.
+      5. E is false: $\text{LCP}[r]$ is about ranks $r - 1$ and $r$.
+      6. So the answer is **A, C, D**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about building a suffix array of a text of length $n$ are true? Select all that apply.
+    options:
+      - 'Prefix doubling needs about $\lceil \log_2 n \rceil$ rounds'
+      - 'With Python''s comparison sort, each round costs $O(n \log n)$, so prefix doubling takes $O(n \log^2 n)$'
+      - 'With radix sort, each round costs $O(n)$, giving $O(n \log n)$ in total'
+      - 'In prefix doubling, comparing two suffixes on their first $2k$ characters takes $O(k)$ time'
+      - 'Sorting with `key=lambda i: s[i:]` takes $O(n \log n)$ time in the worst case'
+    answer: [A, B, C]
+    solution: |
+      1. A: the compared length doubles each round, $1, 2, 4, \dots$, and once it reaches $n$ all ranks are distinct.
+      2. B and C: each round is one sort of $n$ integer pairs; the cost of that sort sets the total.
+      3. D is false: the trick is that a comparison of $2k$-prefixes is a comparison of two integer pairs, $O(1)$.
+      4. E is false: each key copies a suffix and each comparison can cost $\Theta(n)$ (think of `aaaa...a`), so this is $O(n^2 \log n)$ time and $\Theta(n^2)$ memory, mistake 1 in the lesson.
+      5. So the answer is **A, B, C**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      A plagiarism checker joins three documents into one string and uses suffix and LCP arrays to find passages they share. Which statements are true? Select all that apply.
+    options:
+      - 'If the same separator is used between all documents, a reported match can run across a document boundary'
+      - 'If the separator character also occurs inside a document, matches can run across a boundary'
+      - 'The maximum LCP over all adjacent pairs, including pairs from the same document, gives the longest passage shared by two different documents'
+      - 'For two documents, it is enough to examine adjacent ranks whose suffixes come from different documents'
+    answer: [A, B, D]
+    solution: |
+      1. A: with one separator `#`, the text before a `#` in document 1 and the text before the `#` in document 2 can match, and the match can continue through `#` into the next document. Mistake 3 says to use a different separator per document or track boundaries.
+      2. B: the separator only works if it occurs nowhere else; otherwise it is ordinary text that can be matched.
+      3. D: the longest common prefix of a suffix from each document is achieved by some adjacent pair from different documents, so checking those pairs suffices.
+      4. C is false: the overall maximum LCP is the longest *repeated* substring, which might be repeated inside one document only.
+      5. So the answer is **A, B, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Randomised algorithms
+  # ------------------------------------------------------------------
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Quicksort with uniformly random pivots always returns a sorted list, but its running time varies from run to run. What kind of randomised algorithm is it?
+    options:
+      - 'Monte Carlo with one-sided error'
+      - 'Las Vegas'
+      - 'Monte Carlo with two-sided error'
+      - 'Deterministic'
+    answer: B
+    solution: |
+      1. A Las Vegas algorithm is always correct and has a random running time, bounded in expectation. That is randomised quicksort.
+      2. A and C describe algorithms whose *answer* may be wrong; quicksort's answer never is.
+      3. D is wrong: the pivot choices are random.
+      4. So the answer is **B**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements classify the lesson's algorithms correctly? Select all that apply.
+    options:
+      - 'Freivalds'' algorithm is Monte Carlo with one-sided error'
+      - 'Randomised quickselect is Las Vegas'
+      - 'One run of Karger''s contraction algorithm is Las Vegas'
+      - 'In the Miller-Rabin test, a prime always passes'
+      - 'A Monte Carlo algorithm always returns a correct answer, but its running time is random'
+    answer: [A, B, D]
+    solution: |
+      1. A: when $AB = C$ it always says "equal"; only "equal" can be wrong.
+      2. B: quickselect always returns the $k$-th smallest; only its time is random.
+      3. D: Miller-Rabin errs only on composites, one-sided error.
+      4. C is false: one run of Karger returns a minimum cut only with probability at least $2/(n(n-1))$; it is Monte Carlo.
+      5. E describes Las Vegas, not Monte Carlo.
+      6. So the answer is **A, B, D**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      How much time does **one** trial of Freivalds' algorithm take for $n \times n$ matrices?
+    options:
+      - '$O(n^2)$, for three matrix-vector products'
+      - '$O(n^3)$, for one matrix product'
+      - '$O(n)$, for one dot product'
+      - '$O(n^{2.81})$, using Strassen''s method'
+    answer: A
+    solution: |
+      1. A trial computes $Br$, then $A(Br)$, then $Cr$: three products of an $n \times n$ matrix with a vector, $O(n^2)$ each.
+      2. It never multiplies two matrices, which is the whole saving.
+      3. B and D are costs of computing $AB$, which Freivalds avoids. C is too small: each matrix-vector product reads all $n^2$ entries.
+      4. So the answer is **A**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A connected graph has $n = 10$ vertices. What lower bound does the lesson give on the probability that one run of Karger's algorithm returns a particular minimum cut?
+    options:
+      - '$1/10$'
+      - '$1/90$'
+      - '$1/45$'
+      - '$1/5$'
+    answer: C
+    solution: |
+      1. The bound is $2/(n(n-1)) = 1/\binom{n}{2}$.
+      2. For $n = 10$: $2 / (10 \times 9) = 2/90 = 1/45$.
+      3. A is $1/n$. B forgets the factor 2. D is $2/n$, the probability bound of hitting the cut in the *first* contraction (the wrong event).
+      4. So the answer is **C**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A Monte Carlo algorithm succeeds with probability $1/4$ per run, and a fast checker tells you whether an answer is right. You repeat until the check passes. What is the expected number of runs?
+    options:
+      - '$1/4$'
+      - '2'
+      - '3'
+      - '4'
+    answer: D
+    solution: |
+      1. The number of runs until the first success is a geometric random variable with success probability $p = 1/4$.
+      2. Its expectation is $1/p = 4$.
+      3. This turns the Monte Carlo algorithm into a Las Vegas one.
+      4. A confuses $p$ with $1/p$. B is the answer for $p = 1/2$. C counts only the failures before the success ($1/p - 1$).
+      5. So the answer is **D**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about expected and average-case running time are true? Select all that apply.
+    options:
+      - 'Expected $O(n)$ time for randomised quickselect holds for every input, averaged over the coin flips'
+      - 'Average-case $O(n \log n)$ for quicksort with the first element as pivot assumes the inputs are random'
+      - 'An adversary who knows the code (but not the coin flips) can make randomised quicksort take quadratic expected time'
+      - 'Quicksort with the first element as pivot takes quadratic time on sorted input'
+    answer: [A, B, D]
+    solution: |
+      1. A: the randomness lives in the algorithm, so the guarantee is per input.
+      2. B: average-case analysis averages over inputs.
+      3. D: a sorted list makes every first-element pivot the minimum, giving $\Theta(n^2)$.
+      4. C is false: random pivots cannot be anticipated, so no input is bad in expectation. That is why randomisation defends against adversaries.
+      5. So the answer is **A, B, D**.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Let $A = \begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}$, $B = I$ (the identity) and $C = \begin{pmatrix} 1 & 2 \\ 3 & 5 \end{pmatrix}$, so $AB \ne C$. For which vectors $r$ does one Freivalds trial report "different"? Select all that apply.
+    options:
+      - '$r = (0, 0)$'
+      - '$r = (1, 0)$'
+      - '$r = (0, 1)$'
+      - '$r = (1, 1)$'
+    answer: [C, D]
+    solution: |
+      1. $D = AB - C = \begin{pmatrix} 0 & 0 \\ 0 & -1 \end{pmatrix}$: one wrong entry, in column 2. The check reports "different" exactly when $Dr \ne 0$, that is when $r_2 = 1$.
+      2. A: $A(Br) = (0, 0) = Cr$. Reports "equal".
+      3. B: $A(Br) = (1, 3)$ and $Cr = (1, 3)$. Reports "equal".
+      4. C: $A(Br) = (2, 4)$ and $Cr = (2, 5)$. Different.
+      5. D: $A(Br) = (3, 7)$ and $Cr = (3, 8)$. Different.
+      6. So 2 of the 4 vectors catch the error: probability exactly $1/2$, matching the bound with equality, as in the lesson's one-wrong-entry example. (numpy gives the same products.)
+      7. So the answer is **C, D**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      For a graph on $n = 20$ vertices, each run of Karger's algorithm finds a given minimum cut with probability at least $p = 2/(20 \times 19)$. Using $t = \lceil \ln(1/\delta)/p \rceil$, how many independent runs guarantee failure probability at most $\delta = 0.01$?
+    options:
+      - '190'
+      - '875'
+      - '4,793'
+      - '100'
+    answer: B
+    solution: |
+      1. $p = 2/380 = 1/190$.
+      2. $\ln(1/0.01) = \ln 100 \approx 4.605$.
+      3. $t = \lceil 4.605 \times 190 \rceil = \lceil 874.98 \rceil = 875$.
+      4. Then all runs fail with probability at most $(1-p)^t \le e^{-pt} \le e^{-\ln 100} = 0.01$.
+      5. A (190) is $1/p$, giving only failure probability about $e^{-1} \approx 0.37$. C is the lesson's figure for $n = 50$ and $\delta = 1/n$. D is $1/\delta$, unrelated to $p$.
+      6. So the answer is **B**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Each Freivalds trial wrongly reports "equal" with probability at most $1/2$. How many independent trials guarantee an error probability of at most $10^{-6}$?
+    options:
+      - '6'
+      - '19'
+      - '20'
+      - '1,000,000'
+    answer: C
+    solution: |
+      1. With $t$ trials the error is at most $2^{-t}$.
+      2. $2^{-19} \approx 1.9 \times 10^{-6}$, still above $10^{-6}$.
+      3. $2^{-20} \approx 9.5 \times 10^{-7}$, below $10^{-6}$. So 20 trials.
+      4. A confuses the exponent of 10 with the exponent of 2. B is one short. D treats the error as falling like $1/t$ instead of exponentially.
+      5. So the answer is **C**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      A Las Vegas algorithm has expected running time 100 steps. You turn it into a Monte Carlo algorithm by stopping it after a fixed number of steps and giving up if it has not finished. Which statements are true? Select all that apply.
+    options:
+      - 'Stopping after 200 steps fails with probability at most $1/2$'
+      - 'Stopping after 400 steps fails with probability at most $1/4$'
+      - 'Stopping after 100 steps fails with probability at most $1/2$'
+      - 'Whenever it does finish within the limit, its answer is correct'
+    answer: [A, B, D]
+    solution: |
+      1. Markov's inequality: $\Pr[T \ge a] \le E[T]/a$ for a non-negative $T$.
+      2. A: $\Pr[T \ge 200] \le 100/200 = 1/2$.
+      3. B: $\Pr[T \ge 400] \le 100/400 = 1/4$.
+      4. D: a Las Vegas algorithm is always correct when it finishes; the only failure is giving up.
+      5. C is false: Markov with $a = 100$ only gives $\Pr[T \ge 100] \le 1$, no information.
+      6. So the answer is **A, B, D**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A randomised algorithm returns a correct answer with probability $1/5$ per run, and you can check answers quickly. You repeat it until the check passes. Which describes the result?
+    options:
+      - 'A Monte Carlo algorithm that always takes exactly 5 runs'
+      - 'A Las Vegas algorithm that takes at most 5 runs'
+      - 'A Monte Carlo algorithm whose error is $(4/5)^5$'
+      - 'A Las Vegas algorithm whose expected number of runs is 5'
+    answer: D
+    solution: |
+      1. The final answer has passed the check, so it is always correct: Las Vegas.
+      2. The number of runs is geometric with $p = 1/5$, so its expectation is $1/p = 5$.
+      3. A and C are wrong: the answer is never wrong and the number of runs is random.
+      4. B is wrong: 5 is the expectation, not a maximum; with probability $(4/5)^5 \approx 0.33$ the first 5 runs all fail.
+      5. So the answer is **D**.
+
+  - id: q076
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Redo the quickselect proof with a different notion of a good pivot: suppose a random pivot is good with probability at least $1/3$, and a good pivot leaves at most $2/3$ of the current list. What bound on the expected number of elements examined does the same argument give?
+    options:
+      - '$6n$'
+      - '$8n$'
+      - '$9n$'
+      - '$3n$'
+    answer: C
+    solution: |
+      1. Phase $j$ lasts while the size is in $\big((\frac23)^{j+1} n, (\frac23)^j n\big]$; a good pivot ends it.
+      2. The number of pivots in a phase is at most geometric with success probability $1/3$, expectation 3.
+      3. Each pivot in phase $j$ examines at most $(\frac23)^j n$ elements.
+      4. By linearity: $\sum_j 3 (\frac23)^j n = 3n \cdot \frac{1}{1 - 2/3} = 9n$.
+      5. B (8n) is the lesson's bound for probability $1/2$ and shrink factor $3/4$. A (6n) would come from 2 expected pivots per phase (probability $1/2$) with the $2/3$ shrink. D (3n) forgets that a phase can take several pivots and counts one per phase.
+      6. So the answer is **C**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Karger's analysis shows a graph on $n$ vertices has at most $\binom{n}{2}$ minimum cuts. How many minimum cuts does the **cycle** on 6 vertices have?
+    options:
+      - '6'
+      - '15'
+      - '30'
+      - '3'
+    answer: B
+    solution: |
+      1. The cycle stays connected after removing any one edge, so its minimum cut has 2 edges.
+      2. Removing any 2 of the 6 edges splits the cycle into two arcs, a cut of size 2. Different pairs give different vertex partitions.
+      3. So the number of minimum cuts is $\binom{6}{2} = 15$; a brute-force count over vertex subsets agrees.
+      4. This equals the $\binom{n}{2}$ bound, so the bound is tight.
+      5. A counts single edges, which are not cuts here. C counts ordered pairs. D counts only the "opposite" pairs of edges.
+      6. So the answer is **B**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      A Monte Carlo algorithm for a yes/no question is right with probability $0.6$ on each run. You take a majority vote of $t$ runs. Which statements are true? Select all that apply.
+    options:
+      - 'The probability that the majority is wrong falls exponentially in $t$'
+      - 'Chebyshev''s inequality alone already gives an exponentially small error'
+      - '$O(\log(1/\delta)/\varepsilon^2)$ runs make the error at most $\delta$, where the success probability is $\frac12 + \varepsilon$'
+      - 'Majority voting also works if each run is right with probability exactly $1/2$'
+      - 'The runs must use independent random choices'
+    answer: [A, C, E]
+    solution: |
+      1. A and C: the Chernoff bound applied to the number of correct runs gives error $e^{-\Omega(\varepsilon^2 t)}$, so $t = O(\log(1/\delta)/\varepsilon^2)$ suffices. Here $\varepsilon = 0.1$.
+      2. E: the analysis needs independent runs; reusing the same seed repeats the same mistake every time (mistake 2 in the lesson).
+      3. B is false: Chebyshev gives a bound that shrinks only like $1/t$.
+      4. D is false: with probability exactly $1/2$ the votes carry no information about the answer, and the majority is right only half the time however many runs you take.
+      5. So the answer is **A, C, E**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      You run Karger's contraction algorithm on a **tree** with $n \ge 2$ vertices. What is the probability that it returns a minimum cut?
+    options:
+      - '$2/(n(n-1))$'
+      - '$1/(n-1)$'
+      - '$1/2$'
+      - '1'
+    answer: D
+    solution: |
+      1. A tree has $n - 1$ edges, and removing any single edge disconnects it, so its minimum cut has size 1 and every edge is a minimum cut.
+      2. Contracting a tree edge never creates parallel edges or loops; after $n - 2$ contractions two vertices remain, joined by exactly one original edge.
+      3. That single edge is a minimum cut, whichever it is. So the algorithm always succeeds.
+      4. A is the general lower bound for one *particular* minimum cut, not for "some" minimum cut. B is the chance of returning one particular edge. C has no basis.
+      5. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Hashing revisited: universal hashing and Bloom filters
+  # ------------------------------------------------------------------
+  - id: q080
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      What does it mean for a family $\mathcal{H}$ of hash functions from $U$ to $\{0, \dots, m-1\}$ to be **universal**?
+    options:
+      - 'Every function in $\mathcal{H}$ spreads every set of keys evenly'
+      - 'For every pair of distinct keys $x \ne y$, $\Pr_{h \in \mathcal{H}}[h(x) = h(y)] \le 1/m$ when $h$ is chosen uniformly from $\mathcal{H}$'
+      - 'No two keys ever collide'
+      - 'For a fixed $h$, a random pair of keys collides with probability at most $1/m$'
+    answer: B
+    solution: |
+      1. The definition bounds the collision probability of each fixed pair, over the random choice of $h$ only.
+      2. A is impossible: by the pigeonhole argument every fixed function has a bad set of keys.
+      3. C is impossible once there are more keys than buckets; it is also stronger than needed.
+      4. D puts the randomness in the keys instead of the function. That is average-case thinking, and an adversary chooses the keys.
+      5. So the answer is **B**.
+
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A **fixed** hash function maps a universe of 10,000 possible keys into $m = 100$ buckets. What does the pigeonhole principle guarantee?
+    options:
+      - 'Every bucket receives exactly 100 keys of the universe'
+      - 'No bucket receives more than 100 keys of the universe'
+      - 'Some bucket receives at least 100 keys of the universe'
+      - 'Some bucket receives all 10,000 keys'
+    answer: C
+    solution: |
+      1. 10,000 keys go into 100 buckets, so the average bucket gets 100; some bucket gets at least the average.
+      2. An adversary who knows the function inserts those 100 keys, and every operation walks a chain of length about 100. In general, if $|U| > (n-1)m$, some bucket receives at least $n$ keys.
+      3. A and B would need a perfectly even function, which nothing guarantees. D is possible for a terrible function but not guaranteed.
+      4. So the answer is **C**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about Bloom filters are true? Select all that apply.
+    options:
+      - 'An added item is never reported as absent'
+      - 'An item that was never added may be reported as present'
+      - 'Query time grows with the number of stored items'
+      - 'A counting Bloom filter, with small counters instead of bits, allows deletions'
+      - 'A plain Bloom filter supports deletion by clearing the item''s bits'
+    answer: [A, B, D]
+    solution: |
+      1. A: adding sets $k$ bits to 1 and bits are never cleared, so there are no false negatives.
+      2. B: other items may have set all $k$ bits of a new item, a false positive.
+      3. D: counters can be decremented safely, which the lesson names as the fix for deletions.
+      4. C is false: a query checks $k$ bits, whatever the number of items.
+      5. E is false: a bit may be shared with other items, so clearing it creates false negatives (mistake 4 in the lesson).
+      6. So the answer is **A, B, D**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      With the best number of hash functions, about how many bits per item does a Bloom filter need for a false-positive rate of 1%?
+    options:
+      - '1'
+      - '14.4'
+      - '100'
+      - 'About 9.6'
+    answer: D
+    solution: |
+      1. The lesson's formula is $m/n = \ln(1/\varepsilon)/(\ln 2)^2 \approx 1.44 \log_2(1/\varepsilon)$.
+      2. For $\varepsilon = 0.01$: $\ln 100 / 0.4805 \approx 4.605 / 0.4805 \approx 9.6$ bits per item.
+      3. B (14.4) is the figure for 0.1%. A is far too few: with one bit per item most bits are set. C confuses the percentage with a bit count.
+      4. The size does not depend on how large the items are.
+      5. So the answer is **D**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A count-min sketch has $d$ rows of counters. How does it estimate the count of an item $x$?
+    options:
+      - 'The average of the $d$ counters that $x$ hashes to'
+      - 'The minimum of the $d$ counters that $x$ hashes to'
+      - 'The maximum of the $d$ counters that $x$ hashes to'
+      - 'The sum of the $d$ counters that $x$ hashes to'
+    answer: B
+    solution: |
+      1. Each counter $x$ touches holds all of $x$'s count plus noise from items that collide with it, so every one of them is at least the true count.
+      2. The minimum is the one with the least noise, and still never an underestimate.
+      3. A and C let noisy rows dominate; C is the worst row. D multiplies the count by $d$.
+      4. So the answer is **B**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about hashing in Python and hash flooding are true? Select all that apply.
+    options:
+      - 'Since Python 3.3, the hashes of strings and bytes use a secret random key chosen when the interpreter starts'
+      - '`hash(5) == 5` for this small non-negative integer'
+      - 'The hash of a small integer changes from one Python process to the next'
+      - 'A table that stores integer keys at `hash(key) % m` puts every multiple of $m$ in bucket 0'
+      - 'The 2011 hash-flooding attacks were fixed by switching to a better fixed hash function'
+    answer: [A, B, D]
+    solution: |
+      1. A: the keyed function is SipHash (PEP 456); `hash("hello")` differs between processes.
+      2. B: `hash(i) == i` for small non-negative integers.
+      3. D follows from B: $km \bmod m = 0$, so the attack keys all collide.
+      4. C is false: integer hashes are not randomised (B shows this); only strings and bytes are keyed.
+      5. E is false: the lesson proves no fixed function is safe; the fix was to choose the function at random at start-up.
+      6. So the answer is **A, B, D**.
+
+  - id: q086
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Using the Carter-Wegman family $h_{a,b}(x) = ((ax + b) \bmod p) \bmod m$ with $p = 13$, $m = 5$, $a = 3$, $b = 6$, what is $h_{a,b}(8)$?
+    options:
+      - '0'
+      - '1'
+      - '4'
+      - '30'
+    answer: C
+    solution: |
+      1. $ax + b = 3 \times 8 + 6 = 30$.
+      2. $30 \bmod 13 = 4$ (since $26 = 2 \times 13$).
+      3. $4 \bmod 5 = 4$.
+      4. A takes $30 \bmod 5$ and skips the reduction modulo $p$. B forgets $b$: $24 \bmod 13 = 11$, then $11 \bmod 5 = 1$. D does no reduction at all.
+      5. So the answer is **C**.
+
+  - id: q087
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A chained hash table has $m = 250$ buckets and holds $n = 500$ keys, with $h$ drawn from a universal family. For a key $x$ that **is** stored, what bound holds on the expected number of other keys in its bucket?
+    options:
+      - 'At most 1'
+      - 'At most 500'
+      - 'At most $499/250 \approx 2$'
+      - 'At most $250/500 = 0.5$'
+    answer: C
+    solution: |
+      1. For each of the $n - 1 = 499$ other stored keys $y$, $\Pr[h(y) = h(x)] \le 1/m$.
+      2. By linearity of expectation, the expected number of them in $x$'s bucket is at most $499/250 \approx 2$.
+      3. A would be the bound for $n = m$. B is the worst case for a fixed function, which universal hashing avoids in expectation. D inverts the load factor.
+      4. So the answer is **C**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A Bloom filter has $m = 1000$ bits, holds $n = 100$ items and uses $k = 7$ hash functions. Using $\varepsilon \approx (1 - e^{-kn/m})^k$, what is its approximate false-positive rate?
+    options:
+      - 'About 10%'
+      - 'About 0.8%'
+      - 'About 0.08%'
+      - 'About 50%'
+    answer: B
+    solution: |
+      1. $kn/m = 7 \times 100 / 1000 = 0.7$, and $e^{-0.7} \approx 0.4966$: about half the bits are still 0.
+      2. $1 - 0.4966 = 0.5034$, and $0.5034^7 \approx 0.0082$, about 0.8%.
+      3. This $k$ is near the optimum $(m/n)\ln 2 \approx 6.9$, so the rate is near $0.6185^{10} \approx 0.8\%$.
+      4. A is roughly the rate with $k = 1$ ($1 - e^{-0.1} \approx 0.095$). C is ten times too small. D is the fraction of bits that are 1, not the chance that 7 given bits are all 1.
+      5. So the answer is **B**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      You size a count-min sketch with $w = \lceil e/\varepsilon \rceil$ and $d = \lceil \ln(1/\delta) \rceil$ for $\varepsilon = 0.01$ and $\delta = 0.05$. Which statements are true? Select all that apply.
+    options:
+      - '$w = 272$'
+      - '$d = 3$'
+      - 'The sketch has 816 counters'
+      - 'Its estimate can be below an item''s true count'
+      - '$d = 20$'
+    answer: [A, B, C]
+    solution: |
+      1. A: $e/0.01 = 271.83$, rounded up to 272.
+      2. B: $\ln(1/0.05) = \ln 20 \approx 2.996$, rounded up to 3.
+      3. C: $272 \times 3 = 816$ counters, whatever the length of the stream.
+      4. D is false: every counter includes the item's full count, so the estimate never underestimates.
+      5. E uses $1/\delta$ instead of $\ln(1/\delta)$.
+      6. So the answer is **A, B, C**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      An FKS perfect hash table is built for a static set of $n = 1000$ keys, with $m = n$ first-level buckets. Which statements are true? Select all that apply.
+    options:
+      - 'A lookup may have to scan a chain of several keys'
+      - 'A bucket that receives $n_i = 5$ keys gets a second-level table of 25 slots'
+      - 'A random second-level function for that bucket is collision-free with probability more than $1/2$'
+      - 'New keys can be inserted in $O(1)$ worst-case time'
+      - 'The expected total size of the second-level tables is less than 2000'
+    answer: [B, C, E]
+    solution: |
+      1. B: the second-level size is $m_i = n_i^2 = 25$.
+      2. C: the expected number of colliding pairs is at most $\binom{5}{2}/25 = 10/25 < 1/2$, so by Markov there is at least one collision with probability below $1/2$.
+      3. E: $E[\sum n_i^2] < 2n = 2000$.
+      4. A is false: each second-level table is collision-free, so a lookup computes two hashes and compares one stored key, worst case.
+      5. D is false: FKS is for **static** sets; a new key may collide and force rebuilding.
+      6. So the answer is **B, C, E**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Let $A = \{1, 2, 3, 4\}$ and $B = \{3, 4, 5\}$. Which statements about Jaccard similarity and MinHash are true? Select all that apply.
+    options:
+      - '$J(A, B) = 2/5$'
+      - '$J(A, B) = 1/2$'
+      - 'For a random enough hash function $h$, $\Pr[\min_{a \in A} h(a) = \min_{b \in B} h(b)] = J(A, B)$'
+      - 'With 200 hash functions, the fraction of agreeing minimums estimates $J(A, B)$'
+      - 'MinHash must keep the whole document to estimate $J$'
+    answer: [A, C, D]
+    solution: |
+      1. A: $A \cap B = \{3, 4\}$ and $A \cup B = \{1, 2, 3, 4, 5\}$, so $J = 2/5$.
+      2. C: the element of $A \cup B$ with the smallest hash is equally likely to be any of the 5, and the minimums agree exactly when it is one of the 2 shared elements.
+      3. D: each hash function gives one such trial; averaging 200 gives an estimate within a few per cent.
+      4. B divides by $|A|$ instead of $|A \cup B|$.
+      5. E is false: each document is summarised by its minimum hash values, 200 numbers however long it is.
+      6. So the answer is **A, C, D**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Take the family $\{x \mapsto (ax \bmod 7) \bmod 4 : a = 1, \dots, 6\}$, the Carter-Wegman family **without** $b$. If $a$ is chosen uniformly, with what probability do the keys 4 and 6 collide?
+    options:
+      - '$1/7$'
+      - '$1/4$'
+      - '$1/6$'
+      - '$1/3$'
+    answer: D
+    solution: |
+      1. Compute $(4a \bmod 7, 6a \bmod 7)$ for each $a$, then reduce mod 4.
+      2. $a = 1$: (4, 6) → (0, 2). $a = 2$: (1, 5) → (1, 1), collision. $a = 3$: (5, 4) → (1, 0).
+      3. $a = 4$: (2, 3) → (2, 3). $a = 5$: (6, 2) → (2, 2), collision. $a = 6$: (3, 1) → (3, 1).
+      4. Two of six functions collide: probability $1/3 > 1/4 = 1/m$. So this family is **not** universal, as the lesson's exhaustive check found for exactly this pair.
+      5. A is the worst-pair probability for the full family *with* $b$ (6 of 42 functions). B is the $1/m$ threshold. C counts only one collision.
+      6. So the answer is **D**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A Bloom filter has 12 bits per item ($m/n = 12$) and uses the optimal number of hash functions. What is its approximate false-positive rate?
+    options:
+      - 'About 3%'
+      - 'About 0.03%'
+      - 'About 0.3%'
+      - 'About 1%'
+    answer: C
+    solution: |
+      1. The optimum is $k^* = (m/n)\ln 2 = 12 \times 0.693 \approx 8.3$, so in practice $k = 8$.
+      2. At the optimum $\varepsilon \approx 0.6185^{m/n} = 0.6185^{12} \approx 0.0031$.
+      3. With $k = 8$ exactly, $(1 - e^{-8/12})^8 \approx 0.0031$ as well: about 0.3%.
+      4. D (1%) needs only about 9.6 bits per item, so 12 bits must do better. A is ten times worse than that. B is ten times better than the formula.
+      5. So the answer is **C**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which steps appear in the proof that FKS perfect hashing uses linear space? Select all that apply.
+    options:
+      - '$\sum_i n_i^2 = n + 2C$, where $C$ is the number of colliding pairs at level one'
+      - 'By universality, $E[C] \le \binom{n}{2}/n = (n-1)/2$'
+      - 'Chebyshev''s inequality is needed to bound $\Pr[\sum_i n_i^2 \ge 4n]$'
+      - 'The second-level tables have size $n_i$, not $n_i^2$'
+      - 'In a bucket of size $n_i$ with $n_i^2$ slots, the expected number of colliding pairs is at most $\binom{n_i}{2}/n_i^2 < 1/2$'
+    answer: [A, B, E]
+    solution: |
+      1. A: $n_i^2 = n_i + 2\binom{n_i}{2}$, and summing over buckets gives $n + 2C$.
+      2. B: each of the $\binom{n}{2}$ pairs collides with probability at most $1/n$.
+      3. E is part (a) of the theorem, which makes a collision-free second-level function easy to find.
+      4. C is false: Markov's inequality suffices, since $E[\sum n_i^2] < 2n$ gives $\Pr[\sum n_i^2 \ge 4n] < 1/2$.
+      5. D is false: the squares are the point. Size $n_i$ would make collisions likely, and the proof shows the squares still add up to $O(n)$.
+      6. So the answer is **A, B, E**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A count-min sketch must estimate counts in a stream of $N = 2{,}000{,}000$ events with additive error at most $\varepsilon N$ for $\varepsilon = 0.0005$, with failure probability $\delta = 0.001$. Using $w = \lceil e/\varepsilon \rceil$ and $d = \lceil \ln(1/\delta) \rceil$, how many counters does it need?
+    options:
+      - '5,437'
+      - '38,059'
+      - '2,000,000'
+      - '5,437,000'
+    answer: B
+    solution: |
+      1. $w = \lceil 2.71828 / 0.0005 \rceil = \lceil 5436.56 \rceil = 5437$.
+      2. $d = \lceil \ln 1000 \rceil = \lceil 6.908 \rceil = 7$.
+      3. Counters: $5437 \times 7 = 38{,}059$, independent of $N$ and of the number of distinct items.
+      4. The guaranteed error is $\varepsilon N = 1000$ with probability at least $1 - e^{-7} \approx 0.999$.
+      5. A is one row only. C is one counter per event. D multiplies the width by $1/\delta$ instead of $\ln(1/\delta)$ rows.
+      6. So the answer is **B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Linear programming and duality
+  # ------------------------------------------------------------------
+  - id: q096
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      To put an LP into standard form (maximise, $\le$ constraints, $x \ge 0$), how do you rewrite the constraint $x_1 - 2x_2 \ge 3$?
+    options:
+      - '$x_1 - 2x_2 \le 3$'
+      - '$-x_1 + 2x_2 \le 3$'
+      - '$-x_1 + 2x_2 \le -3$'
+      - '$x_1 - 2x_2 \le -3$'
+    answer: C
+    solution: |
+      1. Multiply both sides of a $\ge$ inequality by $-1$ and the direction flips: $-x_1 + 2x_2 \le -3$.
+      2. A only flips the sign of the inequality, which changes the constraint's meaning.
+      3. B negates the left side but not the right side.
+      4. D negates the right side but not the left side.
+      5. So the answer is **C**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      For the pair (P) maximise $c^\top x$ s.t. $Ax \le b$, $x \ge 0$ and (D) minimise $b^\top y$ s.t. $A^\top y \ge c$, $y \ge 0$, what does **weak duality** state for any feasible $x$ and $y$?
+    options:
+      - '$c^\top x \ge b^\top y$'
+      - '$c^\top x \le b^\top y$'
+      - '$c^\top x = b^\top y$'
+      - '$Ax = b$'
+    answer: B
+    solution: |
+      1. The proof chain is $c^\top x \le (A^\top y)^\top x = y^\top Ax \le y^\top b$, using $A^\top y \ge c$, $x \ge 0$, $Ax \le b$ and $y \ge 0$.
+      2. So every feasible dual value is an upper bound on every feasible primal value.
+      3. A reverses the inequality. C is strong duality, which holds only for **optimal** pairs. D is not a statement about duality.
+      4. So the answer is **B**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about `scipy.optimize.linprog` are true? Select all that apply.
+    options:
+      - 'It maximises by default'
+      - 'It minimises, so to maximise $c^\top x$ you pass $-c$ and negate the reported value'
+      - 'By default each variable has bounds $x \ge 0$'
+      - 'By default variables are free (unbounded in both directions)'
+      - 'A constraint $a^\top x \ge b$ is passed in `A_ub`, `b_ub` as $-a^\top x \le -b$'
+    answer: [B, C, E]
+    solution: |
+      1. B: `linprog` minimises; the workshop example negates the profits and the result.
+      2. C: the default bounds are $(0, \text{None})$ for every variable; a free variable needs `(None, None)`.
+      3. E: `A_ub` holds $\le$ constraints only, so a $\ge$ constraint is multiplied by $-1$.
+      4. A contradicts B, and D contradicts C (mistakes 1 and 2 in the lesson).
+      5. So the answer is **B, C, E**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      At an optimal primal-dual pair, the primal variable $x_2$ is strictly positive. What does complementary slackness say?
+    options:
+      - 'The second primal constraint is tight'
+      - 'The second dual variable $y_2$ is 0'
+      - 'The second dual variable $y_2$ is positive'
+      - 'The second dual constraint is tight'
+    answer: D
+    solution: |
+      1. Condition (2): for each $j$, either $x_j = 0$ or the $j$-th dual constraint holds with equality.
+      2. $x_2 > 0$, so the second dual constraint is tight.
+      3. A, B and C are about condition (1), which pairs primal **constraints** with dual **variables**; nothing about $x_2$ decides them.
+      4. So the answer is **D**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      An LP in standard form has $n = 2$ variables and $m = 3$ constraints (plus $x \ge 0$). Using the lesson's bound $\binom{m+n}{n}$, at most how many vertices can its feasible region have?
+    options:
+      - '10'
+      - '6'
+      - '32'
+      - '5'
+    answer: A
+    solution: |
+      1. A vertex is fixed by choosing which $n = 2$ of the $m + n = 5$ constraints are tight.
+      2. $\binom{5}{2} = 10$.
+      3. B is $m \times n$. C is $2^5$, all subsets of constraints. D is $m + n$, the number of constraints.
+      4. (The workshop LP has exactly this shape; only 5 of the 10 choices give feasible corners.)
+      5. So the answer is **A**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about linear programs (LP) and integer linear programs (ILP) are true? Select all that apply.
+    options:
+      - 'An LP optimum always has integer coordinates'
+      - 'ILP is NP-hard in general'
+      - 'LPs can be solved in polynomial time'
+      - 'For a minimisation problem, the optimum of the LP relaxation is a lower bound on the integer optimum'
+      - 'Rounding an LP optimum to the nearest integers always gives a feasible integer solution'
+    answer: [B, C, D]
+    solution: |
+      1. B is stated in the lesson's note (theory-280 has the details).
+      2. C: the ellipsoid and interior-point methods run in polynomial time.
+      3. D: the relaxation allows more solutions, so its minimum can only be lower: $\text{LP} \le \text{OPT}$.
+      4. A is false: the workshop happened to be integral, but the vertex-cover LP on a triangle has optimum $(\frac12, \frac12, \frac12)$.
+      5. E is false: rounding needs an argument and can break constraints (mistake 4 in the lesson); rounding $\frac12$ down on the triangle gives the empty set, which covers nothing.
+      6. So the answer is **B, C, D**.
+
+  - id: q102
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Maximise $3x_1 + 2x_2$ subject to $x_1 + x_2 \le 4$, $x_1 + 3x_2 \le 6$, $x_1, x_2 \ge 0$. What is the optimal value?
+    options:
+      - '11'
+      - '12'
+      - '14'
+      - '10'
+    answer: B
+    solution: |
+      1. The optimum is at a vertex. The vertices are $(0, 0)$; $(4, 0)$ (first constraint meets $x_2 = 0$); $(0, 2)$ (second meets $x_1 = 0$); and $(3, 1)$ (both constraints tight: subtract to get $2x_2 = 2$).
+      2. Objective values: $0$, $12$, $4$, $11$.
+      3. The best is 12 at $(4, 0)$; `linprog` with $c = (-3, -2)$ returns $-12$, which negated is 12.
+      4. A is the value at $(3, 1)$, the vertex where both constraints are tight, which is not optimal here. C ($3 \cdot 4 + 2 \cdot 1$) uses the point $(4, 1)$, which breaks $x_1 + x_2 \le 4$. D matches no vertex.
+      5. So the answer is **B**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      The dual of the LP in the previous question is: minimise $4y_1 + 6y_2$ s.t. $y_1 + y_2 \ge 3$, $y_1 + 3y_2 \ge 2$, $y \ge 0$. The primal optimum is $x = (4, 0)$. Which $y$ is the dual optimum?
+    options:
+      - '$(2.5, 0.5)$'
+      - '$(0, 3)$'
+      - '$(1, 1)$'
+      - '$(3, 0)$'
+    answer: D
+    solution: |
+      1. Complementary slackness: at $x = (4, 0)$ the second primal constraint gives $4 + 0 = 4 < 6$, slack, so $y_2 = 0$.
+      2. $x_1 = 4 > 0$, so the first dual constraint is tight: $y_1 + y_2 = 3$, hence $y_1 = 3$.
+      3. $y = (3, 0)$ is feasible ($3 \ge 3$ and $3 \ge 2$) with value $4 \times 3 = 12$, equal to the primal optimum, so both are optimal. `linprog` on the dual gives the same.
+      4. A is feasible but has value $10 + 3 = 13 > 12$. B is feasible with value 18. C is infeasible: $1 + 1 = 2 < 3$.
+      5. So the answer is **D**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      In the workshop LP (wood 100, labour 90, finishing 20; optimum 20 chairs and 15 tables, profit 925), the optimal dual values are $y = (8.125, 1.25, 0)$. Which statements are true? Select all that apply.
+    options:
+      - 'One more unit of wood raises the best profit by about 8.125'
+      - 'One more labour hour raises the best profit by about 1.25'
+      - 'One more finishing hour raises the best profit by about 20'
+      - 'Buying extra wood at 10 per unit is worthwhile'
+      - 'Finishing has shadow price 0 because 5 of its hours are left over'
+    answer: [A, B, E]
+    solution: |
+      1. Dual values are shadow prices: the rate at which the optimum changes per unit of each resource, while the same constraints stay tight.
+      2. A and B read off $y_1 = 8.125$ and $y_2 = 1.25$. `linprog` reports the same marginals (with a minus sign, because it minimised $-c^\top x$).
+      3. E: the plan uses only 15 of 20 finishing hours, so the constraint is slack and complementary slackness forces $y_3 = 0$.
+      4. C is false: it confuses the right-hand side 20 with the shadow price, which is 0.
+      5. D is false: a unit of wood is worth 8.125, so paying 10 loses money (at 6 it would pay).
+      6. So the answer is **A, B, E**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      For vertex cover on a **triangle**, the LP relaxation's optimum is $x = (\frac12, \frac12, \frac12)$ with value 1.5. You round by taking every vertex with $x_v \ge \frac12$. How many vertices does the rounded cover have?
+    options:
+      - '1'
+      - '2'
+      - '3'
+      - '1.5'
+    answer: C
+    solution: |
+      1. All three values equal $\frac12$, which meets the threshold, so all three vertices are taken.
+      2. The rounded cover has 3 vertices. The true minimum is 2, and the bound $|C| \le 2\,\text{LP} = 3$ holds with equality.
+      3. A is not a cover (one vertex touches only two of the three edges). B is the true optimum, but rounding does not find it here. D is the LP value, not a set size.
+      4. The triangle also shows the integrality gap: $\text{OPT}/\text{LP} = 2/1.5 = 4/3$.
+      5. So the answer is **C**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      The dual of the max-flow LP minimises $\sum_e c_e d_e$ subject to $d_{uv} \ge p_u - p_v$ for every edge $(u, v)$, $p_s - p_t \ge 1$ and $d \ge 0$. Which statements are true? Select all that apply.
+    options:
+      - 'Any $s$-$t$ cut $(S, T)$ gives a feasible dual solution with $p_v = 1$ on $S$, $p_v = 0$ on $T$, and $d_e = 1$ exactly on edges from $S$ to $T$'
+      - 'For that solution, the dual objective equals the capacity of the cut'
+      - 'The dual has an integral optimal solution, which is a genuine cut'
+      - 'The dual has one variable per vertex and none per edge'
+      - 'Strong duality alone, without integrality, shows that max flow equals the minimum cut capacity'
+    answer: [A, B, C]
+    solution: |
+      1. A: on an edge from $S$ to $T$, $p_u - p_v = 1 = d_e$; on every other edge $p_u - p_v \le 0 \le d_e$; and $p_s - p_t = 1$. Feasible.
+      2. B: the objective sums $c_e$ over edges with $d_e = 1$, the edges from $S$ to $T$.
+      3. C: this is what turns "max flow = min fractional cut" into the max-flow min-cut theorem; the constraint matrix is totally unimodular.
+      4. D is false: there is a $d_e$ per edge and a $p_v$ per vertex.
+      5. E is false: strong duality gives max flow = minimum **fractional** cut; integrality of the dual is needed to get a real cut.
+      6. So the answer is **A, B, C**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      In a zero-sum game the column player pays the row player $M_{ij}$, with $M = \begin{pmatrix} 3 & -1 \\ -2 & 4 \end{pmatrix}$. The row player plays row 1 with probability $p$ and row 2 with probability $1 - p$. What is the value of the game?
+    options:
+      - '1'
+      - '0'
+      - '$-1$'
+      - '3'
+    answer: A
+    solution: |
+      1. Against column 1 the row player expects $3p - 2(1 - p) = 5p - 2$; against column 2, $-p + 4(1 - p) = 4 - 5p$.
+      2. The guarantee is $\min(5p - 2, 4 - 5p)$, largest where the two are equal: $10p = 6$, $p = 0.6$.
+      3. Then both equal $5 \times 0.6 - 2 = 1$. The column player's dual strategy (also 0.6 and 0.4) holds the row player to 1, so by the minimax theorem the value is 1. `linprog` on the row player's LP returns $p = (0.6, 0.4)$ and value 1.
+      4. B is the value of a symmetric game such as matching pennies, not this one. C is the best the row player can guarantee with a **pure** strategy (row 1 guarantees $\min(3, -1) = -1$); mixing does better. D is the least the column player can hold the row player to with a pure strategy (column 1 pays at most 3); mixing does better for the column player too. The value lies between these two, at 1.
+      5. So the answer is **A**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which statements about **totally unimodular** (TU) constraint matrices are true? Select all that apply.
+    options:
+      - 'Every square submatrix of a TU matrix has determinant $0$, $+1$ or $-1$'
+      - 'The vertex-cover constraint matrix of a triangle is TU'
+      - 'If $A$ is TU and $b$ is integral, every vertex of $\{x : Ax \le b\}$ has integer coordinates'
+      - 'If $A$ is TU, every optimal solution returned by any LP method is integral'
+      - 'The constraint matrix of bipartite matching is TU'
+    answer: [A, C, E]
+    solution: |
+      1. A is the definition.
+      2. C follows by Cramer's rule: a vertex solves a square system with a TU matrix and integer right-hand side, so its coordinates are integers.
+      3. E is stated in the lesson, together with the flow LP; it is why König's theorem and lesson 1's integrality come out of LP duality.
+      4. B is false: the edge-vertex matrix of the triangle has rows $(1,1,0)$, $(0,1,1)$, $(1,0,1)$ with determinant 2 (numpy agrees), and indeed its LP optimum $(\frac12, \frac12, \frac12)$ is fractional.
+      5. D is false: TU guarantees integral **vertices**. When several optima exist, a whole face is optimal and a method that does not return a vertex (an interior-point method, for example) may return a fractional point on it.
+      6. So the answer is **A, C, E**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Maximise $5x_1 + 4x_2$ subject to $6x_1 + 4x_2 \le 24$, $x_1 + 2x_2 \le 6$, $-x_1 + x_2 \le 1$, $x_2 \le 2$, $x \ge 0$. The primal optimum is $x = (3, 1.5)$ with value 21. Using complementary slackness, what is the optimal dual solution $y = (y_1, y_2, y_3, y_4)$?
+    options:
+      - '$(0.5, 0.75, 0, 0)$'
+      - '$(5/6, 0, 0, 0)$'
+      - '$(0.75, 0.5, 0, 0)$'
+      - '$(0, 0, 5, 4)$'
+    answer: C
+    solution: |
+      1. Check which primal constraints are tight at $(3, 1.5)$: $18 + 6 = 24$ (tight), $3 + 3 = 6$ (tight), $-3 + 1.5 = -1.5 < 1$ (slack), $1.5 < 2$ (slack). So $y_3 = y_4 = 0$.
+      2. Both $x_1, x_2 > 0$, so both dual constraints are tight: $6y_1 + y_2 = 5$ and $4y_1 + 2y_2 = 4$.
+      3. From the first, $y_2 = 5 - 6y_1$; substituting, $4y_1 + 10 - 12y_1 = 4$, so $y_1 = 0.75$ and $y_2 = 0.5$.
+      4. Dual value: $24 \times 0.75 + 6 \times 0.5 = 18 + 3 = 21$, equal to the primal, confirming optimality; `linprog` reports the same marginals.
+      5. A swaps $y_1$ and $y_2$ (dual value $12 + 4.5 = 16.5 < 21$, and the second dual constraint fails: $2 + 1.5 < 4$). B solves only the first dual constraint and violates the second ($4 \times 5/6 \approx 3.33 < 4$). D puts weight on the slack constraints, which complementary slackness forbids, and violates $6y_1 + y_2 - y_3 \ge 5$.
+      6. So the answer is **C**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which statements about algorithms for linear programming are true? Select all that apply.
+    options:
+      - 'Interior-point methods move along the edges of the feasible polyhedron'
+      - 'On Klee-Minty cubes, Dantzig''s pivot rule visits all $2^n$ vertices'
+      - 'In the simplex method, a vertex with no better neighbour may still fail to be optimal'
+      - 'Khachiyan''s ellipsoid method (1979) was the first polynomial-time algorithm for LP'
+      - 'Smoothed analysis shows that small random perturbations make the expected number of simplex pivots polynomial'
+    answer: [B, D, E]
+    solution: |
+      1. B: Klee and Minty (1972) built squashed cubes on which this rule takes exponentially many pivots.
+      2. D: the ellipsoid method was a theoretical landmark, polynomial but slow in practice.
+      3. E: Spielman and Teng's smoothed analysis (2001) explains why simplex is fast in practice.
+      4. A is false: interior-point methods move through the **inside** of the polyhedron; it is the simplex method that walks along edges.
+      5. C is false: the feasible region is convex and the objective linear, so a vertex with no better neighbour is globally optimal. That is why simplex can stop there.
+      6. So the answer is **B, D, E**.

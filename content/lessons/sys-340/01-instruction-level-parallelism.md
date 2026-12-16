@@ -192,9 +192,9 @@ show(code, rename=False)
 ```
 
 With renaming, both iterations' loads and multiplies overlap completely, and only the chain of
-additions into `f0` is serial: 8 instructions in 12 cycles. Without renaming, the second iteration
+additions into `f0` is serial: 8 instructions in 15 cycles. Without renaming, the second iteration
 cannot load into `f1` until the first multiply has read it, and the whole second iteration slides
-back: 21 cycles.
+back: 18 cycles.
 
 Even the renamed version has an ILP well below what an 8-wide machine could sustain. The culprit is
 the `fadd` chain: every addition needs the previous sum. For $n$ elements, the additions alone take

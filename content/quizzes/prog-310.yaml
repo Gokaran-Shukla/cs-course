@@ -1,0 +1,2978 @@
+module: prog-310
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Why Rust?
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements describe how safe Rust manages heap memory? Select all that apply.
+    options:
+      - 'Each value has one owner, and the value is freed when that owner goes out of scope'
+      - 'A garbage collector periodically traces reachable memory and frees the rest'
+      - 'The borrow checker checks, at compile time, that no reference outlives the value it points to'
+      - 'Every assignment updates a hidden reference count, as in Python'
+      - 'Freeing a value costs about the same as a hand-written `free` in C'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: this is Rust's "third route". Each value has exactly one owner, and the compiler inserts the free at the point where the owner's scope ends.
+      2. B is false: Rust has no garbage collector. That is the second of the "two old bargains" (Python, Java, Go), not Rust's.
+      3. C is true: the borrow checker is the part of the compiler that checks borrows before the program runs.
+      4. D is false: Rust keeps no reference count unless you ask for one (with `Rc` or `Arc`). Python is the language that counts references on every assignment.
+      5. E is true: because the free point is known at compile time and no tracing or counting happens, freeing costs what a hand-written `free` costs.
+      6. So the answer is **A, C, E**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      What happens when a Rust program panics, with the default settings? Select all that apply.
+    options:
+      - 'The thread unwinds its stack, dropping the values it owns'
+      - 'A message saying what went wrong is printed'
+      - 'The program carries on with whatever happened to be in memory'
+      - 'If the main thread panics, the program exits with an error code'
+      - 'The behaviour is undefined, like an out-of-bounds write in C'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: a panic unwinds the stack, so files are closed and memory is freed on the way out.
+      2. B is true: you see a message such as `index out of bounds: the len is 3 but the index is 5`.
+      3. C is false: a panic is a controlled stop. The point is that the program never keeps running with garbage.
+      4. D is true: when the main thread panics, the process exits with a failure code (101).
+      5. E is false: a panic is completely defined behaviour. Undefined behaviour is what C gives you for the same bug, and it is exactly what a panic replaces.
+      6. So the answer is **A, B, D**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      fn main() {
+          let a = 4;
+          let y = {
+              let b = a * a;
+              b - 1
+          };
+          let kind = if y > 10 { "big" } else { "small" };
+          println!("{y} {kind}");
+      }
+    lang: rust
+    options:
+      - '`16 big`'
+      - 'It does not compile: a block cannot be assigned to a variable'
+      - '`15 big`'
+      - '`15 small`'
+    answer: C
+    solution: |
+      1. `a` is 4.
+      2. The block computes `b = a * a = 16`. Its last line `b - 1` has no semicolon, so it is the block's value: `y = 15`.
+      3. `if` is also an expression: `15 > 10` is true, so `kind = "big"`.
+      4. The `println!` prints `15 big`.
+      5. A forgets the `- 1` (it takes `b` as the value). B is wrong because blocks are expressions in Rust. D gets the comparison wrong: 15 is greater than 10.
+      6. So the answer is **C**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about Rust variables are true? Select all that apply.
+    options:
+      - 'A variable is immutable unless it is declared with `let mut`'
+      - 'The compiler can often infer a variable''s type, as in `let x = 5;`'
+      - 'A variable may be read before it is given a value; it then holds zero'
+      - 'A variable''s type is fixed at compile time'
+      - 'Adding an `i32` to an `i64` silently converts the `i32` to `i64`'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: changing a variable declared with plain `let` is error E0384, and the help suggests `let mut`.
+      2. B is true: `let x = 5;` gets the default integer type `i32` by inference.
+      3. C is false: reading an uninitialised variable is refused at compile time with error E0381. Nothing is silently zeroed.
+      4. D is true: Rust is statically typed; every variable has one type, chosen at compile time.
+      5. E is false: Rust never converts between numeric types implicitly. You must write `a as i64` or `i64::from(a)`.
+      6. So the answer is **A, B, D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      fn main() {
+          let mut s = 0;
+          for i in 2..=5 {
+              s += i;
+          }
+          let mut t = 0;
+          for i in 2..5 {
+              t += i;
+          }
+          println!("{s} {t}");
+      }
+    lang: rust
+    options:
+      - '`9 14`'
+      - '`14 14`'
+      - '`20 9`'
+      - '`14 9`'
+    answer: D
+    solution: |
+      1. `2..=5` is an inclusive range: 2, 3, 4, 5. So `s = 2 + 3 + 4 + 5 = 14`.
+      2. `2..5` excludes the end, like Python's `range(2, 5)`: 2, 3, 4. So `t = 2 + 3 + 4 = 9`.
+      3. The program prints `14 9`.
+      4. A swaps the two ranges. B treats both ranges as inclusive. C adds an extra 6 to the first sum (as if the range were `2..=6`).
+      5. So the answer is **D**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What does it mean to call a Rust feature, such as an iterator chain, a **zero-cost abstraction**?
+    options:
+      - 'It takes no time to compile'
+      - 'Using it is no slower than the code you would have written by hand without it'
+      - 'It uses no memory at run time'
+      - 'It is free to use because Rust is open source'
+    answer: B
+    solution: |
+      1. The definition (Stroustrup's phrasing): what you don't use, you don't pay for; what you do use, you couldn't hand-code any better.
+      2. So a zero-cost abstraction costs nothing *extra at run time* compared with hand-written code: B.
+      3. A is wrong: these abstractions are resolved at compile time, which usually makes compiling slower, not free.
+      4. C is wrong: the abstraction may still use memory, just no more than the hand-written version would.
+      5. D confuses "cost" with price.
+      6. So the answer is **B**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What happens when you compile this program?
+    code: |
+      fn triple(x: i32) -> i32 {
+          x * 3;
+      }
+
+      fn main() {
+          println!("{}", triple(4));
+      }
+    lang: rust
+    options:
+      - 'It compiles and prints `12`'
+      - 'It compiles and prints `()`'
+      - 'It fails with error E0308, mismatched types: the body''s value is `()`, not `i32`'
+      - 'It compiles with a warning and prints `12`'
+    answer: C
+    solution: |
+      1. A function's return value is the value of its body block, which is the value of the last expression *without* a semicolon.
+      2. Here the semicolon turns `x * 3` into a statement, so the block has no final expression and its value is `()`, the unit type.
+      3. The signature promises `i32`, so the compiler reports E0308, mismatched types (expected `i32`, found `()`), and suggests removing the semicolon.
+      4. A and D would need the semicolon removed. B is wrong because the program never compiles, so it prints nothing.
+      5. So the answer is **C**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What are the three lines this program prints?
+    code: |
+      fn main() {
+          let a: u8 = 200;
+          println!("{:?}", a.checked_add(100));
+          println!("{}", a.wrapping_add(100));
+          println!("{}", a.saturating_add(100));
+      }
+    lang: rust
+    options:
+      - '`Some(300)`, `44`, `255`'
+      - '`None`, `255`, `44`'
+      - '`None`, `300`, `255`'
+      - '`None`, `44`, `255`'
+    answer: D
+    solution: |
+      1. A `u8` holds 0 to 255, and 200 + 100 = 300 does not fit.
+      2. `checked_add` returns an `Option`: `None` on overflow. Line 1 is `None`.
+      3. `wrapping_add` wraps around modulo 256: 300 - 256 = 44. Line 2 is `44`.
+      4. `saturating_add` clamps to the largest value: `255`. Line 3 is `255`.
+      5. A is impossible: `Some(300)` cannot hold a `u8`. B swaps wrapping and saturating. C again pretends 300 fits.
+      6. So the answer is **D**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      In safe Rust compiled as a debug build, which of these bugs are caught only when the program runs (with a panic), rather than at compile time? Select all that apply.
+    options:
+      - 'Indexing a `Vec` with an index read from user input that is past the end'
+      - 'Adding two `u8` values read from user input whose sum is more than 255'
+      - 'Reading a variable before it has been given a value'
+      - 'Pushing to a vector while a `for` loop is iterating over a borrow of it'
+      - 'Using a reference after the value it points to has been dropped'
+    answer: [A, B]
+    solution: |
+      1. A is a run-time check: the index is not known until the program runs, so the bounds check panics with "index out of bounds".
+      2. B is a run-time check too: debug builds check arithmetic and panic with "attempt to add with overflow" (release builds would wrap instead).
+      3. C is caught at compile time: error E0381.
+      4. D is caught at compile time: the loop holds a shared borrow and `push` needs a mutable one, error E0502 (aliasing XOR mutability).
+      5. E is caught at compile time by the borrow checker: a reference may not outlive its value.
+      6. So the answer is **A, B**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What happens when you compile and run this program with no command-line arguments?
+    code: |
+      fn main() {
+          let flag = std::env::args().count() > 5;
+          let total: i64;
+          if flag {
+              total = 1;
+          }
+          println!("{total}");
+      }
+    lang: rust
+    options:
+      - 'It does not compile: error E0381, `total` is possibly-uninitialized'
+      - 'It prints `0`, the default value of an `i64`'
+      - 'It prints whatever happened to be in that stack slot'
+      - 'It compiles, then panics because `total` was never set'
+    answer: A
+    solution: |
+      1. `total` is declared without a value and assigned only inside the `if`.
+      2. The compiler checks every path. On the path where `flag` is false, `total` is never assigned, yet it is printed.
+      3. So it refuses the program at compile time: error E0381, "used binding `total` is possibly-uninitialized". It does not matter what the run-time value of `flag` would be.
+      4. B is wrong: Rust has no implicit default for locals. C is what C would do (undefined behaviour), which Rust forbids. D is wrong because the check happens before the program ever runs.
+      5. So the answer is **A**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Given `let a: i32 = 1; let b: i64 = 2; let v = vec![10, 20, 30]; let i: i32 = 1;`, which of these expressions compile? Select all that apply.
+    options:
+      - '`a + b`'
+      - '`a as i64 + b`'
+      - '`i64::from(a) + b`'
+      - '`v[i]`'
+      - '`v[i as usize]`'
+    answer: [B, C, E]
+    solution: |
+      1. A fails: Rust never converts numeric types implicitly, so the compiler reports "cannot add `i64` to `i32`" (E0277).
+      2. B compiles: `as` converts `a` to `i64` explicitly, and the sum is `3`.
+      3. C compiles and is the better form: `i64::from` exists only for conversions that cannot lose information.
+      4. D fails: indices must be `usize`, and the compiler reports that the slice "cannot be indexed by `i32`" (E0277).
+      5. E compiles: `v[1]` is `20`.
+      6. So the answer is **B, C, E**.
+
+  - id: q012
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      This program is run with no arguments, so `input` is `"200"`. What happens in a debug build (`cargo run`) and in a release build (`cargo run --release`)?
+    code: |
+      fn main() {
+          let input = std::env::args().nth(1).unwrap_or(String::from("200"));
+          let x: u8 = input.parse().unwrap();
+          let y = x * 2;
+          println!("y = {y}");
+      }
+    lang: rust
+    options:
+      - 'Both builds print `y = 400`'
+      - 'Debug panics with "attempt to multiply with overflow"; release prints `y = 144`'
+      - 'Both builds panic'
+      - 'Debug prints `y = 144`; release panics'
+    answer: B
+    solution: |
+      1. `x` is a `u8` holding 200, so `y = x * 2` is also a `u8`, and 400 does not fit (the maximum is 255).
+      2. Debug builds check every arithmetic operation, so the multiplication panics: `attempt to multiply with overflow`.
+      3. Release builds leave the check out and wrap around in two's complement: 400 mod 256 = 144, so they print `y = 144`. In Rust this wrapping is defined behaviour, unlike signed overflow in C.
+      4. A is impossible: 400 cannot be stored in a `u8`. C ignores that release builds drop the check. D has the two builds the wrong way round.
+      5. So the answer is **B**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Each option is the body of a `main` function. Which of them does the Rust compiler reject? Select all that apply.
+    options:
+      - '`let mut v = vec![1, 2, 3]; for x in &v { if *x == 2 { v.push(20); } }`'
+      - '`let n: u32; println!("{}", n + 1);`'
+      - '`let v = vec![1, 2, 3]; let i = v.len() * 2; println!("{}", v[i]);`'
+      - '`let b = Box::new(vec![0u8; 1000]); let leaked = Box::leak(b); println!("{}", leaked.len());`'
+      - '`let r; { let s = String::from("temp"); r = &s; } println!("{r}");`'
+    answer: [A, B, E]
+    solution: |
+      1. A is rejected with E0502: the loop holds a shared borrow of `v`, and `push` needs a mutable borrow while it is live. This is iterator invalidation, caught by aliasing XOR mutability.
+      2. B is rejected with E0381: `n` is read before it is initialised.
+      3. C compiles. The index `6` is past the end, but bounds are checked at run time, so it panics with "index out of bounds: the len is 3 but the index is 6".
+      4. D compiles and prints `1000`. `Box::leak` deliberately leaks the allocation; leaking is "safe" in Rust, one of the things the lesson says Rust does not prevent.
+      5. E is rejected with E0597, "`s` does not live long enough": `r` would point at a `String` that has been freed, a use-after-free.
+      6. So the answer is **A, B, E**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's tiny borrow checker below, what does the last line print?
+    code: |
+      def check(events):
+          shared, mut = set(), None
+          for i, (kind, name) in enumerate(events):
+              if kind == "shared":
+                  if mut is not None:
+                      return f"event {i}: cannot borrow shared while {mut} is a live &mut"
+                  shared.add(name)
+              elif kind == "mut":
+                  if mut is not None or shared:
+                      return f"event {i}: cannot borrow &mut while {sorted(shared) or mut} live"
+                  mut = name
+              elif kind == "end":
+                  shared.discard(name)
+                  if mut == name:
+                      mut = None
+          return "ok"
+
+      print(check([("shared", "a"), ("shared", "b"), ("end", "a"), ("mut", "w")]))
+    lang: python
+    options:
+      - '`ok`'
+      - '`event 3: cannot borrow &mut while [''a'', ''b''] live`'
+      - '`event 3: cannot borrow &mut while [''b''] live`'
+      - '`event 1: cannot borrow shared while a is a live &mut`'
+    answer: C
+    solution: |
+      1. Event 0, `("shared", "a")`: no `&mut` is live, so `shared = {"a"}`.
+      2. Event 1, `("shared", "b")`: still no `&mut`, so `shared = {"a", "b"}`. Two readers at once are fine.
+      3. Event 2, `("end", "a")`: `a` is removed, so `shared = {"b"}`. `mut` is `None`, not `"a"`, so nothing else changes.
+      4. Event 3, `("mut", "w")`: `shared` is not empty, so the function returns `event 3: cannot borrow &mut while ['b'] live`.
+      5. A ignores that `b` is still a live reader. B forgets that event 2 ended `a`. D is wrong because `a` was a shared borrow, not a `&mut`, and event 1 is allowed.
+      6. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Ownership and moves
+  # ------------------------------------------------------------------
+  - id: q015
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which of these are among Rust's ownership rules? Select all that apply.
+    options:
+      - 'A value may have several owners as long as they are in the same function'
+      - 'Each value in Rust has an owner'
+      - 'There can be only one owner at a time'
+      - 'A value is freed when the garbage collector finds it unreachable'
+      - 'When the owner goes out of scope, the value is dropped'
+    answer: [B, C, E]
+    solution: |
+      1. The three rules are: each value has an owner (B); there can be only one owner at a time (C); when the owner goes out of scope, the value is dropped (E).
+      2. A contradicts rule 2: one owner at a time, wherever the variables are.
+      3. D describes garbage collection, which Rust does not use; the drop point is fixed by scopes at compile time.
+      4. So the answer is **B, C, E**.
+
+  - id: q016
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      On a 64-bit machine, how many bytes does a `String` value itself occupy (the part stored in the variable, not the text on the heap)?
+    options:
+      - '8'
+      - '16'
+      - '24'
+      - 'It depends on the length of the text'
+    answer: C
+    solution: |
+      1. A `String` is three machine words on the stack: a pointer to the heap buffer, the length (bytes in use) and the capacity (bytes allocated).
+      2. Each word is 8 bytes on a 64-bit machine, so the total is 3 × 8 = 24 bytes; `std::mem::size_of::<String>()` prints `24`.
+      3. A is the size of one pointer (such as a `Box` or a `&String`). B is the size of a `&str` slice (pointer and length, no capacity). D is wrong because the text lives on the heap, so the stack part has a fixed size.
+      4. So the answer is **C**.
+
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What happens with this program?
+    code: |
+      fn main() {
+          let a = String::from("hi");
+          let b = a;
+          println!("{a} {b}");
+      }
+    lang: rust
+    options:
+      - 'It prints `hi hi`'
+      - 'It fails to compile with E0382, borrow of moved value: `a`'
+      - 'It compiles but crashes with a double free at the end of `main`'
+      - 'It prints ` hi`, because `a` is now empty'
+    answer: B
+    solution: |
+      1. `String` owns heap memory, so it is not `Copy`. `let b = a;` is a **move**: the three stack words are copied into `b` and `a` is declared dead.
+      2. The `println!` then uses `a`, so the compiler reports E0382, "borrow of moved value: `a`", with the labels "value moved here" and "value borrowed here after move".
+      3. A would need `a.clone()`. C is the C bug that moves prevent; since only `b` owns the buffer, it is freed once. D is wrong because the program never runs; a moved-from variable is unusable, not emptied.
+      4. So the answer is **B**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which of these types are `Copy`? Select all that apply.
+    options:
+      - '`Vec<u8>`'
+      - '`bool`'
+      - '`Box<i32>`'
+      - '`&String`'
+      - '`[i32; 4]`'
+    answer: [B, D, E]
+    solution: |
+      1. A type is `Copy` when copying its bits gives a complete, independent copy: it owns no heap memory or other resource.
+      2. A, `Vec<u8>`, owns a heap buffer: not `Copy`.
+      3. B, `bool`, is plain bits: `Copy`.
+      4. C, `Box<i32>`, owns a heap allocation: not `Copy`.
+      5. D, `&String`, is a shared reference. All shared references are `Copy`, because copying a pointer to read-only data is harmless.
+      6. E, an array of four `i32`s, is plain bits too: arrays of `Copy` elements are `Copy`.
+      7. So the answer is **B, D, E**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      struct Noisy(&'static str);
+      impl Drop for Noisy {
+          fn drop(&mut self) {
+              println!("drop {}", self.0);
+          }
+      }
+
+      fn main() {
+          let _x = Noisy("x");
+          let _y = Noisy("y");
+          let _z = Noisy("z");
+          println!("end");
+      }
+    lang: rust
+    options:
+      - '`end`, `drop x`, `drop y`, `drop z`'
+      - '`drop x`, `drop y`, `drop z`, `end`'
+      - '`end` only: values in `main` are never dropped'
+      - '`end`, `drop z`, `drop y`, `drop x`'
+    answer: D
+    solution: |
+      1. The three variables live until the end of `main`, so `end` is printed first.
+      2. At the closing brace, locals are dropped in **reverse** order of declaration, because later variables may refer to earlier ones.
+      3. So `_z` is dropped first, then `_y`, then `_x`.
+      4. A uses declaration order. B drops them before they go out of scope. C is wrong: `main` returns normally and its locals are dropped like any others. (Note that `_x` is a named binding, so it lives to the end of the scope; only the bare pattern `_` drops at once.)
+      5. So the answer is **D**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      What does `let s2 = s1;` do when `s1` is a `String`? Select all that apply.
+    options:
+      - 'Copies the pointer, length and capacity from `s1` into `s2`'
+      - 'Copies the heap bytes into a new buffer for `s2`'
+      - 'Makes `s1` unusable afterwards'
+      - 'Adds one to a reference count stored with the text'
+      - 'Costs the same however long the string is'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: a move copies the three stack words (24 bytes).
+      2. B is false: that would be a deep copy, which only `.clone()` does.
+      3. C is true: the compiler treats `s1` as moved, so any later use is error E0382. That is how the buffer gets exactly one owner and is freed once.
+      4. D is false: there is no reference count; ownership is tracked by the compiler, not at run time.
+      5. E is true: only the 24-byte stack part is copied, never the heap data, so the cost does not depend on the length.
+      6. So the answer is **A, C, E**.
+
+  - id: q021
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      struct Noisy(&'static str);
+      impl Drop for Noisy {
+          fn drop(&mut self) {
+              println!("drop {}", self.0);
+          }
+      }
+
+      fn take(n: Noisy) {
+          println!("take {}", n.0);
+      }
+
+      fn main() {
+          let a = Noisy("a");
+          {
+              let _b = Noisy("b");
+              take(a);
+              println!("inner end");
+          }
+          let _c = Noisy("c");
+          println!("main end");
+      }
+    lang: rust
+    options:
+      - '`take a`, `drop a`, `inner end`, `drop b`, `main end`, `drop c`'
+      - '`take a`, `inner end`, `drop b`, `main end`, `drop c`, `drop a`'
+      - '`take a`, `drop a`, `drop b`, `inner end`, `main end`, `drop c`'
+      - '`take a`, `inner end`, `drop a`, `drop b`, `main end`, `drop c`'
+    answer: A
+    solution: |
+      1. `take(a)` moves the `Noisy("a")` into the parameter `n`. `take` prints `take a`, then `n` goes out of scope at the end of `take`: `drop a`.
+      2. Back in the inner block, `inner end` is printed. Then the block closes and `_b` is dropped: `drop b`.
+      3. `_c` is created, `main end` is printed, and at the end of `main` the only owner left is `_c`: `drop c`. `a` was moved, so it owns nothing and is not dropped again.
+      4. B drops `a` at the end of `main`, forgetting the move. C drops `_b` before the `println!` that is still inside its block. D delays the drop of `a` until the inner block ends, but `a` died inside `take`.
+      5. So the answer is **A**.
+
+  - id: q022
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      `shout` is declared as `fn shout(s: String) -> String { s.to_uppercase() }`. In `main`, `let loud = shout(name);` is followed by `println!("{loud} {name}");`, which fails with E0382. Which changes make the program compile and print `FERRIS ferris`? Select all that apply.
+    options:
+      - 'Call `shout(name.clone())`'
+      - 'Change the parameter to `s: &str` and call `shout(&name)`'
+      - 'Keep the signature and call `shout(&name)`'
+      - 'Declare the variable as `let mut name`'
+      - 'Make `shout` return `(String, String)`, the original and the result, and write `let (name, loud) = shout(name);`'
+    answer: [A, B, E]
+    solution: |
+      1. A works: `shout` gets its own copy, so `name` is never moved. It allocates for nothing, though.
+      2. B works and is the best fix: `shout` only reads the text, so a borrow is enough. Deref coercion turns `&String` into `&str`.
+      3. C fails with E0308, mismatched types: the function still expects an owned `String`, not a `&String`.
+      4. D does nothing useful: `mut` controls changing a variable, not moving it, so E0382 remains (and the compiler warns that `mut` is unneeded).
+      5. E works, clumsily: ownership goes in and comes back out, and the new `name` shadows the old one.
+      6. So the answer is **A, B, E**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      In the program below, `LOOP` stands for one of the loop headers in the options. For which headers does the program compile? Select all that apply.
+    code: |
+      fn main() {
+          let mut v = vec![String::from("p"), String::from("q")];
+          let mut n = 0;
+          LOOP { n += x.len(); }
+          v.push(String::from("r"));
+          println!("{n} {}", v.len());
+      }
+    lang: rust
+    options:
+      - '`for x in v`'
+      - '`for x in &v`'
+      - '`for x in v.iter()`'
+      - '`for x in v.clone()`'
+      - '`for x in &mut v`'
+    answer: [B, C, D, E]
+    solution: |
+      1. A moves the whole vector into the loop, which hands out each `String` by value and frees the buffer at the end. The later `v.push` uses a moved value: E0382.
+      2. B borrows the vector; `x` is a `&String`. `v` is still usable afterwards. It prints `2 3`.
+      3. C is the same as B written as a method: `v.iter()` yields `&String`.
+      4. D consumes a *clone*, so the original `v` is untouched (at the cost of copying both strings).
+      5. E borrows mutably for the length of the loop; the borrow ends with the loop, so `push` is allowed afterwards.
+      6. So the answer is **B, C, D, E**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does the compiler say about this program?
+    code: |
+      fn main() {
+          let v = vec![String::from("x"), String::from("y")];
+          let first = v[0];
+          println!("{first}");
+      }
+    lang: rust
+    options:
+      - 'Nothing: it compiles and prints `x`'
+      - 'E0382, use of moved value: `v`'
+      - 'E0507, cannot move out of index of `Vec<String>`'
+      - 'E0499, cannot borrow `v` as mutable more than once'
+    answer: C
+    solution: |
+      1. `v[0]` names a `String` inside the vector. `let first = v[0];` asks to move it out by value.
+      2. That would leave a hole: the vector would later drop a slot that no longer owns anything. So Rust forbids moving out of an index: E0507, "cannot move out of index of `Vec<String>`".
+      3. The help suggests borrowing (`&v[0]`) or cloning (`v[0].clone()`); `remove`, `swap_remove`, `pop` or `std::mem::take` also work.
+      4. A would be true only for a `Copy` element type such as `i32`. B is wrong because `v` itself was never moved. D is about two mutable borrows, which do not occur here.
+      5. So the answer is **C**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      fn main() {
+          let mut v = vec![String::from("a"), String::from("b"), String::from("c"), String::from("d")];
+          let x = v.swap_remove(0);
+          let y = std::mem::take(&mut v[1]);
+          let z = v.pop();
+          println!("{x} {y} {z:?} {v:?}");
+      }
+    lang: rust
+    options:
+      - '`a c Some("d") ["b", ""]`'
+      - '`a b Some("c") ["d"]`'
+      - '`a b Some("d") ["c", ""]`'
+      - '`a b Some("c") ["d", ""]`'
+    answer: D
+    solution: |
+      1. Start: `v = ["a", "b", "c", "d"]`.
+      2. `swap_remove(0)` returns `"a"` and moves the **last** element into the gap: `x = "a"`, `v = ["d", "b", "c"]`.
+      3. `std::mem::take(&mut v[1])` returns `"b"` and leaves an empty `String` in its place: `y = "b"`, `v = ["d", "", "c"]`.
+      4. `pop()` removes the last element and returns `Some("c")`: `v = ["d", ""]`.
+      5. The line printed is `a b Some("c") ["d", ""]`.
+      6. A treats `swap_remove` like `remove`, shifting the rest down. B forgets that `take` leaves a default value behind instead of removing the slot. C mixes up which element `swap_remove` moved into the gap.
+      7. So the answer is **D**.
+
+  - id: q026
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      struct Noisy(&'static str);
+      impl Drop for Noisy {
+          fn drop(&mut self) {
+              println!("drop {}", self.0);
+          }
+      }
+
+      fn main() {
+          let mut x = Noisy("1");
+          x = Noisy("2");
+          let _ = Noisy("3");
+          let _y = Noisy("4");
+          println!("end, x holds {}", x.0);
+      }
+    lang: rust
+    options:
+      - '`drop 3`, `end, x holds 2`, `drop 4`, `drop 2`, `drop 1`'
+      - '`drop 1`, `end, x holds 2`, `drop 4`, `drop 3`, `drop 2`'
+      - '`drop 1`, `drop 3`, `end, x holds 2`, `drop 4`, `drop 2`'
+      - '`drop 1`, `drop 3`, `end, x holds 2`, `drop 2`, `drop 4`'
+    answer: C
+    solution: |
+      1. `x` owns "1". Assigning `x = Noisy("2")` drops the old value at the moment of assignment: `drop 1`.
+      2. `let _ = Noisy("3");`: the pattern `_` does not bind, so the value has no owner and is dropped at the end of that statement: `drop 3`.
+      3. `_y` is a named binding, so "4" lives to the end of `main`. Then `end, x holds 2` is printed.
+      4. At the end of `main`, the live owners are dropped in reverse declaration order: `_y` (declared last), then `x`: `drop 4`, `drop 2`.
+      5. A keeps "1" alive until the end. B treats `_` like a named binding. D drops in declaration order instead of reverse order.
+      6. So the answer is **C**.
+
+  - id: q027
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      After the lines below, which of the options, placed next on its own, compiles? Select all that apply.
+    code: |
+      struct Person { name: String, age: u32 }
+
+      fn main() {
+          let mut p = Person { name: String::from("Ada"), age: 36 };
+          let n = p.name;
+          // next line goes here
+      }
+    lang: rust
+    options:
+      - '`println!("{}", p.age);`'
+      - '`let q = p;`'
+      - '`let r = &p;`'
+      - '`let r = &p.age;`'
+      - '`p.name = String::from("Grace"); let q = p;`'
+    answer: [A, D, E]
+    solution: |
+      1. `let n = p.name;` is a **partial move**: the `name` field is moved out, so `p` can no longer be used as a whole, but its other fields can.
+      2. A compiles: `age` is a `u32`, was not moved, and can be read.
+      3. B fails: moving `p` as a whole needs every field, so the compiler reports E0382, "use of partially moved value: `p`".
+      4. C fails for the same reason: E0382, "borrow of partially moved value: `p`".
+      5. D compiles: borrowing the unmoved field `age` is fine.
+      6. E compiles: assigning a new `String` to `p.name` re-initialises the moved field (allowed because `p` is `mut` and `Person` has no `Drop`), after which `p` is whole again and can be moved.
+      7. So the answer is **A, D, E**.
+
+  - id: q028
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      You run this program with no arguments, so `verbose` is `false` at run time. What happens?
+    code: |
+      fn main() {
+          let s = String::from("data");
+          let verbose = std::env::args().count() > 100;
+          if verbose {
+              drop(s);
+          }
+          println!("{s}");
+      }
+    lang: rust
+    options:
+      - 'It prints `data`, because the branch that moves `s` is not taken'
+      - 'It compiles, but panics if `verbose` is true'
+      - 'It compiles and prints an empty line'
+      - 'It fails to compile with E0382: `s` may have been moved by `drop(s)`'
+    answer: D
+    solution: |
+      1. `drop(s)` takes `s` by value, so it moves `s` (and frees it).
+      2. The compiler checks moves along **every path**. After the `if`, there is a path on which `s` was moved, so `s` counts as possibly moved.
+      3. Using it in the `println!` is therefore error E0382, "borrow of moved value: `s`". The run-time value of `verbose` is irrelevant: the check happens before the program runs.
+      4. A and B assume the compiler looks at run-time values; it does not. C is wrong because the program never compiles.
+      5. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Borrowing and lifetimes
+  # ------------------------------------------------------------------
+  - id: q029
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about Rust references are true? Select all that apply.
+    options:
+      - '`&x` creates a shared reference through which `x` can be read but not changed'
+      - 'Any number of `&mut` references to the same value may be live at once'
+      - 'A reference does not own its value, so nothing is dropped when the reference goes away'
+      - '`s.len()` on a `String` automatically borrows `s`, calling `String::len(&s)`'
+      - 'A `&String` is 24 bytes: a copy of the `String`''s three words'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: that is the definition of a shared reference, type `&T`.
+      2. B is false: while a `&mut` is live it is the only way to reach the value (error E0499 otherwise).
+      3. C is true: when a function's `&String` parameter goes away, the `String` it pointed at still has its owner and is not freed.
+      4. D is true: methods auto-borrow, so `s.len()` is `String::len(&s)` and `s.push('!')` is `String::push(&mut s, '!')`.
+      5. E is false: a `&String` is a plain 8-byte address, like a C pointer.
+      6. So the answer is **A, C, D**.
+
+  - id: q030
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Each option is the body of a `main` function. Which of them compile? Select all that apply.
+    options:
+      - '`let mut s = String::from("a"); let x = &s; let y = &s; println!("{x}{y}"); s.push(''b'');`'
+      - '`let mut s = String::from("a"); let x = &s; s.push(''b''); println!("{x}");`'
+      - '`let mut s = String::from("a"); let m = &mut s; m.push(''b''); let x = &s; println!("{x}");`'
+      - '`let mut s = String::from("a"); let m = &mut s; let x = &s; m.push(''b''); println!("{x}");`'
+      - '`let mut s = String::from("a"); let m1 = &mut s; m1.push(''b''); let m2 = &mut s; m2.push(''c'');`'
+    answer: [A, C, E]
+    solution: |
+      1. The rule: one `&mut` or any number of `&`, never both, where a borrow lasts until its **last use** (non-lexical lifetimes).
+      2. A compiles: two shared borrows, both last used in the `println!`, which is before `push` takes a mutable borrow.
+      3. B fails with E0502: `x` is used after `push`, so its shared borrow is still live when the mutable borrow is taken.
+      4. C compiles: `m` is last used in `m.push('b')`, so the mutable borrow has ended when `x` is created.
+      5. D fails with E0502: `x` is created while `m` is still live (it is used afterwards), so a shared and a mutable borrow overlap.
+      6. E compiles: `m1`'s last use comes before `m2` is created, so the two mutable borrows never overlap.
+      7. So the answer is **A, C, E**.
+
+  - id: q031
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      On a 64-bit machine, what is `std::mem::size_of::<&[u64]>()`?
+    options:
+      - '8'
+      - '24'
+      - 'It depends on how many elements the slice has'
+      - '16'
+    answer: D
+    solution: |
+      1. A slice must say where the elements start and how many there are.
+      2. So `&[u64]` is a **fat pointer**: an 8-byte address plus an 8-byte length, 16 bytes in total.
+      3. A is the size of a thin pointer such as `&Vec<u64>` or `&u64`. B is the size of a `Vec` itself (pointer, length, capacity). C is wrong because the elements live elsewhere; the slice only points at them.
+      4. So the answer is **D**.
+
+  - id: q032
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What does the compiler say about `fn dangle() -> &String { let s = String::from("hello"); &s }`, and what is the right fix?
+    options:
+      - 'E0106, missing lifetime specifier; the right fix is to return the owned `String`'
+      - 'E0106, missing lifetime specifier; the right fix is to write `&''static String`'
+      - 'E0382, use of moved value; the right fix is to return `&s.clone()`'
+      - 'It compiles: returning the reference keeps `s` alive'
+    answer: A
+    solution: |
+      1. The return type contains a reference, but the function has no reference parameters, so there is nothing it could be borrowed from. The compiler reports E0106, missing lifetime specifier.
+      2. The only thing it could point at is the local `s`, which is dropped when the function returns, so any reference to it would dangle.
+      3. The fix is to move ownership out: `fn dangle() -> String { String::from("hello") }`. The compiler's second `help` suggests exactly that.
+      4. B is the first `help` line, but `'static` would demand that the data live forever, which a local never does. C does not help: a reference to a temporary clone dangles too. D is wrong: references never extend a value's life.
+      5. So the answer is **A**.
+
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      fn main() {
+          let s = String::from("café");
+          println!("{} {}", s.len(), s.chars().count());
+      }
+    lang: rust
+    options:
+      - '`4 4`'
+      - '`5 5`'
+      - '`5 4`'
+      - '`8 4`'
+    answer: C
+    solution: |
+      1. Rust strings are UTF-8. `c`, `a` and `f` take one byte each; `é` takes two bytes.
+      2. `s.len()` counts **bytes**: 1 + 1 + 1 + 2 = 5.
+      3. `s.chars().count()` counts characters: 4.
+      4. The program prints `5 4`.
+      5. A and B assume bytes and characters are the same count. D assumes every character takes two bytes. (This is also why `&s[0..4]` would panic here: byte 4 is inside the `é`.)
+      6. So the answer is **C**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which of these signatures compile without any explicit lifetime annotations? Select all that apply.
+    options:
+      - '`fn pick(a: &str, b: &str) -> &str`'
+      - '`fn strip(s: &str) -> &str`'
+      - '`fn fresh() -> &str`'
+      - '`fn head(&self, sep: &str) -> &str`, a method in an `impl` block'
+      - '`fn tail(v: &[i32], n: usize) -> &[i32]`'
+    answer: [B, D, E]
+    solution: |
+      1. The elision rules: (1) each reference parameter gets its own lifetime; (2) if there is exactly one input lifetime, the output gets it; (3) in a method with `&self` or `&mut self`, the output gets `self`'s lifetime.
+      2. A fails (E0106): two reference inputs and no `self`, so neither rule 2 nor rule 3 decides the output.
+      3. B compiles by rule 2: one reference input.
+      4. C fails (E0106): no reference inputs at all, so there is nothing to borrow from.
+      5. D compiles by rule 3: the output borrows from `self`, even though `sep` is also a reference.
+      6. E compiles by rule 2: `n` is a `usize`, not a reference, so there is only one input lifetime.
+      7. So the answer is **B, D, E**.
+
+  - id: q035
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does the compiler say about this program?
+    code: |
+      fn main() {
+          let mut total = 100;
+          let snapshot = &total;
+          total += 1;
+          println!("{snapshot} {total}");
+      }
+    lang: rust
+    options:
+      - 'Nothing: it prints `100 101`'
+      - 'Nothing: it prints `101 101`'
+      - 'E0506, cannot assign to `total` because it is borrowed'
+      - 'E0499, cannot borrow `total` as mutable more than once at a time'
+    answer: C
+    solution: |
+      1. `snapshot` is a shared borrow of `total`, and it is used in the `println!`, so the borrow is live from line 3 to line 5.
+      2. Line 4 assigns to `total` while that borrow is live. Changing a value that someone is reading through a shared reference breaks the borrowing rules.
+      3. The compiler reports E0506, "cannot assign to `total` because it is borrowed", with the label "borrow later used here" on `snapshot`.
+      4. A imagines that the reference took a copy; it did not, it points at `total`. B imagines the reference sees the change, which would be the aliasing-plus-mutation bug Rust forbids. D needs two `&mut`, but only one shared borrow exists. (The fix: `let snapshot = total;`, which copies the `i32`.)
+      5. So the answer is **C**.
+
+  - id: q036
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What happens with this program?
+    code: |
+      fn main() {
+          let mut v = vec![1, 2, 3];
+          let first = &v[0];
+          let n = *first + 10;
+          v.push(n);
+          let last = v.last().unwrap();
+          println!("{first_val} {last}", first_val = v[0]);
+      }
+    lang: rust
+    options:
+      - 'It fails with E0502, because `first` borrows `v` and `push` needs `&mut v`'
+      - 'It prints `1 11`'
+      - 'It prints `11 11`'
+      - 'It prints `1 3`'
+    answer: B
+    solution: |
+      1. `first` borrows `v[0]`. Its **last use** is `*first + 10` on line 4, so with non-lexical lifetimes the borrow ends there. `n = 1 + 10 = 11`.
+      2. On line 5, no shared borrow is live, so `v.push(11)` may take a mutable borrow: `v = [1, 2, 3, 11]`.
+      3. `last` borrows the last element, `11`, and `v[0]` is copied out as `1` (an `i32` is `Copy`).
+      4. The program prints `1 11`.
+      5. A would be right only if `first` were used after the `push`. C confuses `v[0]` with `n`. D forgets the push.
+      6. So the answer is **B**.
+
+  - id: q037
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      With `longest` defined as below, which of the option bodies for `main` compile? Select all that apply.
+    code: |
+      fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {
+          if x.len() >= y.len() { x } else { y }
+      }
+    lang: rust
+    options:
+      - '`let a = String::from("apple"); let r; { let b = String::from("fig"); r = longest(&a, &b); println!("{r}"); }`'
+      - '`let a = String::from("apple"); let r; { let b = String::from("fig"); r = longest(&a, &b); } println!("{r}");`'
+      - '`let a = String::from("apple"); let r; { let b = "fig"; r = longest(&a, b); } println!("{r}");`'
+      - '`let a = String::from("apple"); let r; { let b = String::from("fig"); r = longest(&a, &b).to_string(); } println!("{r}");`'
+    answer: [A, C, D]
+    solution: |
+      1. At each call, `'a` must be a region where **both** arguments are valid, and the result may be used only inside `'a`.
+      2. A compiles: `r` is used inside the inner block, while `b` is still alive. It prints `apple`.
+      3. B fails with E0597, "`b` does not live long enough": `'a` ends when `b` is dropped at the inner `}`, but `r` is used after it. The compiler does not care that the result happens to be `a`.
+      4. C compiles: `b` is a string literal, a `&'static str`, which is valid for the whole program even though the variable `b` goes out of scope. So `'a` can stretch to the `println!`.
+      5. D compiles: `.to_string()` copies the text into a new owned `String`, so `r` borrows nothing.
+      6. So the answer is **A, C, D**.
+
+  - id: q038
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      fn first_word(s: &str) -> &str {
+          for (i, b) in s.bytes().enumerate() {
+              if b == b' ' {
+                  return &s[..i];
+              }
+          }
+          s
+      }
+
+      fn main() {
+          let text = String::from("rust is fast");
+          let w = first_word(&text);
+          let rest = &text[w.len() + 1..];
+          println!("[{w}] [{rest}] [{}]", first_word("single"));
+      }
+    lang: rust
+    options:
+      - '`[rust] [ is fast] [single]`'
+      - '`[rust] [is fast] [single]`'
+      - '`[rust ] [is fast] []`'
+      - 'It panics, because `"single"` contains no space'
+    answer: B
+    solution: |
+      1. In `"rust is fast"`, the first space is byte 4, so `first_word` returns `&s[..4]`, which is `"rust"`.
+      2. `w.len()` is 4, so `rest` is `&text[5..]`, which skips the space: `"is fast"`.
+      3. `"single"` has no space, so the loop ends and the function returns the whole slice `s`: `"single"`.
+      4. The line printed is `[rust] [is fast] [single]`. Both borrows of `text` are only read, so there is no conflict.
+      5. A forgets the `+ 1` that skips the space. C includes the space in the word and returns an empty slice at the end. D is wrong: the final `s` handles the no-space case.
+      6. So the answer is **B**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about lifetimes are true? Select all that apply.
+    options:
+      - 'A lifetime annotation describes a relationship between lifetimes; it never makes a value live longer'
+      - 'At a call to `longest<''a>(x: &''a str, y: &''a str) -> &''a str`, the compiler picks `''a` as the region where both arguments are valid'
+      - 'String literals have the type `&''static str`'
+      - 'When the compiler suggests adding `''static`, that is usually the right fix'
+      - 'The compiler checks which branch `longest` takes at run time to decide how long its result is valid'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: `'a` only names a relationship that the compiler then checks; it never changes when anything is dropped.
+      2. B is true: `'a` is the overlap of the two arguments' regions, which in practice is the shorter one.
+      3. C is true: literals live in the executable's read-only data, valid for the whole run.
+      4. D is false: the lesson warns that `'static` demands data live forever; the usual real fix is to return an owned value.
+      5. E is false: lifetimes are checked from signatures and all possible paths, never from run-time values. That is what makes the check modular.
+      6. So the answer is **A, B, C**.
+
+  - id: q040
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      What happens with this program?
+    code: |
+      fn first_of<'a, 'b>(x: &'a str, _y: &'b str) -> &'a str {
+          x
+      }
+
+      fn main() {
+          let a = String::from("outer");
+          let r;
+          {
+              let b = String::from("inner");
+              r = first_of(&a, &b);
+          }
+          println!("{r}");
+      }
+    lang: rust
+    options:
+      - 'It fails with E0597, "`b` does not live long enough"'
+      - 'It prints `inner`'
+      - 'It fails with E0106, missing lifetime specifier'
+      - 'It prints `outer`'
+    answer: D
+    solution: |
+      1. The signature gives `x` and `_y` **separate** lifetimes and ties the result only to `'a`, the lifetime of `x`.
+      2. At the call, `'a` is the region where `a` is valid (all of `main`); `'b` only has to cover the call itself, which `b` does.
+      3. `r` has type `&'a str`, so using it after the inner block is fine: `a` is still alive.
+      4. The function returns `x`, so the program prints `outer`.
+      5. A is what you would get with `longest`, whose single `'a` ties the result to `b` too. B mixes up the arguments. C is wrong because every lifetime is written out.
+      6. So the answer is **D**.
+
+  - id: q041
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      With `struct Excerpt<'a> { part: &'a str }`, which of these bodies for `main` compile? Select all that apply.
+    options:
+      - '`let e; { let text = String::from("Call me Ishmael. Some years ago"); e = Excerpt { part: text.split(''.'').next().unwrap() }; } println!("{}", e.part);`'
+      - '`let text = String::from("Call me Ishmael. Some years ago"); let e = Excerpt { part: text.split(''.'').next().unwrap() }; println!("{}", e.part);`'
+      - '`let e = Excerpt { part: "a literal" }; let p: &''static str = e.part; drop(e); println!("{p}");`'
+      - '`let mut text = String::from("Call me Ishmael. Some years ago"); let e = Excerpt { part: text.split(''.'').next().unwrap() }; text.clear(); println!("{}", e.part);`'
+    answer: [B, C]
+    solution: |
+      1. The lifetime parameter says an `Excerpt` may not outlive the text its `part` borrows.
+      2. A fails with E0597, "`text` does not live long enough": `text` is dropped at the inner `}`, but `e`, which borrows it, is used afterwards.
+      3. B compiles and prints `Call me Ishmael`: `text` outlives every use of `e`.
+      4. C compiles and prints `a literal`: the literal is a `&'static str`, so here `'a` is `'static`, and copying `e.part` out gives a reference that stays valid after `e` itself is dropped. Dropping the struct does not free the text it pointed at.
+      5. D fails with E0502: `e` holds a shared borrow of `text` that is still live at the `println!`, so `text.clear()` cannot take a mutable borrow in between. This is the first-word bug again, inside a struct.
+      6. So the answer is **B, C**.
+
+  - id: q042
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Each option is the body of a `main` function that starts with `let mut s = String::from("ab");`. Which one compiles and prints `abcd`?
+    options:
+      - '`let r = &mut s; s.push(''d''); r.push(''c''); println!("{s}");`'
+      - '`let len = s.len(); let r = &s; s.push_str(&"cd"[..len]); println!("{s} {r}");`'
+      - '`let r = &mut s; r.push(''c''); s.push(''d''); println!("{s}");`'
+      - '`s.push_str(&s.clone()); let r = &s; println!("{r}");`'
+    answer: C
+    solution: |
+      1. C compiles: `r` is last used in `r.push('c')`, so its mutable borrow ends before `s.push('d')` takes a new one. `s` becomes `"abc"`, then `"abcd"`, which is printed.
+      2. A fails with E0499: `r` is created, then `s.push('d')` takes a second mutable borrow while `r` is still live (it is used on the next statement).
+      3. B fails with E0502: `r` is a shared borrow used in the final `println!`, so it is live when `push_str` needs a mutable borrow of `s`.
+      4. D compiles, but `s.clone()` is `"ab"`, so it prints `abab`, not `abcd`. (It compiles because the clone is a separate `String`, finished before `push_str` borrows `s` mutably.)
+      5. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Structs, enums and pattern matching
+  # ------------------------------------------------------------------
+  - id: q043
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What happens with this program?
+    code: |
+      struct Stack { items: Vec<i32> }
+
+      impl Stack {
+          fn into_vec(self) -> Vec<i32> { self.items }
+      }
+
+      fn main() {
+          let s = Stack { items: vec![1, 2] };
+          let v = s.into_vec();
+          println!("{v:?}");
+          println!("{}", s.items.len());
+      }
+    lang: rust
+    options:
+      - 'It prints `[1, 2]` and then `2`'
+      - 'It fails with E0382: `into_vec` takes `self`, so `s` was moved by the call'
+      - 'It prints `[1, 2]` and then `0`'
+      - 'It fails with E0507: cannot move `items` out of `self`'
+    answer: B
+    solution: |
+      1. `into_vec` takes `self` by value, so calling `s.into_vec()` moves the whole `Stack` into the method. (The `into_` prefix is the convention for exactly this.)
+      2. Inside, `self.items` is moved out and returned. That is allowed: the method owns `self`, so it may take it apart.
+      3. Back in `main`, `s` has been moved, so `s.items.len()` is E0382, "borrow of moved value: `s`".
+      4. A and C assume `s` survives the call; it would only if the method took `&self`. D is wrong because a method that owns `self` may move its fields out.
+      5. So the answer is **B**.
+
+  - id: q044
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about structs and enums in Rust are true? Select all that apply.
+    options:
+      - 'A struct is a product type (an "and"); an enum is a sum type (an "or")'
+      - 'You can read a variant''s data directly, as in `shape.radius`, without a pattern'
+      - 'Different variants of one enum can carry different data'
+      - 'The only way to reach a variant''s data is through a pattern that has checked which variant it is'
+      - 'Every variant of an enum must hold the same field types'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: a `Rect` has a width **and** a height; a `Shape` is a circle **or** a rectangle **or** a triangle.
+      2. B is false: a `Shape` might not be a circle, so there is no `.radius` on it. You must match first.
+      3. C is true: `Circle { radius: f64 }`, `Rect { w: f64, h: f64 }` and `Triangle(f64, f64, f64)` all live in one enum.
+      4. D is true, and it is the difference from a C tagged union, where nothing stops you reading the wrong member.
+      5. E is false, as C shows.
+      6. So the answer is **A, C, D**.
+
+  - id: q045
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What happens with this program?
+    code: |
+      fn main() {
+          let maybe: Option<i32> = Some(5);
+          let n = maybe + 1;
+          println!("{n}");
+      }
+    lang: rust
+    options:
+      - 'It prints `6`'
+      - 'It prints `Some(6)`'
+      - 'It compiles, but would panic if `maybe` were `None`'
+      - 'It fails with E0369: cannot add `{integer}` to `Option<i32>`'
+    answer: D
+    solution: |
+      1. `Option<i32>` and `i32` are different types. `+` is defined for `i32 + i32`, not for `Option<i32> + i32`.
+      2. So the compiler reports E0369, "cannot add `{integer}` to `Option<i32>`". This is the whole point of `Option`: you cannot use a maybe-absent value as if it were present.
+      3. A and B assume Rust unwraps or lifts the value automatically; it does neither. C describes a null-pointer world; Rust catches it at compile time instead. To add, write `maybe.map(|x| x + 1)` or match on it.
+      4. So the answer is **D**.
+
+  - id: q046
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      fn main() {
+          let mut stack = vec![10, 20, 30];
+          stack.push(40);
+          let mut out = Vec::new();
+          while let Some(top) = stack.pop() {
+              if top == 20 { break; }
+              out.push(top);
+          }
+          println!("{out:?} {stack:?}");
+      }
+    lang: rust
+    options:
+      - '`[40, 30, 20] []`'
+      - '`[40, 30] [10, 20]`'
+      - '`[40, 30] [10]`'
+      - '`[30, 20, 10] []`'
+    answer: C
+    solution: |
+      1. After the push, `stack = [10, 20, 30, 40]`.
+      2. `pop` returns `Some(40)`: not 20, so `out = [40]`. Then `Some(30)`: `out = [40, 30]`.
+      3. Then `Some(20)`: `top == 20`, so the loop breaks. The 20 has already been removed by `pop`, so `stack = [10]`.
+      4. The program prints `[40, 30] [10]`.
+      5. A ignores the `break`. B forgets that `pop` already removed the 20. D pops from the front and ignores both the push and the break.
+      6. So the answer is **C**.
+
+  - id: q047
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which of these patterns match the value `7` of type `i32`? Select all that apply.
+    options:
+      - '`1..=9`'
+      - '`x if x % 2 == 0`'
+      - '`5 | 7`'
+      - '`_`'
+      - '`0..7`'
+    answer: [A, C, D]
+    solution: |
+      1. A matches: `1..=9` is an inclusive range, and 7 is inside it.
+      2. B does not: the pattern `x` matches and binds 7, but the guard `7 % 2 == 0` is false, so the arm is skipped.
+      3. C matches: `|` means either pattern, and the second is 7.
+      4. D matches: the wildcard matches anything.
+      5. E does not: `0..7` excludes its end, like the range expression `0..7`, so it covers 0 to 6.
+      6. So the answer is **A, C, D**.
+
+  - id: q048
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What is `std::mem::size_of::<Option<u8>>()`?
+    options:
+      - '1'
+      - '2'
+      - '8'
+      - '16'
+    answer: B
+    solution: |
+      1. An enum needs room for its largest variant plus a tag saying which variant it is.
+      2. Every one of the 256 bit patterns of a `u8` is a valid number, so there is no **niche** to hide the tag in.
+      3. So `Option<u8>` is a 1-byte tag plus the 1-byte `u8`: 2 bytes (alignment 1, so no padding).
+      4. A would need a niche (as with `Option<bool>`, which is 1 byte because a `bool` only uses 0 and 1). C and D imagine word-sized tags or padding, which a `u8` payload does not need.
+      5. So the answer is **B**.
+
+  - id: q049
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      fn classify(n: i32) -> &'static str {
+          match n {
+              i32::MIN..=-1 => "negative",
+              0 => "zero",
+              1 | 2 | 3 => "small",
+              x if x % 2 == 0 => "big and even",
+              _ => "big and odd",
+          }
+      }
+
+      fn main() {
+          for n in [3, 4, -1, 9] {
+              print!("{} | ", classify(n));
+          }
+      }
+    lang: rust
+    options:
+      - '`big and odd | big and even | negative | big and odd | `'
+      - '`small | big and even | negative | big and odd | `'
+      - '`small | small | negative | big and odd | `'
+      - 'It does not compile: the guard arm and `_` overlap'
+    answer: B
+    solution: |
+      1. Arms are tried top to bottom; the first that matches wins.
+      2. `3`: not negative, not 0, matches `1 | 2 | 3`: `small`.
+      3. `4`: no earlier arm matches; the guard `4 % 2 == 0` is true: `big and even`.
+      4. `-1`: in `i32::MIN..=-1`: `negative`.
+      5. `9`: no earlier arm; the guard is false for 9, so it falls to `_`: `big and odd`.
+      6. A ignores the `1 | 2 | 3` arm for 3. C stretches "small" to 4. D is wrong: overlapping arms are normal, and `_` is needed precisely because the compiler does not count guards for exhaustiveness.
+      7. So the answer is **B**.
+
+  - id: q050
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      For the function below, which input/output pairs are correct? Select all that apply.
+    code: |
+      fn describe(p: (i32, i32)) -> String {
+          match p {
+              (0, 0) => String::from("origin"),
+              (x, 0) | (0, x) => format!("on an axis at distance {}", x.abs()),
+              (x, y) if x == y => format!("on the diagonal at {x}"),
+              (x @ 1..=9, y) => format!("x is the digit {x}, y is {y}"),
+              _ => String::from("somewhere else"),
+          }
+      }
+    lang: rust
+    options:
+      - '`(-3, 0)` gives `on an axis at distance 3`'
+      - '`(5, 5)` gives `x is the digit 5, y is 5`'
+      - '`(10, 2)` gives `somewhere else`'
+      - '`(0, 7)` gives `on an axis at distance 7`'
+      - '`(-2, -2)` gives `somewhere else`'
+    answer: [A, C, D]
+    solution: |
+      1. A is correct: `(-3, 0)` is not the origin, matches `(x, 0)` with `x = -3`, and `x.abs()` is 3.
+      2. B is wrong: `(5, 5)` reaches the diagonal arm first (the guard `5 == 5` is true), so it gives `on the diagonal at 5`. Order matters.
+      3. C is correct: not on an axis, not on the diagonal, and `x = 10` is outside `1..=9`, so it falls to `_`.
+      4. D is correct: `(0, 7)` matches the second alternative `(0, x)` with `x = 7`.
+      5. E is wrong: `(-2, -2)` has `x == y`, so it gives `on the diagonal at -2`.
+      6. So the answer is **A, C, D**.
+
+  - id: q051
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      What happens when you compile this function?
+    code: |
+      fn sign(n: i32) -> &'static str {
+          match n {
+              x if x > 0 => "positive",
+              x if x < 0 => "negative",
+              0 => "zero",
+          }
+      }
+    lang: rust
+    options:
+      - 'It compiles: the three arms cover every integer'
+      - 'It compiles, but panics if a value matches no arm'
+      - 'It fails with E0004, non-exhaustive patterns, because the compiler does not count guarded arms'
+      - 'It compiles with a warning that the `0` arm is unreachable'
+    answer: C
+    solution: |
+      1. Mathematically, positive, negative and zero cover all of `i32`.
+      2. But the compiler does not analyse guards: for exhaustiveness it treats an arm with `if` as possibly failing. Only the `0` arm counts.
+      3. So it reports E0004: `i32::MIN..=-1_i32` and `1_i32..=i32::MAX` not covered.
+      4. A is the human reasoning the compiler does not do. B is wrong: Rust never inserts a run-time panic for a missing arm. D is wrong: `0` is reachable, since neither guard accepts it.
+      5. One fix that the compiler can check is to use range patterns instead of guards: `1.. => "positive"`, `..=-1 => "negative"`, `0 => "zero"`.
+      6. So the answer is **C**.
+
+  - id: q052
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      fn main() {
+          let a = Some(4).map(|x| x * 3).and_then(|x| if x > 10 { Some(x - 10) } else { None }).unwrap_or(0);
+          let b = Some(3).map(|x| x * 3).and_then(|x| if x > 10 { Some(x - 10) } else { None }).unwrap_or(0);
+          let c: Option<i32> = None;
+          let c = c.map(|x| x * 3).unwrap_or(-1);
+          println!("{a} {b} {c}");
+      }
+    lang: rust
+    options:
+      - '`12 9 -1`'
+      - '`2 -1 -1`'
+      - '`2 0 0`'
+      - '`2 0 -1`'
+    answer: D
+    solution: |
+      1. `a`: `Some(4).map(|x| x * 3)` is `Some(12)`. `and_then` runs the closure: 12 > 10, so `Some(2)`. `unwrap_or(0)` gives `2`.
+      2. `b`: `Some(3)` becomes `Some(9)`. 9 is not greater than 10, so `and_then` gives `None`, and `unwrap_or(0)` gives `0`.
+      3. `c`: `map` leaves `None` alone, so `unwrap_or(-1)` gives `-1`.
+      4. The program prints `2 0 -1`.
+      5. A forgets the `and_then` step. B uses the wrong default for `b` (its default is 0). C uses the wrong default for `c`.
+      6. So the answer is **D**.
+
+  - id: q053
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about this program are true? Select all that apply.
+    code: |
+      fn check(n: u32) -> &'static str {
+          let limit = 10;
+          match n {
+              limit => "at the limit",
+              _ => "something else",
+          }
+      }
+
+      fn main() {
+          println!("{} {}", check(10), check(3));
+      }
+    lang: rust
+    options:
+      - 'It prints `at the limit something else`'
+      - 'Inside the `match`, `limit` is a new binding that matches every value'
+      - 'It fails to compile, because `limit` is already a variable'
+      - 'It prints `at the limit at the limit`'
+      - 'The compiler warns that the `_` arm is unreachable'
+    answer: [B, D, E]
+    solution: |
+      1. A variable name in a pattern always introduces a **new binding**; it never compares with an existing variable of the same name.
+      2. So the arm `limit => ...` matches any `n` and binds it to a new `limit` that shadows the outer one. B is true.
+      3. Both calls therefore return `at the limit`, and the program prints `at the limit at the limit`. D is true and A is false.
+      4. Because the first arm matches everything, the compiler warns "unreachable pattern" for `_`. E is true. (It also warns that the outer `limit` is unused, a strong hint.)
+      5. C is false: shadowing a name in a pattern is legal; the program compiles with warnings. The fix is a guard, `x if x == limit`, or a `const LIMIT`.
+      6. So the answer is **B, D, E**.
+
+  - id: q054
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      On a 64-bit machine, what is `std::mem::size_of::<Packet>()`?
+    code: |
+      enum Packet {
+          Ping,
+          Data(u64, u8),
+          Ack(u16),
+      }
+    lang: rust
+    options:
+      - '9'
+      - '24'
+      - '16'
+      - '10'
+    answer: C
+    solution: |
+      1. The size is set by the largest variant, `Data(u64, u8)`, plus a tag, with every field aligned and the total rounded up to the largest alignment (8, from the `u64`).
+      2. The tag is one byte at offset 0. Rust may reorder fields, so the small `u8` goes straight after the tag, at offset 1, filling part of the gap.
+      3. The `u64` needs 8-byte alignment, so it goes at offset 8 and ends at 16. `Ack`'s `u16` fits at offset 2, inside the same space.
+      4. 16 is a multiple of 8, so the total is **16** bytes; `size_of` confirms it. There is no niche to use, since every bit pattern of a `u64` is valid.
+      5. A and D add raw field sizes and ignore alignment. B is what you get if the `u8` is placed after the `u64` in declaration order (tag, padding, `u64` at 8, `u8` at 16, rounded up to 24), which Rust's reordering avoids.
+      6. So the answer is **C**.
+
+  - id: q055
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      On a 64-bit machine, for which types `T` is `Option<T>` exactly the same size as `T`? Select all that apply.
+    options:
+      - '`u32`'
+      - '`&i64`'
+      - '`bool`'
+      - '`i64`'
+      - '`Vec<u8>`'
+    answer: [B, C, E]
+    solution: |
+      1. `Option<T>` costs no extra space when `T` has a **niche**, an impossible bit pattern the compiler can use to mean `None`.
+      2. A: every bit pattern of a `u32` is a valid number, so a separate tag is needed: `Option<u32>` is 8 bytes against 4.
+      3. B: a reference is never null, so `None` is the null address: both are 8 bytes.
+      4. C: a `bool` only uses 0 and 1, so `None` can be stored as 2: both are 1 byte.
+      5. D: like A, no niche: `Option<i64>` is 16 bytes against 8.
+      6. E: a `Vec`'s capacity can never exceed `isize::MAX`, so impossible capacities encode `None`: both are 24 bytes.
+      7. So the answer is **B, C, E**.
+
+  - id: q056
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      #[derive(Debug, Clone, Copy, PartialEq)]
+      enum Light { Red, Green, Amber }
+      #[derive(Debug, Clone, Copy)]
+      enum Event { Timer, Emergency }
+
+      fn next(light: Light, event: Event) -> Light {
+          match (light, event) {
+              (Light::Red, Event::Timer) => Light::Green,
+              (_, Event::Emergency) => Light::Red,
+              (Light::Green, _) => Light::Amber,
+              (Light::Amber, Event::Timer) => Light::Red,
+          }
+      }
+
+      fn main() {
+          let mut light = Light::Green;
+          let mut trace = vec![light];
+          for e in [Event::Timer, Event::Timer, Event::Timer, Event::Emergency, Event::Timer] {
+              light = next(light, e);
+              trace.push(light);
+          }
+          println!("{trace:?}");
+      }
+    lang: rust
+    options:
+      - '`[Green, Amber, Red, Green, Red, Green]`'
+      - '`[Green, Amber, Red, Green, Amber, Red]`'
+      - 'It fails with E0004, because `(Light::Green, Event::Emergency)` is not covered'
+      - 'It compiles with a warning that the `(Light::Green, _)` arm is unreachable'
+    answer: A
+    solution: |
+      1. Exhaustiveness: arm 2 covers all three emergency pairs, arm 1 covers (Red, Timer), arm 3 covers (Green, Timer), arm 4 covers (Amber, Timer). All six pairs are covered, so it compiles. Arm 3 is still reachable through (Green, Timer), so there is no warning.
+      2. Trace from `Green`. Timer: (Green, Timer) matches arm 3: `Amber`.
+      3. Timer: (Amber, Timer) matches arm 4: `Red`.
+      4. Timer: (Red, Timer) matches arm 1: `Green`.
+      5. Emergency: (Green, Emergency) matches arm 2 **before** arm 3 is tried: `Red`.
+      6. Timer: (Red, Timer): `Green`. The trace is `[Green, Amber, Red, Green, Red, Green]`.
+      7. B lets arm 3 catch the emergency, ignoring top-to-bottom order. C is wrong because arm 2 covers that pair. D is wrong because (Green, Timer) reaches arm 3.
+      8. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Traits and generics
+  # ------------------------------------------------------------------
+  - id: q057
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about traits are true? Select all that apply.
+    options:
+      - 'A trait declares a set of methods that a type can implement'
+      - 'An implementation may override a provided (default) method'
+      - 'An `impl` may leave out a required method; it then gets an empty body'
+      - 'A trait can hold data fields that every implementing type inherits'
+      - 'You may implement your own trait for a standard type such as `i32`'
+    answer: [A, B, E]
+    solution: |
+      1. A is true: a trait is close to an interface in Java or Go.
+      2. B is true: `Circle` overrides the default `name`, while `Square` inherits it.
+      3. C is false: a required method has no body, so an `impl` without it does not compile.
+      4. D is false: traits carry no data, and there is no inheritance between structs.
+      5. E is true: the orphan rule allows it because the trait is yours.
+      6. So the answer is **A, B, E**.
+
+  - id: q058
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Much of Rust's syntax is sugar for trait methods. Which of these pairings are correct? Select all that apply.
+    options:
+      - '`{}` in a format string calls `Debug::fmt`'
+      - '`a + b` calls `Add::add`'
+      - '`{:?}` in a format string calls `Display::fmt`'
+      - '`a == b` calls `PartialEq::eq`'
+      - 'A `for` loop calls `Iterator::next` until it returns `None`'
+    answer: [B, D, E]
+    solution: |
+      1. A is wrong: `{}` uses `Display`, the human-facing format you write by hand.
+      2. B is right: implementing `Add` (with an `Output` type) makes `+` work for your type.
+      3. C is wrong: `{:?}` uses `Debug`, usually obtained with `#[derive(Debug)]`. A and C swap the two.
+      4. D is right: `==` and `!=` come from `PartialEq`.
+      5. E is right: that is why implementing `next` makes a struct usable in a `for` loop.
+      6. So the answer is **B, D, E**.
+
+  - id: q059
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      What happens when you compile this function, and what is the fix?
+    code: |
+      fn largest<T>(xs: &[T]) -> &T {
+          let mut best = &xs[0];
+          for x in xs {
+              if x > best {
+                  best = x;
+              }
+          }
+          best
+      }
+    lang: rust
+    options:
+      - 'It compiles; it only fails if a caller later uses a type that cannot be compared'
+      - 'E0277; the fix is the bound `T: Copy`'
+      - 'E0369, `>` cannot be applied to `&T`; the fix is the bound `T: PartialOrd`'
+      - 'It compiles and works for every type, because all Rust types can be compared'
+    answer: C
+    solution: |
+      1. A generic body is checked **once**, for an unknown `T`, and may use only what `T` is declared to support.
+      2. Nothing says every `T` can be compared, so the compiler reports E0369, "binary operation `>` cannot be applied to type `&T`", and suggests restricting `T` with `PartialOrd`.
+      3. With `fn largest<T: PartialOrd>(xs: &[T]) -> &T`, the body compiles, and each caller must supply a comparable type.
+      4. A describes C++ templates, which are checked after substitution; Rust checks the generic body itself. B names the wrong trait: copying is not the problem. D is false: many types (closures, `HashMap`s) have no ordering.
+      5. So the answer is **C**.
+
+  - id: q060
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      `Circle` implements the trait `Shape`. On a 64-bit machine, how big are `&Circle` and `&dyn Shape`?
+    options:
+      - 'Both 8 bytes'
+      - '`&Circle` is 8 bytes; `&dyn Shape` is 16 bytes'
+      - 'Both 16 bytes'
+      - '`&Circle` is 16 bytes; `&dyn Shape` is 8 bytes'
+    answer: B
+    solution: |
+      1. `&Circle` points at a value whose type, and so whose methods, are known at compile time: a plain 8-byte address.
+      2. `&dyn Shape` could point at any implementing type, so it is a **fat pointer**: a data pointer plus a pointer to the vtable for that (type, trait) pair. 8 + 8 = 16 bytes. `Box<dyn Shape>` is 16 bytes too.
+      3. A forgets the vtable pointer. C makes every reference fat. D swaps them.
+      4. So the answer is **B**.
+
+  - id: q061
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about monomorphisation (static dispatch) are true? Select all that apply.
+    options:
+      - 'The compiler generates a separate copy of a generic function for each concrete type it is used with'
+      - 'Calls to a generic function go through a vtable at run time'
+      - 'Each copy can be optimised and inlined for its own type'
+      - 'Using a generic with many different types makes compiling slower and the program bigger'
+      - 'The generic body is type-checked again for each type, as with C++ templates'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: `largest::<i32>`, `largest::<f64>` and so on are separate machine-code functions.
+      2. B is false: the function is chosen at compile time; vtables belong to dynamic dispatch with `dyn Trait`.
+      3. C is true: that is why static dispatch is the fastest option.
+      4. D is true: the costs of monomorphisation are compile time and code size; a generic used with fifty types is compiled fifty times.
+      5. E is false: Rust checks the generic body once, against its trait bounds. If it compiles and the caller's type satisfies the bounds, every instantiation compiles.
+      6. So the answer is **A, C, D**.
+
+  - id: q062
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      In your own crate, where `struct Readings(Vec<i32>);` and `trait Summary` are defined, which of these `impl` blocks are allowed by the orphan rule? Select all that apply.
+    options:
+      - '`impl std::fmt::Display for Readings`'
+      - '`impl std::fmt::Display for Vec<i32>`'
+      - '`impl Summary for Vec<i32>`'
+      - '`impl Clone for Box<str>`'
+      - '`impl Summary for i32`'
+    answer: [A, C, E]
+    solution: |
+      1. The orphan rule: you may implement a trait for a type only if the trait **or** the type is defined in your crate.
+      2. A is allowed: `Readings` is your type. This newtype is the standard way round the rule.
+      3. B is refused with E0117: both `Display` and `Vec` come from the standard library.
+      4. C is allowed: `Summary` is your trait.
+      5. D is refused with E0117: `Clone` and `Box<str>` are both foreign.
+      6. E is allowed: `Summary` is your trait, even though `i32` is not your type.
+      7. So the answer is **A, C, E**.
+
+  - id: q063
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      struct Countdown { n: u32 }
+
+      impl Iterator for Countdown {
+          type Item = u32;
+          fn next(&mut self) -> Option<u32> {
+              if self.n == 0 {
+                  None
+              } else {
+                  self.n -= 1;
+                  Some(self.n + 1)
+              }
+          }
+      }
+
+      fn main() {
+          let v: Vec<u32> = Countdown { n: 6 }.filter(|k| k % 2 == 0).map(|k| k * 10).collect();
+          let t: u32 = Countdown { n: 4 }.skip(1).sum();
+          println!("{v:?} {t}");
+      }
+    lang: rust
+    options:
+      - '`[40, 20, 0] 3`'
+      - '`[60, 40, 20] 6`'
+      - '`[60, 40, 20] 10`'
+      - '`[50, 30, 10] 6`'
+    answer: B
+    solution: |
+      1. `next` decrements `n` and returns the old value, so `Countdown { n: 6 }` yields 6, 5, 4, 3, 2, 1 and then `None`.
+      2. `filter` keeps the even ones, 6, 4, 2, and `map` multiplies by 10: `v = [60, 40, 20]`.
+      3. `Countdown { n: 4 }` yields 4, 3, 2, 1. `skip(1)` drops the 4, and `sum` gives 3 + 2 + 1 = 6.
+      4. The program prints `[60, 40, 20] 6`.
+      5. A thinks the iterator yields the new value of `n` (5 down to 0). C forgets the `skip`. D keeps the odd numbers instead of the even ones.
+      6. So the answer is **B**.
+
+  - id: q064
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      trait Animal {
+          fn name(&self) -> String;
+          fn sound(&self) -> String {
+              String::from("...")
+          }
+          fn speak(&self) -> String {
+              format!("{} says {}", self.name(), self.sound())
+          }
+      }
+
+      struct Dog;
+      struct Fish;
+
+      impl Animal for Dog {
+          fn name(&self) -> String { String::from("Dog") }
+          fn sound(&self) -> String { String::from("woof") }
+      }
+
+      impl Animal for Fish {
+          fn name(&self) -> String { String::from("Fish") }
+      }
+
+      fn main() {
+          println!("{} | {}", Dog.speak(), Fish.speak());
+      }
+    lang: rust
+    options:
+      - '`Dog says ... | Fish says ...`'
+      - 'It does not compile: `Fish` does not implement `sound`'
+      - '`Dog says woof | Fish says `'
+      - '`Dog says woof | Fish says ...`'
+    answer: D
+    solution: |
+      1. `name` is required; `sound` and `speak` are provided methods with default bodies.
+      2. `Dog.speak()` runs the default `speak`, which calls `self.sound()`. `Dog` overrides `sound`, so the call reaches `Dog`'s version: `Dog says woof`.
+      3. `Fish.speak()` calls `self.sound()`, and `Fish` inherits the default: `Fish says ...`.
+      4. A assumes a default method always calls other defaults; it calls whatever the implementing type provides. B is wrong because `sound` has a default, so `Fish` need not write it. C invents an empty default.
+      5. So the answer is **D**.
+
+  - id: q065
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which of these traits can be used as a trait object, for example in `Vec<Box<dyn T>>`? Select all that apply.
+    options:
+      - '`trait T { fn area(&self) -> f64; fn label(&self) -> String { String::from("x") } }`'
+      - '`trait T { fn clone_me(&self) -> Self; }`'
+      - '`trait T { fn show<U: std::fmt::Display>(&self, u: U); }`'
+      - '`trait T { fn new() -> Self where Self: Sized; fn name(&self) -> String; }`'
+      - '`trait T { fn scale(&mut self, k: f64); fn area(&self) -> f64; }`'
+    answer: [A, D, E]
+    solution: |
+      1. A vtable needs one fixed function pointer per method, so a dyn-compatible trait may not have methods that return `Self` by value or have their own type parameters.
+      2. A is fine: ordinary `&self` methods, one of them with a default body.
+      3. B is not: through `dyn T` the caller could not know the size of the returned `Self`. The compiler reports E0038, "the trait `T` is not dyn compatible".
+      4. C is not: a generic method would need one copy per `U`, so there is no single entry to put in the vtable (E0038 again).
+      5. D is fine: `where Self: Sized` excludes `new` from the vtable, which is exactly the fix the lesson recommends.
+      6. E is fine: `&mut self` receivers work just like `&self`.
+      7. So the answer is **A, D, E**.
+
+  - id: q066
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      `fn largest<T: PartialOrd>(xs: &[T]) -> &T` is called six times in `main`, as below. How many copies of `largest` does monomorphisation generate?
+    code: |
+      largest(&[1, 5, 3]);
+      largest(&["b", "a"]);
+      largest(&[7, 2]);
+      largest(&[String::from("x")]);
+      largest(&[2.5, 1.0]);
+      largest(&[1u8, 9]);
+    lang: rust
+    options:
+      - '6, one per call'
+      - '4'
+      - '5'
+      - '1, shared by every call'
+    answer: C
+    solution: |
+      1. Monomorphisation makes one copy per distinct concrete type, not per call.
+      2. List the element types: `i32` (integer literals default to `i32`), `&str`, `i32` again, `String`, `f64` (float literals default to `f64`), and `u8` (the suffix `1u8` fixes it).
+      3. The distinct types are `i32`, `&str`, `String`, `f64` and `u8`: 5 copies.
+      4. A counts calls. B misses that `u8` is a different type from `i32`. D describes dynamic dispatch, which generics do not use.
+      5. So the answer is **C**.
+
+  - id: q067
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      What does this program print? (The compiler warns about one of the lines.)
+    code: |
+      fn main() {
+          let v = vec![1, 2, 3, 4];
+          v.iter().map(|x| println!("A{x}"));
+          let n = v.iter().filter(|x| **x > 2).count();
+          println!("n={n}");
+          v.iter().take(2).for_each(|x| println!("B{x}"));
+          let _c: Vec<_> = v.iter().map(|x| { println!("C{x}"); x }).take(1).collect();
+      }
+    lang: rust
+    options:
+      - '`A1`, `A2`, `A3`, `A4`, `n=2`, `B1`, `B2`, `C1`'
+      - '`n=2`, `B1`, `B2`, `C1`'
+      - '`n=2`, `B1`, `B2`, `C1`, `C2`, `C3`, `C4`'
+      - '`n=2`, `B1`, `B2`, `B3`, `B4`, `C1`'
+    answer: B
+    solution: |
+      1. Line 3 only builds a lazy `Map` adapter; nothing calls `next` on it, so no `A` line is printed. The compiler warns "unused `Map` that must be used".
+      2. Line 4: `count` consumes the filter, which keeps 3 and 4: `n=2`.
+      3. Line 6: `take(2)` yields only two elements to `for_each`: `B1`, `B2`.
+      4. Line 7: `collect` pulls from `take(1)`, which asks `map` for one element and then stops. The closure runs once: `C1`.
+      5. A forgets that adapters are lazy. C thinks `map` runs over every element before `take` limits it; adapters process one element at a time, on demand. D ignores `take(2)`.
+      6. So the answer is **B**.
+
+  - id: q068
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      What happens with this program?
+    code: |
+      fn main() {
+          let mut v: Vec<f64> = vec![2.5, -1.0, 3.0];
+          v.sort();
+          println!("{v:?}");
+      }
+    lang: rust
+    options:
+      - 'It prints `[-1.0, 2.5, 3.0]`'
+      - 'It compiles, but would panic if the vector contained a `NaN`'
+      - 'It compiles and sorts any `NaN` to the end'
+      - 'It fails with E0277: the trait bound `f64: Ord` is not satisfied'
+    answer: D
+    solution: |
+      1. `sort` requires a **total** order, the trait `Ord`.
+      2. `f64` implements only `PartialOrd`, because `NaN` is neither less than, equal to, nor greater than anything.
+      3. So the bound fails at compile time: E0277, "the trait bound `f64: Ord` is not satisfied". The values in the vector do not matter; the type alone decides.
+      4. A is what you get with `v.sort_by(|a, b| a.total_cmp(b))`. B and C describe run-time behaviour, but the program never compiles (C is roughly what `total_cmp` does with positive `NaN`s).
+      5. So the answer is **D**.
+
+  - id: q069
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which of these design choices follow the lesson's advice on static dispatch, dynamic dispatch and enums? Select all that apply.
+    options:
+      - 'A drawing library that lets users add their own kinds of element stores a scene as `Vec<Box<dyn Drawable>>`'
+      - 'A function that loops over a slice of one point type, doing a few arithmetic operations per point, is written as `fn f<P: Point>(pts: &[P])`'
+      - 'A library whose message kinds form a closed, known set models them as an enum and dispatches with `match`'
+      - 'To keep circles and squares in one collection, use `Vec<T>` with `T: Shape`'
+      - 'Use `dyn Trait` by default, since every value already carries a vtable pointer'
+    answer: [A, B, C]
+    solution: |
+      1. A follows the advice: one collection holds different types and the set is open to users, so trait objects fit; an indirect call is negligible next to drawing.
+      2. B follows it: the slice is homogeneous and the work per element is tiny, so an indirect call would cost more than the work. Generics give an optimised copy per point type.
+      3. C follows it: for a closed set an enum avoids a heap allocation per element and gets exhaustiveness checking.
+      4. D is wrong: a `Vec<T>` holds only one type `T`, so it cannot mix circles and squares.
+      5. E is wrong twice: generics are the default in Rust, and a plain value carries no vtable pointer; the vtable is attached only when you make a trait object.
+      6. So the answer is **A, B, C**.
+
+  - id: q070
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      fn main() {
+          let v: Vec<i32> = (1..=3)
+              .map(|x| { print!("m{x} "); x * 2 })
+              .filter(|x| { print!("f{x} "); *x > 2 })
+              .collect();
+          println!("-> {v:?}");
+      }
+    lang: rust
+    options:
+      - '`m1 m2 m3 f2 f4 f6 -> [4, 6]`'
+      - '`f2 f4 f6 m1 m2 m3 -> [4, 6]`'
+      - '`m1 f2 m2 f4 m3 f6 -> [4, 6]`'
+      - '`m1 f2 m2 f4 m3 f6 -> [2, 4, 6]`'
+    answer: C
+    solution: |
+      1. Adapters are lazy and pull one element at a time: `collect` asks `filter` for an item, `filter` asks `map`, and `map` asks the range.
+      2. Element 1: `map` prints `m1` and gives 2; `filter` prints `f2`; 2 > 2 is false, so `filter` asks for the next one.
+      3. Element 2: `m2`, gives 4; `f4`; kept.
+      4. Element 3: `m3`, gives 6; `f6`; kept. The range is then exhausted.
+      5. The output is `m1 f2 m2 f4 m3 f6 -> [4, 6]`.
+      6. A is the order you would get from eager, Python-list-style stages that build intermediate collections. B runs the stages backwards. D ignores the filter's result.
+      7. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Error handling
+  # ------------------------------------------------------------------
+  - id: q071
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      What does `"42".parse::<i32>()` return?
+    options:
+      - 'The plain number `42`'
+      - '`Some(42)`'
+      - '`Ok(42)`, a value of type `Result<i32, ParseIntError>`'
+      - 'An `i32` that would be 0 if the parse failed'
+    answer: C
+    solution: |
+      1. Parsing can fail, so `parse` returns a `Result`: `Ok(value)` on success or `Err(error)` on failure.
+      2. For `"42"` it succeeds: `Ok(42)`, of type `Result<i32, ParseIntError>`.
+      3. A ignores that the result must be unpacked before use. B is the `Option` type, which carries no reason for a failure. D describes C's `atoi`, which returns 0 for both `"0"` and `"banana"`.
+      4. So the answer is **C**.
+
+  - id: q072
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      For which strings does `s.parse::<i32>()` return `Ok`? Select all that apply.
+    options:
+      - '`"42"`'
+      - '`" 7"`'
+      - '`"+5"`'
+      - '`"-"`'
+      - '`"007"`'
+    answer: [A, C, E]
+    solution: |
+      1. A gives `Ok(42)`.
+      2. B gives `Err` (invalid digit): Rust's parser does not skip whitespace, which is why real code calls `.trim()` first.
+      3. C gives `Ok(5)`: a leading `+` sign is accepted.
+      4. D gives `Err` (invalid digit): a sign with no digits is not a number.
+      5. E gives `Ok(7)`: leading zeros are fine.
+      6. So the answer is **A, C, E**.
+
+  - id: q073
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Inside a function that returns `Result<T, E>`, what does `expr?` do when `expr` is a `Result`?
+    options:
+      - 'If `expr` is `Err`, it panics with the error message'
+      - 'If `expr` is `Ok(v)`, the expression''s value is `v`; if it is `Err(e)`, the function returns `Err(From::from(e))` at once'
+      - 'If `expr` is `Err`, it uses a default value and carries on'
+      - 'It ignores the error and continues with the next statement'
+    answer: B
+    solution: |
+      1. `expr?` expands to roughly `match expr { Ok(v) => v, Err(e) => return Err(From::from(e)) }`.
+      2. So on success it unwraps the value, and on failure it returns early from the enclosing function, converting the error into the function's declared error type with `From`.
+      3. A describes `unwrap`. C describes `unwrap_or`. D describes what happens when you ignore a `Result`, which the compiler warns about.
+      4. So the answer is **B**.
+
+  - id: q074
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      What happens with this program?
+    code: |
+      fn main() {
+          let n: i32 = "12".parse()?;
+          println!("{n}");
+      }
+    lang: rust
+    options:
+      - 'It prints `12`'
+      - 'It compiles, and would panic at run time if the parse failed'
+      - 'It compiles with a warning about an unused `Result`'
+      - 'It fails with E0277: the `?` operator can only be used in a function that returns `Result` or `Option`'
+    answer: D
+    solution: |
+      1. `?` may need to `return Err(...)` from the enclosing function.
+      2. This `main` returns `()`, which cannot hold an error, so the compiler refuses: E0277, "the `?` operator can only be used in a function that returns `Result` or `Option`".
+      3. The fix is `fn main() -> Result<(), Box<dyn std::error::Error>>` with `Ok(())` at the end, or handling the error with `match`.
+      4. A and B assume the program compiles; that the parse would succeed is irrelevant. C is wrong because `?` does use the `Result`.
+      5. So the answer is **D**.
+
+  - id: q075
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Let `r: Result<i32, String> = Err(String::from("bad"))` and `o: Option<i32> = None`. Which expressions have the value shown? Select all that apply.
+    options:
+      - '`r.clone().ok()` is `None`'
+      - '`o.ok_or("missing")` is `Err("missing")`'
+      - '`r.clone().unwrap_or(7)` is `7`'
+      - '`r.clone().map(|x| x + 1)` is `Err("bad1")`'
+      - '`r.clone().map_err(|e| e.len())` is `Err(3)`'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is right: `.ok()` turns `Result` into `Option`, discarding the error, so an `Err` becomes `None`.
+      2. B is right: `ok_or` turns `None` into `Err` with the given error.
+      3. C is right: `unwrap_or` gives the default when the `Result` is an `Err`.
+      4. D is wrong: `map` applies its function only to an `Ok` value and leaves an `Err` untouched, so the value is `Err("bad")`.
+      5. E is right: `map_err` applies its function to the error: `"bad".len()` is 3.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q076
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      What does this program print, and with what exit code does it finish?
+    code: |
+      fn main() -> Result<(), String> {
+          println!("start");
+          let n: i32 = "x".parse().map_err(|e| format!("bad: {e}"))?;
+          println!("{n}");
+          Ok(())
+      }
+    lang: rust
+    options:
+      - '`start`, then `Error: "bad: invalid digit found in string"`; exit code 1'
+      - '`start`, then a panic message; exit code 101'
+      - 'Only `start`; exit code 0'
+      - 'Nothing: it does not compile, because `main` cannot return a `Result`'
+    answer: A
+    solution: |
+      1. `start` is printed first.
+      2. `"x".parse()` fails; `map_err` turns the `ParseIntError` into the `String` `"bad: invalid digit found in string"`; `?` returns that `Err` from `main`.
+      3. When `main` returns `Err`, Rust prints `Error: ` followed by the error's `Debug` form (for a `String`, in quotes) and exits with code 1. `println!("{n}")` is never reached.
+      4. B is what an `unwrap` would do (a panic exits with 101). C ignores the error. D is wrong: `main` may return a `Result`, which is what lets it use `?`.
+      5. So the answer is **A**.
+
+  - id: q077
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      What is `r`?
+    code: |
+      let r: Result<Vec<u8>, _> = ["7", "300", "x", "9"]
+          .iter()
+          .map(|s| s.parse::<u8>())
+          .collect();
+    lang: rust
+    options:
+      - '`Ok([7, 9])`'
+      - '`Err` for `"x"`: invalid digit found in string'
+      - '`Err` for `"300"`: number too large to fit in target type'
+      - 'The program panics at `"300"`'
+    answer: C
+    solution: |
+      1. Collecting an iterator of `Result`s into `Result<Vec<_>, _>` gives `Ok(vec)` only if every item is `Ok`; otherwise it returns the **first** `Err` and stops.
+      2. `"7"` parses to `Ok(7)`.
+      3. `"300"` is a valid number but does not fit in a `u8` (maximum 255), so it is `Err(ParseIntError { kind: PosOverflow })`, displayed as "number too large to fit in target type". Collection stops here; `"x"` and `"9"` are never parsed.
+      4. A describes `filter_map(|r| r.ok())`, which skips failures. B misses that `"300"` already fails for a `u8`. D is wrong: `parse` reports overflow as an error value, not a panic.
+      5. So the answer is **C**.
+
+  - id: q078
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      What is `total`?
+    code: |
+      let total: i32 = ["10", "x", "-3", "4.5", " 2"]
+          .iter()
+          .filter_map(|s| s.parse::<i32>().ok())
+          .sum();
+    lang: rust
+    options:
+      - '`9`'
+      - '`11`'
+      - 'There is no total: the program stops with an error at `"x"`'
+      - '`7`'
+    answer: D
+    solution: |
+      1. `.ok()` turns each `Result` into an `Option`, and `filter_map` keeps only the `Some` values, silently skipping failures.
+      2. `"10"` gives 10. `"x"` fails. `"-3"` gives -3. `"4.5"` fails, since it is not an integer. `" 2"` fails because of the leading space (no `trim`).
+      3. The total is 10 + (-3) = 7.
+      4. A counts `" 2"` (as if it were trimmed). B treats `"4.5"` as 4. C describes collecting into a `Result`, not `filter_map`.
+      5. So the answer is **D**.
+
+  - id: q079
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which of these functions compile? Select all that apply.
+    options:
+      - '`fn f(s: &str) -> Result<i64, String> { let n = s.parse::<i64>()?; Ok(n) }`'
+      - '`fn f(s: &str) -> Result<u8, std::num::ParseIntError> { let n = s.parse::<u8>()?; Ok(n / 2) }`'
+      - '`fn f(s: &str) -> Option<i64> { let n = s.parse::<i64>()?; Some(n) }`'
+      - '`fn f(s: &str) -> Option<i64> { let n = s.parse::<i64>().ok()?; Some(n) }`'
+      - '`fn f(p: &str) -> Result<i64, Box<dyn std::error::Error>> { let t = std::fs::read_to_string(p)?; Ok(t.trim().parse::<i64>()?) }`'
+    answer: [B, D, E]
+    solution: |
+      1. `?` converts the error with `From::from`, so it works only when the error type converts into the function's error type, and it cannot mix `Result` and `Option`.
+      2. A fails: there is no `From<ParseIntError>` for `String`, so the compiler reports "`?` couldn't convert the error to `String`" (E0277). `map_err(|e| e.to_string())?` would fix it.
+      3. B compiles: the error type is already `ParseIntError`.
+      4. C fails: in a function returning `Option`, `?` can only be used on `Option`s, not `Result`s (E0277).
+      5. D compiles: `.ok()` turns the `Result` into an `Option` first.
+      6. E compiles: both `io::Error` and `ParseIntError` convert into `Box<dyn Error>`.
+      7. So the answer is **B, D, E**.
+
+  - id: q080
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      This is the lesson's config parser with a new `main`. What are the three lines it prints?
+    code: |
+      use std::fmt;
+      use std::num::ParseIntError;
+
+      #[derive(Debug)]
+      enum ConfigError {
+          MissingEquals { line: usize },
+          BadNumber { line: usize, source: ParseIntError },
+          MissingKey(&'static str),
+      }
+
+      impl fmt::Display for ConfigError {
+          fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+              match self {
+                  ConfigError::MissingEquals { line } => write!(f, "line {line}: expected key = value"),
+                  ConfigError::BadNumber { line, source } => write!(f, "line {line}: bad number ({source})"),
+                  ConfigError::MissingKey(k) => write!(f, "missing required key `{k}`"),
+              }
+          }
+      }
+
+      #[derive(Debug)]
+      struct Config { threads: u32, port: u16 }
+
+      fn parse_config(text: &str) -> Result<Config, ConfigError> {
+          let mut threads = None;
+          let mut port = None;
+          for (i, raw) in text.lines().enumerate() {
+              let line = i + 1;
+              let raw = raw.trim();
+              if raw.is_empty() || raw.starts_with('#') {
+                  continue;
+              }
+              let (key, value) = raw.split_once('=').ok_or(ConfigError::MissingEquals { line })?;
+              let value = value.trim();
+              match key.trim() {
+                  "threads" => threads = Some(value.parse().map_err(|e| ConfigError::BadNumber { line, source: e })?),
+                  "port" => port = Some(value.parse().map_err(|e| ConfigError::BadNumber { line, source: e })?),
+                  _ => {}
+              }
+          }
+          Ok(Config {
+              threads: threads.ok_or(ConfigError::MissingKey("threads"))?,
+              port: port.ok_or(ConfigError::MissingKey("port"))?,
+          })
+      }
+
+      fn main() {
+          for text in ["port = 80\n\n# threads = 4\nthreads = -2",
+                       "colour = blue\nport = 443",
+                       "threads = 4\nport = 443\nmode"] {
+              match parse_config(text) {
+                  Ok(cfg) => println!("ok: {cfg:?}"),
+                  Err(e) => println!("error: {e}"),
+              }
+          }
+      }
+    lang: rust
+    options:
+      - 'Line 4 has a bad number (invalid digit); the key threads is missing; line 3 is not of the form key = value'
+      - 'Line 2 has a bad number (invalid digit); the key threads is missing; line 3 is not of the form key = value'
+      - 'ok with threads 4 and port 80; the key colour is unknown; line 3 is not of the form key = value'
+      - 'Line 4 has a bad number (number too small to fit in target type); the key threads is missing; ok with threads 4 and port 443'
+    answer: A
+    solution: |
+      1. Text 1. Line 1 sets `port = 80`. Line 2 is blank and line 3 is a comment, both skipped, but they still count in `enumerate`. Line 4 is `threads = -2`: `threads` is an `Option<u32>`, and a `u32` parser rejects the `-` sign as an invalid digit. So it prints `error: line 4: bad number (invalid digit found in string)`.
+      2. Text 2. `colour` is an unknown key and is ignored; `port = 443` is fine. At the end `threads` is still `None`, and `ok_or` turns that into `error: missing required key `threads``.
+      3. Text 3. Lines 1 and 2 are fine. Line 3, `mode`, has no `=`, so `split_once` returns `None` and `ok_or` gives `error: line 3: expected key = value`.
+      4. B counts only the non-skipped lines. C treats the commented-out line as real and complains about unknown keys, which the parser ignores. D uses the wrong parse error (the `-` is rejected as a digit for an unsigned type) and misses the `mode` line.
+      5. So the answer is **A**.
+
+  - id: q081
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      For which of these situations does the lesson recommend a panic (for example `assert!`, `unreachable!` or `expect`) rather than returning a `Result`? Select all that apply.
+    options:
+      - 'A state machine finds itself in a state that your own code should make impossible'
+      - 'A user typed letters into a field that should hold a number'
+      - 'Parsing the hard-coded literal `"127.0.0.1"` as an IP address, with `.expect("hard-coded address is valid")`'
+      - 'A configuration file the program needs is missing'
+      - 'A quick test or prototype, where a crash with a message is exactly what you want'
+    answer: [A, C, E]
+    solution: |
+      1. The rule: return a `Result` when failure is a normal possibility the caller could handle; panic when the program itself is broken or success can be proved.
+      2. A is a panic case: a broken invariant means the program's own logic is wrong, and `unreachable!()` says so.
+      3. B is a `Result` case: bad user input is expected and should be reported, not crash the program.
+      4. C is a panic case: parsing a literal you wrote cannot fail, and `expect` documents why.
+      5. D is a `Result` case: the outside world (files, network) will fail sometimes, and the caller may supply a default.
+      6. E is a panic case: in tests, examples and prototypes `unwrap` and `expect` are fine.
+      7. So the answer is **A, C, E**.
+
+  - id: q082
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's `AppError` (with `Display` and the two `From` implementations shown), what does `main` print? There is no file called `c.txt`.
+    code: |
+      use std::fmt;
+      use std::io;
+
+      #[derive(Debug)]
+      enum AppError {
+          Io(io::Error),
+          Parse(std::num::ParseIntError),
+      }
+
+      impl fmt::Display for AppError {
+          fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+              match self {
+                  AppError::Io(e) => write!(f, "I/O error: {e}"),
+                  AppError::Parse(e) => write!(f, "parse error: {e}"),
+              }
+          }
+      }
+
+      impl From<io::Error> for AppError {
+          fn from(e: io::Error) -> Self { AppError::Io(e) }
+      }
+      impl From<std::num::ParseIntError> for AppError {
+          fn from(e: std::num::ParseIntError) -> Self { AppError::Parse(e) }
+      }
+
+      fn read_number(path: &str) -> Result<i64, AppError> {
+          let text = std::fs::read_to_string(path)?;
+          Ok(text.trim().parse::<i64>()?)
+      }
+
+      fn main() {
+          std::fs::write("a.txt", " 12\n").unwrap();
+          std::fs::write("b.txt", "12 apples").unwrap();
+          for path in ["a.txt", "b.txt", "c.txt"] {
+              match read_number(path) {
+                  Ok(n) => println!("{path}: {}", n * 2),
+                  Err(AppError::Io(e)) if e.kind() == io::ErrorKind::NotFound => println!("{path}: default 0"),
+                  Err(e) => println!("{path}: {e}"),
+              }
+          }
+      }
+    lang: rust
+    options:
+      - '`a.txt: 24`, `b.txt: parse error: invalid digit found in string`, `c.txt: default 0`'
+      - '`a.txt: parse error: invalid digit found in string`, `b.txt: parse error: invalid digit found in string`, `c.txt: default 0`'
+      - '`a.txt: 24`, `b.txt: 24`, `c.txt: I/O error: No such file or directory (os error 2)`'
+      - '`a.txt: 24`, `b.txt: parse error: invalid digit found in string`, `c.txt: I/O error: No such file or directory (os error 2)`'
+    answer: A
+    solution: |
+      1. `a.txt` holds `" 12\n"`. `trim()` removes the space and the newline, `parse` gives 12, and the `Ok` arm prints `a.txt: 24`.
+      2. `b.txt` holds `"12 apples"`. Trimming does not remove the middle, so `parse` fails with an invalid digit. `?` converts the `ParseIntError` into `AppError::Parse` via `From`. The guarded arm does not match (it is not `Io`), so the last arm prints it with `Display`: `b.txt: parse error: invalid digit found in string`.
+      3. `c.txt` does not exist, so `read_to_string` fails and `?` converts the error into `AppError::Io`. Its kind is `NotFound`, so the guarded arm matches: `c.txt: default 0`.
+      4. B forgets the `trim()`. C thinks `parse` reads a leading number and ignores the rest; it rejects the whole string. D ignores the guarded arm, which matches before the catch-all.
+      5. So the answer is **A**.
+
+  - id: q083
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      What happens when this program runs as a debug build?
+    code: |
+      fn main() {
+          let r = "8".parse::<u8>().map(|n| n * 40);
+          println!("{r:?}");
+      }
+    lang: rust
+    options:
+      - 'It prints `Ok(320)`'
+      - 'It prints `Err(ParseIntError { kind: PosOverflow })`'
+      - 'It prints `Ok(64)`'
+      - 'It panics with "attempt to multiply with overflow"'
+    answer: D
+    solution: |
+      1. `"8".parse::<u8>()` succeeds: `Ok(8u8)`.
+      2. `map` runs the closure on the `Ok` value. `n` is a `u8`, so `n * 40` is `u8` arithmetic, and 8 × 40 = 320 does not fit (the maximum is 255).
+      3. Debug builds check arithmetic, so the multiplication panics with "attempt to multiply with overflow". A `Result` only carries the errors that a function chooses to return; an overflow inside your own closure is not turned into an `Err`.
+      4. A is impossible for a `u8`. B confuses this with parsing `"320"`, which would be an `Err`; here the parse already succeeded. C is what a release build would print, since it wraps: 320 - 256 = 64. (`n.checked_mul(40)` with `and_then` would give a clean `None` instead.)
+      5. So the answer is **D**.
+
+  - id: q084
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about designing error types are true? Select all that apply.
+    options:
+      - 'A library should usually expose an error enum, so callers can `match` on specific failures'
+      - '`map_err(|_| MyError::Bad)` keeps the original error available as the cause'
+      - '`Box<dyn Error>` is a convenient error type for applications and quick tools'
+      - 'Implementing `From<io::Error>` for your error type lets `?` convert I/O errors into it automatically'
+      - 'A library should panic on bad arguments from its caller, because the caller cannot do anything with a `Result`'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: with an enum, a caller can treat "file not found" differently from "corrupt file". A `String` error cannot be matched on.
+      2. B is false: `|_|` throws the original error away. Keep it in a field (as `BadNumber { line, source }` does) so the chain of causes survives.
+      3. C is true: any error converts into `Box<dyn Error>`, and `main` can report it. That suits applications; libraries usually want an enum.
+      4. D is true: `?` calls `From::from` on the error, so each `From` impl is one automatic conversion.
+      5. E is false: a library should return `Result` for anything its caller might pass wrongly, and panic only on its own bugs; a caller cannot reasonably recover from a panic.
+      6. So the answer is **A, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Concurrency
+  # ------------------------------------------------------------------
+  - id: q085
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      What does the compiler say about this program?
+    code: |
+      use std::thread;
+
+      fn main() {
+          let words = vec![String::from("a"), String::from("b")];
+          let h = thread::spawn(|| {
+              println!("{} words", words.len());
+          });
+          h.join().unwrap();
+      }
+    lang: rust
+    options:
+      - 'Nothing: it prints `2 words`'
+      - 'E0277: `Vec<String>` cannot be sent between threads safely'
+      - 'E0499: `words` is borrowed mutably twice'
+      - 'E0373: the closure may outlive the current function but borrows `words`; adding `move` fixes it'
+    answer: D
+    solution: |
+      1. Without `move`, the closure captures `words` by reference, since it only needs to read it.
+      2. `thread::spawn` requires a `'static` closure: nothing forces `main` to join, so the thread might outlive `words`. That would be a use-after-free across threads.
+      3. So the compiler reports E0373, "closure may outlive the current function, but it borrows `words`", and suggests `move ||`, which moves the vector into the closure.
+      4. A ignores the `'static` requirement (although `join` happens to be called, the compiler does not rely on it). B is wrong: a `Vec<String>` is `Send`. C is wrong: there is only one, shared, borrow.
+      5. So the answer is **D**.
+
+  - id: q086
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which of these values can be moved into a thread created with `std::thread::spawn` (that is, which types are `Send`)? Select all that apply.
+    options:
+      - '`Rc<i32>`'
+      - '`Arc<Mutex<u64>>`'
+      - '`Arc<Cell<i32>>`'
+      - '`Vec<String>`'
+      - '`Arc<AtomicU64>`'
+    answer: [B, D, E]
+    solution: |
+      1. A is not `Send`: `Rc`'s reference count is updated without synchronisation, so two threads cloning it would race. The compiler says "`Rc<i32>` cannot be sent between threads safely".
+      2. B is `Send`: `Arc<T>` is `Send` when `T` is `Send + Sync`, and a `Mutex<u64>` is both because the lock serialises access.
+      3. C is not: `Arc<T>` needs `T: Sync`, and `Cell` allows mutation through a shared reference without locking, so it is not `Sync`. The compiler says "`Cell<i32>` cannot be shared between threads safely".
+      4. D is `Send`: plain owned data.
+      5. E is `Send`: atomics synchronise their own updates, so they are `Sync`, which makes the `Arc` `Send`.
+      6. So the answer is **B, D, E**.
+
+  - id: q087
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Which of these is a data race?
+    options:
+      - 'Two threads access the same memory at the same time, at least one of them writes, and nothing orders the accesses'
+      - 'Two threads both read the same `Vec` at the same time'
+      - 'Two threads wait forever, each for a lock the other holds'
+      - 'Two threads print to the terminal and their lines come out in a different order on each run'
+    answer: A
+    solution: |
+      1. A is the definition: shared access, at least one write, at the same time, with no synchronisation. That is aliasing plus mutation, which Rust's borrowing rules forbid.
+      2. B is harmless: reading alone cannot corrupt anything, and shared `&` borrows are allowed in any number.
+      3. C is a deadlock, a different bug that Rust does not prevent.
+      4. D is ordinary nondeterminism in scheduling, not a data race: `println!` locks standard output for each line.
+      5. So the answer is **A**.
+
+  - id: q088
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about Rust's `std::sync::Mutex<T>` are true? Select all that apply.
+    options:
+      - 'You must call an `unlock` method yourself before the function returns'
+      - 'The protected data lives inside the `Mutex`, and `lock()` is the only way to reach it'
+      - '`lock()` returns a `MutexGuard` that releases the lock when it is dropped'
+      - 'A thread may lock the same `Mutex` twice without releasing it in between'
+      - '`lock()` returns a `Result`, because a thread may have panicked while holding the lock'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: unlocking is automatic (RAII). You cannot forget it, even on an early return or a panic.
+      2. B is true: unlike C's `pthread_mutex_t`, the lock owns the data, so you cannot touch the data without locking.
+      3. C is true: the guard's `Drop` releases the lock.
+      4. D is false: Rust's `Mutex` is not re-entrant, so locking it again while holding the guard deadlocks the thread against itself.
+      5. E is true: this is **poisoning**, a warning that the data may be half-updated. `.unwrap()` there means "crash too".
+      6. So the answer is **B, C, E**.
+
+  - id: q089
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      The lesson's model below runs every interleaving of two threads, each doing one `counter += 1` as a load followed by a store. How many of the six schedules end with `counter == 2`?
+    code: |
+      from itertools import permutations
+
+      def run(schedule):
+          counter, reg, step = 0, {}, {0: 0, 1: 0}
+          for t in schedule:
+              if step[t] == 0:
+                  reg[t] = counter            # load
+              else:
+                  counter = reg[t] + 1        # add and store
+              step[t] += 1
+          return counter
+
+      results = [run(s) for s in sorted(set(permutations([0, 0, 1, 1])))]
+      print(results.count(2), "of", len(results))
+    lang: python
+    options:
+      - '6'
+      - '4'
+      - '1'
+      - '2'
+    answer: D
+    solution: |
+      1. Each thread contributes two steps, load (L) then store (S). The six schedules are the orderings of 0, 0, 1, 1.
+      2. `(0, 0, 1, 1)`: thread 0 loads 0 and stores 1; thread 1 then loads 1 and stores 2. Result 2.
+      3. `(1, 1, 0, 0)`: the same with the threads swapped. Result 2.
+      4. The other four, `(0, 1, 0, 1)`, `(0, 1, 1, 0)`, `(1, 0, 0, 1)` and `(1, 0, 1, 0)`, have both loads happen before either store. Both threads load 0 and store 1, so one update is lost. Result 1.
+      5. So 2 of 6 schedules are correct, and the program prints `2 of 6`.
+      6. A assumes `+=` is indivisible. B counts the losing schedules instead. C counts only one of the two sequential orders.
+      7. So the answer is **D**.
+
+  - id: q090
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      Each option is the body of `main`, with `use std::thread; use std::sync::{Arc, Mutex}; use std::cell::RefCell;` at the top. Which of them compile? Select all that apply.
+    options:
+      - '`let data = vec![1, 2, 3]; thread::scope(|s| { s.spawn(|| println!("{}", data.len())); s.spawn(|| println!("{}", data[0])); });`'
+      - '`let mut count = 0; thread::scope(|s| { s.spawn(|| count += 1); s.spawn(|| count += 1); });`'
+      - '`let name = String::from("x"); let h = thread::spawn(|| println!("{name}")); h.join().unwrap();`'
+      - '`let c = Arc::new(Mutex::new(0)); let c2 = Arc::clone(&c); thread::spawn(move || *c2.lock().unwrap() += 1).join().unwrap();`'
+      - '`let c = Arc::new(RefCell::new(0)); let c2 = Arc::clone(&c); thread::spawn(move || *c2.borrow_mut() += 1).join().unwrap();`'
+    answer: [A, D]
+    solution: |
+      1. A compiles: scoped threads may borrow local data, and two shared borrows for reading are fine.
+      2. B fails with E0499: each closure needs a mutable borrow of `count`, and both are live at once. It is the ordinary "two `&mut`" error; no special thread rule is needed.
+      3. C fails with E0373: a closure passed to `thread::spawn` must not borrow locals; it needs `move`.
+      4. D compiles: `Arc` gives shared ownership across threads and the `Mutex` synchronises the update.
+      5. E fails with E0277: `RefCell` is not `Sync`, so `Arc<RefCell<i32>>` is not `Send`. The fix is `Mutex` (or an atomic).
+      6. So the answer is **A, D**.
+
+  - id: q091
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      What happens when this program runs?
+    code: |
+      use std::sync::mpsc;
+      use std::thread;
+
+      fn main() {
+          let (tx, rx) = mpsc::channel();
+          for id in 0..3 {
+              let tx = tx.clone();
+              thread::spawn(move || {
+                  for k in 0..2 {
+                      tx.send(format!("worker {id} item {k}")).unwrap();
+                  }
+              });
+          }
+          let got: Vec<String> = rx.iter().collect();
+          println!("{} messages", got.len());
+      }
+    lang: rust
+    options:
+      - 'It never finishes: `rx.iter()` keeps waiting, because the original `tx` in `main` is never dropped'
+      - 'It prints `6 messages`'
+      - 'It prints a number between 0 and 6 that depends on timing'
+      - 'It fails to compile, because `tx` is used after being cloned'
+    answer: A
+    solution: |
+      1. The three workers each send two messages and then end, dropping their clones of `tx`.
+      2. `rx.iter()` ends only when **every** `Sender` has been dropped. The original `tx`, created in `main`, is still alive, because `main` itself is waiting in `collect`.
+      3. So after receiving all six messages, the receiver waits for more forever, and nothing is printed. (Run with a time limit, the program is killed without output.)
+      4. B is what you get after adding `drop(tx);` before collecting, as the lesson does. C is wrong: the receiver waits for messages rather than giving up early. D is wrong: cloning a `Sender` borrows it only briefly.
+      5. So the answer is **A**.
+
+  - id: q092
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      This version of the lesson's parallel sum chains the spawning and the joining in one iterator. What is true of it?
+    code: |
+      use std::thread;
+
+      fn parallel_sum(data: &[u64], parts: usize) -> u64 {
+          let chunk = data.len().div_ceil(parts);
+          thread::scope(|s| {
+              data.chunks(chunk)
+                  .map(|piece| s.spawn(move || piece.iter().sum::<u64>()))
+                  .map(|h| h.join().unwrap())
+                  .sum()
+          })
+      }
+    lang: rust
+    options:
+      - 'It fails to compile, because scoped threads cannot borrow `data`'
+      - 'It gives a wrong sum, because the threads race on `data`'
+      - 'It deadlocks, because each thread waits for the next one'
+      - 'It gives the right sum, but the threads run one after another, not in parallel'
+    answer: D
+    solution: |
+      1. It compiles and is correct: with `data` holding 1 to 1000 and 4 parts, it returns 500500.
+      2. But iterator adapters are lazy and process one element at a time. `sum` asks for the first joined value: the first `map` spawns thread 1, and the second `map` immediately joins it. Only then does `sum` ask for the next element, which spawns thread 2, and so on.
+      3. So at most one worker runs at a time. The lesson's version collects the handles into a `Vec` first, so that all threads are spawned before any `join`.
+      4. A is wrong: the scope guarantees the threads end before `data` could be dropped. B is wrong: the threads only read, so shared borrows suffice. C is wrong: nothing waits in a cycle.
+      5. So the answer is **D**.
+
+  - id: q093
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      use std::sync::{Arc, Mutex};
+      use std::thread;
+
+      fn main() {
+          let counter = Arc::new(Mutex::new(0));
+          let keep = Arc::clone(&counter);
+          let mut handles = vec![];
+          for _ in 0..4 {
+              let c = Arc::clone(&counter);
+              handles.push(thread::spawn(move || {
+                  for _ in 0..1000 {
+                      *c.lock().unwrap() += 1;
+                  }
+              }));
+          }
+          for h in handles {
+              h.join().unwrap();
+          }
+          println!("{} {}", *keep.lock().unwrap(), Arc::strong_count(&counter));
+      }
+    lang: rust
+    options:
+      - '`4000 2`'
+      - '`4000 1`'
+      - '`4000 6`'
+      - 'A number up to 4000 that varies from run to run, then `2`'
+    answer: A
+    solution: |
+      1. Every increment happens while holding the lock, so none is lost: 4 threads × 1000 = 4000.
+      2. Count the `Arc` owners. `counter` and `keep` are two. Each of the four threads gets its own clone `c`, but each thread's closure (and with it `c`) is dropped when the thread finishes.
+      3. All threads have been joined before the `println!`, so their clones are gone, leaving `counter` and `keep`: a strong count of 2.
+      4. B forgets `keep`. C counts the four thread clones as still alive. D imagines lost updates, which the `Mutex` prevents.
+      5. So the answer is **A**.
+
+  - id: q094
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which of these bugs can still happen in safe Rust code that compiles? Select all that apply.
+    options:
+      - 'Two threads deadlock because one locks `a` then `b` while the other locks `b` then `a`'
+      - 'Two threads both find a key absent and both insert it, because each `contains_key` and `insert` takes the lock separately'
+      - 'Two threads increment the same `i32` through plain shared references with no synchronisation'
+      - 'A thread deadlocks against itself by calling `lock()` on a `Mutex` whose guard it still holds'
+      - 'Two threads update the reference count of one `Rc` at the same time'
+    answer: [A, B, D]
+    solution: |
+      1. "No data races" is a precise promise, narrower than "no concurrency bugs".
+      2. A can happen: deadlocks are not prevented by the type system. Lock ordering is the defence.
+      3. B can happen: a higher-level race condition. Each step is correctly locked, but the lock is released between the check and the act. Hold one guard for both.
+      4. C cannot: mutating through shared references without synchronisation is a data race, and the borrowing rules plus `Send`/`Sync` reject it at compile time.
+      5. D can happen: Rust's `Mutex` is not re-entrant, so this compiles and then hangs.
+      6. E cannot: `Rc` is not `Send`, so it can never reach a second thread.
+      7. So the answer is **A, B, D**.
+
+  - id: q095
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Thread 1 locks mutex `a` and then mutex `b`. Thread 2 locks `b` and then `a`. Occasionally the program hangs. Which change guarantees that these two locks can never deadlock?
+    options:
+      - 'Replace both mutexes with `RwLock`s'
+      - 'Add `move` to both thread closures'
+      - 'Use `Ordering::Relaxed` atomics for the data inside the mutexes'
+      - 'Make every thread acquire the locks in the same global order: `a` before `b`'
+    answer: D
+    solution: |
+      1. The hang is a deadlock: thread 1 holds `a` and waits for `b`, while thread 2 holds `b` and waits for `a`. That is a cycle of waiting.
+      2. With a single global order (`a` always before `b`), anyone holding `b` already holds `a`, so nobody can hold `b` while waiting for `a`. No cycle can form.
+      3. A does not help: two writers on `RwLock`s can deadlock in the same way. B is about ownership of captured variables, not lock order. C changes how a value is accessed but does nothing about the two locks; `Relaxed` is also wrong for anything beyond simple counters.
+      4. So the answer is **D**.
+
+  - id: q096
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which statements about atomics are true? Select all that apply.
+    options:
+      - 'Many threads calling `fetch_add(1, Ordering::Relaxed)` on one `AtomicU64` never lose an increment'
+      - '`Ordering::Relaxed` guarantees that the thread''s earlier writes to other memory become visible to other threads first'
+      - 'A flag that announces "the data is ready" should be stored with `Release` and loaded with `Acquire`'
+      - 'A single counter shared between threads can be an `AtomicU64` with no `Mutex` at all'
+      - 'Atomics make threads run in a fixed order'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: an atomic read-modify-write is indivisible, so no other thread can slip in between its load and its store.
+      2. B is false: `Relaxed` guarantees only that the atomic itself is updated atomically; it says nothing about the order of *other* memory accesses.
+      3. C is true: `Release` on the write and `Acquire` on the read make the data written before the flag visible to the thread that sees the flag.
+      4. D is true: for a single number a lock is overkill; the lesson's `static HITS: AtomicU64` counts 800000 correctly.
+      5. E is false: atomics impose no schedule; threads still interleave freely.
+      6. So the answer is **A, C, D**.
+
+  - id: q097
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Several threads call `add_once` on the same map. What is wrong with it?
+    code: |
+      use std::collections::HashMap;
+      use std::sync::Mutex;
+
+      fn add_once(map: &Mutex<HashMap<String, u32>>, k: &str) {
+          if !map.lock().unwrap().contains_key(k) {
+              map.lock().unwrap().insert(k.to_string(), 1);
+          }
+      }
+    lang: rust
+    options:
+      - 'The lock is released between the check and the insert, so two threads can both see the key as absent and both insert it'
+      - 'It deadlocks, because the first guard is still held when the second `lock()` runs'
+      - 'It does not compile, because a `Mutex` cannot be passed by reference'
+      - 'Nothing: every access to the map is protected by the lock'
+    answer: A
+    solution: |
+      1. The guard in the `if` condition is a temporary, dropped when the condition has been evaluated, so the lock is free again before the body runs.
+      2. So two threads can both run `contains_key`, both see "absent", and both run `insert`. Each step is locked, but the check-then-act as a whole is not: a higher-level race condition that Rust does not prevent.
+      3. The fix is to hold one guard across both steps: `let mut m = map.lock().unwrap(); if !m.contains_key(k) { m.insert(k.to_string(), 1); }`.
+      4. B is wrong: the first guard is already gone, so there is no self-deadlock (called twice from one thread, the function returns normally). C is wrong: `&Mutex<T>` is exactly how threads share a mutex. D is the trap: locking every access is not the same as making the whole operation atomic.
+      5. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 8: Unsafe Rust and FFI
+  # ------------------------------------------------------------------
+  - id: q098
+    lesson: 8
+    level: basic
+    type: multi
+    q: |
+      Which of these operations require `unsafe`? Select all that apply.
+    options:
+      - 'Creating a raw pointer, as in `&raw const x` or `&x as *const i32`'
+      - 'Dereferencing a raw pointer'
+      - 'Indexing a `Vec` with `v[i]`'
+      - 'Calling a function declared in an `unsafe extern "C"` block'
+      - 'Modifying a `static mut` variable'
+    answer: [B, D, E]
+    solution: |
+      1. The five unsafe operations are: dereference a raw pointer, call an `unsafe` function (including C functions), access or modify a mutable `static`, implement an `unsafe` trait, and read a field of a `union`.
+      2. A is safe: a pointer that is never dereferenced can do no harm.
+      3. B is unsafe: the pointer might be null, dangling or misaligned.
+      4. C is safe: indexing is bounds-checked and panics if out of range.
+      5. D is unsafe: the compiler cannot check the declaration against the C code.
+      6. E is unsafe: two threads could change the global at once.
+      7. So the answer is **B, D, E**.
+
+  - id: q099
+    lesson: 8
+    level: basic
+    type: single
+    q: |
+      What does the compiler say about this program?
+    code: |
+      fn main() {
+          let x = 7;
+          let p = &x as *const i32;
+          println!("{p:?}");
+          println!("{}", *p);
+      }
+    lang: rust
+    options:
+      - 'Nothing: it prints an address and then `7`'
+      - 'E0133 on line 3: creating a raw pointer requires an `unsafe` block'
+      - 'E0502: `x` is borrowed while the raw pointer exists'
+      - 'E0133 on line 5: dereferencing a raw pointer requires an `unsafe` block'
+    answer: D
+    solution: |
+      1. Line 3 creates a raw pointer: that is safe.
+      2. Line 4 prints the address: also safe, since it does not read through the pointer.
+      3. Line 5 dereferences the raw pointer outside any `unsafe` block, so the compiler reports E0133, "dereference of raw pointer is unsafe and requires unsafe block", noting that raw pointers may be null, dangling or unaligned.
+      4. A would be true with `unsafe { *p }`. B blames the wrong line. C is wrong: raw pointers carry no borrow, so they never trigger borrow errors.
+      5. So the answer is **D**.
+
+  - id: q100
+    lesson: 8
+    level: basic
+    type: single
+    q: |
+      Which statement about an `unsafe { ... }` block is true?
+    options:
+      - 'It allows the five unsafe operations and makes you responsible for them; references inside it still obey the borrowing rules'
+      - 'It switches off the borrow checker inside the block'
+      - 'It switches off bounds checks on indexing inside the block'
+      - 'It makes the code inside run faster by removing all checks'
+    answer: A
+    solution: |
+      1. `unsafe` only unlocks the five operations whose correctness the compiler cannot check, and moves the duty of checking them from the compiler to you.
+      2. Type checking, the borrow checker and bounds checks all keep working inside the block.
+      3. B and C are the most common misconception about `unsafe`. D follows from them and is equally false.
+      4. So the answer is **A**.
+
+  - id: q101
+    lesson: 8
+    level: basic
+    type: single
+    q: |
+      Is this safe function sound?
+    code: |
+      fn get(v: &[i32], i: usize) -> i32 {
+          unsafe { *v.as_ptr().add(i) }
+      }
+    lang: rust
+    options:
+      - 'Yes: `get(&[1, 2, 3], 1)` returns `2` as expected'
+      - 'Yes: the `unsafe` block makes the compiler check the pointer arithmetic'
+      - 'No: it may panic, and a sound function never panics'
+      - 'No: safe code can call it with `i >= v.len()` and read outside the slice, which is undefined behaviour'
+    answer: D
+    solution: |
+      1. A function is **sound** if no safe caller, with any arguments the type system allows, can make it cause undefined behaviour.
+      2. Any safe caller may pass `i = 10` with a 3-element slice. Then `add(i)` points outside the allocation and the dereference reads memory it has no right to: undefined behaviour.
+      3. So it is unsound. Adding `assert!(i < v.len());` before the unsafe block would make it sound, exactly like the assertion in `split_at_mut`.
+      4. A judges by one test, but soundness is about all inputs. B is backwards: `unsafe` means the compiler does *not* check. C is wrong: a panic is defined behaviour, and the sound fix uses one.
+      5. So the answer is **D**.
+
+  - id: q102
+    lesson: 8
+    level: intermediate
+    type: single
+    q: |
+      On a 64-bit machine, what are the sizes of the two structs?
+    code: |
+      #[repr(C)]
+      struct CLayout { a: u8, b: u64, c: u8 }
+
+      struct Plain { a: u8, b: u64, c: u8 }
+    lang: rust
+    options:
+      - '`CLayout` is 24 bytes; `Plain` is 16 bytes'
+      - 'Both are 10 bytes'
+      - '`CLayout` is 16 bytes; `Plain` is 24 bytes'
+      - 'Both are 24 bytes'
+    answer: A
+    solution: |
+      1. `#[repr(C)]` keeps declaration order with C's padding: `a` at offset 0, 7 bytes of padding, `b` at offset 8 (it needs 8-byte alignment), `c` at offset 16, then padding to a multiple of 8: **24** bytes.
+      2. Rust's default layout may reorder fields. The current compiler puts `b` first and the two `u8`s after it: 8 + 1 + 1 = 10, rounded up to the alignment 8: **16** bytes.
+      3. B ignores alignment. C swaps the two. D assumes Rust keeps declaration order; it does not promise to, which is why structs shared with C need `#[repr(C)]`.
+      4. So the answer is **A**.
+
+  - id: q103
+    lesson: 8
+    level: intermediate
+    type: multi
+    q: |
+      Which of these changes to the lesson's `split_at_mut` would make it **unsound**? Select all that apply.
+    code: |
+      use std::slice;
+
+      fn split_at_mut(v: &mut [i32], mid: usize) -> (&mut [i32], &mut [i32]) {
+          let len = v.len();
+          let ptr = v.as_mut_ptr();
+          assert!(mid <= len, "mid out of range");
+          // SAFETY: [0, mid) and [mid, len) do not overlap and lie inside v.
+          unsafe {
+              (
+                  slice::from_raw_parts_mut(ptr, mid),
+                  slice::from_raw_parts_mut(ptr.add(mid), len - mid),
+              )
+          }
+      }
+    lang: rust
+    options:
+      - 'Deleting the `assert!` line'
+      - 'Making the second slice start at `ptr.add(mid - 1)` with length `len - mid + 1`'
+      - 'Replacing the `assert!` with `if mid > len { panic!("mid out of range"); }`'
+      - 'Changing the signature to `fn split_at_mut<''a, ''b>(v: &''a mut [i32], mid: usize) -> (&''b mut [i32], &''b mut [i32])`'
+      - 'Rewording the `// SAFETY:` comment'
+    answer: [A, B, D]
+    solution: |
+      1. A makes it unsound: with `mid > len`, the second slice would start past the end of the buffer. No test with sensible inputs would notice, but a safe caller could cause undefined behaviour.
+      2. B makes it unsound: the two `&mut` slices would overlap by one element, giving two live mutable references to the same `i32`.
+      3. C changes nothing: it is the same check written differently, and the panic still happens before any unsafe code.
+      4. D makes it unsound: the results are no longer tied to the input borrow, so the caller can use `v` again (for example `push`, which may reallocate) while the halves are alive. It even compiles, because `from_raw_parts_mut` can return any lifetime, which is exactly why the signature must carry the contract.
+      5. E changes nothing at run time. The comment matters to reviewers, not to the compiler.
+      6. So the answer is **A, B, D**.
+
+  - id: q104
+    lesson: 8
+    level: intermediate
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      fn main() {
+          let mut x = 10;
+          let r1 = &raw const x;
+          let r2 = &raw mut x;
+          unsafe {
+              *r2 += 5;
+              *r2 *= 2;
+              println!("{} {}", *r1, x);
+          }
+      }
+    lang: rust
+    options:
+      - '`10 30`'
+      - '`15 30`'
+      - 'Nothing: it fails with E0502, because a `*const` and a `*mut` to `x` coexist'
+      - '`30 30`'
+    answer: D
+    solution: |
+      1. `r1` and `r2` are raw pointers to the same `x`. Raw pointers carry no aliasing promise, so they may coexist; references never could.
+      2. `*r2 += 5` makes `x` 15; `*r2 *= 2` makes it 30.
+      3. `*r1` reads the same memory: 30. `x` is 30 too.
+      4. The program prints `30 30`.
+      5. A assumes `r1` took a copy when it was created; a pointer only holds an address. B stops after the first update. C applies the borrowing rules to raw pointers, which they are exempt from.
+      6. So the answer is **D**.
+
+  - id: q105
+    lesson: 8
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about calling C from Rust are true? Select all that apply.
+    options:
+      - '`CString::new("a\0b")` returns an `Err`, because C would stop reading at the interior NUL byte'
+      - '`let p = CString::new("hi").unwrap().as_ptr();` gives a pointer that stays valid for later C calls'
+      - 'The non-null pointer returned by C''s `getenv` points into memory the C library owns, so Rust must not free it'
+      - '`#[repr(C)]` lays out a struct''s fields in declaration order with C''s padding rules'
+      - 'Calling a function declared in an `unsafe extern "C"` block is checked against the C header by the compiler'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: `CString::new("a\0b")` returns `Err(NulError(1, [97, 0, 98]))`, naming the position of the NUL.
+      2. B is false: the `CString` is a temporary, dropped at the end of the statement, so `p` dangles immediately. Bind the `CString` to a variable first.
+      3. C is true: that is why the lesson's `env_var` views it with `CStr::from_ptr` and copies it into an owned `String`.
+      4. D is true: without it Rust may reorder fields, and C would read the wrong bytes.
+      5. E is false: the compiler cannot see the C code, which is exactly why such calls are unsafe; a wrong declaration is undefined behaviour it cannot detect.
+      6. So the answer is **A, C, D**.
+
+  - id: q106
+    lesson: 8
+    level: advanced
+    type: single
+    q: |
+      This program compiles, runs and prints `made it`. Does it have undefined behaviour?
+    code: |
+      fn main() {
+          let b: bool = unsafe { std::mem::transmute(3u8) };
+          let _ = b;
+          println!("made it");
+      }
+    lang: rust
+    options:
+      - 'Yes: merely creating a `bool` that holds 3 is undefined behaviour, even if it is never used'
+      - 'No: the value is never branched on, so the bad byte does no harm'
+      - 'No: `transmute` checks that the bytes are a valid `bool` and would panic otherwise'
+      - 'No: undefined behaviour is only possible with raw pointers'
+    answer: A
+    solution: |
+      1. In Rust, producing an **invalid value** is undefined behaviour on its own: a `bool` must be 0 or 1.
+      2. The reason is that the compiler relies on it. For example, the niche optimisation may use the byte 2 to mean `None` in an `Option<bool>`, so a `bool` holding 3 breaks assumptions made elsewhere in the program.
+      3. "It printed `made it`" proves nothing: undefined behaviour may appear to work.
+      4. B is the C programmer's intuition the lesson warns about. C is false: `transmute` copies bits and checks nothing. D is false: invalid values, data races and wrong FFI signatures are UB too.
+      5. So the answer is **A**.
+
+  - id: q107
+    lesson: 8
+    level: advanced
+    type: multi
+    q: |
+      Which of these are undefined behaviour in Rust? Select all that apply.
+    options:
+      - 'Dereferencing a pointer to memory that has already been freed'
+      - 'Creating two live `&mut` references to the same value from raw pointers'
+      - 'A panic caused by indexing past the end of a `Vec`'
+      - 'Integer overflow in a release build'
+      - 'A `char` holding the value 0xD800, which is not a Unicode scalar value'
+    answer: [A, B, E]
+    solution: |
+      1. A is UB: a dangling pointer.
+      2. B is UB: Rust's aliasing rules apply to references however they were made. Raw pointers may alias; the references made from them may not.
+      3. C is not: a panic is a controlled, defined stop.
+      4. D is not: release builds wrap around in two's complement, which Rust defines (unlike signed overflow in C).
+      5. E is UB: a `char` that is not a Unicode scalar value is an invalid value, like a `bool` holding 3.
+      6. So the answer is **A, B, E**.
+
+  - id: q108
+    lesson: 8
+    level: advanced
+    type: single
+    q: |
+      What happens when this program runs?
+    code: |
+      extern "C" fn boom(x: i32) -> i32 {
+          if x > 0 { panic!("positive"); }
+          x
+      }
+
+      fn main() {
+          println!("before");
+          let r = std::panic::catch_unwind(|| boom(1));
+          println!("after {:?}", r.is_err());
+      }
+    lang: rust
+    options:
+      - 'It prints `before` and `after true`: `catch_unwind` stops the panic'
+      - 'It prints `before` and `after false`: `boom` returns normally'
+      - 'It fails to compile, because an `extern "C"` function may not panic'
+      - 'It prints `before`, reports the panic and then "panic in a function that cannot unwind", and aborts without printing `after`'
+    answer: D
+    solution: |
+      1. A panic must not unwind out of an `extern "C"` function: C code knows nothing about Rust's unwinding.
+      2. So when the panic reaches the edge of `boom`, Rust aborts the whole process instead, with the message "panic in a function that cannot unwind". The exit status shows an abort (134 on Linux).
+      3. Because the process aborts rather than unwinds, `catch_unwind` never gets the chance to catch anything, and `after` is never printed.
+      4. A would be true for an ordinary Rust function. B ignores the panic. C is wrong: the compiler cannot know whether a function will panic at run time. This is why the lesson's `rs_add` uses `wrapping_add`, which cannot panic.
+      5. So the answer is **D**.
+
+  - id: q109
+    lesson: 8
+    level: advanced
+    type: single
+    q: |
+      The lesson wraps C's `abs` as `fn c_abs(x: i32) -> i32 { unsafe { abs(x) } }`. Why does the lesson say this wrapper is not truly sound?
+    options:
+      - 'Because `abs(i32::MIN)` is undefined behaviour in C (the result does not fit), and any safe caller can pass `i32::MIN`'
+      - 'Because `abs` needs its argument passed as a `CString`'
+      - 'Because the result of `abs` points into memory the C library owns'
+      - 'Because calling any C function makes the whole program unsound'
+    answer: A
+    solution: |
+      1. A safe function must be sound for **all** inputs a safe caller can give it.
+      2. C's `abs` is defined for every `int` except `INT_MIN`, because `-INT_MIN` does not fit in an `int`.
+      3. `c_abs(i32::MIN)` is a perfectly legal safe call, so the wrapper can cause undefined behaviour. A sound version checks for `i32::MIN` first (returning an `Option`, or panicking) before calling `abs`.
+      4. B is wrong: `CString` is for strings, and `abs` takes a plain `c_int`. C is wrong: `abs` returns a number, not a pointer. D is wrong: well-wrapped C calls, like `env_var`'s, can be sound.
+      5. So the answer is **A**.
+
+  - id: q110
+    lesson: 8
+    level: advanced
+    type: multi
+    q: |
+      Which statements about checking and shipping unsafe and FFI code are true? Select all that apply.
+    options:
+      - 'Miri runs your tests in an interpreter that checks every memory access against Rust''s rules for undefined behaviour'
+      - 'If Miri finds no problem in your tests, the code is proven sound for all inputs'
+      - 'Memory allocated by C''s `malloc` should be freed by C''s `free`, not by Rust''s allocator'
+      - '`#[unsafe(no_mangle)]` keeps a function''s symbol name plain, so a C program can link to it by that name'
+      - 'A `static mut` may be read in safe code as long as no thread writes to it'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: Miri interprets Rust's mid-level intermediate representation and is run with `cargo miri test` on the nightly toolchain.
+      2. B is false: tools only check the paths your tests run. Soundness is an argument about all inputs, and that argument is your job.
+      3. C is true: memory must be freed by the allocator that allocated it; export a `free` function from whichever side allocated.
+      4. D is true: without it, Rust mangles the symbol name and the C linker cannot find `rs_add`.
+      5. E is false: every access to a `static mut`, reads included, needs `unsafe`. The safe alternative is an atomic or a `Mutex` in a plain `static`.
+      6. So the answer is **A, C, D**.

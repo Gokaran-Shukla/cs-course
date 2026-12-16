@@ -1,0 +1,2541 @@
+module: net-350
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Concurrent servers
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A chat service sees 4 new users arrive per second, and each user keeps a connection open for 15 minutes on average. By Little's law, about how many connections does the server hold at once?
+    options:
+      - '60'
+      - '225'
+      - '3,600'
+      - '54,000'
+    answer: C
+    solution: |
+      1. Little's law is $L = \lambda W$: the average number in the system equals the arrival rate times the average time each one stays.
+      2. Here $\lambda = 4$ per second and $W = 15$ minutes $= 900$ seconds.
+      3. So $L = 4 \times 900 = 3{,}600$ connections.
+      4. A (60) multiplies 4 by 15 and forgets to convert minutes to seconds.
+      5. B (225) divides 900 by 4 instead of multiplying.
+      6. D (54,000) multiplies by 15 twice: $4 \times 900 \times 15$.
+      7. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A server runs on a machine with a single processor core. During one second it makes progress on 500 different client connections, switching between them, but at any instant only one piece of code is executing. How does the lesson describe it?
+    options:
+      - 'Concurrent but not parallel'
+      - 'Parallel but not concurrent'
+      - 'Both concurrent and parallel'
+      - 'Neither, because only one piece of code runs at a time'
+    answer: A
+    solution: |
+      1. **Concurrency** is about structure: dealing with many things during the same period of time. Making progress on 500 clients in one second is concurrent.
+      2. **Parallelism** is about execution: doing several things at the same instant on several cores. With one core and one piece of code at a time, nothing runs in parallel.
+      3. So the server is concurrent but not parallel (A).
+      4. B and C are wrong because parallel execution needs more than one core actually running code at once.
+      5. D is wrong because concurrency does not need simultaneous execution; the lesson says plainly that a concurrent server on one core is still concurrent.
+      6. So the answer is **A**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      According to the lesson, which of these use the event-driven design (one thread handling many connections by asking which sockets are ready)? Select all that apply.
+    options:
+      - 'nginx'
+      - 'PostgreSQL'
+      - 'Redis'
+      - 'Node.js'
+      - 'Python''s `socketserver.ThreadingTCPServer`'
+    answer: [A, C, D]
+    solution: |
+      1. The lesson lists nginx, Node.js, Redis and Python's `asyncio` as event-driven: one thread asks the operating system which sockets are ready and does a short piece of work for each.
+      2. A (nginx) is event-driven: one worker process per core, each running an event loop.
+      3. B (PostgreSQL) is wrong: the lesson names it as a server that still starts a **process per client connection**.
+      4. C (Redis) is event-driven: it answers requests on one thread.
+      5. D (Node.js) is event-driven: it runs JavaScript on a single thread with an event loop.
+      6. E is wrong: `ThreadingTCPServer` is the standard library's packaging of **thread per connection**.
+      7. So the answer is **A, C, D**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A socket has been put in non-blocking mode with `sock.setblocking(False)`. The program calls `sock.recv(4096)`, but no data has arrived yet and the peer has not closed the connection. What happens?
+    options:
+      - '`recv` returns `b""` straight away'
+      - '`recv` raises `BlockingIOError` straight away'
+      - '`recv` waits until at least one byte arrives'
+      - 'The socket is closed, because a non-blocking read found nothing'
+    answer: B
+    solution: |
+      1. A non-blocking socket never waits. When the operation cannot be completed now, it fails at once.
+      2. In Python that failure is `BlockingIOError` (in C, `recv` returns $-1$ with `EAGAIN` or `EWOULDBLOCK`). So B is right.
+      3. A is wrong: `b""` means end of stream, that is, the peer closed the connection. Returning it here would make the server wrongly close a live client.
+      4. C describes a blocking socket, the opposite of what `setblocking(False)` asked for.
+      5. D is wrong: nothing is closed; the program should simply wait for readiness (for example with `select`) and try again later.
+      6. So the answer is **B**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about a thread-pool server are true? Select all that apply.
+    options:
+      - 'It caps the resources the server can use, because the number of worker threads is fixed'
+      - 'It creates a new thread for each client and destroys it when the client leaves'
+      - 'When every worker is busy, new work waits in a queue'
+      - 'Python offers this design through `concurrent.futures.ThreadPoolExecutor`'
+      - 'Because the pool is fixed, requests never wait'
+    answer: [A, C, D]
+    solution: |
+      1. A pool starts a fixed number of workers once and feeds them from a queue, so A is true: the cap is the point of the design.
+      2. B is false: creating and destroying a thread per client is the thread-per-connection design that the pool replaces.
+      3. C is true: the price of a cap is a queue; when all workers are busy, new work waits.
+      4. D is true: the lesson names `ThreadPoolExecutor` as Python's ready-made pool.
+      5. E is false, and is the opposite of C: a fixed pool is exactly what makes waiting possible.
+      6. So the answer is **A, C, D**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A single-worker server (the M/M/1 model) has an average service time of 10 ms and runs at utilisation $\rho = 0.8$. What is the average time a request spends in the system?
+    options:
+      - '8 ms'
+      - '12.5 ms'
+      - '18 ms'
+      - '50 ms'
+    answer: D
+    solution: |
+      1. For M/M/1 the lesson gives $W = \dfrac{S}{1 - \rho}$.
+      2. With $S = 10$ ms and $\rho = 0.8$: $W = 10 / 0.2 = 50$ ms.
+      3. A (8 ms) computes $S \times \rho$, which is smaller than the service time itself and so cannot be a total time in the system.
+      4. B (12.5 ms) computes $S / \rho$.
+      5. C (18 ms) computes $S \times (1 + \rho)$, a linear guess; the real growth is the hockey stick $1/(1-\rho)$.
+      6. At 80% load a request takes five times its service time.
+      7. So the answer is **D**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What does the `backlog` argument of `listen()` limit?
+    options:
+      - 'The queue of connections that have completed the TCP handshake but have not yet been returned by `accept()`'
+      - 'The total number of clients the server may ever serve'
+      - 'The number of bytes buffered for each connected socket'
+      - 'The number of threads the server may start'
+    answer: A
+    solution: |
+      1. The kernel completes TCP handshakes on its own and holds finished connections in a queue until the program calls `accept()`.
+      2. `backlog` bounds that queue. When it is full, new connection attempts are dropped and the client retries later. So A is right.
+      3. B is wrong: the backlog limits waiting connections at one moment, not the lifetime total.
+      4. C is wrong: socket buffer sizes are separate settings.
+      5. D is wrong: the kernel knows nothing about the server's threads.
+      6. So the answer is **A**.
+
+  - id: q008
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about file descriptors and timeouts in a busy server are true? Select all that apply.
+    options:
+      - 'Every socket the server holds uses one file descriptor'
+      - 'The per-process limit (`ulimit -n`) often defaults to 1,024, so an unconfigured server can fail with "Too many open files" at about a thousand clients'
+      - 'Event-driven servers need no idle timeouts, because their connections are cheap'
+      - 'The Slowloris attack opens many connections and sends header bytes very slowly to tie up server resources'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: on Unix-like systems every socket is a file descriptor.
+      2. B is true: the lesson's common mistakes list warns that the default of 1,024 makes a server fail at about a thousand clients, however well it is designed.
+      3. C is false: event-driven servers survive Slowloris longer because each connection costs only a few KB, but they still need idle timeouts, or idle connections hold descriptors and memory for ever.
+      4. D is true: Slowloris (2009) sends one header byte every few seconds so that each connection never completes and never times out.
+      5. So the answer is **A, B, D**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      This code models an iterative server. What does it print?
+    code: |
+      arrivals = [0, 1, 2, 3]
+      durations = [4, 0.5, 0.5, 0.5]
+      free_at, waits = 0, []
+      for a, d in zip(arrivals, durations):
+          start = max(a, free_at)
+          free_at = start + d
+          waits.append(free_at - a)
+      print(waits, sum(waits) / len(waits))
+    options:
+      - '`[4, 0.5, 0.5, 0.5] 1.375`'
+      - '`[4, 3.5, 3.0, 2.5] 3.25`'
+      - '`[4, 4.5, 5.0, 5.5] 4.75`'
+      - '`[4, 3.5, 3.0, 2.5] 13.0`'
+    answer: B
+    solution: |
+      1. Start: `free_at = 0`, `waits = []`.
+      2. Client 1: `a = 0`, `d = 4`. `start = max(0, 0) = 0`, `free_at = 4`, response time `4 - 0 = 4`.
+      3. Client 2: `a = 1`, `d = 0.5`. It must wait for client 1: `start = max(1, 4) = 4`, `free_at = 4.5`, response `4.5 - 1 = 3.5`.
+      4. Client 3: `start = max(2, 4.5) = 4.5`, `free_at = 5.0`, response `5.0 - 2 = 3.0`.
+      5. Client 4: `start = max(3, 5.0) = 5.0`, `free_at = 5.5`, response `5.5 - 3 = 2.5`.
+      6. `waits = [4, 3.5, 3.0, 2.5]`, total 13.0, mean `13.0 / 4 = 3.25`. Running the code prints `[4, 3.5, 3.0, 2.5] 3.25`.
+      7. A is what an ideal concurrent server would give (each client's own duration); the iterative server makes fast clients wait behind the slow one.
+      8. C lists the finishing times `free_at` without subtracting the arrival times.
+      9. D prints the sum instead of the mean.
+      10. So the answer is **B**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's model, `count += 1` is three steps: load, add, store. Two threads (0 and 1) each do it once, starting from `count = 0`. Their steps interleave in the order `0, 1, 0, 1, 0, 1`, where each digit is the next step of that thread. What is the final count, and how many of the 20 possible interleavings give the correct value 2?
+    options:
+      - 'Final count 1; 2 of the 20 interleavings give 2'
+      - 'Final count 2; 2 of the 20 interleavings give 2'
+      - 'Final count 1; 10 of the 20 interleavings give 2'
+      - 'Final count 0; 2 of the 20 interleavings give 2'
+    answer: A
+    solution: |
+      1. Step 1, thread 0 loads: its register holds 0.
+      2. Step 2, thread 1 loads: its register also holds 0, because thread 0 has not stored yet.
+      3. Step 3, thread 0 adds: its register becomes 1. Step 4, thread 1 adds: its register becomes 1.
+      4. Step 5, thread 0 stores: `count = 1`. Step 6, thread 1 stores: `count = 1`. One update is lost, so the final count is 1.
+      5. The correct answer 2 appears only when one thread finishes all three steps before the other starts: the schedules `000111` and `111000`. That is 2 of the $\binom{6}{3} = 20$ interleavings.
+      6. B is wrong about this schedule: both threads read 0 before either stored.
+      7. C overestimates the safe schedules; any overlap between one thread's load and its store loses an update.
+      8. D is impossible: every store writes 1, so the count cannot end at 0.
+      9. So the answer is **A**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      A service receives 500 requests per second at peak. Each request uses 4 ms of CPU and then waits 96 ms for a database, holding a pool thread the whole time. The machine has 4 cores. Which statements are true? Select all that apply.
+    options:
+      - 'On average about 50 pool threads are busy'
+      - 'The CPU is about 50% utilised: 2 of the 4 cores are busy'
+      - 'A pool of 5 threads is enough, because each request uses only 4 ms of CPU'
+      - 'If the database wait grows to 396 ms, the same request rate keeps about 200 threads busy'
+      - 'The pool should have exactly as many threads as there are cores'
+    answer: [A, B, D]
+    solution: |
+      1. Each request holds a thread for $W = 4 + 96 = 100$ ms. Little's law: $L = 500 \times 0.1 = 50$ busy threads on average, so A is true.
+      2. CPU demand is $500 \times 0.004 = 2$ core-seconds per second; on 4 cores that is $\rho = 0.5$, so B is true.
+      3. C is false: a thread is occupied during the database wait too, not only while using the CPU. Five threads would give a capacity of only 50 requests per second.
+      4. D is true: $W = 0.4$ s, so $L = 500 \times 0.4 = 200$. This is the lesson's warning that a slow dependency fills your pool.
+      5. E is false: sizing by cores ignores the waiting time; that rule fits CPU-bound work, not requests that mostly wait.
+      6. So the answer is **A, B, D**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      This is the lesson's fairness model: each message takes one tick, and the loop passes over the clients in order. What does it print?
+    code: |
+      from collections import deque
+
+      def serve(queues, per_turn):
+          queues = {k: deque(v) for k, v in queues.items()}
+          tick, done = 0, {}
+          while any(queues.values()):
+              for name, q in queues.items():
+                  for _ in range(min(per_turn, len(q))):
+                      q.popleft()
+                      tick += 1
+                      if not q:
+                          done[name] = tick
+          return done
+
+      work = {"A": range(5), "B": [1], "C": [1, 2]}
+      print(serve(work, per_turn=1))
+    options:
+      - '`{''A'': 5, ''B'': 6, ''C'': 8}`'
+      - '`{''B'': 2, ''C'': 3, ''A'': 8}`'
+      - '`{''B'': 2, ''C'': 5, ''A'': 8}`'
+      - '`{''A'': 8, ''B'': 8, ''C'': 8}`'
+    answer: C
+    solution: |
+      1. Queues: A has 5 messages, B has 1, C has 2. With `per_turn=1`, each pass takes at most one message from each client.
+      2. Pass 1: A (tick 1, 4 left), B (tick 2, empty, so `done['B'] = 2`), C (tick 3, 1 left).
+      3. Pass 2: A (tick 4, 3 left), B has nothing, C (tick 5, empty, so `done['C'] = 5`).
+      4. Passes 3 to 5: only A has messages; ticks 6, 7, 8, and A empties at tick 8: `done['A'] = 8`.
+      5. Keys enter `done` in the order the clients finish, so it prints `{'B': 2, 'C': 5, 'A': 8}`.
+      6. A is the draining policy (`per_turn` huge): A finishes at 5, B at 6, C at 8.
+      7. B forgets that C's second message has to wait for its next turn, after A's second message.
+      8. D would be true only if nothing finished until the end.
+      9. Note that A still finishes at tick 8: fairness cost nothing in total time.
+      10. So the answer is **C**.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about readiness interfaces are true? Select all that apply.
+    options:
+      - 'Each `select` call costs time proportional to the number of descriptors watched, even if only one is ready'
+      - '`poll` removes `select`''s limit of about 1,024 descriptors but still scans the whole list on every call'
+      - 'With epoll, a program registers its interest once, and each wait returns only the ready sockets'
+      - 'epoll switches every registered socket to non-blocking mode automatically'
+      - 'kqueue is the name of Linux''s improved version of epoll'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: every `select` call passes the whole set to the kernel, which scans it.
+      2. B is true: `poll` has no `FD_SETSIZE` limit but still scans every descriptor on each call.
+      3. C is true: that is exactly how epoll fixes the scaling; the cost of a wait is proportional to the number of ready sockets.
+      4. D is false: readiness notification does not change a socket's mode. The program must call `setblocking(False)` itself, as the lesson's `selector_echo.py` does.
+      5. E is false: kqueue belongs to the BSDs and macOS; Linux has epoll.
+      6. So the answer is **A, B, C**.
+
+  - id: q014
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A server has 8 GiB of memory. Each thread-per-connection client costs 56 KiB in user space (mostly the thread's touched stack) plus 8 KiB of kernel socket state. Ignoring everything else, how many connections fit?
+    options:
+      - '149,796'
+      - '1,048,576'
+      - '2,048'
+      - '131,072'
+    answer: D
+    solution: |
+      1. Cost per connection: $56 + 8 = 64$ KiB.
+      2. Memory: $8$ GiB $= 8 \times 1024 \times 1024$ KiB $= 8{,}388{,}608$ KiB.
+      3. Connections: $8{,}388{,}608 / 64 = 131{,}072$.
+      4. A divides by 56 KiB only, forgetting the kernel's socket state.
+      5. B divides by 8 KiB only, as if the threads cost nothing.
+      6. C is the figure for a 4 MiB process per connection, a different design.
+      7. So the answer is **D**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      In a selector-based server, `sock.send(data)` on a non-blocking socket returns 3,000 when `data` is 10,000 bytes long, because the client reads slowly. What should a correct event-driven server do?
+    options:
+      - 'Keep the remaining 7,000 bytes in that connection''s output buffer, register the socket for `EVENT_WRITE`, send more when it becomes writable, and unregister `EVENT_WRITE` once the buffer is empty'
+      - 'Call `send` again in a tight loop until all 10,000 bytes have gone'
+      - 'Switch the socket to blocking mode and call `sendall`'
+      - 'Drop the remaining 7,000 bytes, since TCP will retransmit anything missing'
+    answer: A
+    solution: |
+      1. On a non-blocking socket, `send` may accept only part of the data when the kernel's send buffer is full. The server must remember the rest.
+      2. The lesson's recipe: an output buffer per connection, registered for `EVENT_WRITE` while the buffer is non-empty. Unregistering once it empties matters, because an idle socket is almost always writable, and staying registered would wake the loop for nothing on every pass. So A is right.
+      3. B busy-waits: the loop spins on one slow client and serves nobody else.
+      4. C blocks the only thread until the slow client reads, so every other client waits: one blocking call blocks everyone.
+      5. D is wrong: TCP retransmits only bytes it was given. The 7,000 bytes were never handed to the kernel, so they would simply be lost.
+      6. So the answer is **A**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A service gets 1,000 requests per second. Each uses 1 ms of CPU on an 8-core machine and then waits 49 ms for a database. It runs a pool of 80 threads. One day the database slows down and each wait becomes 149 ms. What happens?
+    options:
+      - 'The CPU saturates, because each request now takes three times as long'
+      - 'Each request simply takes 150 ms instead of 50 ms, and the service stays stable'
+      - 'The pool is exhausted, the queue grows without limit and latency explodes, even though the CPU is mostly idle'
+      - 'Nothing changes, because the CPU time per request is unchanged'
+    answer: C
+    solution: |
+      1. Before: each request holds a thread for 50 ms, so Little's law gives $1000 \times 0.05 = 50$ busy threads. The pool of 80 copes.
+      2. After: each request holds a thread for 150 ms, so the same rate needs $1000 \times 0.15 = 150$ busy threads, more than the 80 available.
+      3. The pool can complete at most $80 / 0.15 \approx 533$ requests per second, but 1,000 arrive. The queue grows every second and waiting times grow without bound. So C is right.
+      4. A is wrong: CPU demand is still $1000 \times 0.001 = 1$ core-second per second, one eighth of the machine. Waiting uses no CPU.
+      5. B is wrong: that would need 150 threads; with 80 the system is unstable, so requests also wait in the queue.
+      6. D is wrong for the same reason: the bottleneck is threads held during the wait, not CPU.
+      7. This is why calls to other services need timeouts.
+      8. So the answer is **C**.
+
+  - id: q017
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      A threaded chat server broadcasts like this. Which statements are true? Select all that apply.
+    code: |
+      clients = set()
+      clients_lock = threading.Lock()
+
+      def broadcast(line, sender):
+          with clients_lock:
+              targets = list(clients - {sender})
+          for conn in targets:
+              try:
+                  conn.sendall(line)
+              except OSError:
+                  pass
+    options:
+      - 'In an event-driven server, code that reads shared state, awaits the network, then writes based on what it read is always safe, because there is only one thread'
+      - 'Taking the snapshot under the lock avoids `RuntimeError: Set changed size during iteration` when another thread adds a client'
+      - 'Sending outside the lock means one slow client does not stop other threads from adding or removing clients'
+      - 'It would be better to hold the lock during the `sendall` calls, so that no client can leave mid-broadcast'
+      - 'In a single-threaded event loop, `clients.add(conn)` between two awaits needs no lock'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: one thread removes interleaving *between* awaits, but at an `await` other tasks run, so state read before the await may have changed by the time the task writes. The lesson says the problem returns at every point where a task waits.
+      2. B is true: iterating over a set while another thread changes it raises that error; copying it to a list under the lock gives a stable snapshot.
+      3. C is true: the lock is held only for the quick copy, so it is never held during slow network I/O.
+      4. D is false: holding the lock during `sendall` makes every other thread queue behind the slowest client, serialising the whole server. The `except OSError` already handles a client that has gone.
+      5. E is true: with one thread, code between two waits runs without interruption, so a single `add` cannot interleave with another task.
+      6. So the answer is **B, C, E**.
+
+  - id: q018
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A single-worker server behaves like M/M/1 and runs at utilisation 0.8. Traffic grows by 10% (so utilisation becomes 0.88), and the service time does not change. By about how much does the average time in the system grow?
+    options:
+      - 'About 10%'
+      - 'About 67%'
+      - 'About 25%'
+      - 'About 400%'
+    answer: B
+    solution: |
+      1. $W = S / (1 - \rho)$. At $\rho = 0.8$, $W = S / 0.2 = 5S$.
+      2. Utilisation is $\lambda S / c$, so 10% more traffic gives $\rho = 0.8 \times 1.1 = 0.88$ and $W = S / 0.12 \approx 8.33S$.
+      3. The ratio is $8.33 / 5 \approx 1.67$: about 67% longer.
+      4. A assumes latency grows in proportion to load; near capacity it grows much faster (the hockey stick).
+      5. C is roughly the growth from $\rho = 0.8$ to $0.84$, not to $0.88$.
+      6. D would need utilisation to reach about 0.96, where $W = 25S$, five times $5S$.
+      7. Running close to capacity makes latency very sensitive to small changes in load, which is why the lesson says to keep headroom.
+      8. So the answer is **B**.
+
+  - id: q019
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      An attacker opens 5,000 connections to a thread-per-connection server and sends one header byte every 10 seconds on each. Which measures help the server survive? Select all that apply.
+    options:
+      - 'Giving each thread a larger stack'
+      - 'Per-connection idle and request timeouts that close connections making no progress'
+      - 'Bounding the number of connections or threads and rejecting extra ones early'
+      - 'Raising the `listen()` backlog to 100,000'
+      - 'Moving to an event-driven design, where a held connection costs a few KB instead of a thread'
+    answer: [B, C, E]
+    solution: |
+      1. This is the Slowloris attack: each connection never completes, so it ties up a thread for ever.
+      2. A does not help: bigger stacks make each held connection more expensive, so the attacker needs fewer of them.
+      3. B helps: timeouts free the resources held by connections that make no progress.
+      4. C helps: a bound turns the attack into rejected connections instead of an exhausted machine (bound every queue and refuse work you cannot do).
+      5. D does not help: the backlog only queues connections waiting to be accepted. These connections are already accepted and are holding threads.
+      6. E helps: the lesson notes that event-driven servers survive longer because idle connections are cheap, though they still need timeouts.
+      7. So the answer is **B, C, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Event loops and async I/O
+  # ------------------------------------------------------------------
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      `fetch` is defined with `async def` and contains a `print` as its first line. What does the statement `x = fetch()` do?
+    options:
+      - 'Runs `fetch` to completion and stores its return value in `x`'
+      - 'Runs `fetch` up to its first `await` and stores a coroutine in `x`'
+      - 'Raises `SyntaxError`, because an `async def` function must be awaited'
+      - 'Creates a coroutine object and stores it in `x`, without running any of `fetch`''s body'
+    answer: D
+    solution: |
+      1. Calling a coroutine function only creates a **coroutine** object, just as calling a generator function only creates a generator. So D is right, and the `print` does not run.
+      2. The body runs only when something drives it: `await fetch()`, `asyncio.create_task(fetch())` or `asyncio.run(fetch())`.
+      3. A and B are wrong because no part of the body runs at the call.
+      4. C is wrong: the call itself is legal anywhere. It is `await` that may only appear inside `async def`. Forgetting to await is a silent bug, not a syntax error.
+      5. So the answer is **D**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which of these, written inside a coroutine, block the whole asyncio event loop while they run? Select all that apply.
+    options:
+      - '`await asyncio.sleep(0.5)`'
+      - '`time.sleep(0.5)`'
+      - 'A query through a synchronous (blocking) database driver'
+      - '`await asyncio.to_thread(time.sleep, 0.5)`'
+      - 'Sorting 50 million numbers in the coroutine itself'
+    answer: [B, C, E]
+    solution: |
+      1. The loop has one thread. Anything that holds that thread without awaiting stops every other task.
+      2. A does not block: `asyncio.sleep` pauses this coroutine and returns control to the loop.
+      3. B blocks: `time.sleep` sleeps the thread itself.
+      4. C blocks: a synchronous driver waits in blocking socket calls.
+      5. D does not block: `to_thread` runs the blocking call in another thread, and the coroutine awaits its result, as in the lesson's "offloaded" example.
+      6. E blocks: a long computation never yields to the loop. Async makes waiting cheap, not computing faster.
+      7. So the answer is **B, C, E**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements describe the cooperative multitasking used by event loops? Select all that apply.
+    options:
+      - 'Tasks switch only at points where they choose to yield or await'
+      - 'The operating system can interrupt a task between any two instructions and run another'
+      - 'A task that never yields freezes every other task'
+      - 'Code between two awaits cannot be interleaved with another task on the same loop'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: in cooperative multitasking, a task gives up control only where it yields (in a generator) or awaits (in a coroutine).
+      2. B is false: that is **preemptive** multitasking, how the operating system schedules threads.
+      3. C is true: nobody can take the thread away from a task that never yields, so every other task waits.
+      4. D is true, and it is why event-loop code has so few race conditions; the races that remain happen *at* awaits.
+      5. So the answer is **A, C, D**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What does this program print, line by line?
+    code: |
+      def counter(n):
+          print("start")
+          for i in range(n):
+              yield i * 10
+          print("end")
+
+      g = counter(2)
+      print("made")
+      print(next(g))
+      print(next(g))
+      try:
+          next(g)
+      except StopIteration:
+          print("stop")
+    options:
+      - '`start`, `made`, `0`, `10`, `end`, `stop`'
+      - '`made`, `start`, `0`, `10`, `end`, `stop`'
+      - '`made`, `start`, `0`, `10`, `stop`'
+      - '`made`, `start`, `0`, `10`, `20`, `end`'
+    answer: B
+    solution: |
+      1. `g = counter(2)` only creates a generator; none of the body runs. So the first line printed is `made`.
+      2. The first `next(g)` starts the body: it prints `start`, enters the loop with `i = 0` and yields `0`, which is printed.
+      3. The second `next(g)` resumes after the `yield`: `i = 1`, it yields `10`, which is printed.
+      4. The third `next(g)` resumes, the loop ends, it prints `end`, and the function returns, which raises `StopIteration`; the `except` prints `stop`.
+      5. A is wrong because calling a generator function does not run its body. C forgets that the body after the loop runs on the third `next`. D runs the loop one time too many; `range(2)` gives only 0 and 1.
+      6. So the answer is **B**.
+
+  - id: q024
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about asyncio's tools are true? Select all that apply.
+    options:
+      - '`await asyncio.wait_for(aw, timeout=30)` raises `TimeoutError` after 30 s and cancels the inner operation'
+      - '`task.cancel()` makes the task''s current `await` raise `CancelledError`, so its `finally` blocks run'
+      - '`async with sem:` on an `asyncio.Semaphore(100)` lets at most 100 tasks into that section at once'
+      - 'The loop keeps a strong reference to every task from `create_task`, so you never need to keep one yourself'
+      - '`async with asyncio.TaskGroup() as tg:` leaves the block as soon as the first of its tasks finishes'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: `wait_for` raises `TimeoutError` and cancels what it was waiting for.
+      2. B is true: cancellation is delivered as `CancelledError` at the task's current await, so cleanup code can close connections.
+      3. C is true: that is the lesson's way to bound concurrency.
+      4. D is false: the loop holds only a weak reference, so an unreferenced task can disappear mid-flight. Keep a reference, or use a `TaskGroup`.
+      5. E is false: a `TaskGroup` does not leave the block until *all* its tasks have finished (and cancels the others if one fails).
+      6. So the answer is **A, B, C**.
+
+  - id: q025
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about `writer.write` and `await writer.drain()` on an asyncio stream are true? Select all that apply.
+    options:
+      - '`writer.write` never blocks: it appends the bytes to a buffer and returns'
+      - '`drain` waits until the peer has read every byte that was written'
+      - '`drain` pauses the coroutine while the buffer is above its high-water mark (64 KiB by default) and resumes it once the buffer drops below the low-water mark'
+      - 'A server that writes in a loop to a client who never reads, without calling `drain`, buffers without limit'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: `write` is not a coroutine and never waits; it only queues the data.
+      2. B is false: `drain` does not wait for the peer to read everything; it only waits while too much is buffered locally.
+      3. C is true: this is asyncio's **backpressure** mechanism.
+      4. D is true: without `drain` nothing ever slows the writer, so memory grows with every slow client. Hence the rule: always `drain` after writing in a loop.
+      5. So the answer is **A, C, D**.
+
+  - id: q026
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Using the lesson's mini `Loop` (ready callbacks run first in order; when none are ready, the clock jumps to the next timer; timers with equal times run in registration order), in what order do the messages appear?
+    code: |
+      loop = Loop()
+      loop.call_later(1.0, lambda: log("A"))
+      loop.call_soon(lambda: log("B"))
+      loop.call_later(0.5, lambda: (log("C"), loop.call_soon(lambda: log("E"))))
+      loop.call_later(1.0, lambda: log("D"))
+      loop.run()
+    options:
+      - 'A, B, C, E, D'
+      - 'B, C, E, A, D'
+      - 'B, C, A, D, E'
+      - 'B, C, D, A, E'
+    answer: B
+    solution: |
+      1. At the start, B is the only ready callback, so it runs first, at $t = 0$.
+      2. No callback is ready, so the clock jumps to the earliest timer: C at $t = 0.5$. C logs and calls `call_soon` for E.
+      3. E is now on the ready queue, and ready callbacks run before the clock moves again, so E runs next, still at $t = 0.5$.
+      4. The clock jumps to $t = 1.0$. A and D are both due; A was registered first, so A runs, then D.
+      5. Order: B, C, E, A, D. Running the loop prints exactly this.
+      6. A runs timer A before B, but ready callbacks run before any timer. C and D postpone E until all timers are done, forgetting that E becomes ready at 0.5. D also swaps A and D, ignoring the tie-break by registration order.
+      7. So the answer is **B**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this program print (times rounded to 0.1 s)?
+    code: |
+      import asyncio, time
+
+      async def f(n, d):
+          await asyncio.sleep(d)
+          return n
+
+      async def main():
+          start = time.perf_counter()
+          r = await asyncio.gather(f(1, 0.3), f(2, 0.1), f(3, 0.2))
+          print(r, round(time.perf_counter() - start, 1))
+          start = time.perf_counter()
+          for n, d in [(1, 0.3), (2, 0.1), (3, 0.2)]:
+              await f(n, d)
+          print(round(time.perf_counter() - start, 1))
+
+      asyncio.run(main())
+    options:
+      - '`[2, 3, 1] 0.3` then `0.6`'
+      - '`[1, 2, 3] 0.6` then `0.6`'
+      - '`[1, 2, 3] 0.3` then `0.6`'
+      - '`[1, 2, 3] 0.3` then `0.3`'
+    answer: C
+    solution: |
+      1. `gather` runs the three coroutines concurrently. All three sleeps overlap, so the gather takes as long as the longest, 0.3 s.
+      2. `gather` returns results in the order of its arguments, not the order of completion: `[1, 2, 3]`, even though `f(2, 0.1)` finished first.
+      3. The `for` loop awaits each coroutine before starting the next, so the sleeps add up: $0.3 + 0.1 + 0.2 = 0.6$ s.
+      4. Running the program prints `[1, 2, 3] 0.3` and then `0.6`.
+      5. A lists results in completion order. B treats the gather as sequential. D treats the loop as concurrent, but each `await` there finishes before the next coroutine is even created.
+      6. So the answer is **C**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this round-robin scheduler print?
+    code: |
+      from collections import deque
+
+      def task(name, steps):
+          for i in range(steps):
+              print(f"{name}{i}", end=" ")
+              yield
+
+      def run_all(tasks):
+          queue = deque(tasks)
+          while queue:
+              t = queue.popleft()
+              try:
+                  next(t)
+                  queue.append(t)
+              except StopIteration:
+                  pass
+
+      run_all([task("A", 2), task("B", 3), task("C", 1)])
+    options:
+      - '`A0 A1 B0 B1 B2 C0`'
+      - '`A0 B0 C0 A1 B1 C1 B2`'
+      - '`A0 B0 C0 B1 A1 B2`'
+      - '`A0 B0 C0 A1 B1 B2`'
+    answer: D
+    solution: |
+      1. The queue starts as A, B, C. Each `next` runs a task up to its next `yield`, printing one step, and the task goes to the back of the queue.
+      2. Round 1: A prints `A0`, B prints `B0`, C prints `C0`. Queue: A, B, C.
+      3. Round 2: A prints `A1`. B prints `B1`. C resumes, its loop ends after one step, so it raises `StopIteration` without printing and is dropped. Queue: A, B.
+      4. Round 3: A resumes and finishes (dropped, nothing printed). B prints `B2`. Queue: B.
+      5. B resumes and finishes. The output is `A0 B0 C0 A1 B1 B2`.
+      6. A is what running each task to completion would give, not round-robin. B invents a `C1`, but `task("C", 1)` has only one step. C gets the order of round 2 wrong: the queue order stays A before B.
+      7. So the answer is **D**.
+
+  - id: q029
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      This drives a stack of coroutines by hand, as the event loop does. What does it print?
+    code: |
+      class Waiter:
+          def __await__(self):
+              reply = yield "wake me"
+              return reply
+
+      async def inner():
+          data = await Waiter()
+          return data * 2
+
+      async def outer():
+          result = await inner()
+          return result + 1
+
+      coro = outer()
+      print(coro.send(None))
+      try:
+          coro.send(20)
+      except StopIteration as stop:
+          print(stop.value)
+    options:
+      - '`wake me` then `41`'
+      - '`None` then `41`'
+      - '`wake me` then `21`'
+      - '`wake me` then `40`'
+    answer: A
+    solution: |
+      1. `coro.send(None)` starts `outer`, which awaits `inner()`, which awaits `Waiter()`. `Waiter.__await__` is a generator, and its `yield "wake me"` travels all the way up and out of `send`. So the first line is `wake me`.
+      2. `coro.send(20)` resumes the bottom-most yield: `reply = 20`, so `await Waiter()` in `inner` evaluates to 20.
+      3. `inner` returns `20 * 2 = 40`, so `result = 40` in `outer`, which returns `40 + 1 = 41`.
+      4. When the outermost coroutine returns, `send` raises `StopIteration` carrying the return value, so it prints `41`.
+      5. B is wrong: the value yielded at the bottom is what the driver receives, not `None`. C skips the doubling in `inner`. D forgets the `+ 1` in `outer`.
+      6. So the answer is **A**.
+
+  - id: q030
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Someone forgot an `await`. Which statements about this code are true? Select all that apply.
+    code: |
+      async def save(record):
+          print("saving", record)
+          return True
+
+      result = save("alice")      # missing await
+    options:
+      - '`saving alice` is never printed'
+      - '`result` is a coroutine object'
+      - '`result is True` evaluates to `True`'
+      - '`if save("bob"):` would take the true branch'
+      - 'Python raises `TypeError` at the call, because a coroutine function must be awaited'
+    answer: [A, B, D]
+    solution: |
+      1. Calling `save("alice")` only creates a coroutine; the body, including the `print`, never runs. A and B are true (running it shows the type name `coroutine`).
+      2. C is false: `result` is the coroutine object, not the `True` it would have returned.
+      3. D is true: a coroutine object is truthy, so a check like `if save(x):` silently "succeeds" without saving anything. This is the danger the lesson points out.
+      4. E is false: there is no exception at the call. Python only warns `coroutine ... was never awaited` later, when the object is garbage-collected.
+      5. So the answer is **A, B, D**.
+
+  - id: q031
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's heartbeat model, a heartbeat task aims to run at 0.1, 0.2, 0.3, ... s. A request arrives at 0.12 s, and its handler does 0.35 s of work *without awaiting* (blocking the loop until 0.47 s). After the block, each beat that is overdue runs immediately. What is the lateness of the first five beats?
+    options:
+      - '`[0.0, 0.27, 0.17, 0.07, 0.0]`'
+      - '`[0.0, 0.27, 0.0, 0.0, 0.0]`'
+      - '`[0.0, 0.35, 0.25, 0.15, 0.05]`'
+      - '`[0.0, 0.0, 0.0, 0.0, 0.0]`'
+    answer: A
+    solution: |
+      1. The beat due at 0.1 s runs on time, before the request arrives: lateness 0.0.
+      2. From 0.12 s to 0.47 s the handler holds the only thread. The beat due at 0.2 s cannot run until 0.47 s: lateness $0.47 - 0.2 = 0.27$.
+      3. That beat then asks to sleep until 0.3 s, which is already past, so it runs at once at 0.47 s: lateness $0.17$. The same happens for the beat due at 0.4 s: lateness $0.07$.
+      4. The beat due at 0.5 s is in the future when the clock is at 0.47 s, so it runs on time: lateness 0.0. Running the lesson's model with these numbers gives `[0.0, 0.27, 0.17, 0.07, 0.0, ...]`.
+      5. B forgets that the later beats queued behind the same blocked thread. C measures lateness from the start of the block instead of from each beat's due time. D is what offloading the work (awaiting it) would give.
+      6. So the answer is **A**.
+
+  - id: q032
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this program print? (Python 3.11 or later.)
+    code: |
+      import asyncio
+
+      async def slow():
+          try:
+              await asyncio.sleep(10)
+          finally:
+              print("cleanup")
+
+      async def main():
+          try:
+              await asyncio.wait_for(slow(), timeout=0.1)
+          except TimeoutError:
+              print("timeout")
+          print("done")
+
+      asyncio.run(main())
+    options:
+      - '`timeout`, `done` (and `cleanup` 10 s later)'
+      - '`cleanup`, `timeout`, `done`'
+      - '`timeout`, `cleanup`, `done`'
+      - '`done` only'
+    answer: B
+    solution: |
+      1. After 0.1 s, `wait_for` gives up and **cancels** the inner coroutine: its pending `await asyncio.sleep(10)` raises `CancelledError` inside `slow`.
+      2. The `finally` block runs as the cancellation unwinds `slow`, printing `cleanup`.
+      3. `wait_for` waits for the cancellation to finish and then raises `TimeoutError` in `main`, which prints `timeout`, and then `done`. Running it prints `cleanup`, `timeout`, `done`.
+      4. A is wrong: the inner operation is cancelled, not left running for 10 s.
+      5. C has the order backwards: the cleanup happens before `wait_for` raises.
+      6. D is wrong: the `TimeoutError` is caught and printed. (Since Python 3.11, `asyncio.TimeoutError` is the built-in `TimeoutError`.)
+      7. So the answer is **B**.
+
+  - id: q033
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Three clients join the same room at the same moment. What does this program print?
+    code: |
+      import asyncio
+
+      rooms, loads = {}, 0
+
+      async def load(room):
+          global loads
+          loads += 1
+          await asyncio.sleep(0.01)          # pretend to read from a database
+          return f"state of {room}"
+
+      async def join(room):
+          if room not in rooms:
+              rooms[room] = await load(room)
+
+      async def main():
+          await asyncio.gather(join("lobby"), join("lobby"), join("lobby"))
+          print(loads)
+
+      asyncio.run(main())
+    options:
+      - '`1`, because the event loop has only one thread, so there is no race'
+      - '`2`'
+      - '`3`'
+      - 'It varies from run to run with the operating system''s thread scheduling'
+    answer: C
+    solution: |
+      1. `gather` starts the three `join` tasks. The first checks `"lobby" not in rooms` (true), calls `load`, which increments `loads` to 1 and pauses at its `await asyncio.sleep`.
+      2. While it is paused, the second task runs. `rooms` is still empty, because the first task has not stored anything yet, so it also calls `load`: `loads = 2`. The third does the same: `loads = 3`.
+      3. All three sleeps then end and each task stores its result. Running it prints `3`.
+      4. A is the trap the lesson warns about: one thread prevents interleaving *between* awaits, but at an await any other task may run. The check and the write are separated by an await.
+      5. B has no basis: nothing makes exactly one task see the updated dictionary.
+      6. D is wrong: there are no threads here, and the event loop's ordering is deterministic, so it prints 3 every time.
+      7. The fix is to check again after the await, record a pending load before awaiting, or use an `asyncio.Lock`.
+      8. So the answer is **C**.
+
+  - id: q034
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      About how long does this take (rounded to 0.1 s)?
+    code: |
+      import asyncio, time
+
+      async def main():
+          sem = asyncio.Semaphore(3)
+          async def job():
+              async with sem:
+                  await asyncio.sleep(0.1)
+          start = time.perf_counter()
+          await asyncio.gather(*(job() for _ in range(10)))
+          print(round(time.perf_counter() - start, 1))
+
+      asyncio.run(main())
+    options:
+      - '0.1 s'
+      - '0.3 s'
+      - '0.4 s'
+      - '1.0 s'
+    answer: C
+    solution: |
+      1. All ten jobs start at once, but the semaphore lets only three into the `async with` block at a time.
+      2. The jobs therefore run in waves: 3 (0 to 0.1 s), 3 (0.1 to 0.2 s), 3 (0.2 to 0.3 s), and the last 1 (0.3 to 0.4 s).
+      3. The number of waves is $\lceil 10 / 3 \rceil = 4$, so the total is about $4 \times 0.1 = 0.4$ s. Running it prints `0.4`.
+      4. A ignores the semaphore (all ten at once). B computes $10/3 \approx 3$ waves, forgetting the remainder needs a wave of its own. D runs the jobs one at a time, as if the semaphore allowed only one.
+      5. So the answer is **C**.
+
+  - id: q035
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      What list does this print?
+    code: |
+      import asyncio
+
+      out = []
+
+      async def work(n):
+          out.append(f"start{n}")
+          await asyncio.sleep(0)
+          out.append(f"end{n}")
+
+      async def main():
+          t1 = asyncio.create_task(work(1))
+          out.append("main")
+          t2 = asyncio.create_task(work(2))
+          await t1
+          await t2
+          print(out)
+
+      asyncio.run(main())
+    options:
+      - '`[''start1'', ''end1'', ''main'', ''start2'', ''end2'']`'
+      - '`[''start1'', ''main'', ''start2'', ''end1'', ''end2'']`'
+      - '`[''main'', ''start1'', ''end1'', ''start2'', ''end2'']`'
+      - '`[''main'', ''start1'', ''start2'', ''end1'', ''end2'']`'
+    answer: D
+    solution: |
+      1. `create_task` does not run the coroutine; it schedules the task's first step on the ready queue (like `call_soon` in the mini loop). `main` keeps running.
+      2. So `main` appends `"main"` first, then schedules task 2.
+      3. `await t1` pauses `main`. The loop runs the ready tasks in order: task 1 appends `start1` and pauses at `sleep(0)`; task 2 appends `start2` and pauses.
+      4. Both sleeps of zero just yield once, so task 1 resumes and appends `end1`, then task 2 appends `end2`. Running it prints `['main', 'start1', 'start2', 'end1', 'end2']`.
+      5. A and B assume `create_task` starts running the task immediately. C forgets that `await asyncio.sleep(0)` gives the other ready task its turn before task 1 continues.
+      6. So the answer is **D**.
+
+  - id: q036
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Recall the lesson's mini `Task` class. Which statements about it are true? Select all that apply.
+    code: |
+      class Task(Future):
+          def __init__(self, coro):
+              super().__init__()
+              self.coro = coro
+              loop.call_soon(self.step)
+          def step(self):
+              try:
+                  fut = self.coro.send(None)
+              except StopIteration as stop:
+                  self.set_result(stop.value)
+              else:
+                  fut.callbacks.append(lambda: loop.call_soon(self.step))
+    options:
+      - 'Because `Task` is a `Future`, one task can `await` another task'
+      - 'Creating a `Task` runs the coroutine''s first step before the constructor returns'
+      - 'When the coroutine yields an unfinished future, the task arranges to be put back on the ready queue once that future is done'
+      - 'When the coroutine returns, its return value becomes the task''s result'
+      - 'The loop runs tasks in order of a priority stored on each task'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: `Task` subclasses `Future`, so awaiting it parks the awaiting task until `set_result` is called, which is how `main` in the lesson awaits the download tasks.
+      2. B is false: the constructor only calls `loop.call_soon(self.step)`; the first step runs later, when the loop reaches it on the ready queue.
+      3. C is true: the `else` branch adds a callback to the future that schedules `self.step` again.
+      4. D is true: a returning coroutine raises `StopIteration` with the value, and `step` passes `stop.value` to `set_result`.
+      5. E is false: there are no priorities; the ready queue is first in, first out.
+      6. So the answer is **A, C, D**.
+
+  - id: q037
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which statements about classic asyncio mistakes are true? Select all that apply.
+    options:
+      - 'Moving CPU-heavy work into a coroutine makes it run faster, because the event loop is more efficient than threads'
+      - 'Catching `CancelledError` with a bare `except:` and carrying on can make timeouts and shutdown hang'
+      - 'Calling `asyncio.run(main())` inside an already running loop, as in a Jupyter notebook, fails; there you `await main()` directly'
+      - 'Gathering a million tasks that each open a connection is safe, because tasks are cheap'
+      - 'Writing to a slow client in a loop without `await writer.drain()` lets memory grow with every slow client'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: async makes *waiting* cheap. CPU-bound work runs no faster on an event loop, and it blocks every other task while it runs.
+      2. B is true: cancellation arrives as `CancelledError`; swallowing it means a cancelled task keeps running, so timeouts and shutdown wait for it.
+      3. C is true: `asyncio.run` creates a new loop and refuses to run inside one that is already running.
+      4. D is false: each task is cheap, but each *connection* uses a file descriptor and socket buffers, and the server at the other end sees a flood. Bound it with a semaphore or a fixed set of workers reading an `asyncio.Queue`.
+      5. E is true: `write` only appends to a buffer; `drain` is the backpressure.
+      6. So the answer is **B, C, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: HTTP in depth
+  # ------------------------------------------------------------------
+  - id: q038
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A chunked HTTP/1.1 body begins with the line `1a\r\n`. How many bytes of data does that first chunk carry?
+    options:
+      - '1'
+      - '10'
+      - '26'
+      - 'None: `1a` is not a valid size, so the body is malformed'
+    answer: C
+    solution: |
+      1. Chunk sizes are written in **hexadecimal**.
+      2. `1a` in hexadecimal is $1 \times 16 + 10 = 26$. So 26 bytes of data follow, then a CRLF.
+      3. A reads only the first digit. B confuses the hexadecimal digit `a` (ten) with the size.
+      4. D treats the size as decimal; in hexadecimal, `a` is a perfectly valid digit.
+      5. So the answer is **C**.
+
+  - id: q039
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which of these HTTP/1.1 responses have no body, whatever their headers say? Select all that apply.
+    options:
+      - 'A response to a `HEAD` request that carries `Content-Length: 5120`'
+      - 'A `204 No Content` response'
+      - 'A `304 Not Modified` response'
+      - 'A `404 Not Found` response with `Content-Length: 9`'
+      - 'A `200 OK` response to `GET` with `Transfer-Encoding: chunked`'
+    answer: [A, B, C]
+    solution: |
+      1. RFC 9112's first framing rule: responses to `HEAD`, and responses with status 1xx, 204 or 304, have no body, whatever the headers say.
+      2. A has no body: the `Content-Length` of a `HEAD` response describes what a `GET` would return, not bytes that follow.
+      3. B and C have no body by their status codes.
+      4. D has a body of 9 bytes: an error response is an ordinary response with a body.
+      5. E has a chunked body, framed by the chunk sizes.
+      6. A client that tried to read a body after A, B or C would hang or misread the next response.
+      7. So the answer is **A, B, C**.
+
+  - id: q040
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      An HTTP/1.1 request carries both `Content-Length: 44` and `Transfer-Encoding: chunked`. What do the rules say?
+    options:
+      - '`Content-Length` wins, because it is the more precise header'
+      - 'Chunked encoding wins, a server must not forward both, and a careful server rejects the message as ambiguous'
+      - 'Whichever header appears first in the request wins'
+      - 'The body runs until the client closes the connection'
+    answer: B
+    solution: |
+      1. RFC 9112 checks `Transfer-Encoding: chunked` before `Content-Length`, so chunked wins (B).
+      2. Because a message with both is exactly the trigger for **request smuggling**, a server must not forward both, and a robust parser rejects the message outright.
+      3. A is the mistake a lenient front end makes, and the disagreement between it and a chunked-reading back end is what lets an attacker hide a second request.
+      4. C is not a rule; header order does not decide framing.
+      5. D is the rule only for a response with neither header; and requests without a length have no body at all.
+      6. So the answer is **B**.
+
+  - id: q041
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which HTTP methods are **safe** (read-only: the client asks for no change on the server)? Select all that apply.
+    options:
+      - '`GET`'
+      - '`PUT`'
+      - '`HEAD`'
+      - '`DELETE`'
+      - '`OPTIONS`'
+    answer: [A, C, E]
+    solution: |
+      1. A method is safe if the client does not request any change on the server. The lesson's table lists `GET`, `HEAD` and `OPTIONS` as safe.
+      2. A, C and E are therefore safe: they read a resource, its headers, or what is allowed.
+      3. B (`PUT`) is idempotent but not safe: it replaces the resource with the body.
+      4. D (`DELETE`) is idempotent but not safe: it removes the resource.
+      5. So the answer is **A, C, E**.
+
+  - id: q042
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A resource has moved to a new address for good. The server wants clients to repeat a `POST` there with the same method and body. Which status code promises exactly that?
+    options:
+      - '301 Moved Permanently'
+      - '302 Found'
+      - '307 Temporary Redirect'
+      - '308 Permanent Redirect'
+    answer: D
+    solution: |
+      1. Two questions decide the code: is the move permanent or temporary, and must the client keep the method and body?
+      2. 301 and 308 are permanent; 302 and 307 are temporary. Only 307 and 308 promise to keep the method and body.
+      3. Permanent and method-preserving is **308** (D).
+      4. A is permanent but does not promise to keep the method; clients have historically turned a `POST` into a `GET`.
+      5. B and C are temporary moves; C keeps the method but tells clients the old address stays valid.
+      6. So the answer is **D**.
+
+  - id: q043
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      On an HTTP/2 connection, which of these stream identifiers could the client use to start a new request?
+    options:
+      - '0'
+      - '2'
+      - '7'
+      - '4'
+    answer: C
+    solution: |
+      1. In HTTP/2, streams started by the client have **odd** identifiers (1, 3, 5, ...).
+      2. Stream 0 is reserved for the connection itself, for frames such as SETTINGS and PING, so A cannot carry a request.
+      3. Even identifiers (B, D) belong to streams started by the server.
+      4. 7 is odd and non-zero, so the client may use it (C).
+      5. So the answer is **C**.
+
+  - id: q044
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about QUIC and HTTP/3 are true? Select all that apply.
+    options:
+      - 'HTTP/3 compresses headers with HPACK, unchanged from HTTP/2'
+      - 'QUIC runs over UDP and is usually implemented in applications and libraries rather than in the kernel'
+      - 'A QUIC connection is identified by connection IDs, so it can survive a phone moving from Wi-Fi to mobile data'
+      - 'QUIC runs over TCP but adds independent streams on top'
+      - 'QUIC combines the transport and TLS 1.3 handshakes, so a new connection needs one round trip'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: HTTP/3 uses **QPACK**, a variant of HPACK that copes with header blocks arriving out of order on independent streams.
+      2. B is true: running over UDP lets QUIC live in user space, so it can be improved without waiting for every operating system to update.
+      3. C is true: this is **connection migration**; a TCP connection, identified by its five-tuple, would break when the IP address changed.
+      4. D is false: QUIC replaces TCP. Running over TCP would bring back TCP's in-order delivery and its head-of-line blocking.
+      5. E is true: TCP plus TLS needs one round trip each; QUIC does both together.
+      6. So the answer is **B, C, E**.
+
+  - id: q045
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      An HPACK header block contains the single byte `0x82`. What does it represent?
+    options:
+      - 'An indexed field: static table entry 2, `:method: GET`'
+      - 'A literal string of length 2'
+      - 'An indexed field: entry 130 of the dynamic table'
+      - 'A literal field whose name is entry 2 and whose value follows'
+    answer: A
+    solution: |
+      1. `0x82` in binary is `1000 0010`. A leading 1 bit marks an **indexed field**.
+      2. The remaining 7 bits hold the index: `000 0010` = 2.
+      3. Static table entry 2 is `:method: GET`, so one byte stands for a whole header field (A).
+      4. B is wrong: a string's length is preceded by its own Huffman flag bit and only appears inside a literal field.
+      5. C reads all 8 bits as the index (0x82 = 130), forgetting that the top bit is the flag.
+      6. D describes a literal with incremental indexing, which starts with the bits `01`, not `1`.
+      7. So the answer is **A**.
+
+  - id: q046
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      def encode_chunked(pieces):
+          out = b""
+          for piece in pieces:
+              if piece:
+                  out += f"{len(piece):x}\r\n".encode() + piece + b"\r\n"
+          return out + b"0\r\n\r\n"
+
+      print(encode_chunked([b"Hello, ", b"", b"network programming"]))
+    options:
+      - '`b''7\r\nHello, \r\n19\r\nnetwork programming\r\n0\r\n\r\n''`'
+      - '`b''7\r\nHello, \r\n0\r\n\r\n13\r\nnetwork programming\r\n0\r\n\r\n''`'
+      - '`b''7\r\nHello, \r\n13\r\nnetwork programming\r\n0\r\n\r\n''`'
+      - '`b''7\r\nHello, \r\n13\r\nnetwork programming\r\n''`'
+    answer: C
+    solution: |
+      1. First piece: `b"Hello, "` has 7 bytes; `f"{7:x}"` is `7`, so the chunk is `7\r\nHello, \r\n`.
+      2. Second piece: `b""` is falsy, so the `if` skips it. This matters, because an empty chunk (`0\r\n\r\n`) would mean "end of body".
+      3. Third piece: `b"network programming"` has 19 bytes; in hexadecimal 19 is `13`, so the chunk is `13\r\nnetwork programming\r\n`.
+      4. Finally the last-chunk marker `0\r\n` and the empty line ending the (absent) trailers: `0\r\n\r\n`.
+      5. Running it prints `b'7\r\nHello, \r\n13\r\nnetwork programming\r\n0\r\n\r\n'`.
+      6. A writes the size in decimal. B sends the empty piece as a chunk, which would end the body early. D forgets the terminating chunk, so a receiver would wait for more.
+      7. So the answer is **C**.
+
+  - id: q047
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Which 9 bytes form the HTTP/2 frame header for a HEADERS frame (type 0x1) on stream 5, with both END_STREAM (0x1) and END_HEADERS (0x4) set and a 300-byte payload?
+    options:
+      - '`00 01 2c 01 05 00 00 00 05`'
+      - '`00 01 35 01 05 00 00 00 05`'
+      - '`00 01 2c 01 04 00 00 00 05`'
+      - '`00 00 01 2c 01 05 00 00 05`'
+    answer: A
+    solution: |
+      1. Length, 24 bits: $300 = 0x12c$, so `00 01 2c`. The length counts only the payload, not the 9-byte header.
+      2. Type, 8 bits: HEADERS is `01`.
+      3. Flags, 8 bits: END_STREAM | END_HEADERS $= 0x1 \mid 0x4 = 0x5$, so `05`.
+      4. Reserved bit plus 31-bit stream identifier: `00 00 00 05`.
+      5. Together: `00 01 2c 01 05 00 00 00 05`, which is what `struct.pack("!I", 300)[1:] + struct.pack("!BBI", 1, 5, 5)` produces.
+      6. B adds the header to the length ($309 = 0x135$), a mistake the lesson warns about.
+      7. C sets only END_HEADERS, so the request would seem to have a body still to come.
+      8. D uses a 32-bit length, shifting every later field by one byte.
+      9. So the answer is **A**.
+
+  - id: q048
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      HPACK sends an indexed field as the flag bit 1 followed by the index as a 7-bit-prefix integer. How is index 130 encoded?
+    options:
+      - '`82`'
+      - '`ff 82 01`'
+      - '`ff 03`'
+      - '`80 82 01`'
+    answer: C
+    solution: |
+      1. With a 7-bit prefix the largest value that fits in the first byte is $2^7 - 1 = 127$, and only values *less than* 127 are sent in it directly.
+      2. 130 does not fit, so the 7 prefix bits are all set to one: with the flag that is `0x80 | 0x7f = 0xff`.
+      3. The remainder is $130 - 127 = 3$, which is less than 128, so it is sent as one final byte without the "more follows" bit: `03`.
+      4. Result: `ff 03`.
+      5. A sets the flag on 2, so it means index 2, not 130: the 128 overflowed out of the 7-bit field.
+      6. B forgets to subtract 127 before writing the remainder (it writes 130 itself as `82 01`).
+      7. D never fills the prefix, so a decoder would read index 0 and stop.
+      8. So the answer is **C**.
+
+  - id: q049
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      An HPACK encoder starts with an empty dynamic table and sends the lesson's three requests from RFC 7541 Appendix C.3. Request 1 adds `:authority: www.example.com`; request 2 adds `cache-control: no-cache`. In request 3, the field `:authority: www.example.com` is sent again. Which byte encodes it?
+    options:
+      - '`0xbe` (index 62)'
+      - '`0xbf` (index 63)'
+      - '`0x81` (static entry 1)'
+      - '`0x41` followed by the value as a string'
+    answer: B
+    solution: |
+      1. New dynamic entries go at the front, numbered from 62. After request 1, `:authority: www.example.com` is index 62.
+      2. Request 2 inserts `cache-control: no-cache`, which becomes index 62 and pushes the host down to 63.
+      3. The exact pair is in the table, so it is sent as an indexed field: `0x80 | 63 = 0xbf`. The lesson's encoder reproduces the RFC's bytes `82 87 85 bf ...` for request 3.
+      4. A is the index it had in request 2, before `cache-control` was added.
+      5. C is static entry 1, which is `:authority` with an *empty* value, not this host.
+      6. D would send the value again as a literal, wasting the table entry.
+      7. So the answer is **B**.
+
+  - id: q050
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A server sends a single unfragmented WebSocket text frame (opcode 1) with a 200-byte payload. What are the header bytes?
+    options:
+      - '`81 c8`'
+      - '`01 7e 00 c8`'
+      - '`81 7f 00 00 00 00 00 00 00 c8`'
+      - '`81 7e 00 c8`'
+    answer: D
+    solution: |
+      1. First byte: FIN = 1 (last fragment) and opcode 1: `0x80 | 0x01 = 0x81`.
+      2. Second byte: the MASK bit is 0, because only client-to-server frames are masked. The 7-bit length can hold 0 to 125 directly; 200 is too big, so it is 126 (`0x7e`), meaning a 16-bit length follows.
+      3. The 16-bit length: $200 = 0x00c8$, so `00 c8`.
+      4. Header: `81 7e 00 c8`, which the lesson's `ws_frame` produces.
+      5. A puts 200 in the 7-bit field: `0xc8` has its top bit set, so it would read as MASK = 1 with length 72.
+      6. B clears the FIN bit, announcing more fragments that never come.
+      7. C uses the 64-bit form, which is only for lengths of 65,536 and more.
+      8. So the answer is **D**.
+
+  - id: q051
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      A front-end proxy and a back-end server disagree about where requests end, and an attacker exploits it. Which statements about this **HTTP request smuggling** are true? Select all that apply.
+    options:
+      - 'The classic trigger is a request carrying both `Content-Length` and `Transfer-Encoding: chunked`'
+      - 'If the front end uses `Content-Length` and the back end uses chunked encoding, bytes after `0\r\n\r\n` become the start of the next request on the back-end connection'
+      - 'Using HTTPS between the browser and the front end prevents it'
+      - 'A parser that rejects ambiguous or malformed lengths, rather than guessing, protects against it'
+      - 'It needs only one HTTP processor in the path'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: two framing headers give two parsers a chance to choose differently.
+      2. B is true: the back end thinks the first request ended at the zero-size chunk and treats the hidden bytes as the next request, which the next user's request then completes.
+      3. C is false: TLS protects the bytes in transit; the disagreement happens after decryption, between two HTTP parsers.
+      4. D is true: the lesson's rule is to be strict, because every lenient guess is a disagreement waiting to happen.
+      5. E is false: smuggling exploits a *chain* of processors (load balancer, cache, proxy, application) that parse the same bytes differently.
+      6. So the answer is **A, B, D**.
+
+  - id: q052
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Use the lesson's crude page-load model. A page needs 30 objects of 25,000 bytes from one host, over a 10 Mbit/s path with a 50 ms round trip. HTTP/1.1 uses 6 connections, each fetching its objects one after another (one round trip per object); HTTP/2 sends every request at once on one connection (one round trip). Both pay the same time to move the bytes. How much faster is HTTP/2?
+    options:
+      - '0.05 s'
+      - '0.25 s'
+      - '0.20 s'
+      - '1.45 s'
+    answer: C
+    solution: |
+      1. Time for the bytes: $30 \times 25{,}000 = 750{,}000$ bytes; $10$ Mbit/s $= 1{,}250{,}000$ bytes/s; so $750{,}000 / 1{,}250{,}000 = 0.6$ s, the same for both.
+      2. HTTP/1.1: each connection fetches $\lceil 30 / 6 \rceil = 5$ objects, paying 5 round trips: $5 \times 0.05 = 0.25$ s, total $0.85$ s.
+      3. HTTP/2: one round trip, $0.05$ s, total $0.65$ s.
+      4. Difference: $0.85 - 0.65 = 0.20$ s.
+      5. A is one round trip, the HTTP/2 latency cost only. B is the HTTP/1.1 latency cost alone, forgetting that HTTP/2 still pays one round trip. D uses 30 sequential round trips on one connection, ignoring the six connections.
+      6. So the answer is **C**.
+
+  - id: q053
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      An HPACK dynamic table has a size limit of 100 bytes, where each entry counts as name length + value length + 32. Starting empty, the encoder inserts, in order, `custom-key: custom-value`, then `x-id: abc`, then `x-id: abcd`. What does the table hold afterwards?
+    options:
+      - 'All three entries, with `x-id: abcd` at index 62'
+      - '`x-id: abcd` at index 62 and `x-id: abc` at index 63'
+      - '`custom-key: custom-value` at index 62 and `x-id: abc` at index 63'
+      - 'Only `x-id: abcd`, at index 62'
+    answer: B
+    solution: |
+      1. Entry sizes: `custom-key: custom-value` is $10 + 12 + 32 = 54$; `x-id: abc` is $4 + 3 + 32 = 39$; `x-id: abcd` is $4 + 4 + 32 = 40$.
+      2. After two insertions the table holds $54 + 39 = 93$ bytes, within the limit.
+      3. Inserting the third makes $133 > 100$, so the **oldest** entry is evicted: `custom-key: custom-value` goes, leaving $39 + 40 = 79$ bytes.
+      4. New entries go at the front, so `x-id: abcd` is index 62 and `x-id: abc` is 63.
+      5. A ignores the size limit. C evicts the newest instead of the oldest. D evicts more than necessary: after removing one entry the table already fits.
+      6. So the answer is **B**.
+
+  - id: q054
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Three streams share one connection, their packets interleaved. One packet carrying data for stream 2 is lost and retransmitted one round trip later. Which statements are true? Select all that apply.
+    options:
+      - 'Over HTTP/2 on TCP, data for streams 0 and 1 that arrived after the lost packet waits in the receiver until the retransmission arrives'
+      - 'Over HTTP/3 on QUIC, streams 0 and 1 are delivered on time and only stream 2 waits'
+      - 'HTTP/2''s multiplexing already removed head-of-line blocking at every layer'
+      - 'On a lossy mobile network, one HTTP/2 connection can do worse than HTTP/1.1''s six connections'
+      - 'HTTP/3 avoids the delay because QUIC never loses packets'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: TCP delivers one ordered byte stream and knows nothing about HTTP/2 streams, so bytes after a gap wait, whatever stream they belong to.
+      2. B is true: QUIC delivers each stream in order independently, so a gap in stream 2 holds up only stream 2. In the lesson's simulation every stream finished at about 160 ms over TCP, but only stream 2 was delayed over QUIC.
+      3. C is false: HTTP/2 removed head-of-line blocking at the HTTP layer only; it moved down into TCP.
+      4. D is true: with six connections a loss stalls only one of them; with one connection it stalls everything.
+      5. E is false: QUIC runs over UDP and loses packets like anything else; it retransmits them, but per stream.
+      6. So the answer is **A, B, D**.
+
+  - id: q055
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A client sends `HEAD /big` and then `GET /small` on one keep-alive connection. The server replies to the `HEAD` with `200 OK` and `Content-Length: 50`, then sends the `GET` response. The client's parser treats the `HEAD` response like any other and reads a 50-byte body. What goes wrong?
+    options:
+      - 'Nothing: the server sends 50 bytes of padding after a `HEAD` response for exactly this reason'
+      - 'The parser takes the first 50 bytes of the `GET` response as the `HEAD` response''s body, so the next response is misframed or the client waits for ever'
+      - 'The server closes the connection, because `HEAD` responses must not carry `Content-Length`'
+      - 'The parser raises an error at once, because `Content-Length` is not allowed on a 200 response'
+    answer: B
+    solution: |
+      1. A response to `HEAD` has no body, whatever its headers say. Its `Content-Length` describes what a `GET` would return.
+      2. So the very next bytes on the connection are the `GET` response's status line. A parser that reads 50 bytes of "body" swallows the start of that response (B).
+      3. It then tries to parse the remainder as a status line, fails or misreads it, or, if fewer than 50 bytes ever arrive, waits for ever. Framing errors like this are why the lesson's parser follows the no-body rules exactly.
+      4. A is invented: no padding is sent.
+      5. C is wrong: `Content-Length` is allowed, and normal, on a `HEAD` response.
+      6. D is wrong: `Content-Length` on a 200 response is ordinary.
+      7. So the answer is **B**.
+
+  - id: q056
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about HTTP/2 connection management and flow control are true? Select all that apply.
+    options:
+      - 'A RST_STREAM frame cancels one stream without closing the connection'
+      - 'The 24-bit length in the frame header counts the 9 header bytes as well as the payload'
+      - 'Each stream, and the connection as a whole, has a flow-control window, initially 65,535 bytes, used up by DATA frames and replenished by WINDOW_UPDATE'
+      - 'A receiver that stops sending WINDOW_UPDATE for one paused stream can still receive data on the other streams'
+      - 'The client preface `PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n` is sent by the server in reply to the client''s SETTINGS frame'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: RST_STREAM (type 0x3) is how a client cancels, say, an image it no longer needs, while other streams continue.
+      2. B is false: the length counts only the payload; the lesson lists counting the header as a common mistake.
+      3. C is true: that is HTTP/2's own flow control, needed because many streams share one TCP connection.
+      4. D is true: because windows are per stream, a paused video's window can run out without blocking the others (as long as the connection window has room).
+      5. E is false: the preface comes from the **client** at the very start, chosen so that an HTTP/1.1 server rejects it at once; then each side sends SETTINGS.
+      6. So the answer is **A, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: TLS
+  # ------------------------------------------------------------------
+  - id: q057
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which does a correctly configured TLS connection guarantee against an active network attacker? Select all that apply.
+    options:
+      - 'The attacker cannot read the data'
+      - 'Any change to the data in transit is detected'
+      - 'The IP addresses of client and server are hidden'
+      - 'The client knows it is talking to the server it named'
+      - 'The data stays protected after it reaches the server''s database'
+    answer: [A, B, D]
+    solution: |
+      1. TLS gives three guarantees: confidentiality (A), integrity (B) and authentication (D).
+      2. C is false: IP addresses and ports must be visible for packets to be routed at all.
+      3. E is false: TLS protects data only in transit; once it reaches the server, TLS has done its job, and storage needs its own protection.
+      4. So the answer is **A, B, D**.
+
+  - id: q058
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In a Diffie-Hellman exchange with $p = 23$ and $g = 5$, the client's secret is $a = 4$ and the server's is $b = 3$. What shared secret do they compute?
+    options:
+      - '4'
+      - '10'
+      - '12'
+      - '18'
+    answer: D
+    solution: |
+      1. Client sends $A = 5^4 \bmod 23 = 625 \bmod 23 = 4$ (since $23 \times 27 = 621$).
+      2. Server sends $B = 5^3 \bmod 23 = 125 \bmod 23 = 10$ (since $23 \times 5 = 115$).
+      3. Client computes $B^a = 10^4 \bmod 23 = 10000 \bmod 23 = 18$ ($23 \times 434 = 9982$).
+      4. Server computes $A^b = 4^3 \bmod 23 = 64 \bmod 23 = 18$. They agree; Python's `pow(10, 4, 23)` and `pow(4, 3, 23)` both give 18.
+      5. A is the client's public value $A$, and B is the server's public value $B$; both are sent in the open.
+      6. C is $ab = 12$, the exponent of the shared secret $g^{ab}$, not the secret itself ($5^{12} \bmod 23$ is indeed 18).
+      7. So the answer is **D**.
+
+  - id: q059
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Why does the lesson check an HMAC tag with `hmac.compare_digest(computed, received)` rather than `computed == received`?
+    options:
+      - '`==` cannot compare `bytes` objects'
+      - '`compare_digest` also decrypts the message'
+      - '`compare_digest` takes the same time however many bytes match, so an attacker cannot learn a correct tag byte by byte from timing'
+      - '`compare_digest` accepts tags that differ in only one byte, to tolerate transmission errors'
+    answer: C
+    solution: |
+      1. An ordinary comparison can stop at the first differing byte, so it returns slightly faster when the early bytes are wrong.
+      2. By measuring that time over many attempts, an attacker could guess a valid tag one byte at a time.
+      3. `compare_digest` runs in constant time with respect to the contents, removing this timing leak (C).
+      4. A is false: `==` compares `bytes` fine; it is just not safe for secrets.
+      5. B is false: an HMAC does not encrypt anything; it only authenticates.
+      6. D is false and would be disastrous: any difference must make the check fail.
+      7. So the answer is **C**.
+
+  - id: q060
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      You visit a site over HTTPS (TLS 1.3, without Encrypted Client Hello). What can an observer on the café's network still learn? Select all that apply.
+    options:
+      - 'The IP addresses and ports of both ends'
+      - 'The path and query of each URL you request'
+      - 'The sizes and timing of your packets'
+      - 'The site''s name, from the server name indication in the ClientHello'
+      - 'Your session cookie'
+    answer: [A, C, D]
+    solution: |
+      1. A is visible: routing needs the addresses, and TCP needs the ports.
+      2. B is hidden: the path and query are part of the HTTP request, which travels inside the encrypted records.
+      3. C is visible: TLS does not hide sizes and timing, a known source of leaks called traffic analysis.
+      4. D is visible: the ClientHello is sent in the clear, and its SNI names the site, unless Encrypted Client Hello is used.
+      5. E is hidden: cookies are HTTP headers, inside the encryption.
+      6. So the answer is **A, C, D**.
+
+  - id: q061
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A certificate's only name is the wildcard `*.bank.example`. For which host name is it valid?
+    options:
+      - '`bank.example`'
+      - '`www.bank.example`'
+      - '`a.b.bank.example`'
+      - '`www.bank.example.evil`'
+    answer: B
+    solution: |
+      1. A wildcard matches **exactly one** extra label in place of the `*`.
+      2. `www.bank.example` has exactly one label, `www`, before `bank.example`, so it matches (B).
+      3. A has no extra label at all, so it does not match; certificates usually list `bank.example` separately for this reason.
+      4. C has two extra labels, `a.b`, so it does not match.
+      5. D ends in a different domain, `.evil`; the wildcard covers only names ending in `.bank.example`.
+      6. So the answer is **B**.
+
+  - id: q062
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What does **forward secrecy** mean for a TLS 1.3 connection?
+    options:
+      - 'Each record is encrypted with a key different from the previous one'
+      - 'Stealing the server''s long-term private key later does not let an attacker decrypt traffic recorded earlier'
+      - 'The client can send data forward in its first flight, before the handshake completes'
+      - 'Certificates are forwarded to Certificate Transparency logs'
+    answer: B
+    solution: |
+      1. TLS 1.3 uses ephemeral Diffie-Hellman: fresh secrets for every connection, thrown away after the handshake.
+      2. The server's long-term private key only signs (CertificateVerify); it never encrypts a session secret. So stealing it next year does not reveal this year's keys (B).
+      3. A describes per-record nonces from sequence numbers, not forward secrecy.
+      4. C describes 0-RTT early data, which in fact has weaker guarantees (it can be replayed).
+      5. D describes Certificate Transparency, a separate mechanism.
+      6. So the answer is **B**.
+
+  - id: q063
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A TLS 1.3 record starts with the 5 bytes `17 03 03 04 d2`. What do they say?
+    options:
+      - 'Content type 23 (application data), legacy version 3.3, and 1,234 bytes of protected record body follow'
+      - 'Content type 17 (handshake), TLS version 3.3, length 1,234'
+      - 'Content type 23, TLS version 1.3, length 4'
+      - 'Content type 23, legacy version 3.3, and a sequence number of 1,234'
+    answer: A
+    solution: |
+      1. Byte 1 is the content type: `0x17` = 23, "application data", which every protected record in TLS 1.3 shows; the real type is hidden inside the encryption.
+      2. Bytes 2 and 3 are the legacy version field, always `03 03`.
+      3. Bytes 4 and 5 are the length: `0x04d2` = 1,234.
+      4. So A is right.
+      5. B reads `0x17` as decimal 17; it is hexadecimal for 23.
+      6. C misreads the fields: `03 03` is a fixed legacy value, not "1.3", and the length is two bytes.
+      7. D is wrong: the sequence number is **never sent**; both sides count it independently.
+      8. So the answer is **A**.
+
+  - id: q064
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A TLS 1.3 direction has the 12-byte IV `5d313eb2671276ee13000b30`. The nonce for each record is the IV XORed with the 64-bit sequence number, left-padded to 12 bytes. What is the nonce for record 258?
+    options:
+      - '`5d313eb2671276ee13000b30`'
+      - '`5d313eb2671276ee13000a32`'
+      - '`5d313eb2671276ee13000931`'
+      - '`5d313eb2671276ee13000b32`'
+    answer: B
+    solution: |
+      1. $258 = 0x0102$, so the padded sequence number is ten zero bytes followed by `01 02`.
+      2. XOR changes only the last two bytes of the IV: `0b XOR 01 = 0a` and `30 XOR 02 = 32`.
+      3. The nonce is `5d313eb2671276ee13000a32`; the lesson's `nonce(iv, 258)` gives the same.
+      4. A is the nonce for record 0 (the IV itself).
+      5. C writes the sequence number little-endian (`02 01`), XORing `02` into the higher byte and `01` into the lowest: `0b XOR 02 = 09`, `30 XOR 01 = 31`. The counter is big-endian.
+      6. D XORs only the low byte, `02`, as if the sequence number were 2: it ignores the `01` in the higher byte.
+      7. So the answer is **B**.
+
+  - id: q065
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      HKDF-Expand with SHA-256 computes $T(1) = \mathrm{HMAC}(prk, info \,\|\, 01)$, $T(i) = \mathrm{HMAC}(prk, T(i-1) \,\|\, info \,\|\, i)$, and returns the first `length` bytes of $T(1) \| T(2) \| \cdots$. How many HMAC computations are needed for `length = 80`, and what counter byte does the last one use?
+    options:
+      - '2 computations; last counter byte `02`'
+      - '3 computations; last counter byte `03`'
+      - '3 computations; last counter byte `02`'
+      - '80 computations; last counter byte `50`'
+    answer: B
+    solution: |
+      1. Each SHA-256 HMAC gives 32 bytes.
+      2. 80 bytes need $\lceil 80 / 32 \rceil = 3$ blocks: $T(1)$, $T(2)$, $T(3)$, giving 96 bytes, of which the first 80 are returned.
+      3. The counter starts at 1, so the third block uses counter byte `03`.
+      4. A gives only 64 bytes, too few.
+      5. C counts from 0; the RFC's counter starts at 1.
+      6. D confuses bytes with blocks: one HMAC produces 32 bytes, not one.
+      7. So the answer is **B**.
+
+  - id: q066
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `hkdf_expand_label`, what is the `info` string for `hkdf_expand_label(secret, b"key", b"", 16)`?
+    code: |
+      def hkdf_expand_label(secret, label, context, length):
+          full = b"tls13 " + label
+          info = length.to_bytes(2, "big") + bytes([len(full)]) + full + bytes([len(context)]) + context
+          return hkdf_expand(secret, info, length)
+    options:
+      - '`00 10 03 6b 65 79 00` (length, then `key`, then an empty context)'
+      - '`10 09 74 6c 73 31 33 20 6b 65 79 00`'
+      - '`00 10 09 74 6c 73 31 33 20 6b 65 79 00`'
+      - '`00 10 09 74 6c 73 31 33 20 6b 65 79`'
+    answer: C
+    solution: |
+      1. `length.to_bytes(2, "big")` for 16 is `00 10`.
+      2. `full = b"tls13 key"` has 9 bytes, so its length byte is `09`, followed by the ASCII bytes `74 6c 73 31 33 20 6b 65 79`.
+      3. The context is empty: a length byte `00` and no bytes.
+      4. Together: `00 10 09 74 6c 73 31 33 20 6b 65 79 00` (13 bytes), as the code produces.
+      5. A forgets the `"tls13 "` prefix that every TLS 1.3 label carries.
+      6. B writes the output length in one byte instead of two.
+      7. D leaves out the context's length byte; an empty context still needs its `00`.
+      8. So the answer is **C**.
+
+  - id: q067
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      A client connects to `shop.example`. For which of these certificate chains must its validation fail? Select all that apply.
+    options:
+      - 'A valid, in-date chain whose leaf names only `*.shop.example`'
+      - 'A chain whose intermediate certificate expired last month, though the leaf is in date'
+      - 'A leaf naming `shop.example` and `www.shop.example`, signed by an in-date intermediate that is signed by a root in the client''s store'
+      - 'A chain whose "intermediate" certificate has basic constraints saying it is not a CA'
+      - 'A correct chain for which the server also sent the root certificate along with the intermediate'
+    answer: [A, B, D]
+    solution: |
+      1. Validation checks every certificate's signature, its validity dates, that every issuer may act as a CA, that the chain ends at a trusted root, and that the leaf's names match the requested host.
+      2. A fails: a wildcard needs exactly one extra label, so `*.shop.example` does not cover `shop.example` itself.
+      3. B fails: the current time must be within the validity period of *every* certificate in the chain, not only the leaf.
+      4. C passes: names, signatures, dates and trust anchor all check out.
+      5. D fails: a certificate that is not allowed to act as a CA cannot sign the leaf, otherwise any site owner could issue certificates for other sites.
+      6. E passes: sending the root is unnecessary (the client must already have it in its store), but it does not make the chain invalid.
+      7. So the answer is **A, B, D**.
+
+  - id: q068
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Mallory sits between a client and a real server running TLS 1.3. She lets the ClientHello through untouched but replaces the Diffie-Hellman value in the ServerHello with her own, hoping to share a key with the client. Where does the client detect her?
+    options:
+      - 'It cannot: Diffie-Hellman is secure against any attacker'
+      - 'At the ServerHello, because Diffie-Hellman values carry a checksum'
+      - 'At CertificateVerify: the server signed a hash of the transcript it saw, which contains its real ServerHello, so the signature does not verify against the client''s transcript'
+      - 'Only later, when the first application-data record fails to decrypt on the server'
+    answer: C
+    solution: |
+      1. Diffie-Hellman alone defeats an eavesdropper, not an active attacker who substitutes values, so A is false.
+      2. The client's transcript contains Mallory's ServerHello; the server's transcript contains the real one.
+      3. CertificateVerify is the server's signature over the transcript hash, made with the private key matching its certificate. It cannot match the client's different transcript, and Mallory cannot make a new one without the server's private key. The client aborts there (C).
+      4. B is false: there is no such checksum, and nothing in the ServerHello itself proves who sent it.
+      5. D is wrong: the client aborts during the handshake, before sending any application data.
+      6. So the answer is **C**.
+
+  - id: q069
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A resuming client may send 0-RTT early data in its first flight. Which request is reasonable for a server to accept as early data?
+    options:
+      - '`GET /timeline`'
+      - '`POST /payments`'
+      - '`POST /messages`'
+      - '`PATCH /profile`'
+    answer: A
+    solution: |
+      1. Early data can be **replayed**: an attacker can record the first flight and send it again, and the server cannot tell.
+      2. So servers accept only requests that are safe to repeat, such as an idempotent, read-only `GET` (A). Replaying it just returns the timeline again.
+      3. B could make the same payment twice: the lesson's example of what must never go in 0-RTT.
+      4. C could post the same message twice.
+      5. D is not idempotent in general, so a replay could apply a change again.
+      6. So the answer is **A**.
+
+  - id: q070
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about TLS 1.3 records are true? Select all that apply.
+    options:
+      - 'Each record header carries the sequence number, so the receiver can put records back in order'
+      - 'If an attacker replays an earlier record, the receiver decrypts it with the wrong nonce and authentication fails'
+      - 'The record header is not encrypted, but it is authenticated as associated data'
+      - 'Every protected record shows content type 23 outside; the real content type is inside the encryption'
+      - 'An attacker can change the length field undetected, because the header is not encrypted'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: the sequence number is never sent. Both sides count records independently from zero.
+      2. B is true: the nonce is the IV XORed with the receiver's own count, so a replayed, deleted or reordered record is opened with a nonce it was not sealed with, the AEAD tag check fails, and the connection is closed.
+      3. C is true: the header is fed to the AEAD as associated data.
+      4. D is true: hiding the real type is part of TLS 1.3's design.
+      5. E is false: because the header is authenticated, any change to it, the length included, makes the tag check fail. Not encrypted does not mean not protected.
+      6. So the answer is **B, C, D**.
+
+  - id: q071
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      In 2025 an attacker records your HTTPS sessions with a server. In 2026 they steal the server's long-term private key. Which recorded sessions can they decrypt?
+    options:
+      - 'All of them, whatever the TLS version'
+      - 'TLS 1.3 sessions only'
+      - 'None, because TLS always uses ephemeral keys'
+      - 'TLS 1.2 sessions that used RSA key transport, but not TLS 1.3 sessions using ephemeral Diffie-Hellman'
+    answer: D
+    solution: |
+      1. With **RSA key transport** (allowed in TLS 1.2), the client encrypted the session secret with the server's public key. The private key decrypts that recorded message, and with it the whole session.
+      2. In TLS 1.3 the session secret comes from ephemeral Diffie-Hellman values that were thrown away; the private key was only used to sign, so it reveals nothing about past keys. This is **forward secrecy**.
+      3. So D is right.
+      4. A ignores forward secrecy. B has it backwards. C is false because TLS 1.2 allowed non-ephemeral RSA key transport, which TLS 1.3 removed for exactly this reason.
+      5. So the answer is **D**.
+
+  - id: q072
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      An active attacker deletes the strongest cipher suites from a client's ClientHello, hoping the server will pick a weaker one (a downgrade attack). What makes the handshake fail?
+    options:
+      - 'The server notices that the list is shorter than usual'
+      - 'The record sequence numbers no longer match'
+      - 'The certificate chain fails validation, because the chosen suite is weak'
+      - 'The two sides'' transcripts differ, so the CertificateVerify signature and the Finished HMACs, computed over the transcript, do not match'
+    answer: D
+    solution: |
+      1. The client's transcript contains the ClientHello it sent; the server's contains the shortened one it received.
+      2. Every secret, the CertificateVerify signature and the Finished messages depend on the transcript hash, so the two sides cannot agree, and the client (or server) aborts (D). The lesson names this protection explicitly for Finished.
+      3. A is false: the server has no idea what the "usual" list is; any list could be genuine.
+      4. B is false: sequence numbers protect records after the handshake; they say nothing about which suites were offered.
+      5. C is false: certificate validation is independent of the cipher suite.
+      6. So the answer is **D**.
+
+  - id: q073
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about using TLS from Python are true? Select all that apply.
+    options:
+      - 'Setting `check_hostname = False` is safe as long as the certificate chain itself validates'
+      - '`ssl.create_default_context()` loads the system root store, requires a valid certificate, checks the host name and refuses old protocol versions'
+      - 'Passing `server_hostname="example.com"` to `wrap_socket` sends it as SNI and checks the certificate against it'
+      - 'With verification turned off, the connection is still safe against a man in the middle, because it is encrypted'
+      - 'A server should send its leaf and intermediate certificates, but not the root'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: a perfectly valid certificate for `mallory.example` chains to a trusted root too. Without the name check, Mallory can present it.
+      2. B is true: these are the good defaults the lesson recommends.
+      3. C is true: the same argument provides SNI in the ClientHello and the name to match.
+      4. D is false: with verification off, the connection is encrypted *to anyone*, including the attacker in the middle.
+      5. E is true: clients need the intermediates to build the chain; the root must already be in their store, so sending it only wastes bytes.
+      6. So the answer is **B, C, E**.
+
+  - id: q074
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Plain Diffie-Hellman with $p = 23$, $g = 5$ and no authentication. The client picks $a = 6$ and sends $A = 8$. Mallory intercepts it and sends the client her own value $M = 5^5 \bmod 23 = 20$, pretending to be the server. What happens?
+    options:
+      - 'The client and Mallory both compute 16, so Mallory can decrypt the client''s traffic'
+      - 'The client computes 16 but Mallory computes 8, so the attack fails'
+      - 'The client computes 20, the value it received, so no key is agreed'
+      - 'Diffie-Hellman detects the substitution, because $M$ is not $B$'
+    answer: A
+    solution: |
+      1. The client computes $M^a \bmod p = 20^6 \bmod 23$. Since $20 \equiv -3$, this is $3^6 = 729 = 31 \times 23 + 16$, so 16.
+      2. Mallory computes $A^m \bmod p = 8^5 \bmod 23 = 32768 \bmod 23 = 16$. In Python, `pow(20, 6, 23)` and `pow(8, 5, 23)` both give 16.
+      3. They share the key 16. Mallory can run a second exchange with the real server and relay everything, reading it all (A).
+      4. B miscomputes Mallory's side: the algebra $(g^m)^a = (g^a)^m$ guarantees agreement.
+      5. C confuses the received public value with the computed secret.
+      6. D is the key point: nothing in Diffie-Hellman says *whose* value arrived. That is why TLS adds certificates and the CertificateVerify signature.
+      7. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Designing APIs: REST and gRPC
+  # ------------------------------------------------------------------
+  - id: q075
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A client sends `POST /books` with a valid JSON body, and the server creates book 43. Which response follows REST conventions?
+    options:
+      - '`200 OK` with `{"created": true}`'
+      - '`201 Created` with a `Location: /books/43` header and the new book in the body'
+      - '`204 No Content`'
+      - '`302 Found` redirecting to `/books/43`'
+    answer: B
+    solution: |
+      1. A successful creation is reported with **201 Created**, and the `Location` header tells the client the new resource's address (B).
+      2. A works, but it hides the outcome in the body and gives the client no address for the new book.
+      3. C is the usual reply to a `DELETE`, and gives neither the new address nor the resource.
+      4. D is a redirection, which tells the client to go elsewhere for this request, not that something was created.
+      5. So the answer is **B**.
+
+  - id: q076
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which of these are constraints of REST as the lesson describes it? Select all that apply.
+    options:
+      - 'Resources are identified by URIs'
+      - 'Every resource is manipulated through the same small set of methods, with meanings fixed by HTTP'
+      - 'The server keeps a per-client session between requests'
+      - 'Each request carries everything needed to understand it'
+      - 'Actions are named by verbs in the path, such as `POST /createBook`'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: resources, such as `/books/42`, are named by URIs.
+      2. B is true: this is the **uniform interface**.
+      3. C is false: REST requires **statelessness**; any server in a pool can then handle any request. Application data lives in the database, but there is no per-client session.
+      4. D is true: that is what statelessness means.
+      5. E is false: actions are expressed by methods (`POST /books`), not verbs in the path.
+      6. So the answer is **A, B, D**.
+
+  - id: q077
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      In protobuf, what is the tag byte for field number 3 holding an integer (wire type 0, varint)?
+    options:
+      - '`0x03`'
+      - '`0x1a`'
+      - '`0x18`'
+      - '`0x30`'
+    answer: C
+    solution: |
+      1. The tag is the varint `(field_number << 3) | wire_type`.
+      2. `3 << 3 = 24`, and `24 | 0 = 24 = 0x18`.
+      3. A uses the field number alone, forgetting the shift and the wire type.
+      4. B uses wire type 2 (`24 | 2 = 26 = 0x1a`), which is for strings and other length-delimited values.
+      5. D shifts by 4 instead of 3.
+      6. So the answer is **C**.
+
+  - id: q078
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      How is the integer 300 encoded as a protobuf varint?
+    options:
+      - '`01 2c`'
+      - '`ac 02`'
+      - '`2c 82`'
+      - '`02 ac`'
+    answer: B
+    solution: |
+      1. A varint stores 7-bit groups, **lowest first**, with the top bit of each byte meaning "more follows".
+      2. $300 = 0b100101100$. The low 7 bits are `0101100` $= 44 = 0x2c$; the rest is $300 \gg 7 = 2$.
+      3. First byte: `0x2c | 0x80 = 0xac` (more follows). Second byte: `0x02`. Result: `ac 02`.
+      4. A is 300 as a big-endian 16-bit integer, not a varint.
+      5. C puts the continuation bit on the wrong byte: a decoder would stop after `2c`.
+      6. D puts the high group first.
+      7. So the answer is **B**.
+
+  - id: q079
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      A JSON API has many existing clients, which ignore response fields they do not know. Which changes would **break** some of those clients? Select all that apply.
+    options:
+      - 'Adding a new field to a response'
+      - 'Renaming the response field `temp` to `temperature`'
+      - 'Changing the type of `id` from an integer to a string'
+      - 'Adding a new endpoint'
+      - 'Making a previously optional request field required'
+    answer: [B, C, E]
+    solution: |
+      1. A is compatible: clients ignore fields they do not know.
+      2. B breaks every client that reads `temp`; it is the lesson's opening story.
+      3. C breaks clients that parse or compare `id` as a number.
+      4. D is compatible: old clients simply never call it.
+      5. E breaks every client that does not send the field: their requests start failing validation.
+      6. So the answer is **B, C, E**.
+
+  - id: q080
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A gRPC client calls method `Send` of service `Chat` in package `chat.v1`. What HTTP/2 request carries the call?
+    options:
+      - '`POST /chat.v1.Chat/Send` with `content-type: application/grpc`'
+      - '`GET /chat/v1/Chat/Send?message=...`'
+      - '`POST /Send` with `content-type: application/json`'
+      - '`PUT /chat.v1/Send` with `content-type: application/protobuf`'
+    answer: A
+    solution: |
+      1. A gRPC call is an HTTP/2 `POST` to the path `/package.Service/Method`, here `/chat.v1.Chat/Send`, with `content-type: application/grpc` (A).
+      2. The body is a sequence of length-prefixed protobuf messages, so `GET` with a query string (B) cannot carry it.
+      3. C drops the package and service from the path and uses JSON, which is not gRPC's encoding.
+      4. D uses the wrong method, path shape and content type.
+      5. So the answer is **A**.
+
+  - id: q081
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      gRPC frames each protobuf message with a 1-byte "compressed" flag and a 4-byte big-endian length. What are the 5 header bytes for an uncompressed 300-byte message?
+    options:
+      - '`00 00 00 01 2c`'
+      - '`01 00 00 01 2c`'
+      - '`00 2c 01 00 00`'
+      - '`00 ac 02`'
+    answer: A
+    solution: |
+      1. The first byte is the compressed flag: 0 for an uncompressed message, so `00`.
+      2. Then the length as a 4-byte big-endian integer: $300 = 0x0000012c$, so `00 00 01 2c`.
+      3. Together: `00 00 00 01 2c`, as `b"\x00" + struct.pack("!I", 300)` gives.
+      4. B sets the compressed flag, which would tell the receiver to decompress bytes that were never compressed.
+      5. C writes the length little-endian.
+      6. D writes the length as a protobuf varint; gRPC's frame uses a fixed 4-byte length.
+      7. So the answer is **A**.
+
+  - id: q082
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      The lesson's router turns a path pattern into a regular expression like this. Which paths match it? Select all that apply.
+    code: |
+      import re
+      pattern = "/books/{id}/reviews/{rid}"
+      regex = re.compile("^" + re.sub(r"\{(\w+)\}", r"(?P<\1>[^/]+)", pattern) + "$")
+    options:
+      - '`/books/43/reviews/7`'
+      - '`/books/43/reviews`'
+      - '`/books/abc/reviews/x-1`'
+      - '`/books/43/reviews/7/`'
+      - '`/books//reviews/7`'
+    answer: [A, C]
+    solution: |
+      1. The substitution turns each `{name}` into `(?P<name>[^/]+)`: one or more characters that are not `/`. The regex is `^/books/(?P<id>[^/]+)/reviews/(?P<rid>[^/]+)$`.
+      2. A matches with `id='43'`, `rid='7'`.
+      3. B does not match: the pattern needs a final `/` and a review id.
+      4. C matches with `id='abc'`, `rid='x-1'`: the pattern accepts any characters except `/`, which is why the lesson's handlers check `id.isdigit()` themselves.
+      5. D does not match: `rid` cannot contain `/`, and the `$` anchor forbids anything after `7`.
+      6. E does not match: `+` needs at least one character for `id`.
+      7. Running `regex.match` on each path confirms this.
+      8. So the answer is **A, C**.
+
+  - id: q083
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A feed lists messages newest first; messages 1 to 10 exist. A client fetches page 1 with a limit of 3, getting ids `[10, 9, 8]`. Then message 11 arrives. What does page 2 contain with offset pagination (`offset=3`) and with cursor pagination (cursor "older than id 8")?
+    options:
+      - 'Offset: `[7, 6, 5]`; cursor: `[7, 6, 5]`'
+      - 'Offset: `[8, 7, 6]`; cursor: `[8, 7, 6]`'
+      - 'Offset: `[6, 5, 4]`; cursor: `[7, 6, 5]`'
+      - 'Offset: `[8, 7, 6]`; cursor: `[7, 6, 5]`'
+    answer: D
+    solution: |
+      1. After message 11 arrives, newest first is `[11, 10, 9, 8, 7, 6, ...]`.
+      2. Offset 3 skips the first three items, `11, 10, 9`, and returns `[8, 7, 6]`: message 8 is shown twice, because the insert shifted everything down by one.
+      3. The cursor asks for items with id less than 8, which the insert does not affect: `[7, 6, 5]`. The lesson's code gives exactly these lists.
+      4. A is what offset pagination would give if nothing changed between the requests.
+      5. B wrongly lets the cursor include id 8, which the client already has.
+      6. C shifts the offset the wrong way; an insertion at the front pushes old items *later*, so the offset finds an item it already returned (a deletion would make it skip one).
+      7. So the answer is **D**.
+
+  - id: q084
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      A payments API supports an `Idempotency-Key` header on `POST /payments`. Which statements about it are true? Select all that apply.
+    options:
+      - 'The client generates one unique random key per logical operation and sends the same key on every retry of that operation'
+      - 'The server stores the result of the first request under the key and returns that stored result for any repeat with the same key'
+      - 'The client should generate a fresh key for each retry, so the server can tell the attempts apart'
+      - 'It lets a client safely retry a `POST` after a timeout, when it cannot know whether the first attempt reached the server'
+      - 'It makes `POST` a safe method'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the key names the operation, not the attempt.
+      2. B is true: that is how the server avoids doing the work twice.
+      3. C is false: a fresh key per retry defeats the purpose; each attempt would look like a new payment.
+      4. D is true: the timeout case is exactly the problem: retrying might pay twice, not retrying might not pay at all.
+      5. E is false: the request still changes server state, so it is not safe; the key makes repeats have the effect of one request, which is idempotency.
+      6. So the answer is **A, B, D**.
+
+  - id: q085
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Decode the protobuf bytes `08 ac 02 12 03 61 62 63` without a schema.
+    options:
+      - 'Field 1 = 300 (varint); field 2 = the 3 bytes `abc`'
+      - 'Field 8 = 172; field 2 = `abc`'
+      - 'Field 1 = 172, field 2 = 2, then 4 stray bytes'
+      - 'Field 1 = 300; field 3 = `abc`'
+    answer: A
+    solution: |
+      1. `08` is a tag: $8 \gg 3 = 1$ (field 1), $8 \& 7 = 0$ (varint).
+      2. The varint is `ac 02`: $0xac$ has "more follows", low 7 bits $0x2c = 44$; then $0x02$ gives $2 \times 128 = 256$. Total $300$.
+      3. `12` is a tag: $0x12 = 18$, field $18 \gg 3 = 2$, wire type $18 \& 7 = 2$ (length-delimited).
+      4. `03` is the length, so the next 3 bytes `61 62 63` are the value: `abc`.
+      5. B reads the tag byte as the field number. C treats `ac` as a complete varint, ignoring its continuation bit. D reads `0x12` as field 3; the field number is the tag shifted right by 3, which is 2.
+      6. So the answer is **A**.
+
+  - id: q086
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A contract test checks that a book's `year` is a JSON integer with this helper. What does it print, and what is wrong?
+    code: |
+      def is_integer(v):
+          return isinstance(v, int)
+
+      print([is_integer(v) for v in (1928, "1928", True, 1928.0)])
+    options:
+      - '`[True, False, False, False]`, and nothing is wrong'
+      - '`[True, False, True, False]`: the helper wrongly accepts the boolean `True` as an integer'
+      - '`[True, True, True, True]`: the helper accepts everything'
+      - '`[True, False, True, True]`: the helper wrongly accepts both `True` and `1928.0`'
+    answer: B
+    solution: |
+      1. `isinstance(1928, int)` is `True`; `isinstance("1928", int)` is `False`.
+      2. In Python, `bool` is a subclass of `int`, so `isinstance(True, int)` is `True`.
+      3. `1928.0` is a `float`, not an `int`, so it gives `False`.
+      4. The output is `[True, False, True, False]`, and the bug is that a JSON `true` would pass as a year. The lesson's validator adds `and not isinstance(value, bool)` for exactly this trap.
+      5. A assumes `bool` is unrelated to `int`. C and D wrongly accept the string or the float.
+      6. So the answer is **B**.
+
+  - id: q087
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Alice and Bob both `GET` book 7 and receive `ETag: "v5"`. Alice sends `PUT /books/7` with `If-Match: "v5"`. Then Bob sends his `PUT` with `If-Match: "v5"`. Bob then re-reads the book, merges his change, and sends `PUT` with the new ETag. What status codes do the three `PUT` requests get, in order?
+    options:
+      - '200, 200, 200'
+      - '200, 409, 200'
+      - '200, 412, 200'
+      - '412, 412, 200'
+    answer: C
+    solution: |
+      1. Alice's condition holds (the book is still at `"v5"`), so her update succeeds: **200**, and the book gets a new ETag, say `"v6"`.
+      2. Bob's `If-Match: "v5"` is now false, so the server refuses: **412 Precondition Failed**.
+      3. Bob re-reads, gets `"v6"`, merges, and sends `If-Match: "v6"`, which holds: **200**.
+      4. A is the lost update that ETags exist to prevent: Bob's second request would silently erase Alice's change.
+      5. B uses 409, a general conflict code; a failed `If-Match` condition has its own code, 412.
+      6. D refuses Alice too, but her condition was true when she sent it.
+      7. So the answer is **C**.
+
+  - id: q088
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about how gRPC uses HTTP/2 are true? Select all that apply.
+    options:
+      - 'The call''s outcome is sent in HTTP trailers as `grpc-status` (0 means OK) and an optional `grpc-message`'
+      - 'A failed call is normally reported with HTTP status 500'
+      - 'A server-streaming call sends many length-prefixed messages on the same HTTP/2 stream'
+      - 'A deadline travels in the `grpc-timeout` header and should be passed on to the calls the server makes in turn'
+      - 'Browsers can call gRPC services directly, with no proxy'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: trailers are used because a streaming server only knows the final status after sending all its messages.
+      2. B is false: the HTTP status is 200 even for most failures; the trailer is the real result.
+      3. C is true: unary calls send one message, streaming calls many, all on one stream.
+      4. D is true: propagating deadlines lets a slow request deep in a chain be abandoned everywhere at once.
+      5. E is false: the lesson's table says browsers need a proxy (gRPC-Web).
+      6. So the answer is **A, C, D**.
+
+  - id: q089
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's `varint` function, how is the `int64` value $-1$ encoded?
+    code: |
+      def varint(n):
+          if n < 0:
+              n += 1 << 64
+          out = bytearray()
+          while True:
+              low = n & 0x7F
+              n >>= 7
+              if n:
+                  out.append(low | 0x80)
+              else:
+                  out.append(low)
+                  return bytes(out)
+    options:
+      - '`7f` (1 byte)'
+      - '`ff ff ff ff ff ff ff ff` (8 bytes)'
+      - '`01` (1 byte, sign stored separately)'
+      - '`ff ff ff ff ff ff ff ff ff 01` (10 bytes)'
+    answer: D
+    solution: |
+      1. $-1$ is negative, so the function adds $2^{64}$: $n = 2^{64} - 1$, sixty-four one bits.
+      2. Each loop iteration emits 7 bits. 64 bits need $\lceil 64 / 7 \rceil = 10$ groups.
+      3. The first nine groups are all ones (`0x7f`) with the continuation bit: `ff` nine times. The tenth holds the single remaining bit: `01`.
+      4. Running `varint(-1).hex(" ")` prints `ff ff ff ff ff ff ff ff ff 01`. This is why the lesson notes that negative `int64` values cost 10 bytes on the wire.
+      5. A is 127, a positive number. B is 8 bytes of two's complement, which is the fixed-width form, not a varint. C describes a sign-magnitude scheme that this encoding does not use.
+      6. So the answer is **D**.
+
+  - id: q090
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about evolving protobuf messages are true? Select all that apply.
+    options:
+      - 'Renaming a field in the `.proto` file breaks every old program, because names are sent on the wire'
+      - 'An old program skips a field it does not know, using the wire type to tell how many bytes to skip'
+      - 'The number of a deleted field should be marked `reserved` and never reused'
+      - 'Reusing a deleted field''s number for a new field is safe as long as the new field has the same type'
+      - 'A new program reading an old message sees a missing field as its default value'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: field *numbers*, not names, are on the wire. A rename changes generated code but not the bytes.
+      2. B is true: the wire type says whether to skip a varint, 8 bytes, 4 bytes, or a length-prefixed value.
+      3. C is true: that is the lesson's rule.
+      4. D is false: old messages still in storage or in flight carry the old field under that number, and new programs would read them with the new meaning, even if the type matches.
+      5. E is true: in proto3, default values are not even sent, so a missing field reads as 0 or empty.
+      6. So the answer is **B, C, E**.
+
+  - id: q091
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      An old program knows a message's fields 1 to 5. While parsing, it meets the bytes `32 04 74 65 73 74`, followed by more fields. What does it do?
+    options:
+      - 'Reads tag `0x32` as field 6 with wire type 2, reads the length 4, skips the next 4 bytes and carries on'
+      - 'Reads tag `0x32` as field 50 and fails, because it has no field 50'
+      - 'Reads field 6 as a varint with value 4 and treats `74 65 73 74` as the next tags'
+      - 'Stops parsing, because unknown fields make the whole message invalid'
+    answer: A
+    solution: |
+      1. The tag is a varint: `0x32` = 50. Field number $50 \gg 3 = 6$, wire type $50 \& 7 = 2$ (length-delimited).
+      2. For wire type 2 the next varint is the length: `04`. So the value is the next 4 bytes, `74 65 73 74` (`test`).
+      3. The program does not know field 6, so it skips those 4 bytes and goes on to the next tag (A). This is how old programs survive new fields.
+      4. B reads the whole tag byte as the field number, forgetting the 3 wire-type bits.
+      5. C uses the wrong wire type, which would make the parser misread every later byte.
+      6. D is false: skipping unknown fields is a deliberate part of protobuf's design for evolution.
+      7. So the answer is **A**.
+
+  - id: q092
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which pairings of situation and API style follow the lesson's comparison? Select all that apply.
+    options:
+      - 'A browser app calling gRPC services directly, with no proxy in between: gRPC'
+      - 'A public API for third-party developers with cacheable data: REST over HTTP with JSON'
+      - 'High-volume, low-latency calls between internal services written in several languages: gRPC'
+      - 'A mobile app that needs varied slices of data from many back-end services: GraphQL'
+      - 'Responses that should be cached by ordinary HTTP caches and CDNs: GraphQL'
+    answer: [B, C, D]
+    solution: |
+      1. A is wrong: browsers need a proxy (gRPC-Web) to speak gRPC, so a browser app with no proxy should use REST or GraphQL.
+      2. B is right: REST works natively in browsers, is self-describing, and HTTP caches and CDNs work out of the box.
+      3. C is right: compact protobuf, generated code for many languages and HTTP/2 multiplexing suit internal service-to-service calls.
+      4. D is right: in GraphQL the client writes a query for exactly the data it wants, which suits varied needs.
+      5. E is wrong: GraphQL is hard to cache, because every query differs; REST is the style that HTTP caches handle well.
+      6. So the answer is **B, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Caching, CDNs and performance
+  # ------------------------------------------------------------------
+  - id: q093
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Ten requests took these times in ms: 12, 15, 15, 18, 20, 22, 25, 30, 90, 400. Using the nearest-rank method (the value at rank $\lceil p/100 \times n \rceil$ in sorted order), which statements are true? Select all that apply.
+    options:
+      - 'The median (p50) is 20 ms'
+      - 'p90 is 90 ms'
+      - 'The mean, 64.7 ms, is a good description of a typical request'
+      - 'p99 is 400 ms'
+    answer: [A, B, D]
+    solution: |
+      1. The list is already sorted, with $n = 10$.
+      2. p50: rank $\lceil 0.5 \times 10 \rceil = 5$, the 5th value, 20 ms. A is true.
+      3. p90: rank $\lceil 9 \rceil = 9$, the 9th value, 90 ms. B is true.
+      4. p99: rank $\lceil 9.9 \rceil = 10$, the 10th value, 400 ms. D is true.
+      5. C is false: the mean is $647 / 10 = 64.7$ ms, but no request took anywhere near that; eight took 30 ms or less and one took 400 ms. The tail drags the mean, which is why the lesson reports percentiles.
+      6. So the answer is **A, B, D**.
+
+  - id: q094
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A page waits for 20 back-end calls made in parallel. Each call is slow 1% of the time, independently. About what fraction of page loads hits at least one slow call?
+    options:
+      - '1%'
+      - '18%'
+      - '20%'
+      - '82%'
+    answer: B
+    solution: |
+      1. A page load is fast only if all 20 calls are fast: $0.99^{20} \approx 0.818$.
+      2. So the fraction that hits at least one slow call is $1 - 0.818 \approx 0.182$: about 18%.
+      3. A ignores the fan-out: it is the chance for a single call.
+      4. C adds the probabilities ($20 \times 1\%$), which overcounts the cases where two calls are slow; it is close here but grows wrong quickly (with 100 calls it would claim 100%).
+      5. D is the chance that every call is fast.
+      6. So the answer is **B**.
+
+  - id: q095
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about `Cache-Control` directives are true? Select all that apply.
+    options:
+      - '`s-maxage` applies only to browsers'' private caches'
+      - '`no-cache` allows a cache to store the response, but it must revalidate with the origin before every use'
+      - '`immutable` means the content may change at any time, so it must be revalidated on every reload'
+      - '`no-store` forbids storing the response anywhere'
+      - '`private` means only a private cache, such as the browser''s, may store the response'
+    answer: [B, D, E]
+    solution: |
+      1. A is false: `s-maxage` is for **shared** caches only, where it overrides `max-age`.
+      2. B is true: `no-cache` is "revalidate before use", a common source of confusion with `no-store`.
+      3. C is false, the opposite: `immutable` promises the content will never change during its freshness lifetime, so the cache need not revalidate even on reload.
+      4. D is true: `no-store` is for sensitive data.
+      5. E is true: personalised responses must be `private` (or `no-store`) so a shared cache never serves them to someone else.
+      6. So the answer is **B, D, E**.
+
+  - id: q096
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      A cache holds a stale copy of `/report` with `ETag: "r42"` and sends the origin `If-None-Match: "r42"`. The origin replies `304 Not Modified`. Which statements are true? Select all that apply.
+    options:
+      - 'The 304 response has no body'
+      - 'The 304 means the resource has been deleted'
+      - 'The cache marks its stored copy fresh again and serves it'
+      - 'This conditional request is called revalidation'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: a 304 carries no body, which is the point: a few hundred bytes instead of perhaps megabytes.
+      2. B is false: 304 means "your copy is still good"; the resource has not changed.
+      3. C is true: the cache refreshes its entry and answers from it.
+      4. D is true: asking the origin cheaply whether a stale copy is still good is **validation** (revalidation).
+      5. So the answer is **A, C, D**.
+
+  - id: q097
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about how CDNs work are true? Select all that apply.
+    options:
+      - 'A CDN can only speed up responses that are cacheable'
+      - 'With DNS steering, the CDN''s DNS server answers with the address of a point of presence near the resolver that asked'
+      - 'With anycast, every point of presence announces the same IP prefix with BGP, and routing delivers each packet to the nearest one'
+      - 'Purging an object from every point of presence normally takes days'
+      - 'Anycast spreads a denial-of-service flood over every point of presence'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: even uncacheable requests gain, because TCP and TLS handshakes complete over a short round trip to the nearby PoP, and the CDN keeps warm, long-lived connections to the origin.
+      2. B is true: that is DNS steering (more precise with EDNS Client Subnet).
+      3. C is true: that is anycast.
+      4. D is false: purging works within seconds, which is what lets content have long lifetimes and still be corrected quickly.
+      5. E is true: the flood is split among the PoPs instead of hitting one.
+      6. So the answer is **B, C, E**.
+
+  - id: q098
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Web request popularity roughly follows a **Zipf distribution**. Which statements are true? Select all that apply.
+    options:
+      - 'The $k$-th most popular object is requested with probability proportional to $1/k^s$, with $s$ near 1'
+      - 'In the lesson''s simulation, a cache holding 1% of the objects answered roughly 40% of the requests'
+      - 'Doubling the size of the cache doubles its hit ratio'
+      - 'Every object is requested about equally often'
+    answer: [A, B]
+    solution: |
+      1. A is true: that is the definition the lesson gives.
+      2. B is true: because a few objects get most of the requests, a small cache catches a large share of them.
+      3. C is false: on Zipf workloads each doubling adds a roughly **constant amount** to the hit ratio, so the gains shrink in relative terms.
+      4. D is false: it describes a uniform distribution, the opposite of the skew that makes caches work.
+      5. So the answer is **A, B**.
+
+  - id: q099
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Several processes must agree which cache server holds each key. Which statements are true? Select all that apply.
+    options:
+      - 'Python''s built-in `hash()` of a string can differ from one run to the next, so two processes may disagree'
+      - 'MD5 is acceptable here for spreading keys, even though it is broken for security'
+      - 'With `hash(key) % n`, adding one server moves most keys to a different server'
+      - 'Consistent hashing guarantees every server exactly the same number of keys'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: Python randomises string hashing per process, so `hash()` is unusable for anything shared between processes.
+      2. B is true: the lesson uses MD5 because it is stable everywhere; spreading keys needs no security.
+      3. C is true: when $n$ changes, `hash(key) % n` changes for almost every key (about 91% when going from 10 to 11 servers), so every cache goes cold.
+      4. D is false: arc sizes on the ring vary randomly; virtual nodes reduce the variation but do not remove it.
+      5. So the answer is **A, B, C**.
+
+  - id: q100
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A shared cache stores a `200 OK` response that has no `Cache-Control` and no `Expires`, but whose `Last-Modified` is 10 days before its `Date`. The cache uses the usual heuristic. A request for it arrives 30 hours later (age 30 hours). What should the cache do?
+    options:
+      - 'Serve it: the heuristic lifetime is 10 days'
+      - 'Serve it: with no `Cache-Control`, a response is fresh for ever'
+      - 'Treat it as stale and revalidate: the heuristic lifetime is 1 day'
+      - 'Delete it: responses without `Cache-Control` must not be stored'
+    answer: C
+    solution: |
+      1. With no `s-maxage`, `max-age` or `Expires`, caches may use a heuristic: typically 10% of the time since `Last-Modified`.
+      2. 10% of 10 days is 1 day, 24 hours.
+      3. The age, 30 hours, exceeds 24 hours, so the response is stale: the cache revalidates, for example with `If-Modified-Since`.
+      4. A uses the full time since modification instead of 10% of it.
+      5. B is false: nothing is fresh for ever; even without directives a lifetime is computed.
+      6. D is false: such a response may be stored; only `no-store` forbids storing.
+      7. So the answer is **C**.
+
+  - id: q101
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      An LRU cache with room for 3 objects starts empty and receives the requests `A B C A D B E A`. How many hits are there, and what does the cache hold at the end?
+    options:
+      - '1 hit; it holds B, E, A'
+      - '2 hits; it holds D, E, A'
+      - '1 hit; it holds D, B, E'
+      - '3 hits; it holds B, E, A'
+    answer: A
+    solution: |
+      1. `A`, `B`, `C`: three misses. Cache (least recent first): A, B, C.
+      2. `A`: **hit**. A becomes most recent: B, C, A.
+      3. `D`: miss; evict the least recently used, B. Cache: C, A, D.
+      4. `B`: miss; evict C. Cache: A, D, B.
+      5. `E`: miss; evict A. Cache: D, B, E.
+      6. `A`: miss; evict D. Cache: B, E, A.
+      7. One hit, and the cache holds B, E, A, as an `OrderedDict` simulation confirms.
+      8. B is what FIFO gives: without moving A to the front on its hit, A is evicted by `D`, so `B` then hits, and the cache ends with D, E, A. C is the LRU cache's state before the final request, forgetting that the last `A` is a miss that evicts D. D counts hits for objects that had already been evicted.
+      9. So the answer is **A**.
+
+  - id: q102
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A token bucket refills at 2 tokens per second, holds at most 4, and is full at time 0. Each request takes one token or is refused. Requests arrive at times 0, 0, 0, 0, 0, 0.25, 0.5, 2.0, 2.0, 2.0. How many are allowed?
+    options:
+      - '6'
+      - '7'
+      - '10'
+      - '8'
+    answer: D
+    solution: |
+      1. At $t = 0$ the bucket has 4 tokens: four requests pass and the fifth is refused. Tokens: 0.
+      2. At $t = 0.25$: $0 + 0.25 \times 2 = 0.5$ tokens, less than 1, so it is refused. Tokens stay 0.5.
+      3. At $t = 0.5$: $0.5 + 0.25 \times 2 = 1.0$, so it passes. Tokens: 0.
+      4. At $t = 2.0$: $0 + 1.5 \times 2 = 3$ tokens, so all three requests pass.
+      5. Allowed: $4 + 0 + 1 + 3 = 8$. The lesson's `TokenBucket` gives the same.
+      6. A forgets the refill at 0.5 s and one at 2.0 s. B misses the fact that 0.5 tokens carried over from 0.25 s. C ignores the limits entirely.
+      7. So the answer is **D**.
+
+  - id: q103
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      An origin sends gzip-compressed bodies to clients that say `Accept-Encoding: gzip` and plain bodies to the rest. Which statements are true? Select all that apply.
+    options:
+      - 'The response should carry `Vary: Accept-Encoding`'
+      - 'Without `Vary`, a shared cache may serve gzip bytes to a client that cannot decompress them'
+      - 'With `Vary: Accept-Encoding`, the cache stores a separate copy for each value of that request header'
+      - '`Vary: User-Agent` would be a better choice, because it is more precise'
+      - '`Vary` changes how long a response stays fresh'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: whenever a response depends on a request header, the origin must say so with `Vary`.
+      2. B is true: the cache key would be only the method and URL, so whichever copy was stored first would be served to everyone.
+      3. C is true: the header's value becomes part of the cache key.
+      4. D is false: `User-Agent` has thousands of values, which splits the cache into uselessness.
+      5. E is false: `Vary` affects the cache key, not freshness.
+      6. So the answer is **A, B, C**.
+
+  - id: q104
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about load balancing are true? Select all that apply.
+    options:
+      - 'A layer-4 balancer forwards TCP or UDP traffic without looking inside it; a layer-7 balancer terminates the connection and routes individual HTTP requests'
+      - 'Round robin takes account of how busy each backend is'
+      - 'Power of two choices picks two backends at random and sends the request to the less loaded one'
+      - 'With $n$ requests on $n$ backends, two choices brings the busiest backend''s load down from about $\ln n / \ln \ln n$ to about $\ln \ln n / \ln 2$'
+      - 'Least connections works well with many independent balancers, because it needs no knowledge of the other balancers'' traffic'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: that is the difference between the two kinds, and why only layer 7 can route by path or balance HTTP/2 streams.
+      2. B is false: round robin is blind to load; it simply takes each backend in turn.
+      3. C is true: that is the whole policy.
+      4. D is true: it is Mitzenmacher's result, an exponential improvement.
+      5. E is false: least connections needs up-to-date global knowledge, which independent balancers lack; two choices needs only two load readings, which is why it suits them.
+      6. So the answer is **A, C, D**.
+
+  - id: q105
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's experiment with 20,000 keys, about what fraction of keys move to a different server when a tenth server is added to nine, under `hash(key) % n` and under consistent hashing with virtual nodes?
+    options:
+      - 'About 10% under both'
+      - 'About 90% under `% n`; about 10% under consistent hashing'
+      - 'About 10% under `% n`; about 90% under consistent hashing'
+      - 'About 90% under `% n`; none under consistent hashing'
+    answer: B
+    solution: |
+      1. With `% n`, a key stays put only if `h % 9 == h % 10`, which holds for about 1 key in 10. So about 90% move. Running the lesson's code with 9 and 10 servers gives 90.2%.
+      2. With consistent hashing, the new server takes only the keys in its arcs, its fair share of about $1/10$. The lesson's code gives 9.8%.
+      3. That 10% is the minimum possible, since the new server must get its share from somewhere.
+      4. A gives modulo hashing too much credit. C swaps the two. D is impossible: if no key moved, the new server would hold nothing.
+      5. So the answer is **B**.
+
+  - id: q106
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A popular page is requested 5,000 times per second at a CDN edge. It expires, and the origin needs 0.2 s to produce a fresh copy. About how many requests reach the origin before the copy is cached again, without and with request coalescing?
+    options:
+      - 'About 1,000 without; 1 with'
+      - 'About 5,000 without; 1 with'
+      - 'About 1,000 without; about 1,000 with'
+      - '1 without; 1 with'
+    answer: A
+    solution: |
+      1. Without coalescing, every request arriving between expiry and refill goes to the origin: $5{,}000 \times 0.2 = 1{,}000$ requests (the lesson's simulation gives about 1,015). This is a **cache stampede**.
+      2. With coalescing (collapsed forwarding), the cache sends one request and makes the others wait for its answer: 1 request.
+      3. B uses a full second of arrivals instead of the 0.2 s gap.
+      4. C ignores what coalescing does.
+      5. D ignores the stampede: a cache without coalescing forwards every miss.
+      6. So the answer is **A**.
+
+  - id: q107
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      A shared cache (a CDN) receives a request for each of these responses, which it saw earlier. Which may it answer from its own storage, without contacting the origin? Select all that apply.
+    options:
+      - '`Cache-Control: public, max-age=600`, received 300 s ago'
+      - '`Cache-Control: private, max-age=600`, received 10 s ago'
+      - '`Cache-Control: max-age=600, s-maxage=60`, received 120 s ago'
+      - '`Cache-Control: no-cache` with an ETag, received 1 s ago'
+      - '`Cache-Control: public, max-age=31536000, immutable`, received a day ago'
+    answer: [A, E]
+    solution: |
+      1. A may be served: age 300 s is less than the lifetime of 600 s, so it is fresh.
+      2. B may not: `private` forbids a shared cache from storing it at all, so there is nothing to serve.
+      3. C may not: in a shared cache `s-maxage=60` overrides `max-age`, and 120 s is past it, so the copy is stale and must be revalidated.
+      4. D may not: `no-cache` allows storing but requires revalidation before every use, however recent the copy.
+      5. E may be served: a day is far less than a year, and `immutable` says it will not change.
+      6. So the answer is **A, E**.
+
+  - id: q108
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A CDN's hit ratio for a site rises from 95% to 99%. By what factor does the load on the origin fall?
+    options:
+      - 'About 1.04, because 99 is about 4% more than 95'
+      - 'It does not change, because the number of requests is the same'
+      - 'A factor of 4'
+      - 'A factor of 5'
+    answer: D
+    solution: |
+      1. The origin sees only the misses. At 95% hits, the miss ratio is 5%: one request in twenty.
+      2. At 99% hits, the miss ratio is 1%: one request in a hundred.
+      3. $5\% / 1\% = 5$: the origin's load falls by a factor of five. The lesson says a cache's value is best measured by what it removes from the origin.
+      4. A compares the hit ratios instead of the miss ratios.
+      5. B confuses total requests with origin requests.
+      6. C subtracts the percentages ($5 - 1 = 4$) instead of dividing them.
+      7. So the answer is **D**.
+
+  - id: q109
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      The lesson's shared cache sits in front of an origin whose `/feed` response has `Cache-Control: public, max-age=300, s-maxage=100` and an ETag that does not change. Requests for `/feed` (all with the same headers) arrive at $t$ = 0, 50, 150, 160 and 400 s. What are the outcomes, and how many requests reach the origin?
+    options:
+      - 'MISS, HIT, HIT, HIT, REVALIDATED; 2 origin requests'
+      - 'MISS, HIT, REVALIDATED, REVALIDATED, REVALIDATED; 4 origin requests'
+      - 'MISS, HIT, REVALIDATED, HIT, REVALIDATED; 3 origin requests'
+      - 'MISS, HIT, REVALIDATED, HIT, MISS; 3 origin requests'
+    answer: C
+    solution: |
+      1. In a shared cache the lifetime is `s-maxage` = 100 s.
+      2. $t = 0$: nothing stored, **MISS**; the response is stored at $t = 0$. Origin requests: 1.
+      3. $t = 50$: age 50 < 100, **HIT**.
+      4. $t = 150$: age 150 > 100, stale. The cache sends `If-None-Match`; the ETag is unchanged, so the origin answers 304 and the copy is refreshed as of $t = 150$: **REVALIDATED**. Origin requests: 2.
+      5. $t = 160$: age $160 - 150 = 10$, **HIT**.
+      6. $t = 400$: age $400 - 150 = 250 > 100$, stale again: **REVALIDATED**. Origin requests: 3. Running the lesson's `SharedCache` with this origin gives exactly this trace.
+      7. A uses `max-age=300`, the browser's lifetime, in a shared cache.
+      8. B forgets that a successful revalidation makes the copy fresh again.
+      9. D treats the last stale copy as gone; a stale entry with an ETag is revalidated, not fetched afresh.
+      10. So the answer is **C**.
+
+  - id: q110
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      A service is overloaded and many clients see failures. Which practices help it recover rather than making things worse? Select all that apply.
+    options:
+      - 'Clients retry only idempotent requests, or requests that carry an idempotency key'
+      - 'Clients honour `Retry-After` and limit the number of retries'
+      - 'Clients retry immediately and keep retrying until they succeed, to keep their own latency low'
+      - 'Clients wait an exponentially growing, randomly jittered time between attempts'
+      - 'The server rejects some requests early and cheaply with 503 (load shedding), dropping the least important work first'
+    answer: [A, B, D, E]
+    solution: |
+      1. A helps: retrying a non-idempotent request without a key can repeat its effect, such as a payment.
+      2. B helps: `Retry-After` tells clients when capacity should be back, and a bound stops endless pressure.
+      3. C makes things worse: thousands of clients retrying at once turn a brief outage into a permanent one, a **retry storm**.
+      4. D helps: exponential backoff reduces the load, and jitter (for example "full jitter", a random wait between 0 and $\min(\text{cap}, \text{base} \times 2^{\text{attempt}})$) stops clients that failed together from retrying together.
+      5. E helps: serving fewer requests on time is better than accepting all of them and serving every one too late.
+      6. So the answer is **A, B, D, E**.

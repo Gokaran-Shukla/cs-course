@@ -1,0 +1,2319 @@
+module: sys-341
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Booting and the kernel
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      xv6 runs on QEMU's `virt` board with the option `-bios none`. At which physical address does QEMU load the xv6 kernel, so that the kernel's first instruction (`_entry`) sits there?
+    options:
+      - '`0x80000000`, the start of RAM'
+      - '`0x1000`, the reset vector'
+      - '`0x88000000`, the address xv6 calls `PHYSTOP`'
+      - '`0x00000000`, the lowest address'
+    answer: A
+    solution: |
+      1. On reset, QEMU's program counter is the reset vector `0x1000`, where QEMU places a handful of instructions that jump to `0x80000000`.
+      2. With `-bios none` QEMU loads the kernel itself at `0x80000000`, the start of RAM, and the linker script `kernel.ld` (`. = 0x80000000;`, `ENTRY(_entry)`) puts `_entry` exactly there.
+      3. B is wrong: `0x1000` holds QEMU's tiny jump stub, not the kernel. It is the first thing that runs, the kernel is the second.
+      4. C is wrong: `0x88000000` is one byte past the end of 128 MiB of RAM; nothing is mapped there.
+      5. D is wrong: address 0 is not RAM on the `virt` board; an access there faults.
+      6. So the answer is **A**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about RISC-V privilege modes are true? Select all that apply.
+    options:
+      - 'Every hart starts in M-mode after reset'
+      - 'The xv6 kernel runs almost entirely in S-mode'
+      - 'In the `mstatus.MPP` field, the value 2 means S-mode'
+      - 'U-mode code may write `satp` to change its own page table'
+      - 'M-mode is more privileged than S-mode'
+    answer: [A, B, E]
+    solution: |
+      1. The three modes, most privileged first, are M (machine, firmware), S (supervisor, the kernel) and U (user).
+      2. A is true: a hart always comes out of reset in M-mode; xv6's `entry.S` and `start()` run there.
+      3. B is true: `start()` uses `mret` to drop into S-mode, and the kernel never returns to M-mode.
+      4. E is true: M-mode may do everything, including configuring physical memory protection, which fences off memory from S and U.
+      5. C is false: MPP encodes U = 0, S = 1, M = 3; the value 2 is reserved.
+      6. D is false: `satp` is a supervisor CSR; writing it in U-mode raises an illegal-instruction exception. If user code could change its page table it could map any physical memory.
+      7. So the answer is **A, B, E**.
+
+  - id: q003
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      The linker placed xv6's boot-stack array `stack0` at `0x80009000`. `entry.S` computes `sp = stack0 + 4096 * (hartid + 1)`. What is the initial stack pointer of hart 2?
+    options:
+      - '`0x8000b000`'
+      - '`0x8000c000`'
+      - '`0x8000a000`'
+      - '`0x80009000`'
+    answer: B
+    solution: |
+      1. For hart 2, `hartid + 1 = 3`, so `sp = 0x80009000 + 3 × 0x1000`.
+      2. `3 × 0x1000 = 0x3000`, and `0x80009000 + 0x3000 = 0x8000c000`.
+      3. Hart 2's stack is the region `[0x8000b000, 0x8000c000)`, and `sp` starts at its top because stacks grow downward.
+      4. A, `0x8000b000`, is what you get from `stack0 + 4096 × hartid`: the *bottom* of hart 2's region, so the first push would land in hart 1's stack.
+      5. C is hart 1's initial `sp` (`stack0 + 2 × 4096`).
+      6. D is `stack0` itself: the bottom of hart 0's region, where a push would write below the array.
+      7. So the answer is **B**.
+
+  - id: q004
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      On QEMU's `virt` board (as xv6 uses it, with 128 MiB of RAM) the memory map is: boot ROM at `0x1000` (4 KiB), CLINT at `0x02000000` (64 KiB), PLIC at `0x0C000000` (4 MiB), UART0 at `0x10000000` (256 bytes), VIRTIO0 at `0x10001000` (4 KiB), RAM at `0x80000000`. Which of these physical addresses fall inside RAM or a device, rather than in a hole where an access faults? Select all that apply.
+    options:
+      - '`0x10000005`'
+      - '`0x88000000`'
+      - '`0x0C201004`'
+      - '`0x87FFFFFF`'
+      - '`0x00000000`'
+    answer: [A, C, D]
+    solution: |
+      1. Check each address against `base <= addr < base + size`, as the lesson's `what_is` function does.
+      2. A: `0x10000005` is inside UART0, `[0x10000000, 0x10000100)`, at offset 5 (one of the serial port's registers). Inside.
+      3. C: the PLIC spans `[0x0C000000, 0x0C400000)`, and `0x0C201004` is below `0x0C400000`. Inside, at offset `0x201004`.
+      4. D: RAM spans `[0x80000000, 0x80000000 + 128 MiB) = [0x80000000, 0x88000000)`, and `0x87FFFFFF` is its last byte. Inside.
+      5. B is outside: `0x88000000` is exactly the end of RAM (`PHYSTOP`), and the range excludes its end.
+      6. E is outside: nothing is mapped at address 0.
+      7. So the answer is **A, C, D**.
+
+  - id: q005
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's model of `mret` (`mode <- MPP`, `pc <- mepc`, `MIE <- MPIE`, `MPIE <- 1`, `MPP <- U`; MPP is bits 12–11, MPIE bit 7, MIE bit 3), what is `mstatus` after this code runs?
+    code: |
+      st = 0x1888                                # MPP = M, MPIE = 1, MIE = 1
+      st = (st & ~(3 << 11)) | (1 << 11)         # what start() does: MPP = S
+      h.csr["mstatus"] = st
+      h.mret()
+      print(h.mode, hex(h.csr["mstatus"]))
+    options:
+      - '`S 0x888`'
+      - '`S 0x1888`'
+      - '`S 0x88`'
+      - '`M 0x88`'
+    answer: C
+    solution: |
+      1. Start: `0x1888` = `0x1800` (MPP = 3, M) + `0x80` (MPIE) + `0x8` (MIE).
+      2. Clearing the MPP field: `0x1888 & ~0x1800 = 0x0088`. Setting MPP = S: `0x0088 | 0x0800 = 0x0888`.
+      3. `mret` step 1: mode `<-` MPP = 1, so the hart is now in **S**.
+      4. MPIE is 1, so MIE `<-` 1 (it was already 1): still `0x0888`. MPIE `<-` 1: still `0x0888`.
+      5. MPP `<-` U (0): `0x0888 & ~0x1800 = 0x0088`. Printed: `S 0x88`.
+      6. A is the value *before* `mret` resets MPP. B forgets that `start()` cleared the old M value before writing S. D gets the mode wrong: `mret` takes the mode from MPP, which was S.
+      7. So the answer is **C**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Why does xv6's `start()` copy the hart ID from `mhartid` into the ordinary register `tp` before executing `mret`?
+    options:
+      - 'Because `tp` is faster to read than a CSR'
+      - 'Because `mhartid` is reset to 0 by `mret`'
+      - 'Because user programs need to know which hart they run on'
+      - 'Because `mhartid` is a machine-mode CSR, which the kernel cannot read once it runs in S-mode'
+    answer: D
+    solution: |
+      1. CSR names start with the mode that owns them: `mhartid` belongs to M-mode.
+      2. After `mret` the kernel runs in S-mode for good, where reading an M-mode CSR traps.
+      3. So `start()` stashes the ID in `tp` while it still can, and `cpuid()` simply returns `tp`. That is **D**.
+      4. A is not the reason (speed is irrelevant for a value read rarely). B is false: `mret` does not touch `mhartid`, which is read-only. C is false: the kernel is careful never to let user code change `tp` while in the kernel; the copy is for the kernel's own use.
+      5. So the answer is **D**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which of these does xv6's `start()` in `kernel/start.c` do, while still in M-mode? Select all that apply.
+    options:
+      - 'Writes `0xffff` to `medeleg` and `mideleg`, delegating traps to S-mode'
+      - 'Configures physical memory protection so that S-mode may access all of physical memory'
+      - 'Calls `kinit()` to build the list of free pages'
+      - 'Writes 0 to `satp`, leaving paging off'
+      - 'Executes `sret` to enter `main`'
+    answer: [A, B, D]
+    solution: |
+      1. `start()` configures what only M-mode can configure, then leaves M-mode.
+      2. A is true: without delegation every trap (system calls, page faults, timer ticks) would go to M-mode instead of the kernel's handler.
+      3. B is true: out of reset S-mode may access nothing; the writes to `pmpaddr0` and `pmpcfg0` open all of physical memory.
+      4. D is true: `w_satp(0)` disables paging for now; `kvminithart` turns it on later.
+      5. C is false: `kinit` is called by `main`, on hart 0 only, after the switch to S-mode.
+      6. E is false: `start()` sets MPP = S and `mepc = main` and executes `mret`; `sret` returns from S-mode traps and is used later to enter U-mode.
+      7. So the answer is **A, B, D**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's dependency table (`kvminit` needs `kinit`; `kvminithart` needs `kvminit`; `procinit` needs `kinit` and `kvminit`; `virtio_disk_init` needs `kinit` and `kvminithart`; `userinit` needs `procinit`, `kvminit` and `kinit`), which of these boot orders is valid?
+    options:
+      - '`kinit`, `kvminit`, `virtio_disk_init`, `kvminithart`, `procinit`, `userinit`'
+      - '`kinit`, `procinit`, `kvminit`, `kvminithart`, `userinit`'
+      - '`kinit`, `kvminit`, `procinit`, `kvminithart`, `virtio_disk_init`, `userinit`'
+      - '`kvminit`, `kinit`, `kvminithart`, `procinit`, `userinit`'
+    answer: C
+    solution: |
+      1. An order is valid when every step comes after everything it needs (a topological order). Check each with the lesson's `first_problem`.
+      2. C: `kinit` (needs nothing), `kvminit` (kinit done), `procinit` (kinit, kvminit done), `kvminithart` (kvminit done), `virtio_disk_init` (kinit, kvminithart done), `userinit` (procinit, kvminit, kinit done). Valid. Note that it differs from xv6's own order, which is fine: several topological orders exist.
+      3. A fails: `virtio_disk_init` runs before `kvminithart`, which it needs.
+      4. B fails: `procinit` runs before `kvminit`.
+      5. D fails: `kvminit` runs before `kinit`; it would need pages from an allocator that has no free list yet.
+      6. So the answer is **C**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A student moves the call `kinit()` out of the `if(cpuid() == 0)` block, so that all three harts run it. What is the most likely consequence?
+    options:
+      - 'Nothing: `kinit` is idempotent'
+      - 'Each free page is pushed onto the free list several times, so `kalloc` can later hand the same page to two different users'
+      - 'The secondary harts deadlock waiting for `started`'
+      - 'Paging is switched on twice, which panics'
+    answer: B
+    solution: |
+      1. `kinit` walks from `end` to `PHYSTOP` and frees every page onto one global free list.
+      2. Run three times, every page is pushed three times. Later `kalloc` calls pop the same page more than once: two page tables, two kernel stacks or a stack and a buffer end up sharing memory and corrupt each other silently.
+      3. That is the lesson's warning: global, one-time setup must run exactly once; per-hart registers must be set on every hart.
+      4. A is false: freeing a page is not idempotent; the list has no duplicate check.
+      5. C is wrong: the waiting loop is unaffected by where `kinit` is called. D is wrong: `kinit` has nothing to do with `satp`.
+      6. So the answer is **B**.
+
+  - id: q010
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      In `main`, hart 0 executes `__sync_synchronize()` just before `started = 1`, and the other harts execute it again just after their loop `while(started == 0);` ends. A student deletes both fences, reasoning that `started` is `volatile`. Which failure does this make possible?
+    options:
+      - 'Hart 1 may never see `started` change, and spins forever'
+      - 'Hart 0 may run `userinit` before `kinit`'
+      - 'Hart 1 may see `started == 1` before it sees all of hart 0''s earlier stores, for example switch on paging with a kernel page table that is not yet completely written'
+      - 'The compiler will remove the loop entirely'
+    answer: C
+    solution: |
+      1. `volatile` only forces the compiler to load `started` each time round the loop; it says nothing about the order in which *other* stores become visible to other harts.
+      2. Without a fence, the processor (or compiler) may make the store `started = 1` visible before earlier stores, such as the entries of the kernel page table written by `kvminit`.
+      3. Hart 1 would then leave its loop, run `kvminithart` and load `satp` with a half-built table: the next instruction fetch goes through missing entries. That is **C**, the exact scenario the lesson describes.
+      4. A is wrong: `volatile` does guarantee that the loop re-reads `started`, so the change is eventually seen.
+      5. B is wrong: hart 0's own steps run in program order on hart 0; fences are about what *other* harts observe.
+      6. D is wrong: `volatile` prevents the compiler from deleting the repeated load.
+      7. So the answer is **C**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which pieces of state are **per hart**, so that every secondary hart must set them up itself in `main`'s `else` branch? Select all that apply.
+    options:
+      - '`satp`, which `kvminithart` writes'
+      - 'The trap-vector register `stvec`, which `trapinithart` writes'
+      - 'The free-page list built by `kinit`'
+      - 'The hart''s PLIC enable bits and priority threshold, which `plicinithart` sets'
+      - 'The process table set up by `procinit`'
+    answer: [A, B, D]
+    solution: |
+      1. Each hart has its own copy of every CSR and its own interrupt-controller settings; memory structures are shared by all harts.
+      2. A is per hart: each hart's `satp` must point at the kernel page table before it can run kernel code with paging on.
+      3. B is per hart: `stvec` is a CSR, so each hart must be told where its trap handler is.
+      4. D is per hart: the PLIC keeps enable bits and a threshold for each hart separately.
+      5. C and E are global structures in shared memory. They must be built exactly once, by hart 0; building them again would corrupt them.
+      6. So the answer is **A, B, D**.
+
+  - id: q012
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about how xv6 starts its first user process are true? Select all that apply.
+    options:
+      - '`userinit` copies the tiny program `initcode` into the new process''s first page by hand'
+      - '`initcode` makes the system call `exec("/init")`'
+      - '`userinit` reads `/init` from the disk and runs it immediately'
+      - '`/init` loops forever, forking a child that runs the shell and waiting for it'
+      - 'The first process is created by `fork` from the kernel'
+    answer: [A, B, D]
+    solution: |
+      1. Every Unix process is made by `fork` from a parent, so the first one must be made by hand.
+      2. A is true: `userinit` allocates a process slot and page table and copies the assembled `initcode` bytes into page 0, with no disk involved.
+      3. B is true: `initcode` loads the address of `"/init"` and `argv` into `a0` and `a1`, puts `SYS_exec` in `a7` and executes `ecall`.
+      4. D is true: `/init` opens the console as descriptors 0, 1, 2, then repeatedly forks, runs `sh` in the child and waits in the parent.
+      5. C is false: reading a file needs the disk driver, interrupts and a running scheduler, none of which are ready inside `userinit`. `userinit` only marks the process `RUNNABLE`; nothing runs until the scheduler starts.
+      6. E is false: there is no parent to fork from; that is the whole reason `userinit` exists.
+      7. So the answer is **A, B, D**.
+
+  - id: q013
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about how kernels are organised are true? Select all that apply.
+    options:
+      - 'In a monolithic kernel such as xv6 or Linux, the file system and the drivers run in the privileged mode in one address space'
+      - 'A microkernel runs file systems and drivers as user-mode server processes that communicate by messages'
+      - 'seL4 is a microkernel with a machine-checked proof that its C code meets its specification'
+      - 'A unikernel runs many unrelated applications, each in its own address space'
+      - 'In a monolithic kernel a bug in one driver cannot affect the rest of the kernel'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: in xv6 a file-system call is an ordinary C function call inside the kernel.
+      2. B is true: a `read` becomes a message to a file server, which messages a disk driver.
+      3. C is true: seL4 is the lesson's example of a formally verified microkernel.
+      4. D is false: a unikernel links **one** application with the library parts of an OS into a single image running in one address space.
+      5. E is false: that is exactly the weakness of a monolithic design; all kernel code shares one address space, so a driver bug can corrupt any kernel data.
+      6. So the answer is **A, B, C**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A home-made boot loader copies each ELF segment's file bytes (`p_filesz`) into RAM but does **not** zero the remaining `p_memsz - p_filesz` bytes. RAM after reset holds junk. Which xv6 behaviour could this break most directly?
+    options:
+      - 'The secondary harts could leave their `while(started == 0)` loop before hart 0 has finished its setup, because `started` might start as a non-zero junk value'
+      - 'The kernel''s code would be missing its last instructions'
+      - 'The reset vector at `0x1000` would be overwritten'
+      - 'Nothing, because C compilers initialise globals at run time'
+    answer: A
+    solution: |
+      1. The bytes between `p_filesz` and `p_memsz` are the **.bss** section: zero-initialised global variables, which take no space in the file.
+      2. C promises that such globals start at 0, and the loader keeps that promise by zero-filling. Skip it and each one starts with whatever junk was in RAM.
+      3. `volatile static int started = 0;` is such a global. If it starts non-zero, harts 1 and 2 skip the wait and run `kvminithart` before hart 0 has built the kernel page table: **A**.
+      4. B is wrong: code is in the file part of its segment and is copied. C is wrong: the loader writes only the kernel's segments, and the stub at `0x1000` lies outside RAM. D is wrong: there is no run-time initialisation of globals in a kernel; the loader is what makes them zero.
+      5. So the answer is **A**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A student's version of `start()` forgets the two lines that set `mstatus.MPP` to S, but still sets `mepc = main` and executes `mret`. MPP holds 0 at this point. What happens?
+    options:
+      - '`mret` notices MPP is 0 and enters S-mode by default'
+      - 'The hart stays in M-mode and runs `main` there, which works but is less safe'
+      - 'The hart jumps back to the reset vector at `0x1000`'
+      - 'The hart enters `main` in U-mode, and the first privileged operation `main` attempts (such as a CSR access) traps'
+    answer: D
+    solution: |
+      1. `mret` sets the mode to the value in MPP and the PC to `mepc`. It has no "default" mode.
+      2. With MPP = 0 the new mode is U, and the PC is `main`. So `main` starts running in user mode.
+      3. As soon as it executes something privileged, for example writing `satp` in `kvminithart` or a CSR in `trapinithart`, the CPU raises an exception: **D**. This is the lesson's common mistake 2.
+      4. A is invented. B is wrong: `mret` always changes the mode to MPP; it only stays in M if MPP = 3. C is wrong: the PC comes from `mepc`, which holds `main`.
+      5. So the answer is **D**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      The lesson's `repair(order, needs)` builds a valid order by repeatedly taking the **earliest** remaining step whose needs are all placed. With `needs = {"kinit": [], "kvminit": ["kinit"], "kvminithart": ["kvminit"], "procinit": ["kinit", "kvminit"], "userinit": ["procinit"], "binit": []}`, what does it return for the order below?
+    code: |
+      repair(["kvminithart", "binit", "procinit", "kvminit", "kinit"], needs)
+    options:
+      - '`["kinit", "kvminit", "kvminithart", "procinit", "binit"]`'
+      - '`["binit", "kinit", "kvminit", "kvminithart", "procinit"]`'
+      - '`["binit", "kinit", "kvminit", "procinit", "kvminithart"]`'
+      - '`["binit", "kvminithart", "kinit", "kvminit", "procinit"]`'
+    answer: B
+    solution: |
+      1. Scan 1 over `[kvminithart, binit, procinit, kvminit, kinit]`: `kvminithart` needs `kvminit` (not placed); `binit` needs nothing, so take **binit**.
+      2. Scan 2 over `[kvminithart, procinit, kvminit, kinit]`: `kvminithart` no; `procinit` needs `kinit`, `kvminit` (no); `kvminit` needs `kinit` (no); `kinit` yes: take **kinit**.
+      3. Scan 3 over `[kvminithart, procinit, kvminit]`: `kvminithart` still needs `kvminit`; `procinit` still needs `kvminit`; `kvminit` yes: take **kvminit**.
+      4. Scan 4 over `[kvminithart, procinit]`: `kvminithart` is now earliest and ready: take it. Then **procinit**.
+      5. Result: `binit, kinit, kvminit, kvminithart, procinit` (running the function prints exactly this).
+      6. A is a valid order but not the one the rule produces: `binit` is ready in the first scan and comes earliest. C puts `procinit` first because it is ready, but `kvminithart` is earlier in the original order and also ready. D places `kvminithart` before `kvminit`, which it needs.
+      7. So the answer is **B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Traps, interrupts and system calls
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      After a trap into S-mode, `scause` holds `0x8000000000000005`. What happened?
+    options:
+      - 'A load access fault'
+      - 'A supervisor timer interrupt'
+      - 'A system call from S-mode'
+      - 'A supervisor external interrupt from a device'
+    answer: B
+    solution: |
+      1. Bit 63 of `scause` is 1, so this is an **interrupt**, not an exception.
+      2. The remaining bits give the cause code 5. For interrupts, code 5 is the **supervisor timer** interrupt (1 is software, 9 is external).
+      3. A is wrong: load access fault is exception code 5, which has bit 63 clear (`scause = 5`).
+      4. C is wrong: an `ecall` from S-mode is exception code 9.
+      5. D is wrong: an external (device) interrupt is `0x8000000000000009`.
+      6. So the answer is **B**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which of these events are **exceptions** (caused by the instruction that is running) rather than interrupts? Select all that apply.
+    options:
+      - 'A store to a page that is mapped read-only'
+      - 'The disk finishing a read request'
+      - 'A user program executing `ecall`'
+      - 'An illegal instruction'
+      - 'The timer going off'
+    answer: [A, C, D]
+    solution: |
+      1. An exception is synchronous: the running instruction causes it. An interrupt is asynchronous: something outside the instruction stream causes it.
+      2. A is an exception: a store page fault, `scause` 15.
+      3. C is an exception: a system call is an exception caused on purpose, code 8 from U-mode.
+      4. D is an exception: code 2.
+      5. B is an interrupt: the disk raises an external interrupt through the PLIC, unrelated to whatever instruction is running.
+      6. E is an interrupt: the supervisor timer interrupt.
+      7. So the answer is **A, C, D**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      An xv6 user program is killed and the kernel prints `usertrap(): unexpected scause 0xd pid=4` and `sepc=0x3a stval=0x5000`. What happened?
+    options:
+      - 'The instruction at `0x5000` was illegal'
+      - 'A store to address `0x3a` faulted'
+      - 'The instruction at `0x3a` tried to load from address `0x5000`, which is not mapped (or not readable)'
+      - 'The program made an unknown system call, number 13'
+    answer: C
+    solution: |
+      1. `0xd` = 13 with bit 63 clear: an exception, code 13, a **load page fault**.
+      2. `stval` holds the faulting address, `0x5000`; `sepc` holds the address of the faulting instruction, `0x3a`.
+      3. So the load instruction at `0x3a` read from `0x5000`, which has no valid readable user mapping: **C**.
+      4. A confuses the two registers and the cause (illegal instruction is code 2). B confuses load (13) with store (15) and swaps the addresses. D is wrong: a system call is cause 8, and its number is in `a7`, not `scause`; an unknown number prints "unknown sys call" instead.
+      5. So the answer is **C**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      In `usertrap`, xv6 adds 4 to `p->trapframe->epc` when `scause` is 8. Why?
+    options:
+      - 'To skip the guard page below the user stack'
+      - 'Because `sepc` points at the 4-byte `ecall` itself, and returning there would make the same system call again, forever'
+      - 'To align the program counter to a 4-byte boundary'
+      - 'Because the hardware stores `sepc` 4 bytes too early for every trap'
+    answer: B
+    solution: |
+      1. On a trap the hardware stores the address of the trapping instruction in `sepc`. For a system call that is the `ecall` instruction.
+      2. If `sret` returned to that address, the `ecall` would run again and trap again, endlessly. Adding 4 (the size of `ecall`) resumes at the next instruction, the `ret` in the stub: **B**.
+      3. A is unrelated: guard pages are about the address space, not the PC. C is wrong: instructions are already aligned. D is wrong: for interrupts and page faults `sepc` is exactly the instruction to resume, which is why xv6 does **not** add 4 for them.
+      4. So the answer is **B**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      A user program on xv6 calls `write(1, buf, 3)`. Which statements about registers at the moment of the `ecall` and after it are true? Select all that apply.
+    options:
+      - '`a7` holds the system-call number (16 for `write`), placed there by the stub'
+      - '`a0`, `a1`, `a2` hold the arguments `1`, `buf`, `3`, placed there by the calling convention'
+      - 'After the call returns, `a0` holds the result'
+      - 'The kernel finds the arguments on the user stack'
+      - 'After the call returns, all caller-saved registers hold kernel junk'
+    answer: [A, B, C]
+    solution: |
+      1. The stub generated by `usys.pl` is `li a7, SYS_write; ecall; ret`.
+      2. A is true: the stub puts the number in `a7`; `syscall()` reads `p->trapframe->a7`.
+      3. B is true: by the RISC-V calling convention the caller already put the first arguments in `a0`, `a1`, `a2`; the kernel's `argint`/`argaddr` read them from the trapframe.
+      4. C is true: `syscall()` stores the return value in `p->trapframe->a0`, and `userret` restores it into `a0`.
+      5. D is false: the arguments are in registers, saved in the trapframe; the kernel does not read the user stack.
+      6. E is false: `userret` restores every register from the trapframe, so only `a0` changes.
+      7. So the answer is **A, B, C**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      You add a system call `getppid` to xv6 and a user program `ppid` that calls it. Which files must you change? Select all that apply.
+    options:
+      - '`kernel/syscall.h`, to give the call a number'
+      - '`kernel/syscall.c`, to declare `sys_getppid` and add it to `syscalls[]`'
+      - '`kernel/trampoline.S`, to save one more register'
+      - '`user/user.h` and `user/usys.pl`, for the declaration and the stub'
+      - 'The `Makefile`, adding `$U/_ppid` to `UPROGS`'
+    answer: [A, B, D, E]
+    solution: |
+      1. A system call touches both sides of the boundary, and the new program must be built.
+      2. A: a number such as `#define SYS_getppid 22` is needed for the stub and the table.
+      3. B: without the table entry, the call returns -1 with "unknown sys call 22".
+      4. D: without the declaration and stub the user program fails to link (`undefined reference to 'getppid'`).
+      5. E: without the `UPROGS` line, `ppid` is never built into the file-system image.
+      6. C is wrong: the trap path already saves every register in the trapframe; adding a system call does not change it.
+      7. So the answer is **A, B, D, E**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      In `uservec`, `a0` has been loaded with `TRAPFRAME`. Then the code runs `csrr t0, sscratch` followed by `sd t0, 112(a0)`. What value does this store, and where?
+    options:
+      - 'The user''s original `a0`, which was stashed in `sscratch` at the very first instruction, into `p->trapframe->a0`'
+      - 'The kernel stack pointer, into `p->trapframe->kernel_sp`'
+      - 'The address of `usertrap`, into `p->trapframe->kernel_trap`'
+      - 'The user''s `t0`, into `p->trapframe->t0`'
+    answer: A
+    solution: |
+      1. The first instruction of `uservec` is `csrw sscratch, a0`: the user's `a0` is parked in `sscratch` so that `a0` can hold the trapframe address.
+      2. After the other 30 registers are stored, `csrr t0, sscratch` fetches that original `a0` (the user's `t0` has already been saved, so `t0` is free).
+      3. Offset 112 in `struct trapframe` is the `a0` field. So the store puts the user's `a0` in `p->trapframe->a0`: **A**.
+      4. B: `kernel_sp` is at offset 8 and is *loaded* (`ld sp, 8(a0)`), not stored. C: `kernel_trap` is at offset 16 and is also loaded. D: `t0` is at offset 72 and was stored earlier with `sd t0, 72(a0)`.
+      5. So the answer is **A**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      The lesson's round-trip model is run with this user state before the `ecall` (`SYSCALLS[16]` is the model's `sys_write`, which returns `tf["a2"]`). The model's kernel code overwrites every register with `0xDEAD`. What does the last line print?
+    code: |
+      cpu.update(pc=0x5c, a0=2, a1=0x2000, a2=5, a7=16, s3=7, t0=99)
+      ecall()
+      print(hex(cpu["pc"]), cpu["a0"], cpu["s3"], cpu["t0"], cpu["mode"])
+    options:
+      - '`0x5c 2 7 99 U`'
+      - '`0x60 5 57005 57005 U`'
+      - '`0x60 5 7 99 S`'
+      - '`0x60 5 7 99 U`'
+    answer: D
+    solution: |
+      1. `ecall`: hardware sets `sepc = 0x5c`, mode S; `uservec` saves every register (including `a0 = 2` via `sscratch`) in the trapframe and switches to the kernel page table.
+      2. `usertrap`: `epc = 0x5c + 4 = 0x60`; `a7 = 16` selects `sys_write`; the register file is trashed with `0xDEAD` (57005); the result `tf["a2"] = 5` is stored in the saved `a0`.
+      3. `userret`: every register is reloaded from the trapframe, so `s3 = 7`, `t0 = 99`, `a0 = 5`; then `sret` sets mode U and `pc = 0x60`.
+      4. Printed: `0x60 5 7 99 U`. Only `a0` changed, which is the system-call contract.
+      5. A forgets the `+ 4` and the return value. B forgets that `userret` restores the saved registers. C forgets that `sret` returns to U-mode.
+      6. So the answer is **D**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      On an unmodified xv6 whose highest system-call number is 21 (so `NELEM(syscalls)` is 22), a program executes `ecall` with `a7 = 22`. What happens?
+    options:
+      - 'The kernel calls whatever function pointer is stored just past the end of `syscalls[]`'
+      - 'The kernel panics'
+      - 'The kernel prints `<pid> <name>: unknown sys call 22` and the call returns -1 in `a0`'
+      - 'The process is killed with a page fault'
+    answer: C
+    solution: |
+      1. `syscall()` checks `num > 0 && num < NELEM(syscalls) && syscalls[num]`.
+      2. With `num = 22` and `NELEM = 22`, `22 < 22` is false, so the check fails.
+      3. The `else` branch prints "unknown sys call 22" and sets `p->trapframe->a0 = -1`; the process keeps running: **C**.
+      4. A is what would happen **without** the bounds check: a hostile program could make the kernel call through an arbitrary address. B and D are wrong: a bad number is the user's error, handled gracefully.
+      5. So the answer is **C**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Use the lesson's rule: an S-level interrupt is taken when its bit is set in both `sip` and `sie`, and the hart is in U-mode or in S-mode with `sstatus.SIE = 1`; if several are ready the order is external (bit 9), software (bit 1), timer (bit 5). In which situations is the **timer** interrupt taken right now? Select all that apply.
+    options:
+      - 'U-mode, `sstatus.SIE = 0`, `sie = 0x20`, `sip = 0x20`'
+      - 'S-mode, `sstatus.SIE = 0`, `sie = 0x222`, `sip = 0x20`'
+      - 'S-mode, `sstatus.SIE = 1`, `sie = 0x222`, `sip = 0x22`'
+      - 'S-mode, `sstatus.SIE = 1`, `sie = 0x22`, `sip = 0x220`'
+      - 'U-mode, `sstatus.SIE = 1`, `sie = 0x200`, `sip = 0x20`'
+    answer: [A, D]
+    solution: |
+      1. Bit 5 = `0x20` (timer), bit 1 = `0x2` (software), bit 9 = `0x200` (external).
+      2. A: in U-mode `SIE` does not matter; timer is enabled and pending: **taken**.
+      3. B: S-mode with `SIE = 0`: everything stays pending. Not taken.
+      4. C: timer and software both pending and enabled; software has higher priority, so the software interrupt is taken, not the timer.
+      5. D: pending are timer and external; enabled are timer and software. External is pending but not enabled, so the best ready one is the timer: **taken**.
+      6. E: the timer is pending but not enabled in `sie` (only external is): nothing is taken.
+      7. Running the lesson's `interrupt_to_take` on these five cases gives `timer, None, software, timer, None`.
+      8. So the answer is **A, D**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about device interrupts through the PLIC on the `virt` board are true? Select all that apply.
+    options:
+      - 'Reading the claim register returns the highest-priority pending source and clears its pending bit'
+      - 'If the kernel forgets to complete an interrupt (write the source number back), that source does not interrupt again'
+      - 'A device interrupt reaches the hart as `scause = 0x8000000000000009`'
+      - 'Each device interrupt arrives with its own `scause` code, so the kernel never needs to ask the PLIC which device it was'
+      - '`devintr()` returns 2 for a device interrupt'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: `plic_claim()` reads the claim register, which names the source (UART 10, disk 1) and clears its pending bit.
+      2. B is true: until the kernel writes the source number back (`plic_complete`), the PLIC will not signal that source again.
+      3. C is true: all PLIC interrupts appear as one supervisor external interrupt, cause code 9 with bit 63 set.
+      4. D is false: because they all share cause 9, the kernel must claim to learn which device it was.
+      5. E is false: `devintr()` returns 1 for a device interrupt and 2 for a timer interrupt.
+      6. So the answer is **A, B, C**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      A user process is running `for(;;) x++;` when the timer interrupt fires. Which of these happen? Select all that apply.
+    options:
+      - 'The hardware sets `sepc` to the address of the next loop instruction to run'
+      - '`usertrap` adds 4 to `p->trapframe->epc`'
+      - '`devintr()` calls `clockintr()` and returns 2'
+      - '`usertrap` calls `yield()`, so the scheduler may run another process'
+      - '`scause` is `5`, with bit 63 clear'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: the interrupt arrives between two instructions; `sepc` names the instruction to resume.
+      2. C is true: `devintr` recognises the timer, `clockintr` increments `ticks`, and it returns 2.
+      3. D is true: `which_dev == 2` makes `usertrap` call `yield()`: this is preemption.
+      4. B is false: `epc += 4` is done only for `scause == 8` (system calls); adding it here would skip an instruction of the loop at random.
+      5. E is false: a timer interrupt is `0x8000000000000005`; bit 63 is set because it is an interrupt. `scause = 5` with bit 63 clear is a load access fault.
+      6. So the answer is **A, C, D**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A malicious xv6 program calls `read(fd, (char *)TRAPFRAME, 100)`, hoping the kernel will overwrite its saved registers with file data. `TRAPFRAME` is mapped in the process's page table. What happens?
+    options:
+      - 'The kernel overwrites the trapframe, and the program gains control of the kernel stack pointer'
+      - 'The kernel page-faults and panics'
+      - 'The read succeeds because the address is in the process''s own page table'
+      - '`copyout` finds that the trapframe''s PTE does not have the `U` bit, refuses to copy, and the call fails with -1'
+    answer: D
+    solution: |
+      1. The kernel never dereferences a user pointer directly; `read` delivers data with `copyout`, which walks the **user's** page table in software.
+      2. That walk (`walkaddr`) accepts a page only if its PTE is valid **and** has `PTE_U` set.
+      3. The trapframe (like the trampoline) is mapped without `U`, precisely so user code cannot touch it. So `copyout` fails and the system call returns -1: **D**.
+      4. A is the exploit that the `U` check prevents (the trapframe holds `kernel_sp`, `kernel_satp` and `kernel_trap`). B is wrong: no hardware fault occurs, since the check is in software. C is wrong: being mapped is not enough; the page must be user-accessible.
+      5. So the answer is **D**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Interrupts are on. Kernel code on one hart runs `acquire(&A); acquire(&B); release(&B);`. xv6's `acquire` calls `push_off()` and `release` calls `pop_off()`. Which statements are true at this point? Select all that apply.
+    options:
+      - 'Interrupts are still off'
+      - 'The nesting count `noff` is 1'
+      - 'Interrupts are back on, because `release` always turns them on'
+      - 'Interrupts will come back on when `A` is released, because they were on before the first `acquire`'
+      - 'If a timer interrupt handler on this hart tried to acquire `A` now, it would succeed immediately'
+    answer: [A, B, D]
+    solution: |
+      1. `push_off` turns interrupts off and increments `noff`; the first call also records whether interrupts were on (`intena`).
+      2. After two `acquire`s, `noff = 2`; after `release(&B)`, `pop_off` makes it 1 and does not turn interrupts on, since `noff` is not 0. So A and B are true.
+      3. D is true: when `release(&A)` brings `noff` to 0, `pop_off` re-enables interrupts because `intena` says they were on to begin with.
+      4. C is false: that is exactly the bug the counter prevents; re-enabling while `A` is held would let an interrupt handler deadlock on `A`.
+      5. E is false twice over: interrupts are off, so no handler runs; and if one did, it would spin forever on `A`, which this hart holds, the self-deadlock the rule exists to prevent.
+      6. So the answer is **A, B, D**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      On a recent xv6, a user program executes `int x = *(int *)0;` (a **read** through a null pointer). What happens?
+    options:
+      - 'A load page fault at address 0 kills the process, exactly as on Linux'
+      - 'The read succeeds without a fault and `x` receives the bytes of the program''s own first instruction, because the code page at virtual address 0 is mapped readable'
+      - 'A store page fault kills the process'
+      - 'The kernel panics'
+    answer: B
+    solution: |
+      1. In recent xv6, a program's text starts at virtual address 0, and `exec` maps code pages readable and executable for the user (`R-XU`), but not writable.
+      2. A read of address 0 is therefore a legal user read of the first code word: no fault, and `x` gets the instruction bytes: **B**.
+      3. Only a **write** through the null pointer faults (store page fault, `scause` 15), as in the lesson's crash-report example. That rules out C, which describes a write.
+      4. A describes Linux, which never maps page 0, so both reads and writes fault there. Whether a null dereference crashes depends on the address-space layout, not on C.
+      5. D is wrong: user faults never panic the kernel; at worst the process is killed.
+      6. So the answer is **B**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which statements about xv6's trampoline and trapframe pages are true? Select all that apply.
+    options:
+      - 'The trampoline is mapped at the same virtual address in the kernel page table and in every user page table'
+      - 'The trampoline is mapped without the `U` bit, so user code cannot read or execute it'
+      - 'All processes share one physical trapframe page'
+      - 'The hardware switches `satp` to the kernel page table as part of taking the trap'
+      - '`uservec` frees a register to address the trapframe by stashing `a0` in `sscratch`'
+    answer: [A, B, E]
+    solution: |
+      1. A is true: `uservec` changes `satp` while running, and the next instruction is fetched through the new table, so the code must be at the same address in both.
+      2. B is true: the page holds kernel code; mapping it without `U` keeps user programs out.
+      3. E is true: on entry every register holds a user value; `sscratch` has no hardware meaning, so `csrw sscratch, a0` frees `a0` to hold `TRAPFRAME`.
+      4. C is false: each process has its own trapframe page (`p->trapframe`), mapped at the **same virtual address** `TRAPFRAME` in each process's own table.
+      5. D is false: RISC-V's hardware changes only the PC, mode and a few CSRs; `uservec` itself loads the kernel `satp` from `trapframe->kernel_satp`.
+      6. So the answer is **A, B, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Implementing processes
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      In xv6's `struct proc`, which field holds the saved registers of the process's **kernel** thread while it is not running?
+    options:
+      - '`trapframe`'
+      - '`kstack`'
+      - '`context`'
+      - '`pagetable`'
+    answer: C
+    solution: |
+      1. Every xv6 process has two threads: a user thread and a kernel thread.
+      2. `context` (a `struct context`: `ra`, `sp`, `s0`–`s11`) holds the kernel thread's registers, saved by `swtch`: **C**.
+      3. A is wrong: the trapframe holds the **user** thread's registers, saved by `uservec` on a trap.
+      4. B is wrong: `kstack` is the address of the kernel stack itself, not saved registers.
+      5. D is wrong: `pagetable` is the user page table.
+      6. So the answer is **C**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which registers does xv6's `swtch` save into `*old` (and load from `*new`)? Select all that apply.
+    options:
+      - '`sp`'
+      - '`s5`'
+      - '`t3`'
+      - '`a0`'
+      - '`ra`'
+    answer: [A, B, E]
+    solution: |
+      1. `swtch` saves exactly 14 registers: `ra`, `sp` and the callee-saved `s0`–`s11`.
+      2. A (`sp`) and B (`s5`) are callee-saved: any function must give them back unchanged, so `swtch` preserves them.
+      3. E (`ra`) is saved because `swtch` needs it for its own `ret`; loading the other thread's `ra` is what makes `ret` return into the other thread.
+      4. C (`t3`) and D (`a0`) are caller-saved: code calling `swtch` was compiled assuming they die across any call, so there is nothing to preserve.
+      5. So the answer is **A, B, E**.
+
+  - id: q035
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      `struct context` in xv6 is laid out as `ra`, `sp`, `s0`, `s1`, ..., `s11`, each 8 bytes. At which byte offset does `swtch` store `s11`, and how big is the structure?
+    options:
+      - 'Offset 96; 104 bytes'
+      - 'Offset 112; 120 bytes'
+      - 'Offset 88; 96 bytes'
+      - 'Offset 104; 112 bytes'
+    answer: D
+    solution: |
+      1. Order of fields: `ra` (index 0), `sp` (1), `s0` (2), ..., `s11` is index 2 + 11 = 13.
+      2. Offset = 13 × 8 = **104**, which matches `sd s11, 104(a0)` in `swtch.S`.
+      3. There are 14 fields in all, so the structure is 14 × 8 = **112** bytes.
+      4. A forgets `ra` or `sp` (an off-by-one of one field). B counts 15 fields. C is off by two fields.
+      5. So the answer is **D**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about xv6 process states are true? Select all that apply.
+    options:
+      - '`UNUSED` marks a free slot in the process table'
+      - 'A process that has called `exit` but whose parent has not yet called `wait` is a `ZOMBIE`'
+      - '`allocproc` takes an `UNUSED` slot and marks it `USED`'
+      - 'A process leaves `SLEEPING` by being chosen by the scheduler directly'
+      - 'A `ZOMBIE` frees its own kernel stack before calling `sched()`'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: `UNUSED` is a free slot; `wait` returns a reaped zombie's slot to `UNUSED`.
+      2. B is true: `exit` records `xstate`, sets `ZOMBIE` and switches away forever; the parent cleans up.
+      3. C is true: `USED` marks a slot that is allocated but not ready to run yet; `fork` or `userinit` then makes it `RUNNABLE`.
+      4. D is false: the scheduler picks only `RUNNABLE` processes; a sleeper must first be made `RUNNABLE` by `wakeup`.
+      5. E is false: the exiting process is still running on its kernel stack and page table, so it cannot free them; the parent does it in `wait` via `freeproc`.
+      6. So the answer is **A, B, C**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What does xv6's `wakeup(chan)` do?
+    options:
+      - 'It marks every process sleeping on `chan` as `RUNNABLE`'
+      - 'It switches immediately to the first process sleeping on `chan`'
+      - 'It marks exactly one process sleeping on `chan` as `RUNNABLE`'
+      - 'It releases the condition lock of every sleeper on `chan`'
+    answer: A
+    solution: |
+      1. `wakeup` loops over the whole process table; for each process other than the caller it takes `p->lock` and, if `p` is `SLEEPING` with `p->chan == chan`, sets it `RUNNABLE`.
+      2. So it wakes **every** sleeper on the channel, like a condition variable's broadcast: **A**.
+      3. B is wrong: `wakeup` does not call `swtch`; the woken processes run when the scheduler picks them.
+      4. C is wrong: there is no "wake one" in xv6, which is why callers recheck their condition.
+      5. D is wrong: each sleeper re-acquires its own condition lock when `sleep` returns.
+      6. So the answer is **A**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      xv6 code always waits with a loop like `while(pi->nread == pi->nwrite) sleep(pi, &pi->lock);` rather than `if(...) sleep(...)`. Why?
+    options:
+      - 'Because `sleep` returns immediately the first time'
+      - 'Because `wakeup` wakes every sleeper on the channel, and by the time this process runs the condition may be false again'
+      - 'Because `sleep` releases the lock permanently'
+      - 'To make the process spin instead of sleeping'
+    answer: B
+    solution: |
+      1. `wakeup(pi)` makes **all** processes sleeping on `pi` runnable. If two readers wake up for one byte of data, the first takes it and the second finds the pipe empty again.
+      2. Between being woken and actually running, anything can change, so the condition must be checked again after `sleep` returns: hence `while`: **B**.
+      3. A is false: `sleep` returns only after a `wakeup` (or a kill). C is false: `sleep` re-acquires the condition lock before returning. D is false: the loop sleeps; it only re-checks after each wake-up.
+      4. So the answer is **B**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      One hart, two runnable processes A and B. Starting in the scheduler thread, the hart runs A; a timer tick makes A yield; the hart runs B; a tick makes B yield; the hart runs A again. How many calls to `swtch` happen in total?
+    options:
+      - '3'
+      - '4'
+      - '5'
+      - '6'
+    answer: C
+    solution: |
+      1. Processes never switch directly to each other; every change goes through the hart's scheduler thread.
+      2. Scheduler → A: 1. A yields, A → scheduler: 2. Scheduler → B: 3. B yields, B → scheduler: 4. Scheduler → A: 5.
+      3. Each process-to-process change costs two `swtch` calls, plus the very first switch out of the scheduler: 2 × 2 + 1 = 5.
+      4. A (3) counts as if processes switched directly. B (4) forgets the final switch into A. D (6) adds a switch back to the scheduler that has not happened yet.
+      5. So the answer is **C**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      The lesson's two-thread `swtch` model is run with this code. `swtch` saves and loads only `ra`, `sp` and `s0`–`s11`. What does thread A print?
+    code: |
+      code = {
+          "A": [("s", "s1", 5), ("s", "t0", 9), ("swtch", "B"),
+                ("print", "s1"), ("print", "t0"), ("done",)],
+          "B": [("s", "t0", 1), ("s", "s1", 2), ("swtch", "A")],
+      }
+    options:
+      - '`s1 = 5`, `t0 = 9`'
+      - '`s1 = 5`, `t0 = 1`'
+      - '`s1 = 2`, `t0 = 1`'
+      - '`s1 = 2`, `t0 = 9`'
+    answer: B
+    solution: |
+      1. A sets `s1 = 5`, `t0 = 9`, then calls `swtch(A, B)`: `s1 = 5` is saved in A's context; `t0` is not saved.
+      2. B starts from its hand-made context and sets `t0 = 1` and `s1 = 2` in the same physical registers.
+      3. B calls `swtch(B, A)`: B's `s1 = 2` is saved in B's context, and A's saved `s1 = 5` is loaded. `t0` is untouched, so it still holds B's 1.
+      4. A's `swtch` returns: it prints `s1 = 5`, `t0 = 1` (running the model prints exactly these two lines).
+      5. This is fine for real code: `t0` is caller-saved, so compiled code never expects it to survive a call. A assumes `swtch` saves every register. C and D assume `s1` is not restored.
+      6. So the answer is **B**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      xv6 hands `p->lock` across a context switch. Which statements are true? Select all that apply.
+    options:
+      - '`yield` releases `p->lock` before calling `sched`, so that the scheduler can take it'
+      - 'When a process yields, the scheduler releases the `p->lock` that the process acquired'
+      - 'A newly created process starts running with no lock held, so `forkret` has nothing to release'
+      - 'When the scheduler switches to a process, that process releases the `p->lock` the scheduler acquired'
+      - '`sched` may safely be called while holding `p->lock` and the console lock'
+    answer: [B, D]
+    solution: |
+      1. `yield` acquires `p->lock`, sets `RUNNABLE`, and calls `sched`, which calls `swtch` **while holding** the lock. That `swtch` returns in the scheduler, which then calls `release(&p->lock)`: B is true and A is false.
+      2. In the other direction the scheduler acquires `p->lock`, sets `RUNNING` and switches; the process releases it at the end of `yield`, or in `forkret` for a brand-new process: D is true and C is false.
+      3. E is false: `sched` checks `mycpu()->noff != 1` and panics with "sched locks" if any lock other than `p->lock` is held, because another process on this hart might spin forever on it.
+      4. So the answer is **B, D**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      `allocproc` sets `p->context.ra = (uint64)forkret` and `p->context.sp = p->kstack + PGSIZE`. When the scheduler first calls `swtch(&c->context, &p->context)` for this new process, where does that call "return"?
+    options:
+      - 'Into `usertrap`, which handles the child''s first trap'
+      - 'Back into the scheduler, just after the call'
+      - 'Into `main`, which starts the process'
+      - 'Into `forkret`, on the new process''s kernel stack'
+    answer: D
+    solution: |
+      1. `swtch` saves the scheduler's registers, loads `ra` and `sp` from the new context, and executes `ret`, which jumps to the loaded `ra`.
+      2. The new process has never called `swtch`, so its context was made by hand: `ra = forkret`, `sp` at the top of its kernel stack. So `ret` lands at the start of `forkret`, on that stack: **D**.
+      3. `forkret` then releases `p->lock` and calls `usertrapret` to enter user space for the first time.
+      4. A is wrong: no trap has happened yet. B is wrong: a `swtch` call returns in the thread whose context was loaded, not in its caller. C is wrong: `main` runs once per hart at boot.
+      5. So the answer is **D**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Use the lesson's lost-wake-up model **without** the condition lock. The reader's steps are `check` (is the pipe empty?) then `sleep` (sleep if the check said empty); the writer's are `put` (add data) then `wakeup` (make a sleeping reader runnable). Which schedule ends with the reader `SLEEPING` while data is waiting?
+    options:
+      - '`W, R, W, R`'
+      - '`R, W, R, W`'
+      - '`R, W, W, R`'
+      - '`W, W, R, R`'
+    answer: C
+    solution: |
+      1. A (`put`, `check`, `wakeup`, `sleep`): the check sees data, so `sleep` does nothing. Reader stays running.
+      2. B (`check` empty, `put`, `sleep`, `wakeup`): the reader sleeps, then the writer's `wakeup` finds it sleeping and makes it `RUNNABLE`. No loss.
+      3. C (`check` empty, `put`, `wakeup`, `sleep`): the wakeup runs while the reader is not yet asleep, so it wakes nobody; then the reader sleeps on stale information. Final state `SLEEPING` with data 1: the **lost wake-up**.
+      4. D (`put`, `wakeup`, `check`, `sleep`): the check sees data; no sleep.
+      5. Running the model with `use_lock=False` gives `running`, `RUNNABLE`, `SLEEPING`, `running` for the four schedules. With the lock, C's writer must wait until the reader is asleep, which closes the window.
+      6. So the answer is **C**.
+
+  - id: q044
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about xv6's kernel `fork()` are true? Select all that apply.
+    options:
+      - 'The child''s trapframe is a copy of the parent''s, except that the child''s `a0` is set to 0'
+      - 'The child gets a new, empty table of open files'
+      - 'The parent''s return value, the child''s PID, reaches it through the parent''s saved `a0`'
+      - '`fork` marks the child `RUNNING` so that it starts at once'
+      - '`uvmcopy` copies the parent''s user memory into the child''s page table'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: `*(np->trapframe) = *(p->trapframe); np->trapframe->a0 = 0;`, so the child resumes at the same user instruction and sees `fork` return 0.
+      2. C is true: `fork` returns `pid`, and `syscall()` stores the return value in `p->trapframe->a0` for the parent.
+      3. E is true: `uvmcopy(p->pagetable, np->pagetable, p->sz)` copies memory (copy-on-write in the project's lab).
+      4. B is false: each open file is shared with `filedup`, which increments its reference count; that is why parent and child share file offsets.
+      5. D is false: `fork` sets the child `RUNNABLE`; only the scheduler sets `RUNNING`.
+      6. So the answer is **A, C, E**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A student's new system call acquires `tickslock`, then calls `yield()` while still holding it. What does xv6 do?
+    options:
+      - 'It deadlocks silently the next time the timer interrupt fires'
+      - '`sched` panics with "sched locks", because more than one lock (`tickslock` and `p->lock`) is held'
+      - 'It works: `yield` releases every lock the process holds'
+      - '`sched` panics with "sched running"'
+    answer: B
+    solution: |
+      1. `yield` acquires `p->lock` and calls `sched`, which checks its rules before switching.
+      2. One rule is `mycpu()->noff != 1` → `panic("sched locks")`: exactly one lock, `p->lock`, may be held across the switch. Here `noff` is 2 (`tickslock` and `p->lock`): **B**.
+      3. The rule exists because another process on this hart could try to take `tickslock` with interrupts off and spin forever: the deadlock in A is what xv6 prevents by panicking early.
+      4. C is false: nothing releases `tickslock` for you. D is the panic for calling `sched` while still `RUNNING`; `yield` set `RUNNABLE` first.
+      5. So the answer is **B**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about xv6's `exit` and `wait` are true? Select all that apply.
+    options:
+      - '`exit` frees the process''s kernel stack and page table before calling `sched`'
+      - '`exit` gives the exiting process''s children to `init`'
+      - '`wait` returns -1 immediately if the caller has no children at all'
+      - 'If a parent exits without ever calling `wait`, its zombie children stay in the process table forever'
+      - '`wait` sleeps using the parent''s own `struct proc` address as the channel, and a child''s `exit` wakes it'
+    answer: [B, C, E]
+    solution: |
+      1. B is true: holding `wait_lock`, `exit` calls `reparent`, handing its children to `init`.
+      2. C is true: if the scan finds no children, `wait` returns -1 rather than sleeping forever.
+      3. E is true: `wait` calls `sleep(p, &wait_lock)`, and `exit` wakes its parent on that channel.
+      4. A is false: the exiting process is still running on its kernel stack and page table, so it cannot free them; the parent frees them in `wait` with `freeproc`. That is why zombies exist.
+      5. D is false: the zombies are re-parented to `init`, whose loop calls `wait` and reaps them.
+      6. So the answer is **B, C, E**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Why does a yielding process keep holding `p->lock` across its `swtch` to the scheduler, instead of releasing it just before?
+    options:
+      - 'Because `swtch` itself needs the lock to save the registers'
+      - 'To protect the process''s page table while it is not running'
+      - 'Because the process is already marked `RUNNABLE` but is still running on its own kernel stack; without the lock, another hart''s scheduler could pick it and run on the same stack at the same time'
+      - 'To make round robin fair to processes in high slots'
+    answer: C
+    solution: |
+      1. `yield` sets `p->state = RUNNABLE` and only then calls `swtch`. Between those two moments the process is "runnable" but still executing on its kernel stack.
+      2. Another hart's scheduler scans the table and would happily pick a `RUNNABLE` process. Two harts on one kernel stack would corrupt it.
+      3. Holding `p->lock` until the scheduler on *this* hart has finished the switch and releases it closes that window: **C**.
+      4. A is false: `swtch` is pure register moves and knows nothing about locks. B is false: the page table is private to the process and not protected by `p->lock`. D is unrelated to locking.
+      5. So the answer is **C**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      xv6's `sleep(chan, lk)` begins `acquire(&p->lock); release(lk);`. A student swaps these two lines, so `lk` is released **before** `p->lock` is acquired. What can now go wrong?
+    options:
+      - 'In the gap between the two lines, a writer can take `lk`, change the condition and call `wakeup`, which sees the reader still `RUNNING` and does nothing; the reader then marks itself `SLEEPING` and may never wake'
+      - 'The process deadlocks on `p->lock` every time'
+      - 'Nothing, because `wakeup` also acquires `lk`'
+      - 'The scheduler may run the process on two harts at once'
+    answer: A
+    solution: |
+      1. The original order guarantees that from the condition check (under `lk`) until the state is `SLEEPING`, the process holds `lk` or `p->lock`. `wakeup` needs `p->lock` to inspect the sleeper, so it cannot slip in.
+      2. With the swap, there is an instant when the reader holds neither lock. A writer can then acquire `lk`, add data and call `wakeup`; `wakeup` gets `p->lock`, sees `RUNNING`, and moves on.
+      3. The reader then takes `p->lock`, sets `SLEEPING` and calls `sched`. Nobody will call `wakeup` again for this data: the lost wake-up of the lesson: **A**.
+      4. B is false: the locks are taken in a consistent order, so there is no self-deadlock. C is false: `wakeup` takes only each process's `p->lock`; the caller holds `lk`. D is unrelated: `p->lock` is still held across `sched`.
+      5. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Implementing virtual memory
+  # ------------------------------------------------------------------
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      An Sv39 page-table page is 4096 bytes. How many page-table entries does it hold, and how many virtual-address bits select one of them?
+    options:
+      - '1024 entries, selected by 10 bits'
+      - '512 entries, selected by 9 bits'
+      - '4096 entries, selected by 12 bits'
+      - '256 entries, selected by 8 bits'
+    answer: B
+    solution: |
+      1. Each Sv39 PTE is 8 bytes (64 bits), so a 4096-byte page holds 4096 / 8 = **512** entries.
+      2. Indexing 512 entries takes log2(512) = **9** bits, which is why each VPN field is 9 bits wide.
+      3. A is Sv32, where PTEs are 4 bytes and VPN fields 10 bits. C confuses the table size in bytes with the number of entries (12 bits is the page offset). D halves the count.
+      4. So the answer is **B**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      An Sv39 level-0 PTE holds `0x2000040b`. Which statements are true? Select all that apply.
+    options:
+      - 'User code may access the page'
+      - 'It is a leaf: it maps a page rather than pointing to a table'
+      - 'The page is executable'
+      - 'It maps the physical page at `0x80001000`'
+      - 'The page is writable'
+    answer: [B, C, D]
+    solution: |
+      1. Flags are the low 10 bits: `0x2000040b & 0x3FF = 0x00b` = binary `1011`: V (bit 0), R (bit 1) and X (bit 3) are set; W (bit 2) and U (bit 4) are clear.
+      2. B is true: R or X is set, so it is a leaf.
+      3. C is true: X is set.
+      4. D is true: PPN = `0x2000040b >> 10 = 0x80001`, so the page starts at `0x80001000` (`PTE2PA`).
+      5. A is false: U is clear, so a user access faults. This is how the kernel maps its own code (R-X, no U).
+      6. E is false: W is clear.
+      7. So the answer is **B, C, D**.
+
+  - id: q051
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Split the Sv39 virtual address `0x801234` into VPN[2], VPN[1], VPN[0] and the offset.
+    options:
+      - 'VPN[2] = 0, VPN[1] = 1, VPN[0] = 4, offset `0x234`'
+      - 'VPN[2] = 8, VPN[1] = 0, VPN[0] = 1, offset `0x234`'
+      - 'VPN[2] = 0, VPN[1] = 4, VPN[0] = 1, offset `0x1234`'
+      - 'VPN[2] = 0, VPN[1] = 4, VPN[0] = 1, offset `0x234`'
+    answer: D
+    solution: |
+      1. Offset = low 12 bits: `0x801234 & 0xFFF = 0x234`.
+      2. VPN[0] = bits 20–12: `(0x801234 >> 12) & 0x1FF = 0x801 & 0x1FF = 1`.
+      3. VPN[1] = bits 29–21: `(0x801234 >> 21) & 0x1FF = 4` (the address is 8 MiB + `0x1234`, and each VPN[1] step is 2 MiB).
+      4. VPN[2] = bits 38–30: `0x801234 >> 30 = 0`.
+      5. `[PX(l, va) for l in (2, 1, 0)]` gives `[0, 4, 1]`, offset `0x234`.
+      6. A swaps VPN[1] and VPN[0]. B reads hex digits instead of 9-bit fields. C keeps 16 bits of offset instead of 12.
+      7. So the answer is **D**.
+
+  - id: q052
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      `satp` names a root page table at physical address `0x80010000`. Memory holds these PTEs (others are 0). A user program loads from virtual address `0x80605567`. What physical address does it read?
+    code: |
+      Physical address   PTE value
+      0x80010010         0x20004401
+      0x80011018         0x20004801
+      0x80012028         0x21eaf017
+    lang: text
+    options:
+      - '`0x80012567`'
+      - '`0x87abc000`'
+      - '`0x87abc567`'
+      - 'None: the load page-faults'
+    answer: C
+    solution: |
+      1. Split: `0x80605567` = `2 << 30` + `3 << 21` + `5 << 12` + `0x567`, so VPN[2] = 2, VPN[1] = 3, VPN[0] = 5, offset `0x567`.
+      2. Level 2: entry at `0x80010000 + 8 × 2 = 0x80010010`, value `0x20004401`. Flags `0x001` (V only): points to a table at `(0x20004401 >> 10) << 12 = 0x80011000`.
+      3. Level 1: entry at `0x80011000 + 8 × 3 = 0x80011018`, value `0x20004801`: V only, next table at `0x80012000`.
+      4. Level 0: entry at `0x80012000 + 8 × 5 = 0x80012028`, value `0x21eaf017`. Flags `0x017` = V, R, W, U: a user-readable leaf. PPN = `0x87abc`.
+      5. Physical address = `0x87abc000 + 0x567 = 0x87abc567` (the lesson's walk loop prints this).
+      6. A uses the last table's address instead of the leaf's PPN. B forgets the offset. D is wrong: every level is valid and the leaf has R and U set.
+      7. So the answer is **C**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      xv6 defines `MAXVA` as `1L << (9 + 9 + 9 + 12 - 1)`, that is $2^{38}$, although Sv39 addresses have 39 meaningful bits. Why?
+    options:
+      - 'xv6 uses only the lower half of the Sv39 space, so it never deals with addresses whose bits 63–39 must all be ones'
+      - 'The 39th bit is used for the `U` flag'
+      - 'Because RISC-V reserves the top half of every address space for firmware'
+      - 'To leave room for a guard page at the top of memory'
+    answer: A
+    solution: |
+      1. In Sv39, bits 63–39 must all equal bit 38. Addresses with bit 38 set therefore look like `0xFFFFFFC000000000` and above: the "upper half".
+      2. By stopping at $2^{38}$, xv6 uses only addresses with bit 38 = 0, whose upper bits are all zero, so every valid address is an ordinary small number: **A**.
+      3. B is false: flags live in PTEs, not in virtual addresses. C is false: there is no such hardware rule (Linux puts its kernel in the upper half). D is false: the top of xv6's space holds the trampoline, not a guard page.
+      4. So the answer is **A**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about xv6's physical page allocator (`kinit`, `kalloc`, `kfree`) are true? Select all that apply.
+    options:
+      - 'It keeps a separate array of metadata, one entry per free page'
+      - '`kalloc` can return a block of several physically contiguous pages on request'
+      - 'The `next` pointer of the free list is stored inside each free page itself'
+      - '`kalloc` fills the page it returns with junk (the byte 5), so code that relies on uninitialised memory fails quickly'
+      - '`kfree` fills the freed page with zeros, so the next user gets a clean page'
+    answer: [C, D]
+    solution: |
+      1. C is true: `struct run { struct run *next; }` is overlaid on the free page, so the list needs no extra memory.
+      2. D is true: `memset((char*)r, 5, PGSIZE)` deliberately fills each new page with junk.
+      3. A is false: that is the point of storing the pointer inside the page.
+      4. B is false: `kalloc` hands out exactly one 4096-byte page; a buddy allocator is needed for contiguous blocks.
+      5. E is false: `kfree` fills the page with **1s** (junk), so code that uses freed memory fails fast; callers that need zeros must `memset` themselves.
+      6. So the answer is **C, D**.
+
+  - id: q055
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What is `PA2PTE(0x80003000)`, using xv6's macro `#define PA2PTE(pa) ((((uint64)pa) >> 12) << 10)`?
+    options:
+      - '`0x80003000`'
+      - '`0x20000c00`'
+      - '`0x80003`'
+      - '`0x2000c000`'
+    answer: B
+    solution: |
+      1. `0x80003000 >> 12 = 0x80003`: the physical page number.
+      2. `0x80003 << 10 = 0x20000c00`: the PPN moved to bit 10, where a PTE keeps it, leaving bits 9–0 free for flags.
+      3. A is the unchanged address (a PTE does not hold the address at bit 12). C is the bare PPN without the shift into position. D shifts by 14 instead of 10.
+      4. So the answer is **B**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A buddy allocator manages 32 pages. A free block of order 2 (4 pages) starts at page 20. At which page does its buddy start?
+    options:
+      - 'Page 24'
+      - 'Page 18'
+      - 'Page 12'
+      - 'Page 16'
+    answer: D
+    solution: |
+      1. The buddy of a block at offset `a` and size `s` is at `a ^ s`.
+      2. `20 ^ 4`: 20 = `10100`, 4 = `00100`, XOR = `10000` = 16.
+      3. Pages 16–19 and 20–23 together form the aligned 8-page block 16–23, which is what they merge into.
+      4. A (24) would make 20–27, which is not aligned to 8. B (18) is not even aligned to 4. C (12) is just `20 - 8`.
+      5. So the answer is **D**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      With the lesson's `Buddy` class, what does this code print?
+    code: |
+      b = Buddy(4)                          # 16 pages, one free block of order 4
+      x = b.alloc(1)                        # 2 pages
+      y = b.alloc(0)                        # 1 page
+      z = b.alloc(2)                        # 4 pages
+      print(x, y, z, {k: sorted(v) for k, v in b.free.items() if v})
+    options:
+      - '`0 2 4 {0: [3], 3: [8]}`'
+      - '`0 2 4 {0: [3], 2: [12], 3: [8]}`'
+      - '`0 1 2 {0: [3], 3: [8]}`'
+      - '`0 2 8 {0: [3], 2: [4]}`'
+    answer: A
+    solution: |
+      1. Start: order 4 holds `{0}`.
+      2. `alloc(1)`: lists 1–3 are empty, so take block 0 of order 4 and split: order 3 gets 8, order 2 gets 4, order 1 gets 2. Return `x = 0`.
+      3. `alloc(0)`: list 0 is empty; list 1 has 2. Take it and split: order 0 gets 3. Return `y = 2`.
+      4. `alloc(2)`: list 2 has 4. Return `z = 4`. Remaining lists: order 0 `[3]`, order 3 `[8]`.
+      5. Printed: `0 2 4 {0: [3], 3: [8]}`.
+      6. B invents a block at 12 that was never split off. C ignores that an order-1 block covers 2 pages. D takes the order-3 block for `alloc(2)` although an order-2 block was free.
+      7. So the answer is **A**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the kernel page table that xv6's `kvmmake` builds are true? Select all that apply.
+    options:
+      - 'Devices and RAM are mapped at virtual addresses equal to their physical addresses (a direct map)'
+      - 'Kernel code is mapped readable and executable but not writable, and kernel data writable but not executable'
+      - 'Each kernel stack has an unmapped guard page below it'
+      - 'Kernel pages are mapped with the `U` bit so that system calls can reach them'
+      - 'The trampoline page is mapped near the top of the virtual address space'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: `kvmmap(kpgtbl, UART0, UART0, ...)`, `kvmmap(kpgtbl, KERNBASE, KERNBASE, ...)` and so on map each address to itself. That lets the kernel follow a PTE's physical address directly as a pointer.
+      2. B is true: text is `PTE_R | PTE_X`, data and the rest of RAM `PTE_R | PTE_W`.
+      3. C is true: a kernel stack overflow then faults in the guard page instead of silently corrupting the next stack.
+      4. E is true: `kvmmap(kpgtbl, TRAMPOLINE, (uint64)trampoline, PGSIZE, PTE_R | PTE_X)`, at the same address as in every user table.
+      5. D is false: with `U` set the pages would be accessible from user mode, and by default *not* from S-mode. Kernel pages never have `U`.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `walk` and `mappages` model, a fresh root table is built and then three mappings are added. How many page-table pages (root included) exist afterwards?
+    code: |
+      root = m.kalloc()
+      mappages(m, root, 0x0,          3 * PGSIZE, 0x87000000, R | X | U)   # user text
+      mappages(m, root, 0x200000,     PGSIZE,     0x87100000, R | W | U)   # one data page
+      mappages(m, root, 0x3FFFFFF000, PGSIZE,     0x80000000, R | X)       # trampoline
+      print(len(m.pages))
+    options:
+      - '4'
+      - '5'
+      - '6'
+      - '7'
+    answer: C
+    solution: |
+      1. Root: 1 page.
+      2. `0x0`–`0x2FFF`: VPN[2] = 0, VPN[1] = 0. `walk` creates a level-1 table for VPN[2] = 0 and a level-0 table for VPN[1] = 0: 2 pages. All three pages share that level-0 table.
+      3. `0x200000`: VPN[2] = 0 (existing level-1 table), VPN[1] = 1 (new): one more level-0 table: 1 page.
+      4. `0x3FFFFFF000`: VPN[2] = 255, VPN[1] = 511: a new level-1 and a new level-0 table: 2 pages.
+      5. Total 1 + 2 + 1 + 2 = 6; the model prints `6`.
+      6. B (5) misses that `0x200000` lies in a different 2 MiB region (VPN[1] = 1), so it needs its own level-0 table. A and D miscount the tables for the low or high region.
+      7. So the answer is **C**.
+
+  - id: q060
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about using page faults as a tool are true? Select all that apply.
+    options:
+      - 'After the kernel fixes a page fault, `sret` resumes at the instruction **after** the faulting one'
+      - 'With lazy allocation, `sbrk(n)` only increases `p->sz`, and the fault handler maps a zeroed page on first touch'
+      - 'Every page fault in user mode means the program has a bug and must be killed'
+      - 'A lazy-allocation handler must check that the faulting address (`stval`) is below `p->sz` before mapping a page'
+      - 'A write to a copy-on-write page raises a store page fault, `scause` 15'
+    answer: [B, D, E]
+    solution: |
+      1. B is true: that is lazy allocation; programs that reserve a big heap and use little of it cost little.
+      2. D is true: an address at or above `p->sz` (or in the guard page) is a genuine bug, and the process must be killed rather than given memory.
+      3. E is true: COW pages have `PTE_W` cleared, so a store faults with cause 15 and `stval` = the address.
+      4. A is false: like an interrupt, and unlike a system call, `epc` is **not** incremented: `sret` re-executes the faulting instruction, which now succeeds.
+      5. C is false: lazy allocation, demand paging and copy-on-write all turn faults into normal events.
+      6. So the answer is **B, D, E**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      A process has 500 user pages: 100 of code (read-only), 400 writable. It forks with copy-on-write. The child writes to 5 writable pages (pages 200–204) and then calls `exec`. Before that `exec`, the parent writes to 20 writable pages: 3 of them are pages 200–202, the other 17 are pages the child never touched. How many page copies does copy-on-write make in total?
+    options:
+      - '500'
+      - '25'
+      - '22'
+      - '17'
+    answer: C
+    solution: |
+      1. At `fork`, no copies: all 500 pages are shared, reference count 2.
+      2. The child's 5 writes each find a shared COW page with count 2: copy, and the original's count drops to 1. 5 copies.
+      3. The parent's writes to pages 200–202: those originals now have count 1, so the parent is the last user and just sets `PTE_W` again. 0 copies.
+      4. The parent's other 17 writes hit pages still shared (count 2): 17 copies.
+      5. Total 5 + 17 = 22 (the lesson's `cow_fork` model gives 22 for this input).
+      6. A is eager `fork` (xv6's original `uvmcopy` copies all 500, code included). B counts every write as a copy, ignoring the count of 1. D forgets the child's copies.
+      7. So the answer is **C**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which design decisions are correct for copy-on-write `fork` in xv6? Select all that apply.
+    options:
+      - 'Mark read-only code pages with `PTE_COW` too, so that they are copied on first write'
+      - 'For each writable page, clear `PTE_W` in **both** parent and child and set `PTE_COW` (an RSW bit)'
+      - 'Make `kfree` decrement a per-page reference count and put the page on the free list only when the count reaches 0'
+      - 'When the store-fault handler finds that the page''s count is already 1, it must still allocate and copy a new page'
+      - 'Make `copyout` perform the copy itself when it finds a `PTE_COW` page, because the kernel writes through the physical address and the MMU never checks `PTE_W`'
+    answer: [B, C, E]
+    solution: |
+      1. B is correct: if only the child lost `PTE_W`, the parent's writes would change the shared page under the child.
+      2. C is correct: a shared physical page must stay allocated while any process maps it.
+      3. E is correct: kernel writes into user memory go through the direct map, which is writable, so no fault occurs; without the check the kernel would write into a page another process shares.
+      4. A is wrong: read-only pages are simply shared; a write to them is a real error and should kill the process, not copy.
+      5. D is wrong: with count 1 the process is the last user, so it may just set `PTE_W` again and clear `PTE_COW`; copying would waste a page.
+      6. So the answer is **B, C, E**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      A student's copy-on-write `uvmcopy` clears `PTE_W` and sets `PTE_COW` in the **child's** PTEs only, leaving the parent's PTEs writable. Both share the same physical pages. What goes wrong?
+    options:
+      - 'The child can no longer read its memory'
+      - 'The parent''s writes go straight into the shared physical pages, so the child sees the parent''s later changes to memory that should be its private copy'
+      - 'The kernel panics in `mappages` with "remap"'
+      - 'Nothing, because the child copies a page before any write'
+    answer: B
+    solution: |
+      1. After `fork` the two processes must behave as if each had its own copy of memory.
+      2. The parent's PTEs are still writable, so its stores never fault: they modify the shared physical page directly.
+      3. The child reads the same physical page, so it sees values written by the parent after the fork, breaking `fork`'s semantics: **B**.
+      4. A is false: `PTE_R` is unchanged. C is false: no mapping is created twice. D is false: the child's own writes fault and copy correctly, but that does nothing about the parent's writes.
+      5. So the answer is **B**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      With the lesson's `Buddy` class, what are the free lists at the end of this code?
+    code: |
+      b = Buddy(3)                 # 8 pages
+      p = b.alloc(0)
+      q = b.alloc(0)
+      r = b.alloc(1)
+      b.free_block(q, 0)
+      b.free_block(p, 0)
+      print({k: sorted(v) for k, v in b.free.items() if v})
+    options:
+      - '`{3: [0]}`'
+      - '`{0: [0, 1], 2: [4]}`'
+      - '`{1: [0], 2: [4]}`'
+      - '`{2: [0, 4]}`'
+    answer: C
+    solution: |
+      1. `alloc(0)`: split 0–7 down: order 2 gets 4, order 1 gets 2, order 0 gets 1; `p = 0`.
+      2. `alloc(0)`: order 0 has 1: `q = 1`. `alloc(1)`: order 1 has 2: `r = 2` (pages 2–3). Free lists: `{2: [4]}`.
+      3. `free_block(1, 0)`: buddy `1 ^ 1 = 0` is allocated, so no merge: order 0 gets 1.
+      4. `free_block(0, 0)`: buddy `0 ^ 1 = 1` is free: remove it and merge into block 0 of order 1. Next buddy `0 ^ 2 = 2` is still allocated (`r`), so stop: order 1 gets 0.
+      5. Final: `{1: [0], 2: [4]}`, which is what the code prints.
+      6. A forgets that `r` still holds pages 2–3, blocking further merging. B never merges buddies. D merges 0–1 with 2–3 although 2–3 are in use.
+      7. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Implementing a file system
+  # ------------------------------------------------------------------
+  - id: q065
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about the disk layout that xv6's `mkfs` creates are true? Select all that apply.
+    options:
+      - 'Block 1 is the superblock, which records where each region starts'
+      - 'The free-block bitmap comes before the inode blocks'
+      - 'The log occupies the last 30 blocks of the disk'
+      - 'Every block, including the metadata blocks 0–45, has a bit in the bitmap'
+      - 'Blocks are 4096 bytes, the same as a page'
+    answer: [A, D]
+    solution: |
+      1. The layout is: boot (0), superblock (1), log (2–31), inodes (32–44), bitmap (45), data (46–1999).
+      2. A is true: `struct superblock` holds `logstart`, `inodestart`, `bmapstart`, sizes and a magic number.
+      3. D is true: the bitmap covers every block; `mkfs` marks the metadata blocks as in use so `balloc` never hands them out.
+      4. B is false: the inode blocks (32–44) come before the bitmap (45).
+      5. C is false: the log starts at block 2, right after the superblock.
+      6. E is false: `BSIZE` is 1024 bytes.
+      7. So the answer is **A, D**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      An xv6 on-disk inode (`struct dinode`) is 64 bytes and a block is 1024 bytes. How many inodes fit in one block (`IPB`)?
+    options:
+      - '64'
+      - '8'
+      - '32'
+      - '16'
+    answer: D
+    solution: |
+      1. `IPB = BSIZE / sizeof(struct dinode) = 1024 / 64 = 16`.
+      2. That is why inodes 32–47, for example, share one block, and changing any of them rewrites that whole block.
+      3. A confuses the inode size with the count. B and C are off by a factor of 2.
+      4. So the answer is **D**.
+
+  - id: q067
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      With the standard layout (`inodestart = 32`, 16 inodes per block, 64 bytes per inode), which disk block holds inode 100, and at what byte offset within that block?
+    options:
+      - 'Block 6, byte 256'
+      - 'Block 38, byte 400'
+      - 'Block 38, byte 256'
+      - 'Block 39, byte 256'
+    answer: C
+    solution: |
+      1. `IBLOCK(100) = 100 / 16 + 32 = 6 + 32 = 38` (integer division).
+      2. Within the block: inode `100 % 16 = 4`, at byte `4 × 64 = 256`.
+      3. A forgets to add `inodestart`. B uses the inode number as a byte count. D rounds up instead of down.
+      4. So the answer is **C**.
+
+  - id: q068
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      With the standard layout (`bmapstart = 45`, `BPB = 8192` bits per bitmap block), which bitmap block, byte and bit record whether data block 1000 is free? (xv6 tests `bp->data[bi/8] & (1 << (bi % 8))`.)
+    options:
+      - 'Block 45, byte 125, bit 0'
+      - 'Block 45, byte 1000, bit 0'
+      - 'Block 46, byte 125, bit 0'
+      - 'Block 45, byte 125, bit 7'
+    answer: A
+    solution: |
+      1. `BBLOCK(1000) = 1000 / 8192 + 45 = 0 + 45 = 45`.
+      2. Bit within the block: `bi = 1000 % 8192 = 1000`.
+      3. Byte `1000 / 8 = 125`, bit `1000 % 8 = 0`.
+      4. B forgets to divide by 8 (bits versus bytes). C adds one block. D numbers the bits from the most significant end, but xv6 uses `1 << (bi % 8)`, so bit 0 is the least significant.
+      5. So the answer is **A**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about xv6's buffer cache are true? Select all that apply.
+    options:
+      - '`bread` always reads the block from the disk'
+      - '`brelse` moves a buffer to the front of the list (most recently used) when its reference count reaches 0'
+      - 'If every buffer has `refcnt > 0` when a new block is needed, xv6 panics with "bget: no buffers"'
+      - '`bcache.lock` protects each buffer''s contents for as long as a caller is using it'
+      - 'Each buffer has a sleep-lock, because a holder may wait for the disk'
+    answer: [B, C, E]
+    solution: |
+      1. B is true: recycling scans from the back, so the least recently used free buffer is evicted.
+      2. C is true: buffers in use are never recycled; xv6 panics where a production kernel would sleep.
+      3. E is true: a spin-lock would waste CPU while the disk works, so buffers use sleep-locks.
+      4. A is false: `bread` reads the disk only if the buffer is not `valid`; a cache hit returns the cached copy.
+      5. D is false: `bcache.lock` protects the list and the identity of each buffer (which block it holds); the buffer's own sleep-lock protects its contents.
+      6. So the answer is **B, C, E**.
+
+  - id: q070
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `BufCache` model with 3 buffers, each block is read with `bread` and immediately released with `brelse`, in this order. How many disk reads happen?
+    code: |
+      c = BufCache(3)
+      for blk in [10, 20, 30, 10, 40, 20, 10]:
+          c.bread(blk)
+          c.brelse(blk)
+      print(c.reads)
+    options:
+      - '7'
+      - '5'
+      - '4'
+      - '6'
+    answer: B
+    solution: |
+      1. 10, 20, 30: three misses. Cache (most recent first): `[30, 20, 10]`.
+      2. 10: hit; moves to the front: `[10, 30, 20]`.
+      3. 40: miss; evict the LRU buffer with count 0, block 20: `[40, 10, 30]`.
+      4. 20: miss (it was just evicted); evict 30: `[20, 40, 10]`.
+      5. 10: hit: `[10, 20, 40]`.
+      6. Misses: 10, 20, 30, 40, 20 = **5** reads (the model prints 5).
+      7. A counts every access. C forgets that 20 was evicted. D counts the final 10 as a miss, but 10 stayed cached because it was used recently.
+      8. So the answer is **B**.
+
+  - id: q071
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      In what order does xv6's `commit()` perform its disk writes?
+    options:
+      - 'Write the header, write the log blocks, install the blocks, clear the header'
+      - 'Write the log blocks, install the blocks, write the header, clear the header'
+      - 'Install the blocks, write the log blocks, write the header, clear the header'
+      - 'Write the log blocks, write the header (the commit point), install the blocks to their home locations, write the header again with `n = 0`'
+    answer: D
+    solution: |
+      1. `write_log` copies each modified block into the log area; then `write_head` writes the header listing them: the single-block **commit point**; then `install_trans` copies the blocks home; then the header is written with `n = 0` to erase the transaction.
+      2. A writes the header first: a crash right after it would make recovery install log blocks that were never written.
+      3. B and C write to home locations before the commit point: a crash could leave a half-installed, uncommitted transaction, which is exactly what the log is meant to prevent.
+      4. So the answer is **D**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A process writes 2 KiB (2048 bytes) to an existing empty file, in one transaction. How many distinct blocks does the log record, and how many disk writes does the commit make?
+    options:
+      - '5 blocks, 12 writes'
+      - '4 blocks, 8 writes'
+      - '4 blocks, 10 writes'
+      - '4 blocks, 4 writes'
+    answer: C
+    solution: |
+      1. 2048 bytes need two new 1 KiB **data blocks**: 2 log entries.
+      2. Allocating them marks two bits in the **bitmap block** 45: two `log_write`s of one block, absorbed into **1** entry.
+      3. The **inode block** (new size and two block addresses): 1 entry.
+      4. Distinct blocks: 2 + 1 + 1 = **4**.
+      5. Commit: `write_log` 4, `write_head` 1, `install_trans` 4, clear header 1 = **10** writes (the lesson's `commit_cost` gives the same for `["bitmap45", "data46", "bitmap45", "data47", "inode34"]`).
+      6. A forgets absorption: it logs the bitmap block twice, giving 5 entries and 5 + 1 + 5 + 1 = 12 writes. B forgets the two header writes. D is the cost of writing the 4 blocks in place, without a log.
+      7. So the answer is **C**.
+
+  - id: q073
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about recovery from xv6's log are true? Select all that apply.
+    options:
+      - 'If the on-disk log header lists `n > 0` blocks at boot, recovery copies them to their home locations'
+      - 'A crash after the first `write_head` but before `install_trans` finishes loses the transaction'
+      - 'Installing the same logged block twice does no harm'
+      - 'A crash before the first `write_head` leaves the file system as if the transaction never happened'
+      - 'Recovery replays one transaction per system call, in the order the calls ran'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: `recover_from_log` reads the header and, if it lists blocks, installs them, then clears the header.
+      2. C is true: the install steps are **idempotent**, so a crash during recovery itself is harmless; recovery simply runs again.
+      3. D is true: before the commit point the header on disk still says `n = 0`, so recovery ignores any log blocks that were written.
+      4. B is false: after the header is written the transaction is durable; recovery completes the installation.
+      5. E is false: several system calls can share one transaction (group commit), and recovery deals with at most the one committed transaction in the log.
+      6. So the answer is **A, C, D**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      After the large-files lab (11 direct blocks, `addrs[11]` singly indirect, `addrs[12]` doubly indirect, 256 pointers per block), which pointers lead to the file's block number 600?
+    options:
+      - '`addrs[12]` → double[1] → indirect[77]'
+      - '`addrs[11]` → indirect[589]'
+      - '`addrs[12]` → double[2] → indirect[88]'
+      - '`addrs[12]` → double[1] → indirect[88]'
+    answer: A
+    solution: |
+      1. 600 ≥ 11, so it is not direct: subtract 11 → 589.
+      2. 589 ≥ 256, so it is not in the singly indirect block: subtract 256 → 333.
+      3. In the doubly indirect range: double index `333 // 256 = 1`, indirect index `333 % 256 = 77`.
+      4. The lesson's `where(600)` prints `addrs[12] -> double[1] -> indirect[77]`.
+      5. B forgets that an indirect block holds only 256 entries. C forgets both subtractions: 600 = 2 × 256 + 88. D subtracts the singly indirect range but forgets the 11 direct blocks: 600 − 256 = 344 = 1 × 256 + 88.
+      6. So the answer is **A**.
+
+  - id: q075
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Suppose xv6 used 4096-byte blocks (4-byte block numbers) with the lab's inode layout: 11 direct pointers, one singly indirect and one doubly indirect pointer. What is the largest file, in blocks and roughly in bytes?
+    options:
+      - '65,803 blocks, about 257 MiB'
+      - '1,049,611 blocks, about 4 GiB'
+      - '1,048,587 blocks, about 4 GiB'
+      - '1,049,611 blocks, about 1 GiB'
+    answer: B
+    solution: |
+      1. Pointers per block: 4096 / 4 = 1024.
+      2. Blocks: 11 direct + 1024 (singly indirect) + 1024 × 1024 (doubly indirect) = 11 + 1,024 + 1,048,576 = **1,049,611**.
+      3. Bytes: 1,049,611 × 4096 ≈ 4.0 GiB.
+      4. A keeps 256 pointers per block (the 1 KiB answer) and only multiplies by the larger block. C forgets the singly indirect block. D forgets that each block is now 4 KiB.
+      5. So the answer is **B**.
+
+  - id: q076
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      `filewrite` splits a large write into chunks of at most `((MAXOPBLOCKS-1-1-2) / 2) * BSIZE` bytes, each in its own transaction (`MAXOPBLOCKS = 10`, `BSIZE = 1024`). A process writes 7,000 bytes with one `write` call. How many transactions does it take, and what can a crash in the middle leave behind?
+    options:
+      - '1 transaction; the file has either none or all of the 7,000 bytes'
+      - '7 transactions; any byte prefix of the data'
+      - '3 transactions; the file may have the first 0, 3,072 or 6,144 bytes, but never a half-written chunk'
+      - '2 transactions; the first 3,500 bytes or all of them'
+    answer: C
+    solution: |
+      1. Chunk size: `((10 - 1 - 1 - 2) / 2) * 1024 = (6 / 2) * 1024 = 3072` bytes. (It reserves blocks for the inode, an indirect block and two unaligned partial blocks, and allows for the bitmap.)
+      2. 7,000 bytes = 3,072 + 3,072 + 856, so **3** transactions.
+      3. Each transaction is atomic, but the write as a whole is not: after a crash the file holds the data of the chunks that committed, i.e. 0, 3,072 or 6,144 new bytes, and its size always matches its blocks.
+      4. A assumes the whole write is one transaction, which could overflow the 30-block log. B confuses the chunk size with 1 KiB blocks. D splits the data in half instead of by the chunk size.
+      5. So the answer is **C**.
+
+  - id: q077
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      With no commit in progress, `begin_op` makes a caller wait when `log.lh.n + (log.outstanding + 1) * MAXOPBLOCKS > LOGSIZE`, with `MAXOPBLOCKS = 10` and `LOGSIZE = 30`. In which states is a new operation admitted at once? Select all that apply.
+    options:
+      - '`n = 0`, `outstanding = 2`'
+      - '`n = 5`, `outstanding = 2`'
+      - '`n = 0`, `outstanding = 0`'
+      - '`n = 12`, `outstanding = 1`'
+      - '`n = 10`, `outstanding = 1`'
+    answer: [A, C, E]
+    solution: |
+      1. Admit when `n + (outstanding + 1) × 10 <= 30`.
+      2. A: `0 + 3 × 10 = 30`, not greater than 30: admitted.
+      3. B: `5 + 30 = 35 > 30`: waits.
+      4. C: `0 + 10 = 10`: admitted.
+      5. D: `12 + 20 = 32 > 30`: waits.
+      6. E: `10 + 20 = 30`: admitted.
+      7. The rule assumes the worst case, that every outstanding operation will write `MAXOPBLOCKS` blocks, so the log can never overflow mid-transaction.
+      8. So the answer is **A, C, E**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about xv6 path lookup and the symbolic-link lab are true? Select all that apply.
+    options:
+      - '`namex` keeps the current directory locked while it locks the next one, so the path cannot change under it'
+      - '`skipelem("///a//bb", name)` sets `name` to `"a"` and returns `"bb"`'
+      - 'A relative symbolic-link target is interpreted relative to the process''s current directory'
+      - 'With `O_NOFOLLOW`, `open` on a symbolic link opens the link itself instead of its target'
+      - 'A cycle of links (`a -> b`, `b -> a`) makes `open` loop until the process is killed'
+    answer: [B, D]
+    solution: |
+      1. B is true: it is one of `skipelem`'s documented examples; runs of slashes are skipped.
+      2. D is true: `O_NOFOLLOW` tells `open` not to follow the link.
+      3. A is false: `namex` unlocks the current directory **before** locking the next. Holding both would deadlock when one process looks up `..` while another looks up the child.
+      4. C is false: a relative link is interpreted relative to the directory that **contains the link**, not the caller's current directory.
+      5. E is false: the lab follows links only to a fixed depth (10), so a cycle fails with an error.
+      6. So the answer is **B, D**.
+
+  - id: q079
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      An xv6 directory entry is `struct dirent { ushort inum; char name[DIRSIZ]; }` with `DIRSIZ = 14`. How many entries fit in one 1024-byte block?
+    options:
+      - '64'
+      - '73'
+      - '16'
+      - '128'
+    answer: A
+    solution: |
+      1. Size of one entry: 2 bytes (`ushort inum`) + 14 bytes (`name`) = 16 bytes.
+      2. 1024 / 16 = **64** entries per block.
+      3. B divides by 14, forgetting the inode number. C is the number of *inodes* per block (64-byte inodes). D assumes 8-byte entries.
+      4. So the answer is **A**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      After the large-files lab (11 direct, one singly indirect, one doubly indirect pointer; 256 pointers per block), a file has exactly 300 data blocks and is then deleted. How many blocks must a correct `itrunc` free in total?
+    options:
+      - '300'
+      - '301'
+      - '302'
+      - '303'
+    answer: D
+    solution: |
+      1. Data blocks: 300.
+      2. Index blocks: blocks 0–10 are direct (no index block). Blocks 11–266 go through the **singly indirect** block: 1.
+      3. Blocks 267–299 (33 blocks) go through the **doubly indirect** block (1) and its first **indirect** block, `double[0]` (1).
+      4. Total: 300 + 1 + 1 + 1 = **303**.
+      5. A frees only data blocks and leaks every index block. B frees only the singly indirect block. C forgets either the doubly indirect block itself or the indirect block under it: the lesson's common mistake 5, which `usertests` catches by counting free blocks.
+      6. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Virtual machines
+  # ------------------------------------------------------------------
+  - id: q081
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Popek and Goldberg named the properties a virtual machine monitor must have. Which are they? Select all that apply.
+    options:
+      - 'Portability: the guest runs on any host processor'
+      - 'Equivalence: a program in the VM behaves as on the real machine, apart from timing and resources'
+      - 'Resource control: the VMM keeps full control of the real hardware'
+      - 'Encryption: guest memory is unreadable by the host'
+      - 'Efficiency: the vast majority of guest instructions run directly on the processor'
+    answer: [B, C, E]
+    solution: |
+      1. Their 1974 paper names three properties: equivalence (fidelity), resource control (safety) and efficiency.
+      2. B, C and E are those three.
+      3. A is not one of them: running on a *different* processor is emulation, which breaks efficiency.
+      4. D is not one of them: confidential computing is a much later idea; the classic VMM can read all guest memory.
+      5. So the answer is **B, C, E**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      QEMU without KVM translates every guest instruction into host instructions. Which of Popek and Goldberg's properties does this give up, making it **emulation** rather than virtualisation?
+    options:
+      - 'Equivalence'
+      - 'Resource control'
+      - 'Efficiency'
+      - 'None; emulation and virtualisation are the same thing'
+    answer: C
+    solution: |
+      1. Dynamic binary translation (QEMU's Tiny Code Generator) still makes the guest behave correctly (equivalence) and keeps it contained (resource control).
+      2. But no guest instruction runs directly on the processor, so it costs a factor of several in speed: it gives up **efficiency**, which is what separates emulation from virtualisation.
+      3. A and B are kept, as just explained. D is wrong: the lesson's common mistake 1 is calling QEMU on its own a virtualiser; with KVM it becomes the device-model half of one.
+      4. So the answer is **C**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Why does x86's `POPF` instruction break classic trap-and-emulate virtualisation?
+    options:
+      - 'In user mode it silently ignores the interrupt-enable flag instead of trapping, so it is sensitive but not privileged'
+      - 'It always traps, which makes guests too slow'
+      - 'It can only be executed by the hypervisor'
+      - 'It changes the page-table base register'
+    answer: A
+    solution: |
+      1. `POPF` loads the flags register, including the interrupt-enable flag `IF`. In kernel mode it can change `IF`.
+      2. In user mode it does not trap; it just leaves `IF` alone. A deprivileged guest kernel that executes `POPF` to disable interrupts sees no error, and the VMM never learns of it, so equivalence breaks.
+      3. An instruction that is **sensitive** (touches privileged state) but not **privileged** (does not trap in user mode) violates the Popek and Goldberg condition: **A**.
+      4. B is the opposite: trapping would be fine. C is false: any program can run it. D describes a different (privileged, trapping) instruction.
+      5. So the answer is **A**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about RISC-V's hypervisor extension (H) are true? Select all that apply.
+    options:
+      - 'S-mode becomes HS-mode, where the hypervisor (or an ordinary kernel) runs'
+      - 'The guest kernel runs in VU-mode'
+      - 'When a guest kernel in VS-mode executes `csrw satp, a0`, the access goes to `vsatp` without any trap'
+      - '`hgatp` holds the root of the hypervisor''s second-stage (G-stage) page table'
+      - 'Every system call made by guest user code must trap to the hypervisor'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: HS-mode hosts the hypervisor; the new guest modes are VS (guest kernel) and VU (guest user).
+      2. C is true: in VS-mode, accesses to supervisor CSRs are redirected to the virtual supervisor CSRs (`vsatp`, `vsstatus`, `vstvec`, ...), with no trap.
+      3. D is true: `vsatp` holds the guest's first-stage root and `hgatp` the G-stage root (Sv39x4).
+      4. B is false: the guest kernel runs in VS-mode; VU-mode is for guest user code.
+      5. E is false: traps from VU-mode can be delegated through `hedeleg` and `hideleg` straight to VS-mode, so guest system calls need not involve the hypervisor.
+      6. So the answer is **A, C, D**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Which of these is a **type 2** (hosted) hypervisor, running as an application on an ordinary operating system?
+    options:
+      - 'Xen'
+      - 'VMware ESXi'
+      - 'VirtualBox'
+      - 'Microsoft Hyper-V'
+    answer: C
+    solution: |
+      1. A type 1 (bare-metal) hypervisor runs directly on the hardware; a type 2 hypervisor runs on a host operating system.
+      2. VirtualBox (like VMware Workstation) is an application on Windows, macOS or Linux: type 2, **C**.
+      3. Xen, ESXi and Hyper-V are the lesson's examples of type 1 hypervisors, so A, B and D are wrong. (Linux's KVM blurs the line by turning the host kernel itself into a hypervisor.)
+      4. So the answer is **C**.
+
+  - id: q086
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about virtio split virtqueues are true? Select all that apply.
+    options:
+      - 'The device places finished requests in the available ring'
+      - 'Each descriptor-table entry holds a buffer address, a length, flags and a next index'
+      - 'Each request needs its own notify write, so a batch of 10 requests costs 10 exits'
+      - 'The device returns finished descriptor chains in the used ring'
+      - 'xv6 sends each disk request as a chain of three descriptors: a header, the data buffer and a one-byte status'
+    answer: [B, D, E]
+    solution: |
+      1. B is true: the `NEXT` flag chains descriptors, and the `WRITE` flag marks a buffer the device writes.
+      2. D is true: the used ring is where the device hands back the heads of completed chains (with the number of bytes written).
+      3. E is true: header (read or write, sector), 1024-byte data, and status, which the device fills in.
+      4. A is false: the **driver** publishes requests in the available ring; the device uses the used ring.
+      5. C is false: the driver can add many requests and write the notify register once, so a whole batch costs one exit, and the device raises one interrupt.
+      6. So the answer is **B, D, E**.
+
+  - id: q087
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Which approach modifies the guest kernel's source so that it never executes problem instructions and instead makes explicit **hypercalls** to the hypervisor?
+    options:
+      - 'Binary translation'
+      - 'Paravirtualisation'
+      - 'Hardware-assisted virtualisation'
+      - 'Full emulation'
+    answer: B
+    solution: |
+      1. Paravirtualisation (the Xen project, "Xen and the Art of Virtualization", 2003) changes the guest so it asks the hypervisor directly: "update my page table entry", "disable my virtual interrupts". Those requests are hypercalls, system calls one level down: **B**.
+      2. A rewrites guest kernel code on the fly without changing its source (VMware's first product). C adds a guest mode to the processor so unmodified kernels run. D translates every instruction.
+      3. The price of B is that the guest must be modified, which ruled out closed-source kernels.
+      4. So the answer is **B**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      A processor has the instructions below. Which of them prevent a trap-and-emulate VMM from being built, by the Popek and Goldberg condition? Select all that apply.
+    code: |
+      Instruction   Effect                                         In user mode
+      MUL           multiplies registers                           runs
+      SETPT r       sets the page-table base                       traps
+      GETFLAGS r    copies the flags, including interrupt-enable   runs
+      HALT          stops the processor                            traps
+      SETTIMER r    programs the timer                             ignored silently
+    lang: text
+    options:
+      - '`MUL`'
+      - '`SETPT`'
+      - '`GETFLAGS`'
+      - '`HALT`'
+      - '`SETTIMER`'
+    answer: [C, E]
+    solution: |
+      1. The condition: every **sensitive** instruction must be **privileged** (trap in user mode).
+      2. `MUL` is not sensitive: fine (A is wrong).
+      3. `SETPT` and `HALT` are sensitive and trap, so the VMM can emulate them: fine (B and D are wrong).
+      4. C: `GETFLAGS` is behaviour-sensitive: it reveals privileged state (the real interrupt-enable flag, so a deprivileged guest kernel would see the wrong value), yet it does not trap. It breaks the condition.
+      5. E: `SETTIMER` is control-sensitive but silently ignored in user mode, like x86's `POPF`. It breaks the condition.
+      6. So the answer is **C, E**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A guest uses 3-level Sv39 page tables, and the host's second stage uses 4 levels. In the worst case, how many memory references does one TLB miss cost before the data itself is accessed?
+    options:
+      - '7'
+      - '12'
+      - '24'
+      - '19'
+    answer: D
+    solution: |
+      1. Each of the $n = 3$ guest PTEs lives at a guest physical address: an $m = 4$ step host walk, then the read of the PTE: $3 × (4 + 1) = 15$.
+      2. The data's own guest physical address needs one more host walk: $m = 4$.
+      3. Total $n(m + 1) + m = 15 + 4 = 19$, which equals $(n + 1)(m + 1) - 1 = 4 × 5 - 1 = 19$. The lesson's `nested_refs(3, 4)` returns 19.
+      4. A is $n + m$, the lesson's common mistake 5. B is $n × m$. C is the 4-level-by-4-level x86 case.
+      5. So the answer is **D**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      The lesson's tiny VMM (`run_guest`) runs this guest. Privileged instructions (`csrw`, `csrr`, `sret`) and `ecall` each count as one trap to the VMM; `li` and `addi` run natively. How many traps to the VMM occur, and what is the guest's `a0` at the end?
+    code: |
+      guest = {
+          0: ("li", "a0", 100), 1: ("csrw", "stvec", "a0"),     # guest kernel boot
+          2: ("li", "a0", 10),  3: ("csrw", "sepc", "a0"),
+          4: ("sret",),
+          10: ("li", "a0", 5),  11: ("ecall",),                 # user program
+          12: ("addi", "a0", 1), 13: ("ecall",),
+          14: ("print", "done"), 15: ("halt",),
+          100: ("addi", "a0", 10),                              # guest trap handler
+          101: ("csrr", "a7", "sepc"), 102: ("addi", "a7", 1),
+          103: ("csrw", "sepc", "a7"), 104: ("sret",),
+      }
+    options:
+      - '9 traps, `a0 = 26`'
+      - '11 traps, `a0 = 26`'
+      - '11 traps, `a0 = 16`'
+      - '5 traps, `a0 = 26`'
+    answer: B
+    solution: |
+      1. Boot: `csrw stvec`, `csrw sepc`, `sret`: **3** traps. The guest is now in virtual U-mode at 10.
+      2. `li a0, 5` runs natively. `ecall` (1 trap) is injected: `vcpu.sepc = 11`, virtual mode S, jump to 100.
+      3. Handler: `addi` native (`a0 = 15`), `csrr` (trap), `addi` native (`a7 = 12`), `csrw` (trap), `sret` (trap): back at 12. That system call cost **4** traps.
+      4. `addi a0, 1`: `a0 = 16`. Second `ecall`: again 4 traps, and the handler adds 10: `a0 = 26`, returning to 14.
+      5. Total 3 + 4 + 4 = 11 traps, final `a0 = 26` (running the model returns `11` and prints `done a0=26`).
+      6. A forgets to count the two `ecall`s. C stops after the first system call's increment. D counts only the boot traps plus the `ecall`s.
+      7. So the answer is **B**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Under classic trap-and-emulate (no hardware support), which statements about how the VMM handles its guest are true? Select all that apply.
+    options:
+      - 'After emulating the guest''s `csrw stvec, a0` on the virtual CPU, the VMM advances the guest''s PC to the next instruction'
+      - 'After injecting a system-call trap into the guest kernel, the VMM resumes the guest at the instruction after its `ecall`'
+      - 'The guest''s `add a0, a0, a1` runs directly on the processor, without involving the VMM'
+      - 'To emulate the guest''s `sret`, the VMM sets the virtual mode from the virtual `SPP` and resumes the guest at the virtual `sepc`'
+      - 'The guest kernel runs in the real supervisor mode'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: an emulated instruction has done its work, so the guest continues with the next one.
+      2. C is true: ordinary instructions run natively; that is the efficiency property.
+      3. D is true: the VMM reproduces on the virtual CPU what `sret` would do on real hardware.
+      4. B is false: an injected trap must resume in the guest's handler at the virtual `stvec`, with `vcpu.sepc` pointing at the `ecall`; the guest kernel itself decides to skip it. This is the lesson's common mistake 3.
+      5. E is false: the guest kernel is **deprivileged**, running in user mode, so that its privileged instructions trap to the VMM.
+      6. So the answer is **A, C, D**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A guest uses 3-level Sv39 tables. The hypervisor backs all guest memory with 2 MiB G-stage pages, so each host (G-stage) walk takes 2 levels instead of 3. How many memory references does a worst-case TLB miss now cost, compared with 15 using 4 KiB G-stage pages?
+    options:
+      - '15, no change'
+      - '11'
+      - '9'
+      - '6'
+    answer: B
+    solution: |
+      1. With $n = 3$ guest levels and $m = 2$ host levels: $n(m + 1) + m = 3 × 3 + 2 = 11$, or $(n + 1)(m + 1) - 1 = 4 × 3 - 1 = 11$.
+      2. A 2 MiB G-stage page is a megapage leaf at level 1, removing one level from **every** host walk, including the four walks inside one nested miss: 15 → 11.
+      3. A ignores that the host walks get shorter. C is $n × m + n$, forgetting the final walk for the data. D treats the walk as $n + m + 1$.
+      4. The TLB caching the combined gVA-to-hPA translation makes most accesses cost nothing at all; huge pages make the misses cheaper too.
+      5. So the answer is **B**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A guest that forks thousands of short-lived processes per second runs much more slowly with **shadow page tables** than with **two-stage translation**. Why?
+    options:
+      - 'Shadow page tables make every TLB hit slower'
+      - 'With shadow page tables the guest cannot use more than 4 GiB of memory'
+      - 'Two-stage translation makes each TLB miss cheaper than shadow paging does'
+      - 'The hypervisor write-protects the guest''s page-table pages, so every guest PTE update (and every guest context switch) traps so the shadow can be updated; `fork`, `exec` and `exit` make huge numbers of PTE changes'
+    answer: D
+    solution: |
+      1. A shadow table maps gVA straight to hPA; to keep it consistent with the guest's own tables, the hypervisor must see every change to them, so it write-protects them.
+      2. Creating and destroying address spaces means writing many PTEs and switching `satp` often, and each such event traps into the hypervisor: **D**.
+      3. With two-stage translation the guest edits its tables freely; the hardware walks both levels on a TLB miss.
+      4. A is false: TLB hits cost the same either way. B is invented. C is backwards: a two-stage miss is *more* expensive ($(n+1)(m+1)-1$ references); its gain is that page-table updates no longer trap.
+      5. So the answer is **D**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Use the lesson's pre-copy `migrate(npages, dirty, threshold, max_rounds)`: round 1 sends every page; each later round sends the pages dirtied during the previous round; pre-copy stops when the next set has at most `threshold` pages (or after `max_rounds`), and that set is sent while the VM is paused. What does this call return?
+    code: |
+      migrate(2000, [set(range(300)), set(range(40)), set(range(5))], 50, 30)
+    options:
+      - '`(2, 2340, 40)`'
+      - '`(3, 2345, 5)`'
+      - '`(1, 2300, 300)`'
+      - '`(2, 2300, 40)`'
+    answer: A
+    solution: |
+      1. Round 1: send 2000 pages (total 2000). During it, 300 pages were dirtied; 300 > 50, so continue.
+      2. Round 2: send 300 (total 2300). During it, 40 were dirtied; 40 <= 50, so stop pre-copy after **2** rounds.
+      3. Stop-and-copy: pause the VM and send the 40 pages (total 2340). Downtime copy = **40** pages.
+      4. Result `(2, 2340, 40)`, as the function returns.
+      5. B runs a third round although the threshold was already met. C stops after round 1 although 300 > 50. D forgets to count the final 40 pages in the total.
+      6. So the answer is **A**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about giving virtual machines their devices are true? Select all that apply.
+    options:
+      - 'With SR-IOV, one physical device can present several virtual functions, each passed through to a different guest'
+      - 'A passed-through device is the easiest kind to live-migrate, because the hypervisor is not involved'
+      - 'With an emulated device, every access the guest makes to a device register causes an exit to the hypervisor'
+      - 'A virtio device works with an unmodified guest that has no virtio driver'
+      - 'Without an IOMMU, a guest that controls a DMA-capable device could read and write the hypervisor''s memory'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: single-root I/O virtualisation splits a device into virtual functions that can be assigned separately.
+      2. C is true: the register addresses are left unmapped in the G-stage, so each access faults into the hypervisor (an MMIO exit), which plays the part of the device.
+      3. E is true: device DMA uses physical addresses; the IOMMU translates and restricts them, the device equivalent of the G-stage. Without it, passthrough breaks resource control.
+      4. B is false: passthrough is near-native in speed but **harder** to share and migrate, since the device's state lives in hardware the hypervisor does not control.
+      5. D is false: virtio is a paravirtual device; the guest needs a virtio driver (as xv6's `virtio_disk.c` is). Emulation is the option that works with unmodified guests.
+      6. So the answer is **A, C, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Containers
+  # ------------------------------------------------------------------
+  - id: q096
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      You run `docker run --rm alpine uname -r` on a Ubuntu laptop. What kernel version does it print, and why?
+    options:
+      - 'Alpine''s own kernel version, because the image contains a kernel that the container boots'
+      - 'The host''s kernel version, because all containers share the host''s kernel'
+      - 'Nothing: `uname` is blocked inside containers'
+      - 'A version made up by Docker to hide the host'
+    answer: B
+    solution: |
+      1. A container virtualises the operating system, not the hardware: its processes are ordinary processes scheduled by the host kernel, with a restricted view.
+      2. `uname -r` asks the running kernel for its version, and the only kernel is the host's: **B**.
+      3. A describes a virtual machine, which runs its own kernel. C is false: `uname` is harmless and allowed. D is false: the UTS namespace can give a container its own host name, but not its own kernel version.
+      4. So the answer is **B**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which pairings of a Linux namespace flag with what it isolates are correct? Select all that apply.
+    options:
+      - '`CLONE_NEWUTS`: the host name and domain name'
+      - '`CLONE_NEWNET`: network interfaces, routing tables, ports and firewall rules'
+      - '`CLONE_NEWPID`: user and group IDs'
+      - '`CLONE_NEWNS`: the mount table'
+      - '`CLONE_NEWIPC`: the view of the cgroup hierarchy'
+    answer: [A, B, D]
+    solution: |
+      1. A is correct: UTS isolates host name and domain name (2006).
+      2. B is correct: a new network namespace starts with only a loopback interface, down.
+      3. D is correct: the mount namespace (the first one, 2002, hence the generic name `NS`) isolates what is mounted where.
+      4. C is wrong: `CLONE_NEWPID` isolates process IDs; user and group IDs are `CLONE_NEWUSER`.
+      5. E is wrong: `CLONE_NEWIPC` isolates System V IPC objects and POSIX message queues; the cgroup view is `CLONE_NEWCGROUP`.
+      6. So the answer is **A, B, D**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      `docker exec` runs a new command inside a container that is already running. Which system call lets a process join the container's existing namespaces?
+    options:
+      - '`clone`'
+      - '`unshare`'
+      - '`setns`'
+      - '`pivot_root`'
+    answer: C
+    solution: |
+      1. `setns(fd, type)` joins an existing namespace, named by a file such as `/proc/<pid>/ns/pid`: **C**.
+      2. A, `clone` with `CLONE_NEW*` flags, creates a child in **new** namespaces. B, `unshare`, moves the caller into new namespaces. Neither joins an existing one.
+      3. D changes the root of the mount namespace and has nothing to do with joining namespaces.
+      4. So the answer is **C**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about cgroup version 2 control files are true? Select all that apply.
+    options:
+      - '`cpu.weight` is a hard cap on CPU time per period'
+      - '`pids.max` limits the number of processes, which stops fork bombs'
+      - 'A child cgroup may use more than its parent allows if its own limit is higher'
+      - '`memory.max` is a hard limit: beyond it the kernel reclaims memory and then kills a process'
+      - '`memory.high` is a soft limit: above it the group is throttled and reclaimed aggressively'
+    answer: [B, D, E]
+    solution: |
+      1. B is true: `pids.max` caps the number of processes in the group.
+      2. D is true: past `memory.max` the kernel reclaims, then invokes the OOM killer inside the group.
+      3. E is true: `memory.high` slows the group down rather than killing anything.
+      4. A is false: `cpu.weight` is a relative share used only when CPUs are contended; the hard budget is `cpu.max`.
+      5. C is false: limits apply to a group and everything below it; a child can never use more than its parent allows.
+      6. So the answer is **B, D, E**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A cgroup's `cpu.max` contains `20000 100000`. On an otherwise idle 8-CPU machine, at most how much CPU time can the group's processes use per second of wall time?
+    options:
+      - '200 ms'
+      - '1.6 s'
+      - '20 ms'
+      - '800 ms'
+    answer: A
+    solution: |
+      1. `cpu.max` is `quota period` in microseconds: at most 20,000 µs = 20 ms of CPU time per 100 ms period, **in total across all threads and CPUs**.
+      2. One second holds 10 periods: 10 × 20 ms = 200 ms of CPU time, i.e. 0.2 of one CPU.
+      3. B multiplies by the 8 CPUs, but the quota is for the whole group, not per CPU. C is the budget of one period. D mixes up quota and period.
+      4. So the answer is **A**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about the overlay file system used for container images are true? Select all that apply.
+    options:
+      - 'In `lowerdir=/img/app:/img/base`, the rightmost layer (`/img/base`) is on top'
+      - 'A path is taken from the topmost layer that has it'
+      - 'When a container writes to a file, the read-only lower layer is changed in place'
+      - 'Writing to a file that exists only in a lower layer first copies the whole file into the upper layer'
+      - 'Deleting a file that exists in a lower layer creates a whiteout (a character device 0/0) in the upper layer'
+    answer: [B, D, E]
+    solution: |
+      1. B is true: lookup takes the topmost layer containing the path.
+      2. D is true: this is **copy-up**, which is why the first write to a large file in a container is slow.
+      3. E is true: the whiteout hides the lower file in the merged view; the lower layer is untouched.
+      4. A is false: in `lowerdir` the **leftmost** layer is on top; the upper (writable) layer sits above all of them.
+      5. C is false: lower layers are read-only and shared by many containers; all changes go to the upper layer.
+      6. So the answer is **B, D, E**.
+
+  - id: q102
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Why do container runtimes use `pivot_root` in a private mount namespace rather than plain `chroot` to give a container its root file system?
+    options:
+      - '`chroot` cannot change to a directory that holds an image'
+      - '`pivot_root` copies the image, so the container cannot modify the original'
+      - '`chroot` works only for the root user'
+      - '`chroot` changes only one process''s idea of `/`, and a privileged process can escape it; `pivot_root` swaps the namespace''s root and lets the old root be unmounted, so the host''s files become unreachable'
+    answer: D
+    solution: |
+      1. `chroot` is a per-process setting; the host's whole file system is still mounted, and a process with enough privilege can climb back out.
+      2. `pivot_root` makes the new directory the mount namespace's root and moves the old root aside, where it can be unmounted, so nothing of the host remains reachable: **D**.
+      3. A is false: the lesson's `minibox` uses `chroot("/tmp/rootfs")`. B is false: `pivot_root` copies nothing; layers are shared by the overlay. C is beside the point: both need privilege, and that is not why runtimes prefer `pivot_root`.
+      4. So the answer is **D**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      With the lesson's nested PID-namespace model (a new process gets the next PID in its own namespace and in every ancestor), these processes are created in this order. What PIDs does `inner worker` have in the host, in `c1` and in `nested`?
+    code: |
+      host = PidNS(); host.next_pid = 1000
+      c1 = PidNS(host)
+      nested = PidNS(c1)
+      procs = [Proc("c1 init", c1), Proc("inner init", nested),
+               Proc("c1 worker", c1), Proc("inner worker", nested),
+               Proc("host cron", host)]
+    options:
+      - 'host 1004, c1 4, nested 2'
+      - 'host 1003, c1 2, nested 2'
+      - 'host 1003, c1 4, nested 2'
+      - 'host 1003, c1 4, nested 1'
+    answer: C
+    solution: |
+      1. Host PIDs go 1000, 1001, ... in creation order across **all** processes: c1 init 1000, inner init 1001, c1 worker 1002, inner worker **1003**, host cron 1004.
+      2. `c1` PIDs count every process in `c1` or below: c1 init 1, inner init 2, c1 worker 3, inner worker **4**.
+      3. `nested` PIDs count only its own processes: inner init 1, inner worker **2**.
+      4. The model prints `inner worker 1003 4 2`.
+      5. A gives the host cron's host PID. B forgets that processes in `nested` also take PIDs in `c1`. D gives `nested`'s PID 1 to the worker, but the first process there, inner init, already has it.
+      6. So the answer is **C**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      A container runtime on the host calls `clone` with `CLONE_NEWPID` to start the container's first process. Inside the container, what does that process get from `getppid()`?
+    options:
+      - '0, because its parent is outside its PID namespace and cannot be named there'
+      - '1, because PID 1 is always the parent'
+      - 'The runtime''s host PID'
+      - '-1, an error'
+    answer: A
+    solution: |
+      1. The new process is PID 1 in its namespace. Its parent, the runtime, lives in the host namespace, which is an ancestor, not a descendant.
+      2. A process can only name processes in its own namespace and below; a parent outside the namespace appears as PID **0**: **A**.
+      3. B is wrong: the process *is* PID 1 there; it is not its own parent. C is wrong: that would leak host PIDs into the container. D is wrong: `getppid` cannot fail.
+      4. So the answer is **A**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      Use the lesson's overlay model (lookup from the top layer down; a `WHITEOUT` hides lower copies; directory listings are unions). The layers, top (writable) first, are below. Which statements are true? Select all that apply.
+    code: |
+      layers = [
+          {"/etc/hosts": "c", "/app/debug.log": WHITEOUT},
+          {"/app/main.py": "v3", "/etc/hosts": "b", "/app/debug.log": "x"},
+          {"/app/main.py": "v1", "/etc/os-release": "alpine", "/app/util.py": "u"},
+      ]
+    options:
+      - '`/etc/hosts` reads `"c"`'
+      - '`/app/main.py` reads `"v1"`'
+      - '`/app/debug.log` is not found'
+      - 'Listing `/app` shows `main.py` and `util.py`'
+      - '`/etc/os-release` is not visible, because the upper layer has no copy of it'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: the top layer has `/etc/hosts`, so `lookup` returns `("c", 0)`.
+      2. C is true: the top layer's whiteout for `/app/debug.log` hides the middle layer's copy; `lookup` returns `None`.
+      3. D is true: the union of `/app` over the layers is `main.py`, `debug.log` (whited out) and `util.py`, so the listing is `['main.py', 'util.py']`.
+      4. B is false: the middle layer's `"v3"` is found before the base layer's `"v1"`.
+      5. E is false: lookup falls through to lower layers, and `/etc/os-release` is found in the base layer, `("alpine", 2)`.
+      6. So the answer is **A, C, D**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      A shell is in a cgroup with `cpu.max` = `30000 100000`. It runs a single-threaded busy loop for 2 seconds of wall time on an idle machine. Roughly what does `cpu.stat` report?
+    options:
+      - '`usage_usec` about 2,000,000, `nr_throttled` 0'
+      - '`usage_usec` about 300,000, `nr_throttled` 20'
+      - '`usage_usec` about 600,000, `nr_throttled` 0'
+      - '`usage_usec` about 600,000, `nr_periods` 20, `nr_throttled` 20'
+    answer: D
+    solution: |
+      1. 2 seconds = 20 periods of 100 ms, so `nr_periods` is 20.
+      2. In each period the loop runs 30 ms, uses up the quota, and is taken off the CPU for the remaining 70 ms. Usage: 20 × 30 ms = 600 ms = about 600,000 µs.
+      3. It is throttled in every period, so `nr_throttled` is 20 (and `throttled_usec` about 20 × 70 ms).
+      4. A ignores the limit. B halves the usage. C gets the usage right but forgets that hitting the quota in every period is exactly what throttling counts.
+      5. So the answer is **D**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      A cgroup has `cpu.max` = `40000 100000` (a 40 ms budget per 100 ms period) on a machine with many idle CPUs. Two worker threads in it are busy all the time. A request arrives at 5 ms into a period, gets a thread of its own and needs 12 ms of CPU. Using the lesson's `run` model, what is the request's latency (finish time minus arrival)?
+    code: |
+      busy = [(0, 300)] * 2
+      request = (5, 12)
+      done = run(busy + [request], quota=40, period=100)[-1]
+      print(done - request[0])
+    options:
+      - '12 ms'
+      - '97 ms'
+      - '102 ms'
+      - '45 ms'
+    answer: B
+    solution: |
+      1. From 0 to 5 ms, 2 busy threads use 2 ms of budget per ms: 10 ms used, 30 ms left.
+      2. From 5 ms, 3 threads run and use 3 ms of budget per ms, so 30 ms of budget lasts 10 ms of wall time. At 15 ms the request has had 10 ms of CPU, and the whole group is throttled.
+      3. At 100 ms the budget refills; the request needs 2 ms more and finishes at 102 ms.
+      4. Latency = 102 − 5 = **97 ms** for 12 ms of work, although CPUs were idle (the model prints 97).
+      5. A is the latency with no busy neighbours (alone it fits in the budget). C is the finish time, not the latency. D imagines the group running at 0.4 of a CPU continuously instead of in bursts.
+      6. So the answer is **B**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which statements about container isolation are true? Select all that apply.
+    options:
+      - 'A process that is root inside a container without a user namespace is root as far as the host kernel is concerned'
+      - 'A seccomp filter can inspect each system call''s number and arguments, and allow it, fail it, or kill the process'
+      - 'The isolation boundary of a container is as small as a hypervisor''s interface'
+      - 'gVisor runs containers on a user-space kernel that implements the Linux system-call interface itself'
+      - 'A bug in the container runtime cannot affect the host, because the runtime runs inside the container'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: without a user namespace, UID 0 in the container is UID 0 to the kernel; only capabilities, seccomp and LSMs restrict it.
+      2. B is true: seccomp attaches a small BPF program that sees every system call.
+      3. D is true: gVisor (Google) intercepts the application's system calls in a Go user-space kernel and makes only a small set of calls to the real kernel.
+      4. C is false: the boundary is the **whole** system-call interface (about 450 calls plus file systems, drivers and protocols), much larger than a hypervisor's.
+      5. E is false: the runtime (such as `runc`) runs on the host; in 2019 a flaw let a malicious container overwrite the host's `runc` binary and gain root on the host.
+      6. So the answer is **A, B, D**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      A parent cgroup has `memory.max = 1G`. It has two children: `A` with `memory.max = 600M`, currently using 500M, and `B` with `memory.max = 600M`, using nothing. Roughly how much memory can `B` use before the kernel starts reclaiming and, failing that, the OOM killer acts?
+    options:
+      - 'About 500M, because the parent''s limit covers both children together'
+      - '600M, its own limit'
+      - '1G, the parent''s limit'
+      - '100M, the difference between the two children''s limits'
+    answer: A
+    solution: |
+      1. Limits apply to a group **and everything below it**: `A` and `B` together may not exceed the parent's 1G.
+      2. `A` already uses 500M, so `B` can grow to about 1G − 500M = 500M before the parent hits its limit, even though `B`'s own limit (600M) is higher: **A**.
+      3. B ignores the parent. C ignores `A`'s usage and `B`'s own limit. D subtracts the wrong numbers.
+      4. If `A` later frees memory, `B` can grow up to its own 600M: the effective limit is the minimum along the path to the root, given what siblings use.
+      5. So the answer is **A**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      A rootless container's user namespace has the UID map `0 100000 65536` (inside UID, outside UID, count). Which statements are true? Select all that apply.
+    options:
+      - 'Root (UID 0) inside the container is UID 100000 on the host'
+      - 'A file owned by host UID 100033 appears inside the container as owned by UID 33'
+      - 'Container UID 70000 is host UID 170000'
+      - 'Files owned by the host''s real root (UID 0) appear inside the container as owned by root'
+      - 'The mapping lets a process be root inside the container without any real root privilege on the host'
+    answer: [A, B, E]
+    solution: |
+      1. The line maps inside UIDs 0–65535 to outside UIDs 100000–165535: inside `u` is outside `100000 + u`.
+      2. A is true: `0 → 100000`.
+      3. B is true: outside 100033 is inside `100033 − 100000 = 33`.
+      4. E is true: this is how rootless containers work; outside, the process is an ordinary unprivileged UID.
+      5. C is false: the map covers only 65,536 IDs, inside 0–65535; inside UID 70000 has no mapping at all.
+      6. D is false: host UID 0 is outside the mapped range, so inside it shows up as the "overflow" unmapped ID (usually 65534, `nobody`), never as root. Otherwise the container could claim the host's root-owned files.
+      7. So the answer is **A, B, E**.
