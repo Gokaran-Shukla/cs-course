@@ -1,0 +1,2307 @@
+module: sys-140
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Number systems
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What is the decimal value of the binary numeral `101101`?
+    options:
+      - '90'
+      - '13'
+      - '45'
+      - '101101'
+    answer: C
+    solution: |
+      1. Write the place values of the six bits from the right: 1, 2, 4, 8, 16, 32.
+      2. The bits `1 0 1 1 0 1` (from the left) sit on 32, 16, 8, 4, 2, 1, so the value is $32 + 0 + 8 + 4 + 0 + 1 = 45$.
+      3. Check with Horner's method: 1, then $1 \cdot 2 + 0 = 2$, $2 \cdot 2 + 1 = 5$, $5 \cdot 2 + 1 = 11$, $11 \cdot 2 + 0 = 22$, $22 \cdot 2 + 1 = 45$. Python's `0b101101` also prints 45.
+      4. A (90) counts the positions from 1 instead of 0, which doubles every place value. B (13) drops the leftmost bit and reads only `01101`. D just repeats the digits as if they were decimal.
+      5. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What does `hex(2026)` return in Python?
+    options:
+      - '`''0x7ea''`'
+      - '`''0xea7''`'
+      - '`''0x7e2''`'
+      - '`''0x7ae''`'
+    answer: A
+    solution: |
+      1. Use repeated division by 16. $2026 = 126 \times 16 + 10$, so the last digit is 10, written `a`.
+      2. $126 = 7 \times 16 + 14$, so the next digit is 14, written `e`.
+      3. $7 = 0 \times 16 + 7$, so the first digit is 7. Reading the remainders from last to first gives `7ea`.
+      4. Check: $7 \times 256 + 14 \times 16 + 10 = 1792 + 224 + 10 = 2026$.
+      5. B writes the remainders in the order they were found (least significant first) instead of reversing them. C and D get one digit wrong (`2` instead of `a`, and swapped `e` and `a`).
+      6. So the answer is **A**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which of these Python expressions evaluate to the number 45? Select all that apply.
+    options:
+      - '`int("2D", 16)`'
+      - '`0o55`'
+      - '`int("1B", 36)`'
+      - '`0b101101`'
+      - '`0x45`'
+    answer: [A, B, D]
+    solution: |
+      1. A: `2D` in base 16 is $2 \times 16 + 13 = 45$. True.
+      2. B: `0o55` is octal 55, that is $5 \times 8 + 5 = 45$. True.
+      3. C: in base 36 the letter `B` has digit value 11, so `1B` is $1 \times 36 + 11 = 47$, not 45. False.
+      4. D: `0b101101` is $32 + 8 + 4 + 1 = 45$. True.
+      5. E: `0x45` is hexadecimal 45, that is $4 \times 16 + 5 = 69$. The digits look like 45 but the base is 16. False.
+      6. So the answer is **A, B, D**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      How many bits does the number 1000 need in binary, that is, what is `(1000).bit_length()`?
+    options:
+      - '10'
+      - '9'
+      - '4'
+      - '1000'
+    answer: A
+    solution: |
+      1. With $n$ bits you can write the values 0 to $2^n - 1$.
+      2. $2^9 = 512 \le 1000 < 1024 = 2^{10}$, so 9 bits (maximum 511) are too few and 10 bits (maximum 1023) are enough.
+      3. Equivalently $\lfloor \log_2 1000 \rfloor + 1 = 9 + 1 = 10$.
+      4. B forgets the "+1": 9 bits only reach 511. C counts decimal digits (1000 has 4). D confuses the value with the number of bits.
+      5. So the answer is **A**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Convert the binary numeral `1101011100` to hexadecimal by grouping bits.
+    options:
+      - '`0xD70`'
+      - '`0xD7C`'
+      - '`0x35`'
+      - '`0x35C`'
+    answer: D
+    solution: |
+      1. Group the bits in fours starting from the **right**: `11 0101 1100`.
+      2. Pad the leftmost group with zeros: `0011 0101 1100`.
+      3. Convert each group: `0011` = 3, `0101` = 5, `1100` = 12 = `C`. So the number is `0x35C`.
+      4. Check: $3 \times 256 + 5 \times 16 + 12 = 860$, and `int("1101011100", 2)` is also 860.
+      5. A groups from the left (`1101 0111 00`) and pads on the right, which changes the value. B mixes the two groupings. C drops the last group.
+      6. So the answer is **D**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      A file is given permissions with `chmod 640 notes.txt`. Which statements are true? Select all that apply.
+    options:
+      - 'The owner may read and write the file but not execute it'
+      - 'Members of the file''s group may only read it'
+      - 'Everyone else may read it'
+      - 'The nine permission bits are `110100000`'
+      - '`ls -l` shows `-rwxr-----`'
+    answer: [A, B, D]
+    solution: |
+      1. Each octal digit is exactly three bits, one digit per class (owner, group, others), and the bits mean `rwx`.
+      2. 6 = `110` = `rw-`: the owner may read and write but not execute, so A is true.
+      3. 4 = `100` = `r--`: the group may only read, so B is true.
+      4. 0 = `000` = `---`: everyone else has no permissions at all, so C is false.
+      5. Putting the three groups together gives `110 100 000`, so D is true (Python: `f"{0o640:09b}"` is `'110100000'`).
+      6. E shows `rwx` for the owner, which would need the digit 7, not 6. False.
+      7. So the answer is **A, B, D**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Which expression sets bit 3 of `x` to 1 and leaves every other bit unchanged, whatever `x` is?
+    options:
+      - '`x & (1 << 3)`'
+      - '`x | (1 << 3)`'
+      - '`x ^ (1 << 3)`'
+      - '`x & ~(1 << 3)`'
+    answer: B
+    solution: |
+      1. `1 << 3` is `0b1000`, a mask with a 1 only at bit 3.
+      2. OR with a 1 gives 1, and OR with a 0 leaves a bit unchanged, so `x | (1 << 3)` sets bit 3 and keeps the rest.
+      3. A keeps only bit 3 and clears every other bit: it extracts, it does not set.
+      4. C toggles bit 3: if bit 3 was already 1, XOR turns it into 0. It only "sets" when the bit happened to be 0.
+      5. D clears bit 3 (AND with a mask that is 0 only at bit 3).
+      6. So the answer is **B**.
+
+  - id: q008
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which of these numbers have a finite (terminating) binary expansion? Select all that apply.
+    options:
+      - '`0.375`'
+      - '`0.2`'
+      - '`5/32`'
+      - '`0.3`'
+      - '`0.8125`'
+    answer: [A, C, E]
+    solution: |
+      1. A fraction $p/q$ in lowest terms terminates in binary exactly when $q$ is a power of 2.
+      2. A: $0.375 = 3/8$, and $8 = 2^3$. Terminates: `0.011`.
+      3. B: $0.2 = 1/5$; 5 is not a power of 2. Repeats: `0.(0011)`.
+      4. C: $5/32$, and $32 = 2^5$. Terminates: `0.00101`.
+      5. D: $0.3 = 3/10$; 10 contains the factor 5. Repeats: `0.0(1001)`.
+      6. E: $0.8125 = 13/16$, and $16 = 2^4$. Terminates: `0.1101`.
+      7. So the answer is **A, C, E**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      The lesson's Horner function prints the running value after each digit. What does this call print?
+    code: |
+      DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+      def from_base(text, base):
+          value = 0
+          for ch in text.upper():
+              d = DIGITS.index(ch)
+              value = value * base + d
+              print(f"  read {ch}: value = {value}")
+          return value
+
+      print(from_base("7f", 16))
+    options:
+      - 'Two lines `read 7: value = 7` and `read F: value = 127`, then `127`'
+      - 'Two lines `read 7: value = 7` and `read F: value = 22`, then `22`'
+      - 'Two lines `read F: value = 15` and `read 7: value = 127`, then `127`'
+      - 'A `ValueError`, because `"f"` is lower case'
+    answer: A
+    solution: |
+      1. `text.upper()` turns `"7f"` into `"7F"`, so lower case is fine and D is wrong.
+      2. Start: `value = 0`.
+      3. Read `7`: `d = 7`, `value = 0 * 16 + 7 = 7`. Prints `read 7: value = 7`.
+      4. Read `F`: `d = 15`, `value = 7 * 16 + 15 = 127`. Prints `read F: value = 127`.
+      5. The function returns 127, which the outer `print` shows.
+      6. B adds the digits ($7 + 15 = 22$) instead of multiplying by the base first. C reads the digits right to left, but the loop goes left to right.
+      7. So the answer is **A**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A student writes `to_base` but adds each new digit on the **right**. What does `to_base_bug(2026, 8)` return?
+    code: |
+      DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+      def to_base_bug(n, base):
+          out = ""
+          while n > 0:
+              n, d = divmod(n, base)
+              out = out + DIGITS[d]
+          return out
+
+      print(to_base_bug(2026, 8))
+    options:
+      - '`2573`'
+      - '`3752`'
+      - '`7EA`'
+      - '`2026`'
+    answer: A
+    solution: |
+      1. `divmod(2026, 8)` is `(253, 2)`: `out = "2"`.
+      2. `divmod(253, 8)` is `(31, 5)`: `out = "25"`.
+      3. `divmod(31, 8)` is `(3, 7)`: `out = "257"`.
+      4. `divmod(3, 8)` is `(0, 3)`: `out = "2573"`, and the loop stops because `n` is 0.
+      5. Repeated division produces the least significant digit first, so the correct function puts each new digit on the left, giving `3752` (that is `oct(2026)` = `'0o3752'`). The bug returns the digits reversed.
+      6. B is the correct octal numeral, not what this buggy code returns. C is the hex numeral. D is the decimal numeral.
+      7. So the answer is **A**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      colour = 0xFF8C00
+      g = (colour >> 8) & 0xFF
+      print(g)
+    options:
+      - '140'
+      - '0'
+      - '255'
+      - '35840'
+    answer: A
+    solution: |
+      1. `0xFF8C00` has three bytes: red `FF`, green `8C`, blue `00`.
+      2. `colour >> 8` drops the low byte, leaving `0xFF8C`.
+      3. `& 0xFF` keeps only the low byte of that, `0x8C`.
+      4. `0x8C` is $8 \times 16 + 12 = 140$.
+      5. C is the red channel (shift by 16). B is the blue channel (no shift). D is `colour & 0xFF00`, the green field left in place, which is 256 times too big.
+      6. So the answer is **A**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which of these Python expressions evaluate to `True`? Select all that apply.
+    options:
+      - '`(0x1234 >> 8 & 0xFF) == 0x12`'
+      - '`(1 << 4 - 1) == 8`'
+      - '`(6 and 3) == 2`'
+      - '`(6 & 3) == 2`'
+      - '`(1 << 4) - 1 == 8`'
+    answer: [A, B, D]
+    solution: |
+      1. A: shifts bind tighter than `&`, so this is `(0x1234 >> 8) & 0xFF` = `0x12 & 0xFF` = `0x12`. True.
+      2. B: `-` binds tighter than `<<`, so `1 << 4 - 1` is `1 << 3` = 8. True.
+      3. C: `and` is the logical operator; `6 and 3` returns its second operand, 3, and $3 \ne 2$. False.
+      4. D: bitwise AND of `110` and `011` is `010` = 2. True.
+      5. E: `(1 << 4) - 1` is $16 - 1 = 15$, not 8. False.
+      6. So the answer is **A, B, D**.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Two hosts have IPv4 addresses `10.0.0.37` and `10.0.0.50`. For which prefix lengths are they on the **same** network? Select all that apply.
+    options:
+      - '`/24`'
+      - '`/26`'
+      - '`/27`'
+      - '`/28`'
+      - '`/30`'
+    answer: [A, B, C]
+    solution: |
+      1. Only the last byte differs, so look at it: $37 = 00100101_2$ and $50 = 00110010_2$. With prefix $p$, the host part is the low $32 - p$ bits; the addresses match if the last byte agrees above those bits.
+      2. A: `/24` leaves all 8 bits of the last byte as host bits. The first three bytes agree: same network.
+      3. B: `/26` makes the top 2 bits of the last byte network bits: `00` and `00`. Same (both in the block 0 to 63).
+      4. C: `/27` uses the top 3 bits: `001` and `001`. Same (both in the block 32 to 63).
+      5. D: `/28` uses the top 4 bits: `0010` and `0011`. Different (37 is in 32 to 47, 50 is in 48 to 63).
+      6. E: `/30` uses even more bits, so the addresses still differ.
+      7. So the answer is **A, B, C**.
+
+  - id: q014
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about byte order (endianness) are true? Select all that apply.
+    options:
+      - '`int.from_bytes(bytes([0x34, 0x12, 0x00, 0x00]), "little")` is 4660'
+      - 'On a little-endian machine, the 32-bit number 2026 (`0x000007EA`) is stored as the bytes `ea 07 00 00`'
+      - 'Network protocols normally send the least significant byte first'
+      - 'Endianness also reverses the order of the bits inside each byte'
+      - 'Reading the bytes `34 12 00 00` as big-endian gives `0x34120000`'
+    answer: [A, B, E]
+    solution: |
+      1. A: little-endian means the first byte is the least significant, so the value is `0x00001234` = $1 \cdot 4096 + 2 \cdot 256 + 3 \cdot 16 + 4 = 4660$. True.
+      2. B: little-endian puts the least significant byte, `ea`, at the lowest address, then `07`, `00`, `00`. True (`(2026).to_bytes(4, "little").hex(" ")` is `'ea 07 00 00'`).
+      3. C: network byte order is **big**-endian, most significant byte first. False.
+      4. D: endianness only orders whole bytes; the bits inside a byte, and the value in a register, are the same on every machine. False.
+      5. E: big-endian treats the first byte as the most significant, giving `0x34120000` (873,594,880). True.
+      6. So the answer is **A, B, E**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Brackets mark the repeating block of digits, as in the lesson. Which of these exact expansions are correct? Select all that apply.
+    options:
+      - '$0.2 = 0.(0011)_2$'
+      - '$0.2 = 0.(3)_{16}$'
+      - '$0.1 = 0.0(0011)_2$'
+      - '$0.1 = 0.(1)_{16}$'
+      - '$0.2 = 0.0(0011)_2$'
+    answer: [A, B, C]
+    solution: |
+      1. Use repeated multiplication. For 0.2 in base 2: $0.2 \to 0.4$ (0), $0.8$ (0), $1.6$ (1, keep 0.6), $1.2$ (1, keep 0.2). The remainder 0.2 is back after 4 digits, so $0.2 = 0.(0011)_2$. A is true and E (which is the expansion of 0.1) is false.
+      2. For 0.2 in base 16: $0.2 \times 16 = 3.2$, digit 3, keep 0.2, which repeats at once: $0.(3)_{16}$. B is true. (It agrees with A: the hex digit 3 is the four bits `0011`.)
+      3. For 0.1 in base 2: $0.1 \to 0.2$ gives a 0, and from 0.2 on the pattern is that of 0.2, so $0.1 = 0.0(0011)_2$. C is true.
+      4. For 0.1 in base 16: $0.1 \times 16 = 1.6$, digit 1, keep 0.6; $0.6 \times 16 = 9.6$, digit 9, keep 0.6 again. So $0.1 = 0.1(9)_{16}$, not $0.(1)_{16}$. D is false.
+      5. The lesson's exact `expand` function (integer long division) gives `0.(0011)`, `0.(3)`, `0.0(0011)` and `0.1(9)`, confirming this.
+      6. So the answer is **A, B, C**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements are true? Select all that apply.
+    options:
+      - '32 bits can hold the unsigned values 0 to 4,294,967,295'
+      - '`(256).bit_length()` is 8'
+      - '`(2**64 - 1).bit_length()` is 64'
+      - 'Three hexadecimal digits can write 4096 different values'
+      - 'Three octal digits can write 1000 different values'
+    answer: [A, C, D]
+    solution: |
+      1. A: $n$ bits hold $0$ to $2^n - 1$, and $2^{32} - 1 = 4{,}294{,}967{,}295$. True.
+      2. B: $256 = 2^8$ is `100000000`, a 1 followed by eight 0s: 9 bits. 8 bits only reach 255. False.
+      3. C: $2^{64} - 1$ is sixty-four 1s, so it needs exactly 64 bits. True.
+      4. D: $n$ digits in base $b$ give $b^n$ numerals; $16^3 = 4096$ (the values 0 to 4095). True.
+      5. E: $8^3 = 512$, not 1000. (1000 would be three **decimal** digits.) False.
+      6. So the answer is **A, C, D**.
+
+  - id: q017
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      What are the network address and the broadcast address of `10.20.30.40/21`?
+    options:
+      - '`10.20.30.0` and `10.20.30.255`'
+      - '`10.20.24.0` and `10.20.31.255`'
+      - '`10.20.16.0` and `10.20.31.255`'
+      - '`10.20.28.0` and `10.20.31.255`'
+    answer: B
+    solution: |
+      1. `/21` means 21 network bits: the first two bytes (16 bits) plus the top 5 bits of the third byte. The other 3 bits of the third byte and all of the fourth byte are host bits.
+      2. Third byte: $30 = 00011110_2$. Its top 5 bits are `00011`.
+      3. Network address: clear the host bits: third byte `00011000` = 24, fourth byte 0. So `10.20.24.0`.
+      4. Broadcast address: set the host bits: third byte `00011111` = 31, fourth byte 255. So `10.20.31.255`.
+      5. A is the answer for `/24`. C is the network address for `/20`. D is the network address for `/22`.
+      6. So the answer is **B**.
+
+  - id: q018
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's RGB565 packing, what is `pack565(200, 100, 50)`?
+    code: |
+      def pack565(r, g, b):
+          return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
+    options:
+      - '`0xC986`'
+      - '`0x4CB2`'
+      - '`0xCB26`'
+      - '`0x26CB`'
+    answer: C
+    solution: |
+      1. Keep the top 5, 6 and 5 bits of the channels: `200 >> 3` = 25, `100 >> 2` = 25, `50 >> 3` = 6.
+      2. Shift into place: $25 \ll 11 = 51200$, $25 \ll 5 = 800$, and 6 stays at the bottom.
+      3. The fields do not overlap, so OR is the same as adding: $51200 + 800 + 6 = 52006 = $ `0xCB26`.
+      4. A shifts green by 3 instead of 2 (it keeps only 5 green bits). B forgets to drop the low bits of the channels, so the fields overlap and the top bits fall off. D is the correct pattern with its two bytes swapped.
+      5. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Integers and two's complement
+  # ------------------------------------------------------------------
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What is the range of an 8-bit two's complement integer?
+    options:
+      - '$-127$ to $127$'
+      - '$0$ to $255$'
+      - '$-256$ to $255$'
+      - '$-128$ to $127$'
+    answer: D
+    solution: |
+      1. For $n$ bits the range is $-2^{n-1}$ to $2^{n-1} - 1$.
+      2. With $n = 8$: $-128$ to $127$. There are 256 patterns, one zero, 127 positive values and 128 negative ones.
+      3. A is the range of sign-magnitude or ones' complement, which waste a pattern on "minus zero". B is the unsigned range. C would need 9 bits.
+      4. So the answer is **D**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A sensor sends the byte `0xF6`, documented as a signed 8-bit integer. What value does it hold?
+    options:
+      - '$-10$'
+      - '$246$'
+      - '$-118$'
+      - '$-9$'
+    answer: A
+    solution: |
+      1. `0xF6` is `1111 0110`. The sign bit is 1, so the value is negative.
+      2. As unsigned it is $15 \times 16 + 6 = 246$; subtract $2^8 = 256$: $246 - 256 = -10$.
+      3. Check by negating: invert `11110110` to `00001001` = 9, add 1: 10. So the original is $-10$.
+      4. B is the unsigned reading. C is the sign-magnitude reading (sign 1, magnitude `1110110` = 118). D is the ones' complement reading (inverting without the +1).
+      5. So the answer is **A**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which Python expressions give the 8-bit two's complement pattern of $-3$, as an unsigned number from 0 to 255? Select all that apply.
+    options:
+      - '`-3 & 0xFF`'
+      - '`256 - 3`'
+      - '`3 ^ 0xFF`'
+      - '`(3 ^ 0xFF) + 1`'
+      - '`~3`'
+    answer: [A, B, D]
+    solution: |
+      1. The 8-bit pattern of $-3$ is $-3 \bmod 256 = 253$ = `11111101`.
+      2. A: Python's `&` treats $-3$ as having infinitely many leading 1s, so the mask keeps the right low 8 bits: 253. True.
+      3. B: $256 - 3 = 253$. True (this is $2^n - x$, the "complement with respect to $2^n$").
+      4. C: inverting the 8 bits of 3 gives `11111100` = 252, which is $-4$: the "+1" is missing. False.
+      5. D: invert and add one: $252 + 1 = 253$. True.
+      6. E: Python's `~3` is $-3 - 1 = -4$, a negative Python integer, not a pattern from 0 to 255. False.
+      7. So the answer is **A, B, D**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about two's complement are true? Select all that apply.
+    options:
+      - 'There is only one pattern for zero'
+      - 'To negate a number you flip every bit and stop there'
+      - 'Signed and unsigned addition use exactly the same adder circuit'
+      - 'In 8 bits the top bit has weight $-128$'
+      - 'The range is symmetric: as many positive values as negative ones'
+    answer: [A, C, D]
+    solution: |
+      1. A: negating 0 (invert to all ones, add 1) wraps back to all zeros, so there is only one zero. True.
+      2. B: flipping every bit is ones' complement negation. Two's complement also adds 1. False.
+      3. C: two's complement was chosen precisely because signed addition is unsigned addition modulo $2^n$: same bits, same circuit. True.
+      4. D: the top bit of an $n$-bit number has weight $-2^{n-1}$, which is $-128$ for $n = 8$. True.
+      5. E: the range is lopsided, $-128$ to $127$, because zero takes one of the non-negative slots. False.
+      6. So the answer is **A, C, D**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What does `print(~5)` show in Python?
+    options:
+      - '`-6`'
+      - '`250`'
+      - '`-5`'
+      - '`2`'
+    answer: A
+    solution: |
+      1. `~` is bitwise NOT. A Python integer behaves as if it had infinitely many sign bits, so flipping all of them gives $-x - 1$.
+      2. $-5 - 1 = -6$.
+      3. B is what you would get by flipping only 8 bits (`5 ^ 0xFF` = 250). C forgets the $-1$. D flips only the three bits of `101` to get `010`.
+      4. So the answer is **A**.
+
+  - id: q024
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      The 4-bit pattern `1011` can be read in several ways. Which readings are correct? Select all that apply.
+    options:
+      - 'Unsigned: 11'
+      - 'Sign-magnitude: $-3$'
+      - 'Ones'' complement: $-4$'
+      - 'Two''s complement: $-3$'
+      - 'Two''s complement: $-5$'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: $8 + 2 + 1 = 11$. True.
+      2. B: sign bit 1, magnitude `011` = 3, so $-3$. True.
+      3. C: ones' complement negates by flipping bits; flipping `1011` gives `0100` = 4, so the value is $-4$. True.
+      4. D and E: two's complement gives the top bit weight $-8$: $-8 + 2 + 1 = -5$. So E is true and D (the sign-magnitude reading) is false.
+      5. So the answer is **A, B, C, E**.
+
+  - id: q025
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What does `print(7 // -2, 7 % -2)` show in Python?
+    options:
+      - '`-4 -1`'
+      - '`-3 1`'
+      - '`-3 -1`'
+      - '`-4 1`'
+    answer: A
+    solution: |
+      1. Python's `//` rounds towards $-\infty$: $7 / -2 = -3.5$, rounded down is $-4$.
+      2. The remainder satisfies $a = q \cdot b + r$: $7 = (-4)(-2) + r$, so $r = 7 - 8 = -1$. It has the sign of the divisor.
+      3. B is the C, Java and Rust answer (truncation towards zero, remainder with the sign of the dividend).
+      4. C and D mix the two conventions and break the law $a = q b + r$: $(-3)(-2) + (-1) = 5$ and $(-4)(-2) + 1 = 9$.
+      5. So the answer is **A**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `add_flags`, what is `add_flags(0x90, 0x90)` for 8 bits? The tuple is `(result, carry, overflow)`.
+    code: |
+      def add_flags(a, b, bits=8):
+          M = (1 << bits) - 1
+          total = a + b
+          result = total & M
+          carry = total >> bits
+          sign = 1 << (bits - 1)
+          overflow = int((a & sign) == (b & sign) and (result & sign) != (a & sign))
+          return result, carry, overflow
+    options:
+      - '`(288, 0, 0)`'
+      - '`(32, 1, 0)`'
+      - '`(32, 1, 1)`'
+      - '`(32, 0, 1)`'
+    answer: C
+    solution: |
+      1. `0x90` is 144, so `total = 288`.
+      2. `result = 288 & 255 = 32` (`0x20`).
+      3. `carry = 288 >> 8 = 1`: the unsigned sum did not fit in 8 bits.
+      4. Signed, `0x90` is $144 - 256 = -112$. Both inputs have sign bit 1, the result `00100000` has sign bit 0, so `overflow = 1`. Indeed $-112 + -112 = -224 < -128$.
+      5. A forgets to wrap. B misses the signed overflow. D misses the carry.
+      6. So the answer is **C**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which 8-bit additions set the carry flag C (unsigned overflow)? The operands are given as unsigned patterns. Select all that apply.
+    options:
+      - '`200 + 100`'
+      - '`255 + 255`'
+      - '`100 + 50`'
+      - '`128 + 128`'
+      - '`127 + 1`'
+    answer: [A, B, D]
+    solution: |
+      1. C is 1 exactly when the true unsigned sum is 256 or more.
+      2. A: $300 \ge 256$. Carry. (Signed it is $-56 + 100 = 44$, correct, so V = 0.)
+      3. B: $510 \ge 256$. Carry. (Signed $-1 + -1 = -2$, correct, so V = 0.)
+      4. C: $150 < 256$. No carry, but signed $100 + 50$ overflows, so V = 1.
+      5. D: $256 \ge 256$. Carry; the result is 0. (Signed $-128 + -128$ also overflows.)
+      6. E: $128 < 256$. No carry, but signed $127 + 1$ overflows.
+      7. So the answer is **A, B, D**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      a = np.array([3], dtype=np.uint8)
+      b = np.array([10], dtype=np.uint8)
+      print(a - b)
+    options:
+      - '`[-7]`'
+      - '`[249]`'
+      - '`[7]`'
+      - '`[248]`'
+    answer: B
+    solution: |
+      1. `uint8` is unsigned 8-bit, so arithmetic is modulo 256 and results wrap.
+      2. $3 - 10 = -7$, and $-7 \bmod 256 = 249$. On the wheel, going back 10 steps from 3 passes 0 and lands on 249.
+      3. A is the mathematical answer, which `uint8` cannot represent. C is the absolute value. D is off by one (it is $-8 \bmod 256$, the ones' complement slip).
+      4. So the answer is **B**.
+
+  - id: q029
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about widening values are true? Select all that apply.
+    options:
+      - 'Sign-extending the 8-bit pattern `0xEC` to 16 bits gives `0xFFEC`'
+      - 'Zero-extending the 8-bit pattern `0xEC` to 16 bits keeps its signed value $-20$'
+      - 'Sign-extending the 4-bit pattern `1010` to 8 bits gives `11111010`, which is $-6$'
+      - 'Sign extension of a non-negative value adds zeros, just like zero extension'
+      - 'Sign extension copies the lowest bit into the new high positions'
+    answer: [A, C, D]
+    solution: |
+      1. Sign extension copies the **sign bit** (the top bit) into every new high position, which keeps the signed value.
+      2. A: `0xEC` = `11101100` has sign bit 1, so the new byte is `11111111`: `0xFFEC`. True.
+      3. B: zero extension gives `0x00EC` = 236, a positive number. The value changes, so this is false (zero extension is for unsigned values).
+      4. C: `1010` has sign bit 1, so `1111` is added in front: `11111010` $= -128 + 64 + 32 + 16 + 8 + 2 = -6$, and `1010` in 4 bits is $-8 + 2 = -6$. True.
+      5. D: a non-negative value has sign bit 0, so copying it adds zeros. True.
+      6. E: it is the top (sign) bit that is copied, not the lowest bit. False.
+      7. So the answer is **A, C, D**.
+
+  - id: q030
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      An 8-bit processor computes `13 - 100` as `13 + (100 XOR 0xFF) + 1`, keeping 8 bits. What pattern does it produce, and what is its signed value?
+    options:
+      - '`10101001`, which is $-87$'
+      - '`01010111`, which is $87$'
+      - '`10101000`, which is $-88$'
+      - '`10101001`, which is $169$ and therefore wrong'
+    answer: A
+    solution: |
+      1. `100 ^ 0xFF` inverts the 8 bits of 100: $255 - 100 = 155$.
+      2. $13 + 155 + 1 = 169$, which fits in 8 bits: `10101001`.
+      3. Read as signed: $169 - 256 = -87$, which is exactly $13 - 100$. Opposite-sign operands of the adder (13 and the inverted 100) cannot overflow, and the result is correct.
+      4. C forgets the "+1" carry-in ($13 + 155 = 168$). B is the magnitude 87, not the stored pattern. D reads the correct pattern as unsigned; 169 is the same bits, but the program is doing signed arithmetic.
+      5. So the answer is **A**.
+
+  - id: q031
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      For every `x` from 0 to 255, which expressions give the 8-bit pattern of $-x$ (that is, `(-x) & 0xFF`)? Select all that apply.
+    options:
+      - '`((x ^ 0xFF) + 1) & 0xFF`'
+      - '`(~x + 1) & 0xFF`'
+      - '`(x ^ 0xFF) & 0xFF`'
+      - '`(x ^ 0x80) & 0xFF`'
+      - '`(256 - x) & 0xFF`'
+    answer: [A, B, E]
+    solution: |
+      1. A: invert all 8 bits, add one, wrap: the two's complement rule. True for every `x`, including 0 (255 + 1 wraps to 0).
+      2. B: Python's `~x` is $-x - 1$, so `~x + 1` is $-x$, and `& 0xFF` takes it modulo 256. True.
+      3. C: inverting without adding 1 gives $255 - x$, which is $-x - 1$: off by one. False.
+      4. D: XOR with `0x80` flips only the sign bit. For `x = 1` it gives 129, but $-1$ is 255. False.
+      5. E: $256 - x$ is $2^8 - x$, and the mask turns 256 (for `x = 0`) into 0. True.
+      6. Checking all 256 values in Python confirms A, B and E and finds counterexamples for C and D.
+      7. So the answer is **A, B, E**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      x = np.array([-128], dtype=np.int8)
+      print(np.abs(x))
+    options:
+      - '`[128]`'
+      - '`[127]`'
+      - '`[-128]`'
+      - '`[0]`'
+    answer: C
+    solution: |
+      1. The `int8` range is $-128$ to $127$, so $+128$ does not fit.
+      2. Negating `10000000` in two's complement: invert to `01111111`, add 1, get `10000000` again. The most negative number is its own negative.
+      3. So `np.abs` of $-128$ wraps to $-128$, and numpy prints `[-128]` (no error is raised).
+      4. A is the mathematical answer, which needs 9 bits. B assumes the value saturates at the largest positive number; integer hardware wraps instead. D has no basis.
+      5. So the answer is **C**.
+
+  - id: q033
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which statements about integer division and shifts are true? Select all that apply.
+    options:
+      - 'In Python, `-7 // 2` is `-4`'
+      - 'In C, `-7 / 2` is `-3`'
+      - 'In Python, `7 % -2` is `-1`'
+      - 'In C, `7 % -2` is `-1`'
+      - 'In Python, `-7 >> 1` is `-3`'
+    answer: [A, B, C]
+    solution: |
+      1. A: Python floors: $-3.5$ rounds down to $-4$. True.
+      2. B: C (since C99) truncates towards zero: $-3.5$ becomes $-3$. True.
+      3. C: Python's remainder has the sign of the divisor: $7 = (-4)(-2) + (-1)$. True.
+      4. D: C's quotient is $-3$, so the remainder is $7 - (-3)(-2) = 1$, with the sign of the dividend. False.
+      5. E: Python's `>>` is an arithmetic shift, which rounds down like `//`: `-7 >> 1` is $-4$. False.
+      6. So the answer is **A, B, C**.
+
+  - id: q034
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Which 4-bit signed subtraction $a - b$ sets the overflow flag V?
+    options:
+      - '$-8 - 0$'
+      - '$0 - (-8)$'
+      - '$7 - 7$'
+      - '$-1 - 7$'
+    answer: B
+    solution: |
+      1. The 4-bit signed range is $-8$ to $7$. Signed overflow means the true result is outside it.
+      2. A: $-8 - 0 = -8$, in range. No overflow.
+      3. B: $0 - (-8) = 8 > 7$. Overflow. In the adder, $b = $ `1000` is inverted to `0111` and the carry-in adds 1: $0 + 7 + 1 = 8$ = `1000`, whose sign bit is 1 although both adder inputs (`0000`, `0111`) were non-negative.
+      4. C: $7 - 7 = 0$. No overflow.
+      5. D: $-1 - 7 = -8$, exactly the most negative value, still in range. No overflow.
+      6. So the answer is **B**.
+
+  - id: q035
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      As in the Ariane 5 failure, a value of 40,000 is squeezed into a 16-bit signed integer by keeping only its low 16 bits (with no range check). What value results?
+    options:
+      - '$32767$'
+      - '$40000$'
+      - '$7232$'
+      - '$-25536$'
+    answer: D
+    solution: |
+      1. The 16-bit signed range is $-32768$ to $32767$, so 40,000 does not fit.
+      2. Keeping the low 16 bits means reducing modulo $2^{16} = 65536$: 40,000 is unchanged as an unsigned pattern, `0x9C40`.
+      3. Its sign bit is 1, so the signed value is $40000 - 65536 = -25536$.
+      4. A assumes the conversion saturates at the largest value; plain truncation wraps instead. B ignores the 16-bit limit. C subtracts $2^{15}$ instead of $2^{16}$.
+      5. (On Ariane 5 the conversion actually raised an unhandled error rather than wrapping; either way the value could not be stored.)
+      6. So the answer is **D**.
+
+  - id: q036
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's ones' complement Internet checksum (16-bit big-endian words, end-around carry, then NOT within 16 bits), what is `checksum(bytes.fromhex("fffe0003"))`?
+    options:
+      - '`0x0002`'
+      - '`0xFFFE`'
+      - '`0xFFFD`'
+      - '`0x0001`'
+    answer: C
+    solution: |
+      1. The words are `0xFFFE` and `0x0003`.
+      2. Add them: `0xFFFE + 0x0003 = 0x10001`, which has a carry out of bit 15.
+      3. End-around carry: `(0x10001 & 0xFFFF) + (0x10001 >> 16) = 0x0001 + 0x0001 = 0x0002`.
+      4. The checksum is the NOT of the sum within 16 bits: `0x0002 ^ 0xFFFF = 0xFFFD`.
+      5. A forgets the final NOT. B drops the carry instead of adding it back (sum `0x0001`, NOT `0xFFFE`). D is that wrong sum without the NOT.
+      6. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Floating point
+  # ------------------------------------------------------------------
+  - id: q037
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      How are the 64 bits of an IEEE 754 binary64 (Python `float`) divided?
+    options:
+      - '1 sign bit, 8 exponent bits, 55 fraction bits'
+      - '1 sign bit, 11 exponent bits, 52 fraction bits'
+      - '1 sign bit, 11 exponent bits, 53 fraction bits'
+      - '1 sign bit, 15 exponent bits, 48 fraction bits'
+    answer: B
+    solution: |
+      1. binary64 has 1 sign bit, an 11-bit biased exponent and a 52-bit fraction: $1 + 11 + 52 = 64$.
+      2. The precision is 53 bits because the leading 1 of a normalised number is hidden and not stored.
+      3. A uses binary32's exponent width. C counts the hidden bit as stored, which would make 65 bits. D is not an IEEE format.
+      4. So the answer is **B**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What is the exponent bias of binary32?
+    options:
+      - '128'
+      - '255'
+      - '1023'
+      - '127'
+    answer: D
+    solution: |
+      1. For a $k$-bit exponent field the bias is $2^{k-1} - 1$.
+      2. binary32 has $k = 8$: $2^7 - 1 = 127$. The stored field is $e + 127$.
+      3. A is $2^7$, one too many. B is the all-ones field value, reserved for infinity and NaN. C is the binary64 bias ($2^{10} - 1$).
+      4. So the answer is **D**.
+
+  - id: q039
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Which binary32 bit pattern (in hex) stores $-1.0$?
+    options:
+      - '`0x3F800000`'
+      - '`0xFF800000`'
+      - '`0xBF800000`'
+      - '`0x80000001`'
+    answer: C
+    solution: |
+      1. $-1.0 = (-1)^1 \times 1.0 \times 2^0$: sign 1, exponent 0, fraction 0.
+      2. Biased exponent $0 + 127 = 127$ = `01111111`.
+      3. Bits: `1 01111111 000...0` = `1011 1111 1000 0000 ...` = `0xBF800000`.
+      4. A is $+1.0$ (sign bit 0). B has exponent field all ones and fraction 0: that is $-\infty$. D is the smallest negative subnormal, $-2^{-149}$.
+      5. So the answer is **C**.
+
+  - id: q040
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      With `inf = math.inf`, which expressions give NaN in Python? Select all that apply.
+    options:
+      - '`inf - inf`'
+      - '`0.0 * inf`'
+      - '`inf / inf`'
+      - '`1 / inf`'
+      - '`1e308 * 10`'
+    answer: [A, B, C]
+    solution: |
+      1. NaN is the result of a question with no meaningful answer.
+      2. A: $\infty - \infty$ has no defined value. NaN.
+      3. B: $0 \times \infty$ has no defined value. NaN.
+      4. C: $\infty / \infty$ has no defined value. NaN.
+      5. D: $1 / \infty$ is the limit 0, so the result is `0.0`. Not NaN.
+      6. E: $10^{309}$ is too big for binary64, so the result overflows to `inf`. Not NaN.
+      7. So the answer is **A, B, C**.
+
+  - id: q041
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about the special values of binary32 are true? Select all that apply.
+    options:
+      - 'Exponent field 0 with fraction 0 stores a zero'
+      - 'Exponent field 255 with fraction 0 stores an infinity'
+      - 'Exponent field 0 with a non-zero fraction stores a normal number with hidden bit 1'
+      - '`math.nan == math.nan` is `True`'
+      - '`0.0 == -0.0` is `True`'
+    answer: [A, B, E]
+    solution: |
+      1. A: all-zero exponent and fraction is zero; the sign bit makes it $+0$ or $-0$. True.
+      2. B: all-ones exponent (255) with zero fraction is $\pm\infty$. True.
+      3. C: exponent field 0 with a non-zero fraction is a **subnormal**: there is no hidden 1, and the value is $0.f \times 2^{-126}$. False.
+      4. D: NaN is unequal to everything, itself included, so this is `False`. False.
+      5. E: the two zeros have different sign bits but compare equal. True.
+      6. So the answer is **A, B, E**.
+
+  - id: q042
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What is machine epsilon for binary32 (the gap between 1 and the next binary32 value)?
+    options:
+      - '$2^{-24}$'
+      - '$2^{-126}$'
+      - '$2^{-149}$'
+      - '$2^{-23}$'
+    answer: D
+    solution: |
+      1. binary32 has 23 fraction bits. The number 1 has exponent 0, so the last fraction bit is worth $2^{-23}$.
+      2. The next float after 1 is therefore $1 + 2^{-23}$, and $\varepsilon = 2^{-23} \approx 1.19 \times 10^{-7}$ (`np.finfo(np.float32).eps`).
+      3. A is the unit roundoff $u = \varepsilon / 2$. B is the smallest normal binary32 and C the smallest subnormal; both describe range near zero, not precision near 1.
+      4. So the answer is **D**.
+
+  - id: q043
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      A shop's software must store prices such as 0.10 and add them up exactly. Which representations does the lesson recommend? Select all that apply.
+    options:
+      - 'An integer count of cents'
+      - 'binary64 (Python `float`)'
+      - 'Python''s `decimal.Decimal`'
+      - 'binary32, to save memory'
+      - 'bfloat16'
+    answer: [A, C]
+    solution: |
+      1. Amounts like 0.10 have no finite binary expansion, so every binary floating-point format stores them inexactly.
+      2. A: counting cents in an integer is exact. Recommended.
+      3. C: `Decimal` does decimal arithmetic, following IEEE 754's decimal formats, so 0.10 is exact. Recommended.
+      4. B, D and E are binary formats; they cannot represent 0.10 exactly, and B, D and E lose more digits in that order (about 16, 7 and 2 significant digits).
+      5. So the answer is **A, C**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Which binary32 bit pattern (in hex) stores $0.75$?
+    options:
+      - '`0x3F400000`'
+      - '`0x3FC00000`'
+      - '`0x3F600000`'
+      - '`0x3E400000`'
+    answer: A
+    solution: |
+      1. $0.75 = 0.11_2 = 1.1_2 \times 2^{-1}$. So $s = 0$, $e = -1$, fraction `1000...0`.
+      2. Biased exponent: $-1 + 127 = 126 = 01111110_2$.
+      3. Bits: `0 01111110 10000000000000000000000` = `0011 1111 0100 0000 ...` = `0x3F400000`.
+      4. B is $1.5$ (exponent field 127). C is $0.875 = 1.11_2 \times 2^{-1}$. D has exponent field 124, which is $0.1875$.
+      5. So the answer is **A**.
+
+  - id: q045
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Which value does the binary32 pattern `0xC1200000` store?
+    options:
+      - '$-10.0$'
+      - '$10.0$'
+      - '$-5.0$'
+      - '$-20.0$'
+    answer: A
+    solution: |
+      1. In binary: `1100 0001 0010 0000 ...`, that is `1 10000010 01000000000000000000000`.
+      2. Sign bit 1: negative.
+      3. Exponent field `10000010` = 130, so $e = 130 - 127 = 3$.
+      4. Fraction `0100...` = $0.25$, so the significand is $1.25$.
+      5. Value: $-1.25 \times 2^3 = -10.0$.
+      6. C uses $e = 2$, from subtracting 128 instead of the bias 127. B drops the sign. D uses $e = 4$, from subtracting 126.
+      7. So the answer is **A**.
+
+  - id: q046
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Which expressions are `True` in Python (`import numpy as np`)? Select all that apply.
+    options:
+      - '`0.1 * 3 == 0.3`'
+      - '`0.5 + 0.25 == 0.75`'
+      - '`float(2**53 + 1) == 2**53`'
+      - '`1e16 + 2 == 1e16`'
+      - '`np.float32(16777217) == 16777216`'
+    answer: [B, C, E]
+    solution: |
+      1. A: `0.1 * 3` is `0.30000000000000004`, one float above the float nearest 0.3. False.
+      2. B: 0.5, 0.25 and 0.75 are all exact in binary ($0.1_2$, $0.01_2$, $0.11_2$), and the sum is computed exactly. True.
+      3. C: above $2^{53}$ binary64 values are 2 apart, so $2^{53} + 1$ is a tie between $2^{53}$ and $2^{53} + 2$ and rounds to the even significand, $2^{53}$. True.
+      4. D: near $10^{16}$ the spacing is 2, so $10^{16} + 2$ is itself a float and the sum is exact. False. (Adding 1 would be absorbed.)
+      5. E: binary32 has 24 bits of precision, so above $2^{24} = 16{,}777{,}216$ the spacing is 2; $16{,}777{,}217$ rounds to $16{,}777{,}216$. True.
+      6. So the answer is **B, C, E**.
+
+  - id: q047
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does `math.ulp(1e16)` return?
+    options:
+      - '`2.0`'
+      - '`1.0`'
+      - '`2.220446049250313e-16`'
+      - '`0.5`'
+    answer: A
+    solution: |
+      1. `math.ulp(x)` is the gap between `x` and the next float above it.
+      2. $2^{53} \approx 9.007 \times 10^{15} \le 10^{16} < 2^{54}$. Between $2^{52}$ and $2^{53}$ the gap is 1, so between $2^{53}$ and $2^{54}$ it doubles to 2.
+      3. B is the gap one binade lower (below $2^{53}$). C is `math.ulp(1.0)`, machine epsilon, which is a gap near 1, not near $10^{16}$. D is smaller still.
+      4. So the answer is **A**.
+
+  - id: q048
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      total = 0.0
+      for _ in range(10):
+          total += 0.1
+      print(total, total == 1.0)
+    options:
+      - '`1.0 True`'
+      - '`1.0000000000000002 False`'
+      - '`0.9999999999999999 False`'
+      - '`0.9999999999999999 True`'
+    answer: C
+    solution: |
+      1. `0.1` is stored slightly above one tenth, and each `+=` is rounded to the nearest binary64.
+      2. The ten rounding errors do not cancel; this particular chain of roundings ends one ulp below 1, and Python prints the shortest decimal for that float, `0.9999999999999999`.
+      3. That float is not 1.0, so the comparison is `False`.
+      4. A would need every rounding to cancel exactly. B has the error in the wrong direction. D is inconsistent: a float printed as `0.9999999999999999` cannot equal 1.0.
+      5. (`math.fsum([0.1] * 10)` returns exactly `1.0`, and `math.isclose(total, 1.0)` is `True`.)
+      6. So the answer is **C**.
+
+  - id: q049
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Consider 0.1 stored as a binary32 (`np.float32(0.1)`). Which statements are true? Select all that apply.
+    options:
+      - 'Its biased exponent field is 123'
+      - 'The value it stores is slightly greater than 0.1'
+      - '`float(np.float32(0.1)) == 0.1` is `True`'
+      - 'Its fraction field is `0x4CCCCC`, the truncated pattern'
+      - 'Its unbiased exponent is $e = -4$'
+    answer: [A, B, E]
+    solution: |
+      1. $0.1 = 1.6 \times 2^{-4}$, so $e = -4$ (E is true) and the biased exponent is $-4 + 127 = 123$ (A is true).
+      2. The fraction field holds $0.6 \times 2^{23} = 5033164.8$ rounded to the nearest integer, $5033165$ = `0x4CCCCD`. Rounding went **up**, so the stored value, $0.100000001490116\ldots$, is slightly greater than 0.1. B is true and D (the chopped value `0x4CCCCC`) is false.
+      3. C: converting that binary32 value to a Python float gives `0.10000000149011612`, which differs from the binary64 `0.1`. False.
+      4. So the answer is **A, B, E**.
+
+  - id: q050
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      For positive binary64 numbers, consecutive floats have consecutive bit patterns. How many steps are there from `1.0` up to `1.5`, that is, `floats_between(1.0, 1.5)`?
+    options:
+      - '$2^{52}$'
+      - '$2^{51}$'
+      - '$2^{53}$'
+      - '$2^{26}$'
+    answer: B
+    solution: |
+      1. Between 1 and 2 the exponent is 0 and the floats are $1 + k \cdot 2^{-52}$ for $k = 0, 1, \dots, 2^{52} - 1$.
+      2. $1.5 = 1 + 0.5$, and $0.5 / 2^{-52} = 2^{51}$. So 1.5 is $2^{51}$ steps above 1.
+      3. In bits: 1.5 has fraction field `1000...0` (a 1 in the top of 52 bits), which is the integer $2^{51}$ more than 1.0's pattern.
+      4. A is the number of steps from 1 to 2. C is too many for one binade. D takes a square root by mistake.
+      5. So the answer is **B**.
+
+  - id: q051
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      binary16 (half precision) has 10 fraction bits, so near 1 its values are $2^{-10}$ apart. To which binary16 value does $1 + 3 \cdot 2^{-11}$ round under round to nearest, ties to even?
+    options:
+      - '$1 + 2^{-10}$'
+      - '$1$'
+      - '$1 + 3 \cdot 2^{-11}$, exactly'
+      - '$1 + 2^{-9}$'
+    answer: D
+    solution: |
+      1. In units of $2^{-10}$, the value is $1 + 1.5$ units: exactly halfway between $1 + 1 \cdot 2^{-10}$ and $1 + 2 \cdot 2^{-10}$. It is a tie.
+      2. Ties go to the neighbour whose last fraction bit is 0. Fraction 1 is odd, fraction 2 is even, so the result is $1 + 2 \cdot 2^{-10} = 1 + 2^{-9}$ (pattern `0x3C02`). numpy's `float16` agrees: `1.001953125`.
+      3. A is the odd neighbour, which ties-to-even rejects. B is two steps away and not a neighbour. C would need 11 fraction bits.
+      4. So the answer is **D**.
+
+  - id: q052
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      For a tiny `x` such as `1e-10`, which expressions compute their intended quantity **without** catastrophic cancellation? Select all that apply.
+    options:
+      - '`math.log(1 + x)` for $\ln(1 + x)$'
+      - '`math.log1p(x)` for $\ln(1 + x)$'
+      - '`math.expm1(x)` for $e^x - 1$'
+      - '`math.exp(x) - 1` for $e^x - 1$'
+      - '`2 * math.sin(x / 2)**2` for $1 - \cos x$'
+    answer: [B, C, E]
+    solution: |
+      1. Cancellation happens when two nearly equal numbers are subtracted, or when a tiny number is absorbed by first adding it to 1.
+      2. A: `1 + x` is rounded to a float near 1 first, losing most of the digits of $x$; the logarithm of that rounded value is wrong after about 7 digits (`1.000000082690371e-10` instead of about `9.9999999995e-11`). Unstable.
+      3. B: `log1p` is designed to take $x$ itself, never forming $1 + x$. Stable.
+      4. C: `expm1` likewise avoids forming $e^x$ and subtracting 1. Stable.
+      5. D: `math.exp(x)` is a float close to 1, and subtracting 1 leaves mostly rounding error (`1.000000082740371e-10`). Unstable.
+      6. E: the identity $1 - \cos x = 2\sin^2(x/2)$ removes the subtraction altogether, as in the lesson's worked example. Stable.
+      7. So the answer is **B, C, E**.
+
+  - id: q053
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import math
+      big = 1e16
+      for _ in range(1000):
+          big += 1.0
+      print(big == 1e16, math.fsum([1e16] + [1.0] * 1000) == 1e16 + 1000)
+    options:
+      - '`True True`'
+      - '`False True`'
+      - '`True False`'
+      - '`False False`'
+    answer: A
+    solution: |
+      1. Near $10^{16}$ binary64 values are 2 apart, so $10^{16} + 1$ is an exact tie, and ties-to-even rounds back to $10^{16}$ (its significand is the even one).
+      2. Every one of the 1000 additions is absorbed in the same way, so `big` stays exactly `1e16`: the first value is `True`.
+      3. `math.fsum` computes the exact sum $10^{16} + 1000$ and rounds once. $10^{16} + 1000$ is even, so it is a float, and the result equals `1e16 + 1000` (which is also exact): `True`.
+      4. B wrongly thinks the loop keeps the ones. C and D wrongly think `fsum` loses them too.
+      5. So the answer is **A**.
+
+  - id: q054
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about floating-point formats are true? Select all that apply.
+    options:
+      - 'JavaScript''s `Number.MAX_SAFE_INTEGER` is $2^{53}$'
+      - 'binary16 has 11 bits of precision, counting the hidden bit'
+      - 'The largest finite binary16 value is 65504'
+      - 'bfloat16 has the same exponent range as binary32'
+      - 'The error bound of naive summation does not depend on the number of terms'
+    answer: [B, C, D]
+    solution: |
+      1. A: binary64 holds every integer up to $2^{53}$, but $2^{53} + 1$ is not representable, so the largest "safe" integer (one whose neighbours are also exact) is $2^{53} - 1$. False.
+      2. B: 10 stored fraction bits plus the hidden 1 give 11 bits of precision. True.
+      3. C: the largest exponent field for finite values is 30, so $e = 30 - 15 = 15$, and the largest significand is $2 - 2^{-10}$: $(2 - 2^{-10}) \times 2^{15} = 65504$. True.
+      4. D: bfloat16 keeps binary32's 8 exponent bits and cuts the fraction to 7 bits. True.
+      5. E: the error bound of a naive loop grows in proportion to the number of terms; it is Kahan's compensated summation whose bound does not grow with $n$. False.
+      6. So the answer is **B, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Logic gates and Boolean algebra
+  # ------------------------------------------------------------------
+  - id: q055
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      How many different Boolean functions of **two** inputs are there?
+    options:
+      - '4'
+      - '8'
+      - '6'
+      - '16'
+    answer: D
+    solution: |
+      1. Two inputs give $2^2 = 4$ rows in the truth table.
+      2. Each row's output can be 0 or 1 independently, so there are $2^4 = 16$ functions.
+      3. A counts the rows, not the functions. B is $2 \times 4$. C counts only the named gates in the lesson's table besides NOT (AND, OR, NAND, NOR, XOR, XNOR), which are six of the sixteen.
+      4. So the answer is **D**.
+
+  - id: q056
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A gate's output is 1 for inputs $(A, B) = (0, 0)$ and 0 for $(0, 1)$, $(1, 0)$ and $(1, 1)$. Which gate is it?
+    options:
+      - 'NAND'
+      - 'NOR'
+      - 'XNOR'
+      - 'AND'
+    answer: B
+    solution: |
+      1. The output is 1 only when both inputs are 0. That is "not (A or B)", the NOR gate.
+      2. A: NAND is 1 in three rows and 0 only for $(1, 1)$.
+      3. C: XNOR is 1 when the inputs are equal, so it is also 1 for $(1, 1)$.
+      4. D: AND is 1 only for $(1, 1)$.
+      5. So the answer is **B**.
+
+  - id: q057
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which identities hold for all values of $A$ and $B$? Select all that apply.
+    options:
+      - '$\overline{A + B} = \overline{A}\,\overline{B}$'
+      - '$\overline{AB} = \overline{A}\,\overline{B}$'
+      - '$\overline{AB} = \overline{A} + \overline{B}$'
+      - '$\overline{A + B} = \overline{A} + \overline{B}$'
+      - '$\overline{\overline{A} + \overline{B}} = AB$'
+    answer: [A, C, E]
+    solution: |
+      1. De Morgan's laws: to push a NOT inside, negate each part **and** swap AND with OR.
+      2. A: the OR form of De Morgan. True.
+      3. B: negates the parts but forgets to swap; at $A = 1, B = 0$ the left side is 1 and the right side is 0. False.
+      4. C: the AND form of De Morgan. True.
+      5. D: the same half-De-Morgan mistake; at $A = 1, B = 0$ the left side is 0 and the right side is 1. False.
+      6. E: by De Morgan, $\overline{\overline{A} + \overline{B}} = \overline{\overline{A}}\,\overline{\overline{B}} = AB$ (involution). True.
+      7. So the answer is **A, C, E**.
+
+  - id: q058
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Using the usual precedence of Boolean algebra, how is $A + \overline{B}C$ grouped?
+    options:
+      - '$(A + \overline{B})\,C$'
+      - '$A + \overline{(BC)}$'
+      - '$A + (\overline{B} \cdot C)$'
+      - '$\overline{(A + B)}\,C$'
+    answer: C
+    solution: |
+      1. NOT binds tightest, then AND, then OR, like minus signs, multiplication and addition.
+      2. The bar covers only $B$, then $\overline{B}$ is ANDed with $C$, and finally the result is ORed with $A$: $A + ((\overline{B}) \cdot C)$.
+      3. A does the OR before the AND. B stretches the bar over $C$ as well. D stretches it over $A$.
+      4. So the answer is **C**.
+
+  - id: q059
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      With inputs $A, B, C, D$ (A most significant), which minterm is $A\overline{B}C\overline{D}$?
+    options:
+      - '$m_5$'
+      - '$m_{10}$'
+      - '$m_{13}$'
+      - '$m_{11}$'
+    answer: B
+    solution: |
+      1. A minterm is numbered by reading its row as a binary number: plain variable = 1, negated variable = 0.
+      2. $A\overline{B}C\overline{D}$ is the row $A B C D = 1010$.
+      3. $1010_2 = 8 + 2 = 10$, so it is $m_{10}$.
+      4. A ($0101$) and C ($1101$) read the bits in the wrong positions or the wrong polarity. D ($1011$) treats $\overline{D}$ as 1.
+      5. So the answer is **B**.
+
+  - id: q060
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      How do you make a NOT gate from a single NAND gate?
+    options:
+      - 'Tie both NAND inputs to $A$'
+      - 'Connect one input to $A$ and the other to 0'
+      - 'It is impossible; NOT needs two NAND gates'
+      - 'Connect one input to $A$ and the other to the NAND''s own output'
+    answer: A
+    solution: |
+      1. $\text{NAND}(A, A) = \overline{A \cdot A} = \overline{A}$, by the idempotent law $A \cdot A = A$.
+      2. B: $\text{NAND}(A, 0) = \overline{0} = 1$ whatever $A$ is. (Tying the other input to **1** would work: $\overline{A \cdot 1} = \overline{A}$.)
+      3. C is false: one NAND suffices, as A shows.
+      4. D feeds the output back into the gate; that is feedback, which makes a sequential circuit, not a NOT gate.
+      5. So the answer is **A**.
+
+  - id: q061
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which of these are true laws of Boolean algebra? Select all that apply.
+    options:
+      - '$A + 1 = 1$'
+      - '$A \cdot \overline{A} = 1$'
+      - '$A + AB = A$'
+      - '$A(A + B) = AB$'
+      - '$A + BC = (A + B)(A + C)$'
+    answer: [A, C, E]
+    solution: |
+      1. A: the null (domination) law: OR with 1 is always 1. True.
+      2. B: the complement law says $A \cdot \overline{A} = 0$: one of the two is always 0. False.
+      3. C: absorption: if $A = 1$ both sides are 1; if $A = 0$ both are 0. True.
+      4. D: absorption gives $A(A + B) = A$, not $AB$; at $A = 1, B = 0$ the left side is 1 and $AB$ is 0. False.
+      5. E: OR distributes over AND, the dual of the ordinary distributive law. True (check all 8 rows).
+      6. So the answer is **A, C, E**.
+
+  - id: q062
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      `a` is a bit, 0 or 1. Which Python expressions give NOT `a` as the bit 0 or 1? Select all that apply.
+    options:
+      - '`1 - a`'
+      - '`~a`'
+      - '`a ^ 1`'
+      - '`-a`'
+      - '`~a & 1`'
+    answer: [A, C, E]
+    solution: |
+      1. A: $1 - 0 = 1$ and $1 - 1 = 0$. Correct.
+      2. B: Python's `~a` is $-a - 1$: `~0` is $-1$ and `~1` is $-2$. Not bits. Wrong.
+      3. C: XOR with 1 flips a bit: `0 ^ 1` is 1, `1 ^ 1` is 0. Correct.
+      4. D: `-0` is 0 and `-1` is $-1$. Wrong.
+      5. E: `~0 & 1` is `-1 & 1` = 1, and `~1 & 1` is `-2 & 1` = 0 (the lowest bit of $-2$ is 0). Correct, because the mask keeps only the one bit we want; the lesson still prefers `1 - a` or `a ^ 1` as clearer.
+      6. So the answer is **A, C, E**.
+
+  - id: q063
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Simplify $AB + A\overline{B} + \overline{A}B$.
+    options:
+      - '$A$'
+      - '$A \oplus B$'
+      - '$AB$'
+      - '$A + B$'
+    answer: D
+    solution: |
+      1. Combine the first two terms with $XY + X\overline{Y} = X$: $AB + A\overline{B} = A$.
+      2. The expression is now $A + \overline{A}B$.
+      3. OR distributes over AND: $A + \overline{A}B = (A + \overline{A})(A + B) = 1 \cdot (A + B) = A + B$.
+      4. Check: the original is 0 only when no term is 1, which is only the row $A = B = 0$. So it is OR.
+      5. A misses the row $A = 0, B = 1$. B wrongly drops the row $A = B = 1$. C keeps only that row.
+      6. So the answer is **D**.
+
+  - id: q064
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      $F(A, B) = \sum m(1, 2)$. Which expressions equal $F$ for all inputs? Select all that apply.
+    options:
+      - '$\overline{A}B + A\overline{B}$'
+      - '$A + B$'
+      - '$(A + B)(\overline{A} + \overline{B})$'
+      - '$A \oplus B$'
+      - '$\overline{A}\,\overline{B} + AB$'
+    answer: [A, C, D]
+    solution: |
+      1. Minterm 1 is row $AB = 01$, that is $\overline{A}B$; minterm 2 is row $10$, that is $A\overline{B}$. So the canonical SOP is A. True.
+      2. The function is 1 exactly when the inputs differ: XOR. D is true.
+      3. C is the product of sums: its maxterms rule out the rows where $F = 0$, namely $00$ (needs $A + B$) and $11$ (needs $\overline{A} + \overline{B}$). True.
+      4. B is also 1 at $A = B = 1$, where $F = 0$. False.
+      5. E is XNOR, the complement of $F$. False.
+      6. So the answer is **A, C, D**.
+
+  - id: q065
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      $F(A, B, C) = \sum m(0, 2, 4, 6)$. Which expressions equal $F$? Select all that apply.
+    options:
+      - '$\overline{C}$'
+      - '$\overline{A}\,\overline{B}\,\overline{C}$'
+      - '$\overline{A}\,\overline{C} + A\overline{C}$'
+      - '$\overline{B}\,\overline{C} + B\overline{C}$'
+      - '$\overline{A}$'
+    answer: [A, C, D]
+    solution: |
+      1. Write the minterms in binary ($ABC$): 000, 010, 100, 110. In every one $C = 0$, and $A$ and $B$ take all four combinations.
+      2. So $F = \overline{C}$ (on the K-map the four 1s fill the columns $BC = 00$ and $BC = 10$, which are adjacent through the wrap-round). A is true. SymPy's `SOPform` also gives `~C`.
+      3. C: $\overline{A}\,\overline{C} + A\overline{C} = (\overline{A} + A)\overline{C} = \overline{C}$. True.
+      4. D: by the same combining law, $\overline{B}\,\overline{C} + B\overline{C} = \overline{C}$. True.
+      5. B covers only minterm 0. False.
+      6. E is 1 for rows 000 to 011, including row 001 where $F = 0$. False.
+      7. So the answer is **A, C, D**.
+
+  - id: q066
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      $F(A, B, C, D) = \sum m(0, 1, 2, 3, 8, 9, 10, 11)$. Which expressions equal $F$? Select all that apply.
+    options:
+      - '$\overline{A}\,\overline{B}$'
+      - '$\overline{B}$'
+      - '$\overline{A}\,\overline{B} + A\overline{B}$'
+      - '$\overline{B}\,\overline{C}$'
+      - '$\overline{B} + \overline{A}\,\overline{B}\,\overline{C}\,\overline{D}$'
+    answer: [B, C, E]
+    solution: |
+      1. Minterms 0 to 3 are $AB = 00$ with any $CD$; minterms 8 to 11 are $AB = 10$ with any $CD$. So $F = 1$ exactly when $B = 0$.
+      2. On the K-map these are the whole rows $AB = 00$ and $AB = 10$, which are adjacent through the wrap-round: one group of 8 cells, eliminating three variables. $F = \overline{B}$, so B is true (SymPy gives `~B`).
+      3. C: $(\overline{A} + A)\overline{B} = \overline{B}$. True.
+      4. E: $\overline{A}\,\overline{B}\,\overline{C}\,\overline{D}$ is minterm 0, which $\overline{B}$ already covers, so by absorption the whole expression is $\overline{B}$. True (correct, though not minimal).
+      5. A misses minterms 8 to 11. D misses minterms 2, 3, 10 and 11.
+      6. So the answer is **B, C, E**.
+
+  - id: q067
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A 4-variable Karnaugh map has $AB$ down the side and $CD$ across the top, both in the order 00, 01, 11, 10. Which minterm is in the third row and the fourth column?
+    options:
+      - '$m_{14}$'
+      - '$m_{11}$'
+      - '$m_{13}$'
+      - '$m_{15}$'
+    answer: A
+    solution: |
+      1. The rows are labelled 00, 01, 11, 10, so the third row is $AB = 11$.
+      2. The columns are labelled 00, 01, 11, 10, so the fourth column is $CD = 10$.
+      3. The cell is $ABCD = 1110$, and $8 + 4 + 2 = 14$: $m_{14}$.
+      4. B ($1011$) reads the row and column as if they were in binary order (third = 10, fourth = 11). C and D mix up one of the two Gray-order labels.
+      5. So the answer is **A**.
+
+  - id: q068
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Which expression is equal to $AB + \overline{A}C + BC$ and has the fewest terms?
+    options:
+      - '$AB + C$'
+      - '$AB + \overline{A}C$'
+      - '$A + C$'
+      - '$BC$'
+    answer: B
+    solution: |
+      1. By the consensus law, $BC$ is redundant in $AB + \overline{A}C + BC$: whenever $B = C = 1$, either $A = 1$ (so $AB = 1$) or $A = 0$ (so $\overline{A}C = 1$).
+      2. So the expression equals $AB + \overline{A}C$, which checking all 8 rows confirms.
+      3. A is 1 at $A = 1, B = 0, C = 1$, where the original is 0. C is 1 at $A = 1, B = 0, C = 0$, where the original is 0. D misses $A = 1, B = 1, C = 0$, where $AB = 1$.
+      4. So the answer is **B**.
+
+  - id: q069
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      The lesson builds gates from NAND alone, including `xor_(a, b)` with `t = nand(a, b)` and output `nand(nand(a, t), nand(b, t))`. Which statements are true? Select all that apply.
+    options:
+      - 'This XOR uses 4 NAND gates'
+      - 'This XOR has depth 2'
+      - 'AND built as NOT of NAND uses 2 NAND gates'
+      - 'OR built as a NAND of two NOTs uses 3 NAND gates'
+      - 'NOT needs 2 NAND gates'
+    answer: [A, C, D]
+    solution: |
+      1. A: $t$, $\text{nand}(a, t)$, $\text{nand}(b, t)$ and the final NAND: 4 gates, because $t$ is shared. True.
+      2. B: the longest path is $a \to t \to \text{nand}(a, t) \to$ output, three gates, so the depth is 3. False.
+      3. C: one NAND, then a NAND with both inputs tied to invert it: 2 gates. True.
+      4. D: two NOTs (one NAND each) feed one more NAND: $\overline{\overline{A}\,\overline{B}} = A + B$, 3 gates. True.
+      5. E: NOT is a single NAND with both inputs tied together. False.
+      6. So the answer is **A, C, D**.
+
+  - id: q070
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      $F(A, B, C) = \sum m(0, 1, 2, 5, 6, 7)$ has six prime implicants: $\overline{A}\,\overline{B}$, $\overline{A}\,\overline{C}$, $\overline{B}C$, $AC$, $AB$ and $B\overline{C}$. How many of them are **essential**?
+    options:
+      - '3'
+      - '6'
+      - '0'
+      - '1'
+    answer: C
+    solution: |
+      1. A prime implicant is essential if it covers some 1 of $F$ that **no other** prime implicant covers.
+      2. Check each 1: $m_0$ (000) is covered by $\overline{A}\,\overline{B}$ and $\overline{A}\,\overline{C}$; $m_1$ (001) by $\overline{A}\,\overline{B}$ and $\overline{B}C$; $m_2$ (010) by $\overline{A}\,\overline{C}$ and $B\overline{C}$; $m_5$ (101) by $\overline{B}C$ and $AC$; $m_6$ (110) by $AB$ and $B\overline{C}$; $m_7$ (111) by $AC$ and $AB$.
+      3. Every 1 is covered by exactly two primes, so no prime is essential. This "cyclic" function has two different minimal answers of three terms each, for example $\overline{A}\,\overline{B} + AC + B\overline{C}$.
+      4. A confuses "essential" with "used in a minimal cover" (a minimal cover has 3 terms). B counts all the primes. D has no basis: no single 1 is covered only once.
+      5. So the answer is **C**.
+
+  - id: q071
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      A 4-bit input $ABCD$ holds a decimal digit 0 to 9 ($A$ most significant); the patterns 10 to 15 never occur and are don't cares. $F = 1$ when the digit is 5 or more. Which expressions give the correct $F$ for every digit 0 to 9? Select all that apply.
+    options:
+      - '$A + BD + BC$'
+      - '$A + B$'
+      - '$A\overline{B}\,\overline{C} + \overline{A}BD + \overline{A}BC$'
+      - '$BD + BC$'
+      - '$A + B(C + D)$'
+    answer: [A, C, E]
+    solution: |
+      1. $F = 1$ for 5 (0101), 6 (0110), 7 (0111), 8 (1000) and 9 (1001).
+      2. With the don't cares 10 to 15 treated as 1, the whole half of the map with $A = 1$ is a group of 8: term $A$. The 1s at 5 and 7 group with don't cares 13 and 15 into $BD$; 6 and 7 group with 14 and 15 into $BC$. So $F = A + BD + BC$, and A is true (SymPy's `SOPform` with these don't cares gives the same).
+      3. E factors A: $BD + BC = B(C + D)$. True.
+      4. C covers 8 and 9 with $A\overline{B}\,\overline{C}$, 5 and 7 with $\overline{A}BD$, and 6 and 7 with $\overline{A}BC$, and is 0 on 0 to 4. Correct on every valid digit, just not minimal. True.
+      5. B is 1 for the digit 4 (0100), where $F$ must be 0. False.
+      6. D misses 8 and 9, where $B = 0$. False.
+      7. So the answer is **A, C, E**.
+
+  - id: q072
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Without using the constants 0 and 1, which set of gates is functionally complete?
+    options:
+      - '{AND, OR}'
+      - '{XOR, AND}'
+      - '{AND, NOT}'
+      - '{OR, XOR}'
+    answer: C
+    solution: |
+      1. {AND, NOT} is complete: by De Morgan $A + B = \overline{\overline{A}\,\overline{B}}$, so it builds OR, and AND, OR and NOT build every function (canonical SOP).
+      2. A: a circuit of ANDs and ORs is monotone: raising an input from 0 to 1 never lowers the output. NOT is not monotone, so it cannot be built.
+      3. B and D: AND, OR and XOR all output 0 when every input is 0, so any circuit made of them outputs 0 when all its inputs are 0. NOT outputs 1 there, so it cannot be built. (With the constant 1 available, {XOR, AND} would be complete, since $A \oplus 1 = \overline{A}$.)
+      4. So the answer is **C**.
+
+  - id: q073
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements are true? Select all that apply.
+    options:
+      - 'A circuit made only of AND gates outputs 0 whenever all its inputs are 0'
+      - 'Any circuit made only of XOR gates computes the parity (sum mod 2) of some of its inputs'
+      - 'In CMOS, an AND gate takes 4 transistors and a NAND gate 6'
+      - 'Finding the truly smallest circuit for a function is easy for computers, so tools always find it'
+      - 'There are 65,536 Boolean functions of 4 inputs'
+    answer: [A, B, E]
+    solution: |
+      1. A: AND of zeros is 0, and that 0 passes through every later AND. True (this is why AND alone cannot build NOT).
+      2. B: XOR is addition mod 2, so XORs of XORs are sums mod 2 of inputs (an input used twice cancels). True (this is why XOR alone cannot build AND).
+      3. C: it is the other way round: NAND takes 4 transistors and AND takes 6 (a NAND plus a NOT). False.
+      4. D: finding the minimum is a hard computational problem in general; tools such as Espresso use heuristics and settle for very good. False.
+      5. E: 4 inputs give $2^4 = 16$ rows, so $2^{16} = 65{,}536$ functions. True.
+      6. So the answer is **A, B, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Combinational circuits: adders and multiplexers
+  # ------------------------------------------------------------------
+  - id: q074
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      What are the outputs of a half adder?
+    options:
+      - '$S = AB$, $C = A + B$'
+      - '$S = A \oplus B$, $C = AB$'
+      - '$S = A + B$, $C = A \oplus B$'
+      - '$S = A \oplus B$, $C = A + B$'
+    answer: B
+    solution: |
+      1. Adding two bits gives 0, 1 or $10_2$. The sum bit is 1 when exactly one input is 1 (XOR); the carry is 1 only for $1 + 1$ (AND).
+      2. So $S = A \oplus B$ and $C = AB$.
+      3. A gives $S = 0$, $C = 1$ for $0 + 1$, which reads as 2. C gives $S = 1$ for $1 + 1$. D gives $C = 1$, $S = 1$ for $0 + 1$, which reads as 3.
+      4. So the answer is **B**.
+
+  - id: q075
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A full adder has inputs $A = 1$, $B = 0$, $C_{in} = 1$. What are its outputs?
+    options:
+      - '$S = 1$, $C_{out} = 0$'
+      - '$S = 1$, $C_{out} = 1$'
+      - '$S = 0$, $C_{out} = 0$'
+      - '$S = 0$, $C_{out} = 1$'
+    answer: D
+    solution: |
+      1. $1 + 0 + 1 = 2 = 10_2$, so the sum bit is 0 and the carry out is 1.
+      2. By formula: $S = 1 \oplus 0 \oplus 1 = 0$ (an even number of 1s), and $C_{out} = AB + C_{in}(A \oplus B) = 0 + 1 \cdot 1 = 1$ (the majority is 1).
+      3. A is a half adder of $A$ and $B$, ignoring the carry in. B would be $1 + 1 + 1$. C loses the carry.
+      4. So the answer is **D**.
+
+  - id: q076
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      With the lesson's 2-to-1 multiplexer, what is `mux2(1, 0, 1)`?
+    code: |
+      def mux2(a, b, s):
+          return ((1 - s) & a) | (s & b)
+    options:
+      - '0'
+      - '1'
+      - '2'
+      - 'It depends on the previous output'
+    answer: A
+    solution: |
+      1. Here `a = 1`, `b = 0`, `s = 1`.
+      2. `(1 - 1) & 1` is `0 & 1` = 0, and `1 & 0` is 0. The OR is 0.
+      3. In words: select 1 chooses the **second** data input, `b`, which is 0.
+      4. B is what select 0 would give (input `a`). C adds instead of selecting. D is wrong because a multiplexer is combinational: no memory.
+      5. So the answer is **A**.
+
+  - id: q077
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      An $n$-bit adder produces carries $c_1, \dots, c_n$ and result bits $s_0, \dots, s_{n-1}$. Which flag definitions are correct? Select all that apply.
+    options:
+      - 'V (signed overflow) $= c_n \oplus c_{n-1}$'
+      - 'Z (zero) is the AND of all the result bits'
+      - 'N (negative) is $s_{n-1}$, the sign bit of the result'
+      - 'C (carry) is $c_n$, the final carry out'
+      - 'C signals signed overflow'
+    answer: [A, C, D]
+    solution: |
+      1. A: signed overflow happens exactly when the carry into the sign bit differs from the carry out of it. True.
+      2. B: Z must be 1 when every result bit is **0**, so it is the NOR of the result bits, not the AND. False.
+      3. C: N is simply the top bit of the result. True.
+      4. D: C is the carry out of the top column. True.
+      5. E: C signals **unsigned** overflow; signed overflow is V. False.
+      6. So the answer is **A, C, D**.
+
+  - id: q078
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A 3-to-8 decoder receives the select value $s_2 s_1 s_0 = 101$. What are its outputs?
+    options:
+      - 'Lines 0 and 2 are 1, the others 0'
+      - 'Lines 0, 2 and 5 are 1'
+      - 'Only line 5 is 1; the other seven lines are 0'
+      - 'Only line 2 is 1, because the select value has two 1 bits'
+    answer: C
+    solution: |
+      1. A decoder turns a $k$-bit number into $2^k$ lines of which exactly one is 1 (one-hot): line $j$ is the minterm $m_j$ of the select bits.
+      2. $101_2 = 5$, so line 5 is 1 and all the others are 0.
+      3. A and B mark the positions of the 1 bits instead of decoding the number, and are not one-hot. D counts the 1 bits of the select value instead of reading it as a number.
+      4. So the answer is **C**.
+
+  - id: q079
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      A ripple-carry adder is turned into an adder-subtractor with an XOR gate on each $b$ wire, all controlled by a signal $SUB$. Which statements are true? Select all that apply.
+    options:
+      - 'With $SUB = 0$ the XOR gates pass $b$ unchanged'
+      - 'With $SUB = 1$ the XOR gates invert every bit of $b$'
+      - 'For subtraction the carry in $c_0$ must be 0'
+      - 'If the carry in is left at 0 while $b$ is inverted, the circuit computes $a - b - 1$'
+      - 'A separate subtractor circuit is still needed for negative results'
+    answer: [A, B, D]
+    solution: |
+      1. A: $b \oplus 0 = b$. True.
+      2. B: $b \oplus 1 = \overline{b}$. True.
+      3. C: subtraction is $a + \overline{b} + 1$, and the "+1" comes from setting $c_0 = SUB = 1$. False.
+      4. D: without the carry in, the circuit adds $a + \overline{b} = a + (-b - 1)$, that is $a - b - 1$. True.
+      5. E: two's complement makes negative results come out of the same adder; no second circuit is needed. False.
+      6. So the answer is **A, B, D**.
+
+  - id: q080
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      How many 2-to-1 multiplexers does a tree-built 16-to-1 multiplexer need?
+    options:
+      - '4'
+      - '16'
+      - '15'
+      - '8'
+    answer: C
+    solution: |
+      1. Each 2-to-1 mux turns two signals into one. Going from 16 signals to 1 removes 15 signals, one per mux.
+      2. Level by level: $8 + 4 + 2 + 1 = 15$, that is $2^k - 1$ with $k = 4$.
+      3. A is the number of levels (and select bits). B counts the data inputs. D counts only the first level.
+      4. So the answer is **C**.
+
+  - id: q081
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      A 4-bit ripple-carry adder computes $0101 + 0011$ (5 + 3). Which flags are 1 afterwards? Select all that apply.
+    options:
+      - 'C (carry)'
+      - 'V (signed overflow)'
+      - 'Z (zero)'
+      - 'N (negative)'
+    answer: [B, D]
+    solution: |
+      1. Bit 0: $1 + 1 + 0$ gives $s_0 = 0$, $c_1 = 1$.
+      2. Bit 1: $0 + 1 + 1$ gives $s_1 = 0$, $c_2 = 1$.
+      3. Bit 2: $1 + 0 + 1$ gives $s_2 = 0$, $c_3 = 1$.
+      4. Bit 3: $0 + 0 + 1$ gives $s_3 = 1$, $c_4 = 0$. The result is $1000$.
+      5. C $= c_4 = 0$: unsigned $5 + 3 = 8$ fits in 4 bits. Not set.
+      6. V $= c_4 \oplus c_3 = 0 \oplus 1 = 1$: signed $5 + 3 = 8$ is outside $-8..7$, and $1000$ reads as $-8$. Set.
+      7. Z = 0 because the result is not all zeros. N $= s_3 = 1$. Set.
+      8. So the answer is **B, D**.
+
+  - id: q082
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's timing model (every gate takes one unit, a full adder's carry path is an AND then an OR, plus one XOR at the start), after how many gate delays does a 16-bit ripple-carry adder settle?
+    options:
+      - '16'
+      - '33'
+      - '9'
+      - '48'
+    answer: B
+    solution: |
+      1. The lesson measured the delay of an $n$-bit ripple-carry adder as $2n + 1$: one XOR to form $p_0$, then two gate delays (AND, OR) per column for the carry.
+      2. For $n = 16$: $2 \times 16 + 1 = 33$.
+      3. A counts one delay per column. C is the 16-bit **prefix** adder's delay ($2 \log_2 16 + 1 = 9$). D counts three gates per column.
+      4. So the answer is **B**.
+
+  - id: q083
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      In the same timing model, a 32-bit Kogge–Stone (parallel-prefix) adder settles after how many gate delays?
+    options:
+      - '65'
+      - '6'
+      - '11'
+      - '32'
+    answer: C
+    solution: |
+      1. One gate delay forms every $g_i$ and $p_i$.
+      2. The prefix tree has $\lceil \log_2 32 \rceil = 5$ levels, each an AND followed by an OR: $5 \times 2 = 10$ more delays. The carry out of the top column is ready at $1 + 10 = 11$.
+      3. The carry **into** the top column, $G_{30}$, is ready one delay earlier (in the last level its lower operand had already settled), so the last sum XOR also finishes at 11. The lesson's simulation measures 5, 7, 9, 11 and 13 gate delays for 4, 8, 16, 32 and 64 bits, that is $2 \log_2 n + 1$.
+      4. A is the 32-bit ripple-carry delay ($2n + 1$). B counts levels plus one but forgets that each level costs two gates. D is linear in $n$, which is the point of the prefix adder to avoid.
+      5. So the answer is **C**.
+
+  - id: q084
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      For column $i$ of an adder, $g_i = a_i b_i$ and $p_i = a_i \oplus b_i$. Which statements are true? Select all that apply.
+    options:
+      - '$c_{i+1} = g_i + p_i c_i$'
+      - 'A column with $a_i = 1$, $b_i = 0$ propagates an incoming carry'
+      - 'The block combining operator is $(G_h, P_h) \circ (G_l, P_l) = (G_h + P_h G_l,\; P_h + P_l)$'
+      - 'A column with $a_i = b_i = 1$ produces a carry out whatever its carry in is'
+      - 'Because $\circ$ is associative, the carries can be computed as a balanced tree of depth about $\log_2 n$'
+    answer: [A, B, D, E]
+    solution: |
+      1. A: there is a carry out if the column generates one, or propagates the one coming in. True.
+      2. B: $p_i = 1 \oplus 0 = 1$, so the carry out equals the carry in. True.
+      3. C: a block passes a carry straight through only if **both** halves do, so the second component is $P_h P_l$ (AND), not $P_h + P_l$. False.
+      4. D: $g_i = 1$, so $c_{i+1} = 1 + p_i c_i = 1$. True: the column generates.
+      5. E: associativity lets you bracket the prefix computation any way you like, in particular as a tree with $\lceil \log_2 n \rceil$ levels. True.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q085
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      For which select values does `mux4([0, 0, 1, 0], s1, s0)` return 1?
+    code: |
+      def mux2(a, b, s):
+          return ((1 - s) & a) | (s & b)
+
+      def mux4(d, s1, s0):
+          return mux2(mux2(d[0], d[1], s0), mux2(d[2], d[3], s0), s1)
+    options:
+      - 'Only $(s_1, s_0) = (0, 1)$'
+      - 'Only $(s_1, s_0) = (1, 0)$'
+      - 'Only $(s_1, s_0) = (1, 1)$'
+      - 'Only $(s_1, s_0) = (0, 0)$'
+    answer: B
+    solution: |
+      1. `mux4` outputs `d[2*s1 + s0]`, and the only 1 in the list is `d[2]`.
+      2. $2 s_1 + s_0 = 2$ needs $s_1 = 1$, $s_0 = 0$.
+      3. Trace it: the inner muxes with $s_0 = 0$ pick `d[0] = 0` and `d[2] = 1`; the outer mux with $s_1 = 1$ picks the second of those, 1.
+      4. A swaps the roles of $s_1$ and $s_0$ (it selects `d[1]`). C selects `d[3]` and D selects `d[0]`, both 0.
+      5. So the answer is **B**.
+
+  - id: q086
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      The lesson's 4-bit ALU computes AND, OR, ADD and SUB and selects one with multiplexers. With $a = 12$ and $b = 10$, what is the 4-bit result of ADD?
+    options:
+      - '22'
+      - '8'
+      - '14'
+      - '6'
+    answer: D
+    solution: |
+      1. $12 = 1100_2$ and $10 = 1010_2$.
+      2. $12 + 10 = 22 = 10110_2$, which needs 5 bits. A 4-bit result keeps the low four bits, $0110_2 = 6$, and the carry out is lost from the result.
+      3. A ignores the 4-bit width. B is AND ($1000$). C is OR ($1110$). (SUB would give $12 - 10 = 2$.)
+      4. So the answer is **D**.
+
+  - id: q087
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Shannon expansion writes $f = \overline{x}\, f(0, y, z) + x\, f(1, y, z)$. For the majority function $M(x, y, z)$, which statements are true? Select all that apply.
+    options:
+      - '$M(0, y, z) = yz$'
+      - '$M(1, y, z) = y \oplus z$'
+      - '$M(1, y, z) = y + z$'
+      - '`mux2(mux2(0, z, y), mux2(z, 1, y), x)` computes $M$'
+      - 'An 8-to-1 lookup table for $M$ needs 8 two-input multiplexers'
+    answer: [A, C, D]
+    solution: |
+      1. A: with $x = 0$, at least two of the inputs are 1 only if both $y$ and $z$ are: $yz$. True.
+      2. B and C: with $x = 1$, one more 1 is enough, so $M(1, y, z) = y + z$. C is true; B is false, because at $y = z = 1$ XOR gives 0 but the majority is 1.
+      3. D: `mux2(0, z, y)` is "if $y$ then $z$ else 0" $= yz$, `mux2(z, 1, y)` is "if $y$ then 1 else $z$" $= y + z$, and the outer mux chooses by $x$. True (the lesson checks all 8 rows).
+      4. E: a tree for 8 inputs has $4 + 2 + 1 = 7$ muxes. False.
+      5. So the answer is **A, C, D**.
+
+  - id: q088
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Each gate in a chip has a delay of 20 ps, and a 32-bit ripple-carry adder ($2n + 1$ gate delays) must finish within one clock cycle. Ignoring everything else, what is the highest clock frequency?
+    options:
+      - 'About 1.56 GHz'
+      - 'About 769 MHz'
+      - 'About 4.5 GHz'
+      - 'About 50 GHz'
+    answer: B
+    solution: |
+      1. Gate delays on the critical path: $2 \times 32 + 1 = 65$.
+      2. Adder delay: $65 \times 20 = 1300$ ps $= 1.3 \times 10^{-9}$ s.
+      3. Highest frequency: $1 / (1.3 \times 10^{-9}\ \text{s}) \approx 7.69 \times 10^8$ Hz, about 769 MHz.
+      4. A uses only 32 gate delays (one per column, 640 ps). C uses the prefix adder's 11 gate delays (220 ps). D uses a single gate delay.
+      5. So the answer is **B**.
+
+  - id: q089
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Using `mux2(a, b, s)` (output `a` when `s = 0`, `b` when `s = 1`) and the inverted bit `1 - y` or `1 - x`, which expressions compute $x \oplus y$ for all bits? Select all that apply.
+    options:
+      - '`mux2(y, 1 - y, x)`'
+      - '`mux2(x, 1 - x, y)`'
+      - '`mux2(0, y, x)`'
+      - '`mux2(y, 1, x)`'
+      - '`mux2(1 - y, y, x)`'
+    answer: [A, B]
+    solution: |
+      1. Shannon expansion of XOR on $x$: if $x = 0$ the output is $y$; if $x = 1$ it is $\overline{y}$.
+      2. A is exactly that: select $x$ chooses between $y$ and $1 - y$. Correct.
+      3. B is the same expansion on $y$ instead (XOR is symmetric). Correct.
+      4. C: "if $x$ then $y$ else 0" is $xy$, AND. Wrong at $x = 0, y = 1$.
+      5. D: "if $x$ then 1 else $y$" is $x + y$, OR. Wrong at $x = y = 1$.
+      6. E: "if $x$ then $y$ else $\overline{y}$" is XNOR, the complement of XOR. Wrong everywhere.
+      7. So the answer is **A, B**.
+
+  - id: q090
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A 32-bit barrel shifter is built as in the lesson's exercise: stage $k$ uses bit $k$ of the shift amount to choose, for every bit position, between "stay" and "come from $2^k$ places lower". How many 2-to-1 multiplexers does it use?
+    options:
+      - '160'
+      - '31'
+      - '1024'
+      - '32'
+    answer: A
+    solution: |
+      1. A shift amount from 0 to 31 has $\log_2 32 = 5$ bits, so there are 5 stages.
+      2. Each stage has one mux per bit position: 32 muxes.
+      3. Total: $32 \times 5 = 160$, that is $n \log_2 n$. Shifts by 1, 2, 4, 8 and 16 add up to any amount.
+      4. B is the size of one 32-to-1 mux tree, which selects one bit, not a whole shifted bus. C is $n^2 = 1024$, roughly the cost of giving every output bit its own 32-to-1 mux tree ($32 \times 31 = 992$ muxes). D is a single stage.
+      5. So the answer is **A**.
+
+  - id: q091
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Unrolling $c_{i+1} = g_i + p_i c_i$ gives the carry-lookahead equations. Which expression is $c_2$?
+    options:
+      - '$g_1 + p_1 g_0$'
+      - '$g_1 + g_0 + p_1 p_0 c_0$'
+      - '$g_1 + p_1 g_0 + p_1 p_0 c_0$'
+      - '$p_1 + g_1 g_0 + g_1 g_0 c_0$'
+    answer: C
+    solution: |
+      1. $c_1 = g_0 + p_0 c_0$.
+      2. $c_2 = g_1 + p_1 c_1 = g_1 + p_1 (g_0 + p_0 c_0) = g_1 + p_1 g_0 + p_1 p_0 c_0$.
+      3. In words: column 1 generates, or column 1 propagates a carry that column 0 generated, or both columns propagate the incoming carry.
+      4. A drops the carry in $c_0$. B forgets that $g_0$'s carry must pass through column 1 ($p_1 g_0$). D swaps the roles of $g$ and $p$.
+      5. So the answer is **C**.
+
+  - id: q092
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which 4-bit additions end with $C = 1$ **and** $V = 0$? Select all that apply.
+    options:
+      - '$1111 + 0001$'
+      - '$1000 + 1000$'
+      - '$0111 + 0001$'
+      - '$1100 + 0110$'
+      - '$0011 + 0100$'
+    answer: [A, D]
+    solution: |
+      1. C = 1 means the unsigned sum is 16 or more; V = 1 means the signed sum is outside $-8..7$.
+      2. A: unsigned $15 + 1 = 16$, so C = 1; signed $-1 + 1 = 0$, so V = 0. Yes.
+      3. B: unsigned $8 + 8 = 16$, C = 1; signed $-8 + -8 = -16$, V = 1. No.
+      4. C: unsigned $7 + 1 = 8$, C = 0; signed $7 + 1 = 8$, V = 1. No.
+      5. D: unsigned $12 + 6 = 18$, C = 1; signed $-4 + 6 = 2$, V = 0. Yes.
+      6. E: unsigned $3 + 4 = 7$, C = 0, V = 0. No.
+      7. So the answer is **A, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Sequential logic and state machines
+  # ------------------------------------------------------------------
+  - id: q093
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A NOR-gate SR latch receives $S = 1$, $R = 0$. What are its outputs once it settles?
+    options:
+      - '$Q = 0$, $\overline{Q} = 1$'
+      - '$Q = 1$, $\overline{Q} = 0$'
+      - '$Q = 0$, $\overline{Q} = 0$'
+      - 'Whatever they were before'
+    answer: B
+    solution: |
+      1. The lower NOR computes $\overline{Q} = \text{NOR}(S, Q)$. With $S = 1$ its output is 0.
+      2. The upper NOR computes $Q = \text{NOR}(R, \overline{Q}) = \text{NOR}(0, 0) = 1$.
+      3. So the latch is **set**: $Q = 1$, $\overline{Q} = 0$.
+      4. A is the reset state ($S = 0$, $R = 1$). C is the forbidden $S = R = 1$ case. D is the hold case $S = R = 0$.
+      5. So the answer is **B**.
+
+  - id: q094
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      What does a D latch do while its enable input $E$ is 1?
+    options:
+      - 'It holds its last value and ignores $D$'
+      - 'It copies $D$ only at the moment $E$ rises'
+      - 'Its output follows $D$, changing whenever $D$ changes'
+      - 'It inverts $D$'
+    answer: C
+    solution: |
+      1. A D latch is **transparent** while enabled: $Q$ follows $D$.
+      2. When $E$ is 0 it holds the last value; that is option A, which describes the other half of the time.
+      3. B describes an edge-triggered flip-flop, not a latch. D has no basis: the latch stores $D$ itself.
+      4. So the answer is **C**.
+
+  - id: q095
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which of these circuits are **sequential**, that is, have memory? Select all that apply.
+    options:
+      - 'An SR latch'
+      - 'An edge-triggered D flip-flop'
+      - 'A ripple-carry adder'
+      - 'A 4-bit register with a load input'
+      - 'A 4-to-1 multiplexer'
+    answer: [A, B, D]
+    solution: |
+      1. A sequential circuit's outputs depend on its past as well as its present inputs; that needs feedback (or flip-flops, which contain it).
+      2. A: two cross-coupled NOR gates hold a bit. Sequential.
+      3. B: a flip-flop stores $D$ at the clock edge and holds it. Sequential.
+      4. C: an adder has no loops; its outputs depend only on the current inputs. Combinational.
+      5. D: a register is four flip-flops plus a mux that feeds each output back when load is 0. Sequential.
+      6. E: a multiplexer has no loops. Combinational.
+      7. So the answer is **A, B, D**.
+
+  - id: q096
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      In which kind of finite state machine does the output depend on both the current state **and** the current input?
+    options:
+      - 'A Mealy machine'
+      - 'A Moore machine'
+      - 'Every finite state machine'
+      - 'Only a machine with one-hot encoding'
+    answer: A
+    solution: |
+      1. In a **Mealy** machine the output is a function of the state and the input, so it can react within the same clock cycle.
+      2. B: in a **Moore** machine the output depends only on the state.
+      3. C is false because Moore machines exist. D confuses the output style with the state encoding, which is a separate choice.
+      4. So the answer is **A**.
+
+  - id: q097
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A state machine has 9 states. How many flip-flops does a binary state encoding need, and how many does a one-hot encoding use?
+    options:
+      - '3 binary, 9 one-hot'
+      - '4 binary, 8 one-hot'
+      - '9 binary, 4 one-hot'
+      - '4 binary, 9 one-hot'
+    answer: D
+    solution: |
+      1. Binary encoding needs enough bits for 9 different codes: $2^3 = 8 < 9 \le 16 = 2^4$, so 4 flip-flops ($\lceil \log_2 9 \rceil = 4$).
+      2. One-hot uses one flip-flop per state: 9.
+      3. A: 3 bits give only 8 codes. B: one-hot needs one flip-flop for each of the 9 states. C swaps the two.
+      4. So the answer is **D**.
+
+  - id: q098
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about flip-flop timing are true? Select all that apply.
+    options:
+      - 'The setup time is how long $D$ must be stable **before** the clock edge'
+      - 'The hold time is how long $D$ must be stable **before** the setup time starts'
+      - 'If $D$ changes inside the setup-hold window, the flip-flop can become metastable'
+      - 'A synchroniser passes an outside signal through two flip-flops in a row'
+      - 'The clock-to-Q delay is measured from the output change back to the previous clock edge, so it happens before the edge'
+    answer: [A, C, D]
+    solution: |
+      1. A: that is the definition of setup time. True.
+      2. B: the hold time is how long $D$ must stay stable **after** the edge. False.
+      3. C: a change too close to the edge can leave the flip-flop stuck between 0 and 1 for an unpredictable time. True.
+      4. D: the second flip-flop gives any metastability in the first a whole clock cycle to resolve. True.
+      5. E: the output changes a clock-to-Q delay **after** the edge; nothing happens before it. False.
+      6. So the answer is **A, C, D**.
+
+  - id: q099
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A synchronous circuit has $t_{cq} = 30$ ps, a slowest combinational path of $t_{comb} = 600$ ps, and $t_{su} = 20$ ps. What is its maximum clock frequency?
+    options:
+      - 'About 1.67 GHz'
+      - 'About 1.54 GHz'
+      - 'About 1.59 GHz'
+      - 'About 3.08 GHz'
+    answer: B
+    solution: |
+      1. Minimum period: $T = t_{cq} + t_{comb} + t_{su} = 30 + 600 + 20 = 650$ ps.
+      2. $f_{\max} = 1 / (650 \times 10^{-12}\ \text{s}) \approx 1.54 \times 10^9$ Hz.
+      3. A uses only the logic delay ($1/600$ ps). C forgets the setup time ($1/630$ ps). D uses half the period.
+      4. So the answer is **B**.
+
+  - id: q100
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      def counter_next(q, enable, reset, bits=4):
+          if reset:
+              return 0
+          if enable:
+              return (q + 1) % (1 << bits)
+          return q
+
+      q = 5
+      trace = []
+      for tick in range(4):
+          q = counter_next(q, int(tick != 1), 0, bits=3)
+          trace.append(q)
+      print(trace)
+    options:
+      - '`[6, 7, 8, 9]`'
+      - '`[6, 6, 7, 0]`'
+      - '`[6, 7, 0, 1]`'
+      - '`[6, 6, 7, 8]`'
+    answer: B
+    solution: |
+      1. `bits=3`, so the counter wraps modulo 8. Enable is 0 only on tick 1.
+      2. Tick 0: enable 1, $q = (5 + 1) \bmod 8 = 6$.
+      3. Tick 1: enable 0, $q$ holds at 6.
+      4. Tick 2: enable 1, $q = 7$.
+      5. Tick 3: enable 1, $q = 8 \bmod 8 = 0$.
+      6. A ignores both the pause and the wrap. C ignores the pause. D ignores the 3-bit wrap.
+      7. So the answer is **B**.
+
+  - id: q101
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      What is `reg` after this shift register loop?
+    code: |
+      reg = [0, 0, 0, 0]
+      for bit in [1, 1, 0]:
+          reg = [bit] + reg[:-1]
+    options:
+      - '`[0, 1, 1, 0]`'
+      - '`[0, 0, 1, 1]`'
+      - '`[1, 1, 0, 0]`'
+      - '`[1, 1, 0, 0, 0, 0, 0]`'
+    answer: A
+    solution: |
+      1. Each tick puts the new bit at the front and drops the last element.
+      2. Shift in 1: `[1, 0, 0, 0]`.
+      3. Shift in 1: `[1, 1, 0, 0]`.
+      4. Shift in 0: `[0, 1, 1, 0]`.
+      5. C is the state before the last tick. B shifts the other way. D forgets to drop the last element, so the register would grow, which a fixed set of flip-flops cannot do.
+      6. So the answer is **A**.
+
+  - id: q102
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      In the lesson's Moore detector for the pattern `1011`, state S0 means no progress, S1 means "seen `1`", S2 "seen `10`", S3 "seen `101`" and S4 "seen `1011`". Which transitions are correct? Select all that apply.
+    options:
+      - 'From S3 on input 0, go to S0'
+      - 'From S3 on input 0, go to S2'
+      - 'From S4 on input 1, go to S1'
+      - 'From S2 on input 0, go to S0'
+      - 'From S4 on input 0, go to S0'
+    answer: [B, C, D]
+    solution: |
+      1. Each state is the longest prefix of `1011` that the input so far ends with. After a new bit, ask the same question again.
+      2. A and B: from S3 (`101`), a 0 gives `1010`, which ends in `10`. So the next state is S2: B is true and A is false.
+      3. C: from S4 (`1011`), a 1 gives `10111`, whose endings `11`, `111` and `0111` are not prefixes of `1011`; the longest ending that is a prefix is `1`, so the next state is S1. True.
+      4. D: from S2 (`10`), a 0 gives `100`, which ends with no prefix of `1011` (a prefix must start with 1). S0. True.
+      5. E: from S4, a 0 gives `10110`, which ends in `10`: S2, not S0. False.
+      6. So the answer is **B, C, D**.
+
+  - id: q103
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      The `1011` detector (matches may overlap) receives the bits `10110111011`, one per tick. How many ticks have output 1?
+    options:
+      - '2'
+      - '4'
+      - '1'
+      - '3'
+    answer: D
+    solution: |
+      1. The output is 1 at a tick when the bits so far end with `1011`.
+      2. Positions (from 1): bits 1 to 4 are `1011`, a match at tick 4.
+      3. Bits 4 to 7 are `1011` (the last 1 of the first match is reused), a match at tick 7.
+      4. Bits 8 to 11 are `1011`, a match at tick 11.
+      5. No other window of four bits is `1011`. Running the lesson's state table gives the states S1 S2 S3 S4 S2 S3 S4 S1 S2 S3 S4: three visits to S4.
+      6. A misses the overlapping match. C counts only the first. B counts one too many.
+      7. So the answer is **D**.
+
+  - id: q104
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      The divisibility-by-3 machine tracks $r$, the number so far modulo 3, and on bit $x$ moves to $(2r + x) \bmod 3$. It starts at $r = 0$ and reads `1101` (13), most significant bit first. Which statements are true? Select all that apply.
+    options:
+      - 'The states after each bit are $r = 1, 0, 0, 1$'
+      - 'After the last bit, the output (divisible by 3) is 0'
+      - 'After the last bit, the state bits are $q_1 q_0 = 10$'
+      - 'After the second bit the number read so far is divisible by 3'
+      - 'The machine uses the unused code 11 for this input'
+    answer: [A, B, D]
+    solution: |
+      1. Bit 1: $r = (0 + 1) \bmod 3 = 1$ (number 1). Bit 1: $r = (2 + 1) \bmod 3 = 0$ (number 3). Bit 0: $r = 0$ (number 6). Bit 1: $r = 1$ (number 13). So A is true.
+      2. B: the final state is $r = 1$, and the output is 1 only in state 0. $13 = 4 \times 3 + 1$, so 0 is right. True.
+      3. C: $r = 1$ is encoded as $q_1 q_0 = 01$, not 10. False.
+      4. D: after two bits the number is $11_2 = 3$, and $r = 0$. True.
+      5. E: the code 11 is never reached from the reset state (the lesson checks this for every number below 5000). False.
+      6. So the answer is **A, B, D**.
+
+  - id: q105
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A student simulates the divisibility-by-3 circuit but updates the state variables one at a time. Starting from $q_1 = 0$, $q_0 = 1$ (remainder 1) with input $x = 0$, what state does the buggy code reach?
+    code: |
+      q1, q0, x = 0, 1, 0
+      q1 = (q0 & (1 - x)) | (q1 & x)
+      q0 = (q1 & (1 - x)) | ((1 - q1) & (1 - q0) & x)
+      print(q1, q0)
+    options:
+      - '`1 0`, the correct next state (remainder 2)'
+      - '`0 1`, unchanged'
+      - '`1 1`, the unused code'
+      - '`0 0`, remainder 0'
+    answer: C
+    solution: |
+      1. Line 2: $q_1 = (1 \cdot 1) | (0 \cdot 0) = 1$. The **new** $q_1$ is stored at once.
+      2. Line 3 then uses that new value: $q_0 = (1 \cdot 1) | (0 \cdot 0 \cdot 0) = 1$.
+      3. So it prints `1 1`, the code that the real circuit never reaches.
+      4. In hardware both flip-flops update together from the old state: $q_1' = q_0\overline{x} + q_1 x = 1$ and $q_0' = q_1\overline{x} + \overline{q_1}\,\overline{q_0}x = 0$, giving `1 0` (remainder $(2 \cdot 1 + 0) \bmod 3 = 2$). Writing `q1, q0 = ..., ...` in one statement would simulate that correctly.
+      5. A is what the correct simulation gives, not this code. B and D do not follow from either version.
+      6. So the answer is **C**.
+
+  - id: q106
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A circuit has a 900 ps combinational path between registers with $t_{cq} = 40$ ps and $t_{su} = 30$ ps. A designer pipelines it: the path is cut into two equal 450 ps halves with a register in between. Roughly what is the new maximum clock frequency, compared with before?
+    options:
+      - 'About 2.22 GHz, up from about 1.11 GHz'
+      - 'About 1.92 GHz, up from about 1.03 GHz'
+      - 'About 2.06 GHz, exactly double'
+      - 'About 1.03 GHz, unchanged'
+    answer: B
+    solution: |
+      1. Before: $T = 40 + 900 + 30 = 970$ ps, so $f_{\max} = 1 / 970\ \text{ps} \approx 1.03$ GHz.
+      2. After: each stage is register to register, $T = 40 + 450 + 30 = 520$ ps, so $f_{\max} \approx 1.92$ GHz.
+      3. The gain is less than double because each stage still pays the 70 ps flip-flop overhead; this is why a pipeline cannot be cut into arbitrarily many stages.
+      4. A ignores the flip-flop delays ($1/450$ and $1/900$ ps). C assumes the overhead halves too. D assumes the clock is still set by the whole 900 ps path.
+      5. So the answer is **B**.
+
+  - id: q107
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the NOR-gate SR latch are true? Select all that apply.
+    options:
+      - 'While $S = R = 1$, both $Q$ and $\overline{Q}$ are 0'
+      - '$S = R = 0$ always resets the latch to $Q = 0$'
+      - 'If $S$ and $R$ fall from 1 to 0 at exactly the same moment, an ideal simulation that updates both gates together oscillates'
+      - 'While $S = R = 1$, both $Q$ and $\overline{Q}$ are 1'
+      - 'A D latch drives the SR latch through gates so that $S = R = 1$ cannot occur'
+    answer: [A, C, E]
+    solution: |
+      1. A: each NOR has an input at 1, so both outputs are 0. True. D, which claims both are 1, is false.
+      2. B: $S = R = 0$ is the **hold** input: each NOR just inverts the other's output, so the latch keeps whatever it stored. False.
+      3. C: after both inputs drop, both gates see $0, 0$ and switch to 1; then both see a 1 and switch to 0; and so on. The lesson's `settle` function reports that it never settles. True. (Real gates have unequal delays, so one wins after a while, unpredictably: metastability.)
+      4. E: inside a D latch, $D$ and $E$ reach $S$ and $R$ through two ANDs and a NOT, so $S$ and $R$ are never both 1. True.
+      5. So the answer is **A, C, E**.
+
+  - id: q108
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A Moore machine reads bits and outputs 1 when the number of 1s so far is even. A designer drew it with four states. Initial state A. How many states does the minimal equivalent machine have?
+
+      | State | input 0 | input 1 | output |
+      |---|---|---|---|
+      | A | C | B | 1 |
+      | B | D | C | 0 |
+      | C | A | D | 1 |
+      | D | B | A | 0 |
+    options:
+      - '4'
+      - '3'
+      - '1'
+      - '2'
+    answer: D
+    solution: |
+      1. Start state minimisation by splitting the states by output: {A, C} (output 1) and {B, D} (output 0).
+      2. Check each group. A goes to C on 0 and B on 1; C goes to A on 0 and D on 1. In both cases input 0 leads into {A, C} and input 1 into {B, D}, so A and C behave the same.
+      3. B goes to D on 0 and C on 1; D goes to B on 0 and A on 1. Input 0 leads into {B, D} and input 1 into {A, C} for both, so B and D behave the same.
+      4. No group splits, so {A, C} and {B, D} are the states of the minimal machine: "even" and "odd". That is 2 states, as you would expect for parity.
+      5. A keeps the redundant states. B merges only one pair. C cannot be right because the output changes, so at least two states are needed.
+      6. So the answer is **D**.
+
+  - id: q109
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Generalise the divisibility machine to 5: bits arrive most significant first, and the state $r$ (the number so far modulo 5) moves to $(2r + x) \bmod 5$ on bit $x$. Which statements are true? Select all that apply.
+    options:
+      - 'The machine needs 5 states'
+      - 'From $r = 3$ on input 1, it goes to $r = 2$'
+      - 'A binary encoding of the states needs only 2 flip-flops'
+      - 'From $r = 4$ on input 0, it stays at $r = 4$'
+      - 'From $r = 2$ on input 1, it goes to $r = 0$'
+    answer: [A, B, E]
+    solution: |
+      1. A: the remainders 0 to 4 must all be told apart, because each leads to a different future. 5 states. True.
+      2. B: $(2 \cdot 3 + 1) \bmod 5 = 7 \bmod 5 = 2$. True.
+      3. C: 2 flip-flops give only 4 codes; $\lceil \log_2 5 \rceil = 3$ are needed. False.
+      4. D: $(2 \cdot 4 + 0) \bmod 5 = 8 \bmod 5 = 3$, not 4. False.
+      5. E: $(2 \cdot 2 + 1) \bmod 5 = 5 \bmod 5 = 0$. True: for example `101` (5) is divisible by 5.
+      6. So the answer is **A, B, E**.
+
+  - id: q110
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      The gate-level divisibility-by-3 circuit uses $q_1' = q_0\overline{x} + q_1 x$ and $q_0' = q_1\overline{x} + \overline{q_1}\,\overline{q_0}\,x$, with output $\text{NOR}(q_1, q_0)$. Noise forces it into the unused code $q_1 q_0 = 11$. What happens next?
+    options:
+      - 'It returns to state 00 on the next tick, whatever the input'
+      - 'It stays in 11 for as long as the input is 0, with output 0, and moves to the valid state 10 on the first 1'
+      - 'It stays in 11 for ever, whatever the input'
+      - 'It moves to 01 on input 0 and to 00 on input 1'
+    answer: B
+    solution: |
+      1. From $q_1 = q_0 = 1$ with $x = 0$: $q_1' = 1 \cdot 1 + 1 \cdot 0 = 1$ and $q_0' = 1 \cdot 1 + 0 = 1$. It stays at 11.
+      2. With $x = 1$: $q_1' = 1 \cdot 0 + 1 \cdot 1 = 1$ and $q_0' = 1 \cdot 0 + 0 \cdot 0 \cdot 1 = 0$. It moves to 10, a valid state.
+      3. While at 11 the output is $\text{NOR}(1, 1) = 0$.
+      4. A and D do not match the equations. C is wrong because a 1 bit gets it out. The don't cares chosen during simplification decided this behaviour; the Verilog version's `default` branch instead sends the unused code straight back to 0, which is the safer design.
+      5. So the answer is **B**.

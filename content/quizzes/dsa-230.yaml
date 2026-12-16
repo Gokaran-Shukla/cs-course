@@ -1,0 +1,2616 @@
+module: dsa-230
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Dynamic arrays and amortised analysis
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      An array starts at address 1000 and each slot takes 8 bytes. At which address does slot 5 (counting from 0) live?
+    options:
+      - '1005'
+      - '1040'
+      - '1048'
+      - '1032'
+    answer: B
+    solution: |
+      1. The lesson's formula is $\text{address}(i) = b + i \cdot s$, with start $b = 1000$ and slot size $s = 8$.
+      2. For $i = 5$: $1000 + 5 \cdot 8 = 1000 + 40 = 1040$.
+      3. A (1005) adds the index without multiplying by the slot size, as if each slot were one byte.
+      4. C (1048) is slot 6: it counts slots from 1 instead of from 0.
+      5. D (1032) is slot 4, the last slot in the lesson's picture, not slot 5.
+      6. So the answer is **B**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      A dynamic array keeps a size $n$ and a capacity $c$. Which statements are true? Select all that apply.
+    options:
+      - 'Always $n \le c$'
+      - 'The slots from index $n$ to $c - 1$ are spare room that holds no valid data'
+      - 'Bounds checks in `__getitem__` should compare the index with the capacity $c$'
+      - 'An append resizes only when it finds $n = c$'
+      - 'The user sees the capacity when calling `len`'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the size counts stored items and the capacity counts slots, and you cannot store more items than you have slots.
+      2. B is true: appending writes into slot $n$, so the slots after the last item are unused spare room.
+      3. C is false: the check must use the size $n$. Slots between $n$ and $c$ exist in memory but hold no data, so an index check against $c$ would return garbage (the lesson lists this as a common mistake).
+      4. D is true: append writes into the next spare slot and only resizes when there is none, that is when $n = c$.
+      5. E is false: `len` returns the size $n$, the number of items the user stored.
+      6. So the answer is **A, B, D**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A doubling dynamic array starts with capacity 1. What is its capacity after 5 appends?
+    options:
+      - '5'
+      - '6'
+      - '8'
+      - '16'
+    answer: C
+    solution: |
+      1. Append 1 fills the single slot: size 1, capacity 1.
+      2. Append 2 finds it full and doubles: capacity 2, size 2.
+      3. Append 3 finds it full and doubles: capacity 4, size 3. Append 4 fits: size 4.
+      4. Append 5 finds it full and doubles: capacity 8, size 5.
+      5. A is the size, not the capacity. B is not a power of two, and a doubling array starting at 1 only ever has power-of-two capacities. D would need one more doubling, which only happens at the 9th append.
+      6. So the answer is **C**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What exactly does "append costs $O(1)$ amortised" promise for a doubling dynamic array?
+    options:
+      - 'Every single append finishes in constant time'
+      - 'On random inputs, an append is constant time on average'
+      - 'Most appends are fast with high probability'
+      - 'Any sequence of $m$ appends, starting from empty, costs $O(m)$ in total'
+    answer: D
+    solution: |
+      1. The lesson defines amortised cost as a bound on the **total** real cost of every sequence of operations, divided evenly among them.
+      2. For doubling, $m$ appends cost fewer than $3m$ units, so the bound is $O(m)$ in total: that is D.
+      3. A is false: an append that triggers a resize copies every item, $\Theta(n)$ for that one call.
+      4. B is false: amortised analysis involves no probability and no random inputs; it is a worst-case guarantee over sequences.
+      5. C is false for the same reason: there is no probability at all, the bound holds for every sequence.
+      6. So the answer is **D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      For a Python list `a` of length $n$, which operations take $\Theta(n)$ time in the worst case (not amortised $O(1)$)? Select all that apply.
+    options:
+      - '`a[len(a) // 2]`'
+      - '`a.pop(0)`'
+      - '`x in a`'
+      - '`a.append(x)`'
+      - '`a.insert(0, x)`'
+    answer: [B, C, E]
+    solution: |
+      1. A is $O(1)$: indexing is address arithmetic, wherever the index is.
+      2. B is $\Theta(n)$: removing the front item shifts every remaining item one slot left.
+      3. C is $\Theta(n)$ in the worst case: membership is a linear search through the list.
+      4. D is $O(1)$ amortised: occasional resizes are paid for by the many cheap appends.
+      5. E is $\Theta(n)$: inserting at the front shifts every item one slot right.
+      6. So the answer is **B, C, E**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In the accounting argument for the doubling array, each append is charged 3 coins: 1 pays for writing the new item and 2 are left on it as credit. What is that stored credit used for?
+    options:
+      - 'Paying for the write of the next item to be appended'
+      - 'Paying to copy items when the next resize happens'
+      - 'Paying for a later `pop` of the same item'
+      - 'Paying to free the old raw array after a resize'
+    answer: B
+    solution: |
+      1. Just after a resize to capacity $2c$ the array holds $c$ items and no credit.
+      2. Before the next resize, $c$ new items arrive, each leaving 2 coins: $2c$ coins in total.
+      3. The next resize copies $2c$ items, costing exactly $2c$ coins, so the stored credit pays for the copy and never runs out.
+      4. A is wrong: every append pays for its own write with its first coin.
+      5. C is wrong: the argument is about a sequence of appends only; `pop` does not appear in it.
+      6. D is wrong: the model counts writes and copies, and freeing memory is not charged at all.
+      7. So the answer is **B**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      class CountingArray:
+          def __init__(self):
+              self.n, self.cap, self.copies = 0, 1, 0
+          def append(self):
+              if self.n == self.cap:
+                  self.copies += self.n
+                  self.cap *= 2
+              self.n += 1
+
+      arr = CountingArray()
+      for _ in range(33):
+          arr.append()
+      print(arr.copies)
+    options:
+      - '31'
+      - '32'
+      - '63'
+      - '64'
+    answer: C
+    solution: |
+      1. A resize happens when an append finds `n == cap`. Starting with `cap = 1`, that is at `n` = 1, 2, 4, 8, 16, 32.
+      2. Each resize adds the current `n` to `copies`: $1 + 2 + 4 + 8 + 16 + 32 = 63$.
+      3. Check the last one: the 33rd append starts with `n = 32`, `cap = 32`, so it copies 32 items and doubles to 64.
+      4. A (31) stops one resize early, as if only 32 items were appended.
+      5. B (32) is the number of items copied by the last resize alone.
+      6. D (64) is the final capacity, not a number of copies. Note that 63 is below $2n = 66$, as the aggregate bound promises.
+      7. So the answer is **C**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      An array starts with capacity 100 and, whenever it is full, grows by adding 100 slots. How many items are copied in total while 1000 items are appended?
+    options:
+      - '4500'
+      - '5500'
+      - '1000'
+      - '45000'
+    answer: A
+    solution: |
+      1. The array is full when the size reaches 100, 200, ..., so a resize happens at each multiple of 100 that is reached before an append.
+      2. The 1000 appends happen at sizes 0 to 999, so resizes occur at sizes 100, 200, ..., 900: nine of them.
+      3. Each copies the current size: $100 + 200 + \dots + 900 = 100 \cdot (1 + 2 + \dots + 9) = 100 \cdot 45 = 4500$.
+      4. B (5500) wrongly includes a resize at size 1000, which never happens because no append starts at size 1000.
+      5. C (1000) is the number of appends, which would be the cost of the writes, not the copies.
+      6. D (45000) multiplies by 1000 instead of 100.
+      7. This matches the formula $n^2/(2k) = 10^6/200 = 5000$ roughly, and the quadratic growth shows when $n$ grows.
+      8. So the answer is **A**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Using the potential $\Phi = 2n - c$ for a doubling array, the array holds $n = 5$ items in capacity $c = 8$. What is $\Phi$ now, and what is the amortised cost of the next append?
+    options:
+      - '$\Phi = 2$, amortised cost 1'
+      - '$\Phi = -3$, amortised cost 3'
+      - '$\Phi = 3$, amortised cost 2'
+      - '$\Phi = 2$, amortised cost 3'
+    answer: D
+    solution: |
+      1. Now $\Phi = 2 \cdot 5 - 8 = 2$.
+      2. The next append fits (5 < 8), so its real cost is 1 write, and afterwards $n = 6$, $c = 8$, $\Phi = 12 - 8 = 4$.
+      3. Amortised cost $= c_{\text{real}} + \Phi_{\text{after}} - \Phi_{\text{before}} = 1 + 4 - 2 = 3$.
+      4. A gives only the real cost and forgets the change in potential.
+      5. B computes $n - c = -3$, the wrong formula; the potential must never be negative.
+      6. C computes $c - n = 3$ and then a wrong cost; every append has amortised cost 3 under this potential.
+      7. So the answer is **D**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      An array doubles when an append finds it full. A program alternates `append`, `pop`, `append`, `pop`, ... right at the boundary where it is full. Which shrinking policies keep every operation $O(1)$ amortised in this pattern? Select all that apply.
+    options:
+      - 'Halve the capacity when the size falls to half the capacity'
+      - 'Halve the capacity when the size falls to a quarter of the capacity'
+      - 'Never shrink'
+      - 'Shrink the capacity to exactly the size whenever the size falls to half the capacity'
+    answer: [B, C]
+    solution: |
+      1. A thrashes: after growing from 8 to 16 at size 9, a pop leaves size 8, which is half of 16, so it shrinks back to 8 and copies 8 items; the next append grows again. Every operation copies about $n/2$ items.
+      2. B works: after any resize the array is half full, so at least a quarter of the capacity's worth of operations must pass before either threshold is reached again, and those operations pay for the next copy.
+      3. C works too: with no shrinking, the pattern grows once and then never resizes. It wastes memory but costs $O(1)$ amortised.
+      4. D thrashes even worse: after shrinking to exactly the size, the array is full, so the very next append copies everything again.
+      5. So the answer is **B, C**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Draining a list of 40,000 items with repeated `a.pop(0)` takes about 0.2 s on some machine. Roughly how long would draining 80,000 items take in the same way?
+    options:
+      - '0.2 s'
+      - '0.4 s'
+      - '0.8 s'
+      - '1.6 s'
+    answer: C
+    solution: |
+      1. Each `pop(0)` shifts every remaining item, so draining $n$ items costs about $n + (n-1) + \dots + 1 \approx n^2/2$ shifts: quadratic in total.
+      2. Doubling $n$ multiplies a quadratic cost by $2^2 = 4$: $0.2 \times 4 = 0.8$ s.
+      3. A would be constant time per drain, which is wrong.
+      4. B is what `pop()` from the end would show: linear in total, so doubling $n$ only doubles the time.
+      5. D multiplies by 8, which would be cubic growth.
+      6. So the answer is **C**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      This array's `__getitem__` has a bug. What does the program print?
+    code: |
+      class Arr:
+          def __init__(self):
+              self._n, self._cap, self._a = 0, 1, [None]
+          def append(self, x):
+              if self._n == self._cap:
+                  new = [None] * (2 * self._cap)
+                  for i in range(self._n):
+                      new[i] = self._a[i]
+                  self._a, self._cap = new, 2 * self._cap
+              self._a[self._n] = x
+              self._n += 1
+          def __getitem__(self, i):
+              if not 0 <= i < self._cap:      # checks the capacity!
+                  raise IndexError("index out of range")
+              return self._a[i]
+
+      d = Arr()
+      for x in [10, 20, 30]:
+          d.append(x)
+      print(d._cap, d[3])
+    options:
+      - '`3 30`'
+      - '`4 None`'
+      - 'An `IndexError`'
+      - '`4 30`'
+    answer: B
+    solution: |
+      1. Append 10: `_n = 0`, `_cap = 1`, not full; write slot 0, `_n = 1`.
+      2. Append 20: `_n == _cap == 1`, so grow to capacity 2 and copy 10; write slot 1, `_n = 2`.
+      3. Append 30: `_n == _cap == 2`, so grow to capacity 4 and copy 10, 20; write slot 2, `_n = 3`. The raw array is `[10, 20, 30, None]`.
+      4. `d._cap` is 4. `d[3]` checks `0 <= 3 < 4`, which passes because the check uses the capacity, and returns `self._a[3]`, which is `None`.
+      5. The program prints `4 None`. A correct check against `_n = 3` would raise `IndexError` (C), which is what the code should do but does not.
+      6. A is wrong because the capacity is 4, not the size 3, and slot 3 holds no data. D confuses slot 3 with the last item, which is at index 2.
+      7. So the answer is **B**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      The lesson states that growing by a factor $r > 1$ copies at most about $n \cdot \frac{r}{r-1}$ items in total over $n$ appends. Recent CPython versions grow lists by a factor near $r = 1.125$. What does the bound give?
+    options:
+      - 'About $1.125\,n$'
+      - 'About $2n$'
+      - 'About $8n$'
+      - 'About $9n$'
+    answer: D
+    solution: |
+      1. Substitute $r = 1.125$: $\frac{r}{r - 1} = \frac{1.125}{0.125} = 9$.
+      2. So the total copying is at most about $9n$: still linear, so appends stay $O(1)$ amortised, but with a larger constant than doubling's $2n$.
+      3. A just multiplies by $r$, which is not the formula.
+      4. B is the bound for $r = 2$ (doubling), not for 1.125.
+      5. C is $\frac{1}{r-1} = 8$, forgetting the factor $r$ in the numerator.
+      6. This is the trade-off the lesson describes: a smaller factor wastes less spare memory but copies more.
+      7. So the answer is **D**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about amortised bounds are true? Select all that apply.
+    options:
+      - 'A single append to a doubling array can take $\Theta(n)$ time'
+      - 'A real-time system that needs every operation to finish within a fixed time cannot rely on an amortised bound alone'
+      - 'An amortised bound only holds when the inputs are random'
+      - '$n$ increments of a binary counter starting from zero flip fewer than $2n$ bits in total'
+      - 'If append is $O(1)$ amortised, then append is $O(1)$ in the worst case'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: an append that finds the array full copies all $n$ items.
+      2. B is true: the lesson's video game and pacemaker examples cannot accept an occasional $\Theta(n)$ pause, so they need worst-case bounds per operation.
+      3. C is false: amortised bounds hold for **every** sequence; no randomness is involved. That is the difference from "expected" bounds like hash table lookups.
+      4. D is true: by the accounting argument, charge 2 coins per increment; each increment sets exactly one bit to 1 and leaves a coin on it, which later pays for resetting it to 0.
+      5. E is false for the reason in A: the amortised bound says nothing about any single call.
+      6. So the answer is **A, B, D**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A binary counter starts at zero. Each increment flips trailing 1s to 0 and then one 0 (or a new bit) to 1. How many bits are flipped in total by the first 8 increments?
+    options:
+      - '8'
+      - '15'
+      - '16'
+      - '24'
+    answer: B
+    solution: |
+      1. Count the flips of each increment, going from value $v$ to $v + 1$: the trailing 1s of $v$ plus one more bit.
+      2. 0→1: 1 flip. 1→2: 2. 2→3: 1. 3→4: 3. 4→5: 1. 5→6: 2. 6→7: 1. 7→8: 4.
+      3. Total: $1 + 2 + 1 + 3 + 1 + 2 + 1 + 4 = 15$.
+      4. A (8) assumes every increment flips one bit; carries flip more.
+      5. C (16) is $2n$, the accounting bound, but the bound says **fewer than** $2n$.
+      6. D (24) is $n \log_2 n = 8 \cdot 3$, the naive worst-case-per-operation bound, far too pessimistic.
+      7. So the answer is **B**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      For Python lists `a` and `b`, which cost statements are correct? Select all that apply.
+    options:
+      - '`len(a)` is $O(n)$, because Python counts the items'
+      - '`a.extend(b)` is $O(\text{len}(b))$ amortised'
+      - '`a.pop(i)` is $O(1)$ for any index `i`'
+      - '`a + b` is $O(\text{len}(a) + \text{len}(b))$'
+      - '`a[i:j]` is $O(j - i)$'
+    answer: [B, D, E]
+    solution: |
+      1. A is false: the list stores its size, so `len(a)` is $O(1)$.
+      2. B is true: `extend` resizes at most once (amortised) and copies the items of `b` in.
+      3. C is false: removing at index `i` shifts every item after it, so it costs $O(n - i)$; only `pop()` at the end is cheap.
+      4. D is true: `+` builds a new list holding copies of both lists' references.
+      5. E is true: slicing builds a new list whose length is $j - i$.
+      6. So the answer is **B, D, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Linked lists
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      How long does it take to read item $i$ (counting from 0) of a singly linked list, given only its head?
+    options:
+      - '$O(i)$'
+      - '$O(1)$'
+      - '$O(\log i)$'
+      - '$O(n^2)$'
+    answer: A
+    solution: |
+      1. The nodes can be anywhere in memory, so there is no address arithmetic.
+      2. The only way to reach item $i$ is to start at the head and follow $i$ `next` references: $O(i)$ time.
+      3. B describes an array's random access, which a linked list does not have.
+      4. C would need some halving structure, like binary search; a list has none.
+      5. D is the cost of reading **every** item by index in a loop, not of reading one.
+      6. So the answer is **A**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      A singly linked list keeps both a head and a tail reference. Which operations are $O(1)$? Select all that apply.
+    options:
+      - 'Remove the last node'
+      - 'Add a node at the back'
+      - 'Remove the first node'
+      - 'Search for a value'
+      - 'Add a node at the front'
+    answer: [B, C, E]
+    solution: |
+      1. A is $O(n)$: after removing the last node, the tail must point to the old tail's predecessor, and finding it means walking from the head.
+      2. B is $O(1)$: set `tail.next` to the new node and move `tail`.
+      3. C is $O(1)$: move `head` to `head.next`.
+      4. D is $O(n)$: a search walks the list.
+      5. E is $O(1)$: the new node points to the old head and becomes the head.
+      6. So the answer is **B, C, E**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      In the lesson's doubly linked list with one sentinel node, what does an empty list look like?
+    options:
+      - 'The head reference is `None`'
+      - 'A sentinel whose `prev` and `next` both refer to the sentinel itself'
+      - 'Two sentinels, a head and a tail, that point to each other'
+      - 'A sentinel whose `next` is `None`'
+    answer: B
+    solution: |
+      1. The sentinel sits at both ends: `s.next` is the first real node and `s.prev` is the last, so the list is a ring.
+      2. With no real nodes, the first and last nodes are the sentinel itself, so `s.prev` and `s.next` both refer to `s`. The `DNode` constructor sets `self.prev = self.next = self` for exactly this reason.
+      3. A is the empty singly linked list without a sentinel.
+      4. C describes a design with two dummy nodes; it also works, but it is not the lesson's one-sentinel ring.
+      5. D would bring back `None` checks, which the sentinel exists to remove.
+      6. So the answer is **B**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      How many references are set when a new node is inserted between two existing nodes of a doubly linked list (counting the new node's own two references)?
+    options:
+      - '1'
+      - '2'
+      - '3'
+      - '4'
+    answer: D
+    solution: |
+      1. In `_insert_between(value, before, after)`: the new node's `prev` and `next` are set (2 references).
+      2. Then `before.next = node` and `after.prev = node` (2 more).
+      3. Total: 4 references. The lesson's common-mistakes list says "each insertion changes four references and each deletion two".
+      4. A and B are too few: they leave one neighbour still pointing past the new node.
+      5. C forgets one direction, usually the `after.prev` link, which breaks backward traversal.
+      6. So the answer is **D**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Why does a dynamic array usually beat a linked list in practice, even for operations with the same big-O cost? Select all that apply.
+    options:
+      - 'Scanning an array reads consecutive memory, which fills whole cache lines and is prefetched'
+      - 'Each linked-list node is a separate object with its own header and references, so it uses more memory'
+      - 'Linked lists cannot store integers, only references'
+      - 'Following `next` references jumps to wherever each node lives, often missing the cache'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: processors fetch about 64 bytes at a time and prefetch the next lines during a sequential scan.
+      2. B is true: a million small integers in nodes use several times the memory of an array of pointers.
+      3. C is false: a node's `value` can be any object; this is not the reason.
+      4. D is true: that is the other half of the locality argument, so the same $O(n)$ traversal can be many times slower.
+      5. So the answer is **A, B, D**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      The lesson's LRU cache makes both `get` and `put` $O(1)$. Which pair of structures does it combine?
+    options:
+      - 'A heap and a list'
+      - 'A sorted list and binary search'
+      - 'A dict mapping each key to its node, and a doubly linked list in order of use'
+      - 'Two stacks'
+    answer: C
+    solution: |
+      1. The dict finds the node for a key in $O(1)$ expected time.
+      2. The doubly linked list keeps entries from most to least recently used; holding the node lets us unlink it and push it to the front in $O(1)$, and the least recent entry is always at the back.
+      3. A: a heap gives $O(\log n)$ operations and cannot move an arbitrary entry cheaply.
+      4. B: insertion into a sorted list shifts items, $O(n)$.
+      5. D: two stacks make a FIFO queue, but cannot move an entry from the middle to the front.
+      6. So the answer is **C**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Floyd's cycle detection tests `if slow is fast:` rather than `if slow.value == fast.value:`. Why?
+    options:
+      - '`is` is faster, and the result is otherwise the same'
+      - 'Node objects cannot be compared with `==`'
+      - '`==` would loop forever'
+      - 'Two different nodes may hold equal values, and we need to know whether the pointers reached the same node'
+    answer: D
+    solution: |
+      1. The question is "are both pointers at the same node?", which is about identity.
+      2. A list such as `1 -> 2 -> 1 -> 2` with no cycle has different nodes with equal values; comparing values would report a cycle that is not there.
+      3. A is wrong: the results are **not** the same when values repeat.
+      4. B is wrong: `==` works on any objects; the problem is comparing the **values**, which can be equal for different nodes.
+      5. C is wrong: comparing values never causes looping by itself; it can only give false positives.
+      6. So the answer is **D**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      The in-place reversal loop is stopped after only two passes. What is printed?
+    code: |
+      class Node:
+          def __init__(self, value, next=None):
+              self.value, self.next = value, next
+
+      def to_list(head):
+          out = []
+          while head is not None:
+              out.append(head.value)
+              head = head.next
+          return out
+
+      head = Node(1, Node(2, Node(3, Node(4))))
+      prev, node = None, head
+      for _ in range(2):          # only two passes of the reversal loop
+          nxt = node.next
+          node.next = prev
+          prev = node
+          node = nxt
+      print(to_list(prev), to_list(node))
+    options:
+      - '`[1, 2] [3, 4]`'
+      - '`[2, 1] [3, 4]`'
+      - '`[2, 1] [4, 3]`'
+      - '`[2, 1, 3, 4] []`'
+    answer: B
+    solution: |
+      1. Start: `prev = None`, `node = 1`, list `1 -> 2 -> 3 -> 4`.
+      2. Pass 1: `nxt = 2`; `1.next = None`; `prev = 1`; `node = 2`. Reversed part: `1`. Rest: `2 -> 3 -> 4`.
+      3. Pass 2: `nxt = 3`; `2.next = 1`; `prev = 2`; `node = 3`. Reversed part: `2 -> 1`. Rest: `3 -> 4`, untouched.
+      4. `to_list(prev)` is `[2, 1]` and `to_list(node)` is `[3, 4]`.
+      5. A forgets that the reversed part is built backwards. C reverses the rest too, but those links were never touched. D assumes node 1 still points to 3, but pass 1 set `1.next = None`.
+      6. So the answer is **B**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this print for the six-node list `1 -> 2 -> 3 -> 4 -> 5 -> 6`?
+    code: |
+      class Node:
+          def __init__(self, value, next=None):
+              self.value, self.next = value, next
+
+      def middle(head):
+          slow = fast = head
+          while fast is not None and fast.next is not None:
+              slow, fast = slow.next, fast.next.next
+          return slow.value
+
+      head = None
+      for x in reversed([1, 2, 3, 4, 5, 6]):
+          head = Node(x, head)
+      print(middle(head))
+    options:
+      - '3'
+      - '4'
+      - '5'
+      - '6'
+    answer: B
+    solution: |
+      1. Start: `slow = 1`, `fast = 1`.
+      2. `fast.next` is 2, so step: `slow = 2`, `fast = 3`.
+      3. `fast.next` is 4, so step: `slow = 3`, `fast = 5`.
+      4. `fast.next` is 6, so step: `slow = 4`, `fast = 6.next = None`.
+      5. The loop stops because `fast is None`; the function returns 4. For an even length this version returns the **second** of the two middle nodes.
+      6. A (3) is the first middle node, which you would get by stopping when `fast.next.next` is `None`. C and D are where `fast` was, not `slow`.
+      7. So the answer is **B**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      This version of `remove_all` always advances `prev`, even after a removal. What does it print?
+    code: |
+      class Node:
+          def __init__(self, value, next=None):
+              self.value, self.next = value, next
+
+      def remove_all(head, value):
+          dummy = Node(None, head)
+          prev = dummy
+          while prev.next is not None:
+              if prev.next.value == value:
+                  prev.next = prev.next.next
+              prev = prev.next                 # always advances
+              if prev is None:
+                  break
+          return dummy.next
+
+      head = Node(1, Node(2, Node(2, Node(3))))
+      head = remove_all(head, 2)
+      out = []
+      while head:
+          out.append(head.value)
+          head = head.next
+      print(out)
+    options:
+      - '`[1, 3]`'
+      - '`[1, 2, 2, 3]`'
+      - '`[1, 2, 3]`'
+      - '`[2, 3]`'
+    answer: C
+    solution: |
+      1. `prev = dummy`; `prev.next` is 1, not 2; advance: `prev = 1`.
+      2. `prev.next` is the first 2: bypass it, so `1.next` is now the second 2. Then the bug: advance `prev` to the second 2 **without checking it**.
+      3. `prev.next` is 3, not 2; advance: `prev = 3`. `prev.next` is `None`, so the loop ends.
+      4. The list is `1 -> 2 -> 3`: the second of two adjacent matches survived.
+      5. A is what the correct version (which does not advance after a removal) prints. B would mean nothing was removed. D would mean the 1 was removed, but 1 never matches.
+      6. So the answer is **C**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about deleting from a singly linked list without a sentinel are true? Select all that apply.
+    options:
+      - 'To delete a node you must change its predecessor''s `next` reference'
+      - 'Deleting the head needs its own special case'
+      - 'With a tail reference, deleting the last node becomes $O(1)$'
+      - 'If you already hold the predecessor, the deletion itself is $O(1)$'
+      - 'In Python you must call `del` on the removed node or it leaks memory'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the predecessor's `next` is the only reference into the node from the list, so it must bypass the node.
+      2. B is true: the head has no predecessor; instead the list's `head` reference moves.
+      3. C is false: the tail reference points to the last node, but the new tail is its predecessor, which you can only find by walking from the head.
+      4. D is true: `prev.next = prev.next.next` is one assignment.
+      5. E is false: once nothing refers to the node, Python frees it automatically.
+      6. So the answer is **A, B, D**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      An LRU cache with capacity 2 runs `put("a")`, `put("b")`, `get("a")`, `put("c")`, `get("b")`, `put("d")`. Which keys does it hold at the end?
+    options:
+      - '`a` and `d`'
+      - '`c` and `d`'
+      - '`a` and `c`'
+      - '`b` and `d`'
+    answer: B
+    solution: |
+      1. After `put a`, `put b`: order from most to least recent is `b, a`.
+      2. `get a` moves `a` to the front: `a, b`.
+      3. `put c`: the cache is full, so evict the least recent, `b`. Order: `c, a`.
+      4. `get b` misses (returns `None`) and changes nothing.
+      5. `put d`: full again, evict the least recent, `a`. Order: `d, c`.
+      6. A forgets that `put c` made `a` the least recent. C stops before `put d`. D forgets that `b` was evicted and that a miss does not bring it back.
+      7. So the answer is **B**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Nodes hold 0 to 6 in a chain `0 -> 1 -> 2 -> 3 -> 4 -> 5 -> 6`, and node 6's `next` points back to node 2. Floyd's algorithm starts `slow` and `fast` at node 0 and moves them 1 and 2 steps. At which node do they first meet?
+    options:
+      - 'Node 2'
+      - 'Node 6'
+      - 'Node 5'
+      - 'Node 0'
+    answer: C
+    solution: |
+      1. The tail before the cycle has $\mu = 2$ nodes (0, 1) and the cycle 2→3→4→5→6→2 has length $L = 5$.
+      2. Step by step (slow, fast): start (0, 0); 1: (1, 2); 2: (2, 4); 3: (3, 6); 4: (4, 3); 5: (5, 5). They meet at node 5 after 5 steps.
+      3. Check with the lesson's argument: the meeting step $k = 5$ is a multiple of $L$, and the meeting point is $k - \mu = 3$ steps into the cycle: 2, 3, 4, **5**.
+      4. A (node 2) is the start of the cycle, which phase 2 of the exercise finds afterwards, not the first meeting point.
+      5. B (node 6) is the node with the bad link, which the pointers do not meet at.
+      6. D (node 0) is where they start; the test only happens after both have moved.
+      7. So the answer is **C**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      In which situations is a linked list a better choice than a dynamic array? Select all that apply.
+    options:
+      - 'You already hold a reference to the node where each insertion or deletion happens'
+      - 'You mostly read items by index in random order'
+      - 'You need to splice whole chains together in $O(1)$'
+      - 'You need the fastest possible scan over all the items'
+      - 'Many immutable lists should share a common tail, as in functional languages'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: with the node in hand, inserting or unlinking is a few reference changes, as in the LRU cache.
+      2. B is false: indexing a linked list costs $O(i)$; arrays have $O(1)$ random access.
+      3. C is true: attaching a chain is one reference change, as in the final line of the merge exercise, where an array would copy.
+      4. D is false: array scans stream through memory and use the cache well; linked-list scans jump around.
+      5. E is true: persistent lists share tails safely because nobody modifies them.
+      6. So the answer is **A, C, E**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A programmer prints a linked list of 1000 nodes with `for i in range(1000): print(get(head, i))`, where `get` walks `i` references from the head. How many references are followed in total?
+    options:
+      - '1000'
+      - 'About 10,000'
+      - '499,500'
+      - '1,000,000'
+    answer: C
+    solution: |
+      1. `get(head, i)` follows `i` references, so the total is $0 + 1 + 2 + \dots + 999 = \frac{999 \cdot 1000}{2} = 499{,}500$.
+      2. That is $\Theta(n^2)$; iterating with the node references would follow just 999.
+      3. A is the cost of a single traversal, which is what the code **should** do.
+      4. B is about $n \log_2 n$, which no step of this loop resembles.
+      5. D is $n^2$, double the true count: each call walks on average only half the list.
+      6. So the answer is **C**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which statements about Floyd's cycle detection are true? Select all that apply.
+    options:
+      - 'It uses $O(1)$ extra memory'
+      - 'Moving `fast` three steps at a time instead of two would also detect every cycle'
+      - 'Once both pointers are inside a cycle of length $L$, they meet within $L$ steps'
+      - 'Comparing node values with `==` instead of nodes with `is` can report a cycle that does not exist'
+      - 'The first meeting point is always the node where the cycle starts'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: only two references are stored, unlike a set of visited nodes.
+      2. B is false: with speeds 1 and 3 the gap shrinks by 2 each step, so in a cycle of even length an odd gap is never 0, and the pointers can circle forever without meeting.
+      3. C is true: the gap shrinks by exactly 1 each step, so it reaches 0 within $L$ steps without skipping it.
+      4. D is true: different nodes may hold equal values.
+      5. E is false: they meet $k - \mu$ steps into the cycle; finding the start needs a second phase (q029 shows a meeting at node 5 in a cycle starting at node 2).
+      6. So the answer is **A, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Stacks and queues
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Which description matches a **queue**?
+    options:
+      - 'Last in, first out (LIFO), like a stack of plates'
+      - 'The smallest item is always removed first'
+      - 'First in, first out (FIFO), like a line at a ticket office'
+      - 'Items can be read and removed at any index'
+    answer: C
+    solution: |
+      1. A queue adds at the back and removes at the front, so items leave in arrival order: FIFO.
+      2. A describes a stack.
+      3. B describes a (min-)priority queue, the subject of lesson 5.
+      4. D describes a list; queues deliberately forbid indexing so that every operation can be $O(1)$.
+      5. So the answer is **C**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Starting from an empty stack, you push 1, 2, 3, pop, push 4, push 5, pop, pop. What is popped, in order?
+    options:
+      - '3, 5, 4'
+      - '3, 4, 5'
+      - '1, 2, 3'
+      - '5, 4, 3'
+    answer: A
+    solution: |
+      1. Push 1, 2, 3: stack `1 2 3` (top on the right). Pop gives **3**, leaving `1 2`.
+      2. Push 4, push 5: `1 2 4 5`. Pop gives **5**, then pop gives **4**, leaving `1 2`.
+      3. Popped order: 3, 5, 4.
+      4. B pops 4 before 5, which would be FIFO order for those two. C is the push order of the first three items. D assumes all pops happen at the end.
+      5. So the answer is **A**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What is the value of the postfix expression `2 3 4 * +`?
+    options:
+      - '20'
+      - '9'
+      - '24'
+      - '14'
+    answer: D
+    solution: |
+      1. Push 2, 3, 4: stack `2 3 4`.
+      2. `*`: pop 4 (right) and 3 (left), push $3 \times 4 = 12$: stack `2 12`.
+      3. `+`: pop 12 and 2, push $2 + 12 = 14$.
+      4. In infix this is `2 + 3 * 4`.
+      5. A is `(2 + 3) * 4`, applying the operators left to right as if it were infix. B is $2 + 3 + 4$. C is $2 \times 3 \times 4$.
+      6. So the answer is **D**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about abstract data types (ADTs) are true? Select all that apply.
+    options:
+      - 'An ADT is defined by its operations and the rules they follow, not by a memory layout'
+      - 'One ADT can have several implementations with different costs'
+      - 'A stack ADT allows reading any item by index'
+      - 'Code that uses only the ADT''s operations works with any correct implementation'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: that is the lesson's definition of an ADT.
+      2. B is true: a stack can sit on a dynamic array (amortised $O(1)$) or a linked list (worst-case $O(1)$).
+      3. C is false: stacks and queues deliberately forbid indexing and inserting in the middle.
+      4. D is true: that is the point of separating interface from implementation.
+      5. So the answer is **A, B, D**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Following the lesson's rule, what should you use for a FIFO queue in everyday Python code?
+    options:
+      - 'A `list` with `append` and `pop(0)`'
+      - '`collections.deque` with `append` and `popleft()`'
+      - 'A `list` with `insert(0, x)` and `pop()`'
+      - '`heapq` with `heappush` and `heappop`'
+    answer: B
+    solution: |
+      1. `deque` adds and removes at both ends in $O(1)$, so `append` plus `popleft` is an $O(1)$ queue.
+      2. A gives correct answers, but `pop(0)` shifts every remaining item: $\Theta(n)$ per dequeue.
+      3. C has the same problem at the other end: `insert(0, x)` shifts every item.
+      4. D is a priority queue: it removes the smallest item, not the oldest.
+      5. So the answer is **B**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      For `d = collections.deque(...)` holding $n$ items, which operations take $O(1)$ time? Select all that apply.
+    options:
+      - '`d.appendleft(x)`'
+      - '`d.pop()`'
+      - '`d[len(d) // 2]`'
+      - '`d.popleft()`'
+      - '`d.append(x)`'
+    answer: [A, B, D, E]
+    solution: |
+      1. A deque is a doubly linked list of blocks of 64 items, so all four end operations are $O(1)$: A, B, D and E are true.
+      2. C is false: reaching the middle means walking through about $n/2$ items' worth of blocks, $O(n)$.
+      3. So the answer is **A, B, D, E**.
+
+  - id: q039
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      You implement a stack on a Python list. Where should the top of the stack be?
+    options:
+      - 'At index 0, so the top is easy to find'
+      - 'In the middle, to balance the work'
+      - 'It makes no difference to the cost'
+      - 'At the end of the list, so push is `append` and pop is `pop()`'
+    answer: D
+    solution: |
+      1. Appending and popping at the end of a dynamic array are $O(1)$ amortised, because no items shift.
+      2. A puts the top at the front: `insert(0, x)` and `pop(0)` shift every item, $O(n)$ per operation (a common mistake in the lesson).
+      3. B makes no sense for a stack, which only changes at one end.
+      4. C is false for the reason in A.
+      5. So the answer is **D**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A ring-buffer queue has capacity 8, `front = 6` and `size = 4`, as in the lesson's picture. You dequeue twice and then enqueue `x`. At which index is `x` stored?
+    options:
+      - '6'
+      - '10'
+      - '2'
+      - '0'
+    answer: C
+    solution: |
+      1. Each dequeue moves `front` one step with wrap-around: `front` = (6 + 1) % 8 = 7, then (7 + 1) % 8 = 0. The size drops to 2.
+      2. The back is `(front + size) % capacity = (0 + 2) % 8 = 2`, so `x` goes to index 2.
+      3. Check: the queue held `a b c d` at indices 6, 7, 0, 1; after removing `a` and `b`, `c d` sit at 0 and 1, and the next slot is 2.
+      4. A is the old front. B (10) forgets the modulo, which would write past the end of the array. D is the new front, where `c` lives.
+      5. So the answer is **C**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      import operator
+      OPS = {"+": operator.add, "-": operator.sub,
+             "*": operator.mul, "/": operator.truediv}
+
+      def eval_postfix(expr):
+          stack = []
+          for tok in expr.split():
+              if tok in OPS:
+                  right = stack.pop()
+                  left = stack.pop()
+                  stack.append(OPS[tok](left, right))
+              else:
+                  stack.append(float(tok))
+          return stack[0]
+
+      print(eval_postfix("10 2 8 * + 3 -"), eval_postfix("6 2 / 3 -"))
+    options:
+      - '`23.0 0.0`'
+      - '`93.0 0.0`'
+      - '`23 0`'
+      - '`93 0`'
+    answer: A
+    solution: |
+      1. First expression. Push 10, 2, 8: `10 2 8`. `*`: right = 8, left = 2, push 16: `10 16`. `+`: push 26. Push 3: `26 3`. `-`: right = 3, left = 26, push 23.0.
+      2. Second expression. Push 6, 2. `/`: right = 2, left = 6, push $6/2 = 3.0$. Push 3. `-`: $3.0 - 3.0 = 0.0$.
+      3. Every number was converted with `float(tok)`, so the results print as `23.0` and `0.0`.
+      4. B and D read the first expression as infix from left to right, $(10 + 2) \times 8 - 3 = 93$; postfix applies each operator to the two most recent values, so `*` acts on 2 and 8 first.
+      5. C and D forget that the operands are floats, so the output keeps the `.0`.
+      6. So the answer is **A**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's bracket checker, what does `print(balanced("a[(b])"))` print?
+    code: |
+      PAIRS = {")": "(", "]": "[", "}": "{"}
+
+      def balanced(text):
+          stack = []
+          for i, ch in enumerate(text):
+              if ch in "([{":
+                  stack.append((ch, i))
+              elif ch in PAIRS:
+                  if not stack:
+                      return f"unexpected {ch!r} at position {i}"
+                  opener, j = stack.pop()
+                  if opener != PAIRS[ch]:
+                      return f"{opener!r} at {j} closed by {ch!r} at {i}"
+          if stack:
+              opener, j = stack[-1]
+              return f"{opener!r} at position {j} is never closed"
+          return "balanced"
+
+      print(balanced("a[(b])"))
+    options:
+      - '`balanced`'
+      - "`'[' at 1 closed by ')' at 5`"
+      - "`'(' at 2 closed by ']' at 4`"
+      - "`'[' at position 1 is never closed`"
+    answer: C
+    solution: |
+      1. Index 0 `a`: ignored. Index 1 `[`: push `('[', 1)`. Index 2 `(`: push `('(', 2)`. Index 3 `b`: ignored.
+      2. Index 4 `]`: the stack is not empty, so pop the **most recent** opener, `('(', 2)`. `PAIRS[']']` is `'['`, which differs from `'('`, so the function returns at once: `'(' at 2 closed by ']' at 4`.
+      3. A is wrong: the brackets are crossed, not nested, even though each kind appears once open and once closed.
+      4. B would need the `[` to be compared first, but the stack returns the most recent opener, and the function stops at index 4 before reaching index 5.
+      5. D is the message for leftovers at the end; the loop never gets that far.
+      6. So the answer is **C**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      A bracket checker pushes openers and pops on closers correctly, but forgets the final test that the stack is empty at the end. Which inputs does it wrongly accept? Select all that apply.
+    options:
+      - '`((`'
+      - '`(()`'
+      - '`())`'
+      - '`(]`'
+      - '`{[`'
+    answer: [A, B, E]
+    solution: |
+      1. A: both `(` are pushed and nothing is popped; with no final check, the leftovers are ignored and the string is accepted. Wrong acceptance.
+      2. B: `(`, `(` pushed, `)` pops one; one `(` is left over and ignored. Wrong acceptance.
+      3. C is still rejected: the second `)` arrives with an empty stack, which the closer check catches.
+      4. D is still rejected: `]` pops `(`, which is not its partner.
+      5. E: `{` and `[` are pushed and never closed; accepted wrongly, like A.
+      6. The lesson's common-mistakes list warns exactly about this: a check that never inspects the stack after the loop accepts `"(("`.
+      7. So the answer is **A, B, E**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A queue is built from two stacks `_in` and `_out` (Python lists, top at the end). `enqueue` appends to `_in`; `dequeue` first pours `_in` into `_out` **only if `_out` is empty**, then pops `_out`. Starting empty, you enqueue 1, 2, 3, dequeue, enqueue 4, dequeue. What is returned, and what are the two stacks afterwards?
+    options:
+      - 'Returns 1 then 2; `_in = [4]`, `_out = [3]`'
+      - 'Returns 1 then 2; `_in = []`, `_out = [4, 3]`'
+      - 'Returns 3 then 4; `_in = [1, 2]`, `_out = []`'
+      - 'Returns 1 then 2; `_in = [3, 4]`, `_out = []`'
+    answer: A
+    solution: |
+      1. Enqueue 1, 2, 3: `_in = [1, 2, 3]`, `_out = []`.
+      2. First dequeue: `_out` is empty, so pour: pop 3, 2, 1 from `_in` and push them, giving `_out = [3, 2, 1]` (1 on top). Pop returns **1**; `_out = [3, 2]`.
+      3. Enqueue 4: `_in = [4]`.
+      4. Second dequeue: `_out` is not empty, so no pour. Pop returns **2**; `_out = [3]`, `_in = [4]`.
+      5. B would come from pouring on every dequeue, which the description forbids (and which would break FIFO order in general).
+      6. C treats the structure as a single stack (LIFO).
+      7. D puts 3 back into `_in`, but items never move from `_out` back to `_in`.
+      8. So the answer is **A**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      The infix-to-postfix converter releases waiting operators with `>=`. What does this program print, and what is the value of the result?
+    code: |
+      def to_postfix(expr):
+          prec = {"+": 1, "-": 1, "*": 2, "/": 2}
+          out, ops = [], []
+          for tok in expr.split():
+              if tok in prec:
+                  while ops and ops[-1] != "(" and prec[ops[-1]] >= prec[tok]:
+                      out.append(ops.pop())
+                  ops.append(tok)
+              elif tok == "(":
+                  ops.append(tok)
+              elif tok == ")":
+                  while ops[-1] != "(":
+                      out.append(ops.pop())
+                  ops.pop()
+              else:
+                  out.append(tok)
+          while ops:
+              out.append(ops.pop())
+          return " ".join(out)
+
+      print(to_postfix("8 - 3 - 2"))
+    options:
+      - '`8 3 2 - -`, whose value is 7'
+      - '`8 3 - 2 -`, whose value is 3'
+      - '`8 3 - 2 -`, whose value is 7'
+      - '`8 - 3 - 2`, whose value is 3'
+    answer: B
+    solution: |
+      1. `8`: output `8`. `-`: the operator stack is empty, push it.
+      2. `3`: output `8 3`. Second `-`: the waiting `-` has precedence 1, and $1 \ge 1$, so it is released first: output `8 3 -`; then push the new `-`.
+      3. `2`: output `8 3 - 2`. End: pop the last `-`: `8 3 - 2 -`.
+      4. Evaluate: $8 - 3 = 5$, then $5 - 2 = 3$. That matches the left-to-right grouping $(8 - 3) - 2$.
+      5. A is what `>` would produce: the first `-` waits, giving $8 - (3 - 2) = 7$, the wrong grouping. That is why the lesson uses `>=` for left-associative operators.
+      6. C has the right string but the value of the wrong grouping.
+      7. D is the infix input unchanged; the function always moves operators after their operands.
+      8. So the answer is **B**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the two-stack queue (pour `_in` into `_out` only when `_out` is empty) are true? Select all that apply.
+    options:
+      - 'A single `dequeue` can move $n$ items from one stack to the other'
+      - 'Its $O(1)$ amortised bound only holds if the items arrive in random order'
+      - 'Each item is pushed onto `_in` once, moved to `_out` once and popped once, so it takes at most 3 stack operations over its life'
+      - '$n$ enqueues followed by $n$ dequeues cost $\Theta(n^2)$ in total'
+      - 'Pouring on every dequeue, even when `_out` is not empty, would break the FIFO order'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: the first dequeue after many enqueues pours all of `_in`.
+      2. B is false: the argument counts operations per item and holds for every sequence; that is what amortised means.
+      3. C is true: this is the aggregate argument from the lesson, giving $O(1)$ amortised per operation.
+      4. D is false: by C the total is at most $3n$ stack operations plus the $n$ dequeue calls, so $\Theta(n)$.
+      5. E is true: pouring newer items on top of older ones still in `_out` would put the newer ones first.
+      6. So the answer is **A, C, E**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      The sliding-window maximum keeps a deque of indices whose values decrease from front to back. What does this program print?
+    code: |
+      from collections import deque
+
+      values = [1, 3, -1, -3, 5, 3, 6, 7]
+      k = 3
+      dq, out = deque(), []
+      for i, v in enumerate(values):
+          while dq and values[dq[-1]] <= v:
+              dq.pop()
+          dq.append(i)
+          if dq[0] <= i - k:
+              dq.popleft()
+          if i >= k - 1:
+              out.append(values[dq[0]])
+          if i == 3:
+              print(list(dq), out)
+    options:
+      - '`[1, 2, 3] [3, 3]`'
+      - '`[2, 3] [3, -1]`'
+      - '`[3] [3, -3]`'
+      - '`[0, 1, 2, 3] [3, 3]`'
+    answer: A
+    solution: |
+      1. `i = 0`, `v = 1`: deque `[0]`.
+      2. `i = 1`, `v = 3`: `values[0] = 1 <= 3`, so index 0 is dominated and popped; deque `[1]`.
+      3. `i = 2`, `v = -1`: `3 <= -1` is false, nothing popped; deque `[1, 2]`. Now `i >= 2`, so output `values[1] = 3`: `out = [3]`.
+      4. `i = 3`, `v = -3`: `-1 <= -3` is false; deque `[1, 2, 3]`. The front index 1 is not `<= 3 - 3 = 0`, so it stays. Output `values[1] = 3`: `out = [3, 3]`. Print `[1, 2, 3] [3, 3]`.
+      5. B drops index 1 too early: the window at `i = 3` covers indices 1, 2, 3, so 3 is still inside it.
+      6. C keeps only the newest index, but -3 does not dominate the larger values before it.
+      7. D keeps index 0, which was popped at `i = 1` because the newer 3 is both larger and will outlive it.
+      8. So the answer is **A**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about stacks, recursion and evaluation are true? Select all that apply.
+    options:
+      - 'Each function call pushes a frame holding its local variables and where to return to'
+      - 'The call stack is a FIFO queue: the first function called is the first to return'
+      - 'Managing an explicit stack lets a recursive algorithm run without hitting Python''s recursion limit'
+      - 'Python compiles `a + b * c` into instructions that push operands and apply operators to the top of a stack'
+      - 'The lesson''s `total_nested`, which uses an explicit stack, fails with `RecursionError` on 5000 levels of nesting'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: that is how each call gets its own local variables.
+      2. B is false: the most recently called function returns first, so the call stack is LIFO.
+      3. C is true: an explicit stack is just a list on the heap, limited by memory rather than by the recursion limit of about 1000 frames.
+      4. D is true: the lesson describes Python's bytecode interpreter as stack-based, like postfix evaluation.
+      5. E is false: `total_nested` has no recursion at all, which is exactly why the lesson's 5000-level example works.
+      6. So the answer is **A, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Hash tables
+  # ------------------------------------------------------------------
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A hash table stores 600 keys in 800 buckets. What is its load factor $\alpha$?
+    options:
+      - '0.75'
+      - '1.33'
+      - '200'
+      - '0.6'
+    answer: A
+    solution: |
+      1. The load factor is $\alpha = n/m$, keys divided by buckets.
+      2. $\alpha = 600/800 = 0.75$.
+      3. B is $m/n = 800/600$, the ratio the wrong way round.
+      4. C is $m - n$, the number of buckets left over, which is not the load factor.
+      5. D does not follow from these numbers ($600/1000$).
+      6. So the answer is **A**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which are properties a good hash function for a hash table should have? Select all that apply.
+    options:
+      - 'Equal keys always get equal hashes'
+      - 'It never produces collisions'
+      - 'It spreads similar keys such as `"user1"`, `"user2"` evenly over the buckets'
+      - 'It is fast to compute'
+      - 'Its output is always smaller than the number of buckets'
+    answer: [A, C, D]
+    solution: |
+      1. A is required: if `a == b` but their hashes differ, a lookup for `b` searches the wrong bucket and misses `a`.
+      2. B is impossible: there are far more possible keys than buckets, so collisions are unavoidable.
+      3. C is required: the lesson calls this uniformity, and its sum-of-codes example shows how bad hashes crowd similar keys together.
+      4. D is required: the hash runs on every lookup.
+      5. E is not required: the table reduces any hash with $h(k) \bmod m$; Python's own hashes are huge numbers.
+      6. So the answer is **A, C, D**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In CPython, `hash(42)` is 42. In a table with $m = 8$ buckets, which bucket does the key 42 go to?
+    options:
+      - '42'
+      - '5'
+      - '2'
+      - '0'
+    answer: C
+    solution: |
+      1. The bucket is $h(k) \bmod m = 42 \bmod 8$.
+      2. $42 = 5 \cdot 8 + 2$, so the remainder is 2.
+      3. A forgets to reduce modulo $m$; there is no bucket 42 among 8.
+      4. B is the quotient $\lfloor 42/8 \rfloor$, not the remainder.
+      5. D would be right for a multiple of 8, which 42 is not.
+      6. So the answer is **C**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In a linear-probing hash table, why is a deleted key replaced by a **tombstone** rather than simply emptying its slot?
+    options:
+      - 'To remember the deleted value in case it is inserted again'
+      - 'Because Python cannot store `None` in a list'
+      - 'To keep the load factor exactly constant'
+      - 'An empty slot would stop later lookups early, so keys stored further along the probe sequence could no longer be found'
+    answer: D
+    solution: |
+      1. A lookup follows the probe sequence and stops at the key or at an **empty** slot.
+      2. If the deleted key sat between a key's home slot and its actual slot, emptying it would make the lookup stop there and wrongly report that key as missing.
+      3. A tombstone means "deleted, keep probing past me", so lookups skip it, and insertions may reuse it.
+      4. A is wrong: the tombstone stores no value.
+      5. B is wrong: lists hold `None` happily; the lesson's own tables use it for empty slots.
+      6. C is wrong: tombstones actually make the table fuller, which is why it is rebuilt now and then.
+      7. So the answer is **D**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which of these can be used as keys in a Python `dict`? Select all that apply.
+    options:
+      - '`[1, 2]`'
+      - '`"12"`'
+      - '`{1: 2}`'
+      - '`(1, 2)`'
+      - '`frozenset({1, 2})`'
+    answer: [B, D, E]
+    solution: |
+      1. A key must be hashable: its hash must never change while it is in the table, which in practice means immutable.
+      2. A is a list, which is mutable, so it is unhashable: using it raises `TypeError`.
+      3. B is a string: immutable and hashable.
+      4. C is a dict: mutable, unhashable.
+      5. D is a tuple of hashable items: hashable.
+      6. E is a `frozenset`, the immutable version of a set: hashable.
+      7. So the answer is **B, D, E**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Under simple uniform hashing, what is the expected cost of an **unsuccessful** search in a separate-chaining table with load factor $\alpha$?
+    options:
+      - '$\Theta(1/\alpha)$'
+      - '$\Theta(1 + \alpha)$'
+      - '$\Theta(n)$'
+      - '$\Theta(1 + \alpha^2)$'
+    answer: B
+    solution: |
+      1. An unsuccessful search computes the hash and finds the bucket (the "1"), then scans the whole chain.
+      2. Under simple uniform hashing the expected chain length is $\alpha$, so the expected cost is $\Theta(1 + \alpha)$.
+      3. A would get cheaper as the table fills, which is backwards.
+      4. C is the **worst case**, when every key lands in one bucket, not the expected cost.
+      5. D has the shape of linear probing's formula, which grows sharply near $\alpha = 1$; chaining grows only linearly in $\alpha$.
+      6. So the answer is **B**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A linear-probing table has $m = 7$ slots and $h(k) = k \bmod 7$. You insert 8, 15, 1, 22 in that order, then look up 29. How many slots does the lookup examine?
+    options:
+      - '5'
+      - '4'
+      - '1'
+      - '6'
+    answer: A
+    solution: |
+      1. All of 8, 15, 1, 22 are $\equiv 1 \pmod 7$. 8 goes to slot 1; 15 probes 1 then lands in 2; 1 lands in 3; 22 lands in 4.
+      2. $29 \bmod 7 = 1$. The lookup examines slots 1 (8), 2 (15), 3 (1), 4 (22) and then slot 5, which is empty, so it stops: 29 is absent.
+      3. That is 5 slots examined.
+      4. B forgets that the final empty slot must also be examined to know the search is over.
+      5. C would be true only if slot 1 were empty or held 29.
+      6. D counts one slot too many: the search stops at the first empty slot.
+      7. So the answer is **A**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      def sum_hash(s):
+          return sum(ord(c) for c in s)
+
+      def poly_hash(s, B=31, M=2**61 - 1):
+          h = 0
+          for c in s:
+              h = (h * B + ord(c)) % M
+          return h
+
+      print(sum_hash("stop") == sum_hash("pots"),
+            poly_hash("stop") == poly_hash("pots"))
+    options:
+      - '`True True`'
+      - '`False False`'
+      - '`False True`'
+      - '`True False`'
+    answer: D
+    solution: |
+      1. `"stop"` and `"pots"` are anagrams: they contain the same characters in a different order.
+      2. `sum_hash` adds the character codes, and addition ignores order, so the two sums are equal: `True`.
+      3. `poly_hash` uses Horner's rule, $h \leftarrow hB + s_i$, so each character is multiplied by a different power of $B$ depending on its position; the order matters and the hashes differ: `False`.
+      4. A assumes the polynomial hash also ignores order. B assumes the sum differs. C swaps the two results.
+      5. So the answer is **D**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      With the polynomial hash $h \leftarrow h \cdot 31 + \text{ord}(c)$ (starting from $h = 0$, no modulus needed here), what is the hash of `"ab"`? (`ord("a")` is 97 and `ord("b")` is 98.)
+    options:
+      - '195'
+      - '3105'
+      - '3135'
+      - '3007'
+    answer: B
+    solution: |
+      1. Start $h = 0$. Character `a`: $h = 0 \cdot 31 + 97 = 97$.
+      2. Character `b`: $h = 97 \cdot 31 + 98 = 3007 + 98 = 3105$.
+      3. A (195) is $97 + 98$, the sum of the codes, which is the bad hash from the lesson.
+      4. C (3135) is the hash of `"ba"`: $98 \cdot 31 + 97$. The difference shows that order matters.
+      5. D (3007) forgets to add the last character.
+      6. So the answer is **B**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Knuth's formula gives the expected number of probes for an **unsuccessful** search with linear probing as $\frac{1}{2}\left(1 + \frac{1}{(1-\alpha)^2}\right)$. What is it at $\alpha = 0.75$?
+    options:
+      - '8.5'
+      - '2.5'
+      - '4'
+      - '16'
+    answer: A
+    solution: |
+      1. $1 - \alpha = 0.25$, so $(1 - \alpha)^2 = 0.0625$ and $\frac{1}{0.0625} = 16$.
+      2. $\frac{1}{2}(1 + 16) = 8.5$.
+      3. B (2.5) is the **successful** search formula $\frac{1}{2}\left(1 + \frac{1}{1-\alpha}\right)$ at $\alpha = 0.75$.
+      4. C (4) is $\frac{1}{1-\alpha}$ alone, forgetting the square and the halving.
+      5. D (16) forgets the $\frac{1}{2}(1 + \dots)$ around the fraction.
+      6. At $\alpha = 0.5$ the same formula gives 2.5, so going from half full to three quarters full more than triples the cost of a miss.
+      7. So the answer is **A**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      A linear-probing table of 7 slots with $h(k) = k \bmod 7$ holds 10, 24, 3, 17 in slots 3, 4, 5, 6 (all four hash to slot 3). Someone deletes 24 by **emptying** slot 4 instead of leaving a tombstone. Which lookups now give a wrong answer? Select all that apply.
+    options:
+      - 'Looking up 10'
+      - 'Looking up 3'
+      - 'Looking up 17'
+      - 'Looking up 31, which was never inserted'
+    answer: [B, C]
+    solution: |
+      1. Every one of these keys hashes to slot 3, so each lookup starts at slot 3 and stops at the key or an empty slot.
+      2. A finds 10 in slot 3 at once: still correct.
+      3. B probes slot 3 (10), then slot 4, now empty, and stops: it reports 3 missing although 3 is in slot 5. Wrong.
+      4. C also stops at empty slot 4 and misses 17 in slot 6. Wrong.
+      5. D stops at slot 4 and reports 31 missing, which is the correct answer (it just gets there sooner).
+      6. So the answer is **B, C**.
+
+  - id: q060
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      This is the lesson's chaining map, cut to insertion. How many buckets does it have after 13 distinct keys are inserted?
+    code: |
+      class ChainedHashMap:
+          def __init__(self, buckets=8):
+              self._b = [[] for _ in range(buckets)]
+              self._n = 0
+          def __setitem__(self, key, value):
+              chain = self._b[hash(key) % len(self._b)]
+              for i, (k, _) in enumerate(chain):
+                  if k == key:
+                      chain[i] = (key, value)
+                      return
+              chain.append((key, value))
+              self._n += 1
+              if self._n / len(self._b) > 0.75:
+                  self._resize(2 * len(self._b))
+          def _resize(self, new_m):
+              old = self._b
+              self._b = [[] for _ in range(new_m)]
+              for chain in old:
+                  for k, v in chain:
+                      self._b[hash(k) % new_m].append((k, v))
+
+      m = ChainedHashMap()
+      for i in range(1, 14):
+          m[i] = i
+      print(len(m._b))
+    options:
+      - '16'
+      - '24'
+      - '32'
+      - '64'
+    answer: C
+    solution: |
+      1. With 8 buckets, the check `n / 8 > 0.75` first holds at $n = 7$ ($7/8 = 0.875$), so the 7th key doubles the table to 16.
+      2. With 16 buckets, `n / 16 > 0.75` first holds at $n = 13$ ($13/16 = 0.8125$; $12/16$ is exactly 0.75, not more), so the 13th key doubles it to 32.
+      3. The program prints 32.
+      4. A forgets the second resize, at exactly the 13th key.
+      5. B is not possible: the table only ever doubles from 8.
+      6. D would need a third resize, which only happens at $n = 25$.
+      7. So the answer is **C**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      3,000 keys are hashed uniformly into $m = 1{,}000{,}000$ buckets. About how many pairs of keys are expected to collide?
+    options:
+      - 'About 0.003'
+      - 'About 4.5'
+      - 'About 9'
+      - 'About 1,500'
+    answer: B
+    solution: |
+      1. There are $\binom{n}{2} = \frac{n(n-1)}{2}$ pairs, each colliding with probability $\frac{1}{m}$.
+      2. Expected colliding pairs $= \frac{3000 \cdot 2999}{2 \cdot 10^6} = \frac{8{,}997{,}000}{2{,}000{,}000} \approx 4.5$.
+      3. So even with a table over 300 times bigger than the number of keys, several collisions are expected: the birthday paradox. The probability of at least one collision is about 0.99.
+      4. A is $n/m$, the load factor, which badly underestimates collisions.
+      5. C forgets to divide the number of ordered pairs by 2.
+      6. D is $n/2$, which has nothing to do with $m$.
+      7. So the answer is **B**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about CPython's `dict` are true? Select all that apply.
+    options:
+      - 'It uses separate chaining with a linked list in each bucket'
+      - 'Since Python 3.7, iterating over a dict follows insertion order, as a language guarantee'
+      - 'It stores each key''s hash next to the entry and compares hashes before calling `==`'
+      - 'The hash of a string is the same every time Python starts, so it can be saved to a file and reused'
+      - 'It is an open-addressing table whose probe sequence is driven by the higher bits of the hash'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: CPython's dict uses open addressing, with no chains.
+      2. B is true: Python 3.6 introduced the compact, ordered layout and 3.7 made the order a guarantee.
+      3. C is true: comparing cached hashes skips almost every `==` call between unequal keys.
+      4. D is false: string hashes use SipHash with a random key chosen when Python starts, to defend against hash flooding.
+      5. E is true: the next index is roughly `5*i + 1 + perturb`, with `perturb` shifted right each step, which avoids primary clustering.
+      6. So the answer is **B, C, E**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      An attacker who knows a web server's hash function sends $n$ form fields whose names all land in the same bucket. What is the total cost of inserting them all into the server's hash table?
+    options:
+      - '$\Theta(n \log n)$'
+      - '$\Theta(n)$'
+      - '$\Theta(2^n)$'
+      - '$\Theta(n^2)$'
+    answer: D
+    solution: |
+      1. With every key in one bucket, the table is a linked list (or one long probe run) in disguise.
+      2. Inserting the $i$-th key first scans the $i - 1$ keys already there to check for a duplicate, so the total is $0 + 1 + \dots + (n - 1) = \Theta(n^2)$.
+      3. B is the expected cost with a good, unknown hash function, which is exactly what the attack destroys.
+      4. A would need a balanced structure inside each bucket, which a plain table does not have.
+      5. C is far too large: each insertion costs at most linear time.
+      6. This is the hash-flooding attack that made Python randomise string hashes by default in version 3.3.
+      7. So the answer is **D**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about hashing your own objects in Python are true? Select all that apply.
+    options:
+      - 'If a class defines `__eq__` but not `__hash__`, Python makes its instances unhashable'
+      - 'It is fine to define `__hash__` as `id(self)` while `__eq__` compares the fields'
+      - 'If an object is mutated after being used as a key, so that its hash changes, the dict may never find it again'
+      - '`@dataclass(frozen=True)` gives a `__hash__` built from the fields, consistent with its `__eq__`'
+      - '`hash(1) != hash(1.0)`, because the two values have different types'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: Python protects you from a hash that disagrees with your equality by setting `__hash__` to `None`.
+      2. B is false: two equal objects (same fields) would usually have different ids and so different hashes, breaking the rule that equal keys have equal hashes.
+      3. C is true: the entry sits in the bucket for its old hash, and lookups go to the bucket for the new one.
+      4. D is true: the lesson recommends it for exactly this reason.
+      5. E is false: equal numbers hash equally across types, so `hash(1) == hash(1.0) == hash(True)`.
+      6. So the answer is **A, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Heaps and priority queues
+  # ------------------------------------------------------------------
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      In a heap stored in a 0-based array, what are the parent and the children of the node at index 9?
+    options:
+      - 'Parent 4, children 19 and 20'
+      - 'Parent 4, children 18 and 19'
+      - 'Parent 3, children 19 and 20'
+      - 'Parent 5, children 18 and 19'
+    answer: A
+    solution: |
+      1. Children: $2i + 1 = 19$ and $2i + 2 = 20$.
+      2. Parent: $\lfloor (i - 1)/2 \rfloor = \lfloor 8/2 \rfloor = 4$.
+      3. B uses the 1-based child formulas $2i$ and $2i + 1$, a common off-by-one mistake.
+      4. C gets the parent wrong: index 3's children are 7 and 8, not 9.
+      5. D rounds $9/2$ up for the parent and uses the 1-based child formulas.
+      6. So the answer is **A**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which arrays are valid min-heaps? Select all that apply.
+    options:
+      - '`[3, 4, 5, 1]`'
+      - '`[1, 4, 2, 5, 6, 3]`'
+      - '`[2, 3, 4, 5, 2]`'
+      - '`[1, 1, 1]`'
+      - '`[10, 20, 15, 25, 30, 16, 17]`'
+    answer: [B, D, E]
+    solution: |
+      1. Test every non-root index $i$ against its parent at $(i - 1)//2$.
+      2. A: index 3 holds 1, its parent index 1 holds 4, and $1 < 4$. Invalid.
+      3. B: 4 and 2 have parent 1; 5 and 6 have parent 4; 3 has parent 2. Valid, though not sorted.
+      4. C: index 4 holds 2, its parent index 1 holds 3, and $2 < 3$. Invalid, even though the top looks fine.
+      5. D: equal keys satisfy "less than or equal". Valid.
+      6. E: 20, 15 ≥ 10; 25, 30 ≥ 20; 16, 17 ≥ 15. Valid.
+      7. So the answer is **B, D, E**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      For a binary heap of $n$ items, which operations cost $O(\log n)$ but not $O(1)$? Select all that apply.
+    options:
+      - '`heapq.heappush(h, x)`'
+      - '`heapq.heappop(h)`'
+      - 'Peeking at the minimum with `h[0]`'
+      - '`heapq.heapify(h)` on an unordered list'
+      - '`heapq.heapreplace(h, x)`'
+    answer: [A, B, E]
+    solution: |
+      1. A: push appends and sifts up along one path of length at most $\lfloor \log_2 n \rfloor$: $O(\log n)$.
+      2. B: pop moves the last item to the root and sifts down one path: $O(\log n)$.
+      3. C is $O(1)$: the minimum is always at the root.
+      4. D is $O(n)$: bottom-up heapify is linear, which is more than $O(\log n)$.
+      5. E: pop then push in one sift-down: $O(\log n)$.
+      6. So the answer is **A, B, E**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Python's `heapq` only provides a min-heap. What is the lesson's way to get a max-heap of numbers?
+    options:
+      - 'Call `heapq.heapify(h, reverse=True)`'
+      - 'Pop from the end of the list with `h.pop()`'
+      - 'Sort the list in reverse first'
+      - 'Push the negated keys, and negate again when popping'
+    answer: D
+    solution: |
+      1. Negation reverses the order: the largest number has the smallest negation, so a min-heap of $-x$ pops the largest $x$ first.
+      2. A: `heapify` has no `reverse` argument.
+      3. B: the last item of a heap is not the maximum; a heap is far from sorted.
+      4. C: a reverse-sorted list is not a min-heap, so `heappop` on it would return the largest only by accident and break on the next push.
+      5. So the answer is **D**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which cost statements about priority-queue implementations are correct? Select all that apply.
+    options:
+      - 'Unsorted dynamic array: `pop` (remove the minimum) is $O(n)$'
+      - 'Sorted dynamic array: `push` is $O(1)$'
+      - 'Binary heap: `peek` is $O(1)$'
+      - 'Binary heap: `push` is $O(\log n)$'
+      - 'Binary heap: `pop` is $O(1)$'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: the minimum could be anywhere, so it must be found by a scan.
+      2. B is false: keeping the array sorted means shifting items to insert, $O(n)$.
+      3. C is true: the minimum sits at the root, `a[0]`.
+      4. D is true: append and sift up along one path.
+      5. E is false: after removing the root, sift-down needs $O(\log n)$ to repair the order.
+      6. So the answer is **A, C, D**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      What is the height of a complete binary tree with 100 nodes (counting edges, so a single node has height 0)?
+    options:
+      - '6'
+      - '7'
+      - '10'
+      - '50'
+    answer: A
+    solution: |
+      1. A complete tree with $n$ nodes has height $\lfloor \log_2 n \rfloor$.
+      2. $2^6 = 64 \le 100 < 128 = 2^7$, so the height is 6. Check: levels 0 to 5 hold $2^6 - 1 = 63$ nodes, and the remaining 37 sit on level 6.
+      3. B (7) counts levels (nodes on a path) rather than edges.
+      4. C (10) is roughly $\sqrt{100}$, not a logarithm.
+      5. D (50) is $n/2$, about the number of leaves.
+      6. So the answer is **A**.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Starting from an empty min-heap, you push 4, 7, 2, 9, 1 with sift-up. What is the array afterwards?
+    options:
+      - '`[1, 2, 4, 7, 9]`'
+      - '`[1, 4, 2, 9, 7]`'
+      - '`[1, 2, 4, 9, 7]`'
+      - '`[1, 7, 2, 9, 4]`'
+    answer: C
+    solution: |
+      1. Push 4: `[4]`. Push 7: index 1, parent 4 is smaller, stop: `[4, 7]`.
+      2. Push 2: index 2, parent `a[0] = 4` is bigger, swap: `[2, 7, 4]`.
+      3. Push 9: index 3, parent index 1 holds 7, stop: `[2, 7, 4, 9]`.
+      4. Push 1: index 4, parent index 1 holds 7, swap: `[2, 1, 4, 9, 7]`; now at index 1, parent 2, swap: `[1, 2, 4, 9, 7]`.
+      5. A is the sorted order, which a heap does not produce in general.
+      6. B forgets that 2 moved to the root at the third push.
+      7. D stops the last sift-up too early and misplaces 4 and 7.
+      8. So the answer is **C**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      The min-heap `[2, 4, 3, 8, 5, 7]` is popped once with the lesson's method (move the last item to the root, then sift down). Which array remains?
+    options:
+      - '`[3, 4, 7, 8, 5]`'
+      - '`[3, 4, 5, 7, 8]`'
+      - '`[7, 4, 3, 8, 5]`'
+      - '`[4, 5, 3, 8, 7]`'
+    answer: A
+    solution: |
+      1. Remember the root 2. Move the last item, 7, to the root: `[7, 4, 3, 8, 5]`.
+      2. Sift down from index 0: children are 4 (index 1) and 3 (index 2). The smaller is 3, and $7 > 3$, so swap: `[3, 4, 7, 8, 5]`.
+      3. Index 2 has children at 5 and 6, both past the end, so stop. The pop returns 2.
+      4. B sorts the rest, which a pop never does.
+      5. C forgets to sift down after moving 7 to the root.
+      6. D comes from always swapping with the **left** child: 7 swaps with 4 and then with 5, giving `[4, 5, 3, 8, 7]`, where the root 4 is larger than its child 3, so the heap property is broken.
+      7. So the answer is **A**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Bottom-up heapify (sift down every node with a child, from index $n//2 - 1$ down to 0) is run on `[9, 5, 7, 1, 3]`. What is the result?
+    options:
+      - '`[1, 3, 5, 7, 9]`'
+      - '`[1, 3, 7, 5, 9]`'
+      - '`[1, 5, 7, 9, 3]`'
+      - '`[1, 9, 7, 5, 3]`'
+    answer: B
+    solution: |
+      1. $n = 5$, so the loop visits $i = 1$, then $i = 0$.
+      2. $i = 1$: `a[1] = 5` has children 1 (index 3) and 3 (index 4); the smaller is 1, swap: `[9, 1, 7, 5, 3]`. Index 3 has no children: stop.
+      3. $i = 0$: `a[0] = 9` has children 1 and 7; swap with 1: `[1, 9, 7, 5, 3]`. Now at index 1, children 5 and 3; swap with 3: `[1, 3, 7, 5, 9]`. Index 4 has no children: stop.
+      4. A is the sorted array; heapify only makes a heap.
+      5. C is not even a heap: index 4 holds 3, which is smaller than its parent 5 at index 1.
+      6. D stops sifting 9 after one swap, leaving 9 above 5 and 3.
+      7. So the answer is **B**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Why does the lesson push `(priority, count, item)` onto a `heapq` heap, with `count` from `itertools.count()`? Select all that apply.
+    options:
+      - 'The unique counts settle every tie, so the items themselves are never compared'
+      - 'Items with equal priority come out in the order they were pushed'
+      - 'It makes `heappop` run in $O(1)$'
+      - '`heapq` only accepts tuples of length 3'
+      - 'With `(priority, item)` instead, equal priorities make Python compare the items, which raises `TypeError` for dicts'
+    answer: [A, B, E]
+    solution: |
+      1. A is true: tuples compare element by element, and no two counts are equal, so comparison never reaches the item.
+      2. B is true: the count increases with each push, so among equal priorities the earliest pushed has the smallest count.
+      3. C is false: the costs of push and pop are unchanged, $O(\log n)$.
+      4. D is false: `heapq` accepts any mutually comparable values.
+      5. E is true: the lesson's failing example pushes two `(1, dict)` entries and gets `TypeError`.
+      6. So the answer is **A, B, E**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      This keeps the 3 largest readings of a stream. What does it print?
+    code: |
+      import heapq
+
+      h, replaced = [], 0
+      for x in [5, 1, 9, 3, 7, 2, 8]:
+          if len(h) < 3:
+              heapq.heappush(h, x)
+          elif x > h[0]:
+              heapq.heapreplace(h, x)
+              replaced += 1
+      print(replaced, h)
+    options:
+      - '`4 [7, 8, 9]`'
+      - '`3 [9, 8, 7]`'
+      - '`7 [7, 8, 9]`'
+      - '`3 [7, 8, 9]`'
+    answer: D
+    solution: |
+      1. The first three readings fill the heap: `[1, 5, 9]` (root 1).
+      2. 3 > 1: replace the root, heap `[3, 5, 9]`, `replaced = 1`.
+      3. 7 > 3: replace, heap `[5, 7, 9]`, `replaced = 2`.
+      4. 2 < 5: ignored.
+      5. 8 > 5: replace, heap `[7, 8, 9]`, `replaced = 3`. The root 7 is the weakest of the top three.
+      6. A also counts the reading 2, which does not beat the root. C counts every reading. B prints the heap in descending order, but a min-heap list keeps its smallest item at index 0.
+      7. So the answer is **D**.
+
+  - id: q076
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's lazy-deletion priority queue, what does this program print?
+    code: |
+      import heapq
+      from itertools import count
+
+      class LazyPQ:
+          def __init__(self):
+              self.heap, self.current, self.tie = [], {}, count()
+          def push_or_update(self, item, priority):
+              entry = (priority, next(self.tie), item)
+              self.current[item] = entry
+              heapq.heappush(self.heap, entry)
+          def pop(self):
+              while self.heap:
+                  entry = heapq.heappop(self.heap)
+                  priority, _, item = entry
+                  if self.current.get(item) is entry:
+                      del self.current[item]
+                      return item, priority
+              raise IndexError("pop from empty priority queue")
+
+      pq = LazyPQ()
+      for item, p in [("A", 5), ("B", 3), ("C", 8)]:
+          pq.push_or_update(item, p)
+      pq.push_or_update("C", 1)
+      pq.push_or_update("B", 6)
+      print(pq.pop(), pq.pop(), len(pq.heap))
+    options:
+      - "`('C', 1) ('A', 5) 2`"
+      - "`('C', 1) ('B', 3) 3`"
+      - "`('C', 1) ('A', 5) 3`"
+      - "`('C', 1) ('B', 6) 2`"
+    answer: A
+    solution: |
+      1. The heap holds five entries: `(5,0,A)`, `(3,1,B)`, `(8,2,C)`, `(1,3,C)`, `(6,4,B)`. The current entries are `C → (1,3,C)` and `B → (6,4,B)`; `A` is unchanged.
+      2. First pop: the smallest entry is `(1,3,C)`, which is current, so return `('C', 1)`. Four entries remain.
+      3. Second pop: the smallest is `(3,1,B)`, but B's current entry is `(6,4,B)`, so this one is stale and is thrown away. Next `(5,0,A)` is current: return `('A', 5)`.
+      4. Left in the heap: the stale `(8,2,C)` and the current `(6,4,B)`: 2 entries.
+      5. B returns B's stale priority 3, which is exactly what lazy deletion prevents. C forgets that the stale entry was popped and discarded. D would need B's priority 6 to beat A's 5.
+      6. So the answer is **A**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      What is the largest number of swaps bottom-up heapify can make on an array of 15 items (a perfect tree of height 3)?
+    options:
+      - '7'
+      - '11'
+      - '15'
+      - '34'
+    answer: B
+    solution: |
+      1. A node of height $h$ can be sifted down at most $h$ levels.
+      2. In a perfect tree of 15 nodes, 8 leaves have height 0, 4 nodes height 1, 2 nodes height 2 and the root height 3.
+      3. Maximum swaps: $4 \cdot 1 + 2 \cdot 2 + 1 \cdot 3 = 11$. Running heapify on `[15, 14, ..., 1]` (descending, the worst case for a min-heap) makes exactly 11 swaps.
+      4. A counts only one swap per internal node.
+      5. C is $n$, the lesson's simple upper bound, which is not reached.
+      6. D (34) is the worst case for pushing the items one by one: each item can climb to the root, $0 + 2 \cdot 1 + 4 \cdot 2 + 8 \cdot 3 = 34$ swaps. That gap is the reason heapify is linear.
+      7. So the answer is **B**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about heapsort are true? Select all that apply.
+    options:
+      - 'It runs in $O(n \log n)$ time in the worst case'
+      - 'It is stable: equal keys keep their original order'
+      - 'It needs only $O(1)$ extra space'
+      - 'To sort into ascending order in place, it builds a max-heap'
+      - 'In practice it is usually faster than quicksort because it uses the cache well'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: building the heap is $O(n)$ and each of the $n$ extractions is $O(\log n)$.
+      2. B is false: swapping the root with the last item can move equal keys past each other.
+      3. C is true: the heap lives inside the array being sorted.
+      4. D is true: the largest item is swapped to the end, then the next largest before it, and so on.
+      5. E is false: sift-down jumps around the array, so heapsort uses the cache poorly and is usually slower; its value is the worst-case guarantee, as in introsort's fallback.
+      6. So the answer is **A, C, D**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      You merge $k = 1024$ sorted lists holding $N = 10^6$ items in total with a min-heap of the lists' current front items. Which bound fits the running time?
+    options:
+      - '$O(N \log N)$, about $2 \times 10^7$ steps, the same as sorting everything'
+      - '$O(N \log k)$, about $10^7$ steps'
+      - '$O(N k)$, about $10^9$ steps'
+      - '$O(k \log N)$, about $2 \times 10^4$ steps'
+    answer: B
+    solution: |
+      1. The heap never holds more than $k$ entries, one per list.
+      2. Each of the $N$ items is pushed once and popped once, at $O(\log k)$ each: $O(N \log k)$. With $\log_2 1024 = 10$, about $10^7$ basic steps.
+      3. A is a valid upper bound but not tight: the heap has $k$ entries, not $N$.
+      4. C is the cost of scanning all $k$ fronts for every item, which the heap avoids.
+      5. D ignores that every one of the $N$ items must be output.
+      6. So the answer is **B**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      `h` is a valid min-heap list with at least 3 distinct items. Which statements are always true? Select all that apply.
+    options:
+      - '`h[0]` is the smallest item'
+      - 'The second smallest item is `h[1]` or `h[2]`'
+      - '`h[-1]` is the largest item'
+      - '`sorted(h)` lists the items in order'
+      - '`h[1] <= h[2]`'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the heap property makes the root the minimum.
+      2. B is true: the second smallest item's parent must be smaller than it, so its parent is the root, and it is one of the root's children.
+      3. C is false: the largest item is some leaf, not necessarily the last one; in `[1, 5, 2, 6, 7, 3]` the last item is 3.
+      4. D is true: `sorted` sorts any list.
+      5. E is false: the heap property says nothing about left versus right; `[1, 5, 2]` is a valid heap.
+      6. So the answer is **A, B, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Binary search trees
+  # ------------------------------------------------------------------
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Which statement is the binary search tree property (for distinct keys)?
+    options:
+      - 'Each node''s key is larger than its left child''s key and smaller than its right child''s key'
+      - 'Every key in a node''s left subtree is less than the node''s key, and every key in its right subtree is greater'
+      - 'Every level is full except possibly the last, which is filled from the left'
+      - 'Every node''s key is less than or equal to the keys of its children'
+    answer: B
+    solution: |
+      1. The BST property talks about **every** key in each subtree, not just the children.
+      2. A is only a local test; the lesson's counterexample is 10 with left child 5 whose right child is 12: every parent and child agree, but 12 sits in 10's left subtree.
+      3. C defines a complete tree, the shape used by heaps.
+      4. D is the min-heap property, which orders parents against children but not left against right.
+      5. So the answer is **B**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about tree traversals are true? Select all that apply.
+    options:
+      - 'A level-order traversal uses a stack'
+      - 'An in-order traversal of a BST visits the keys in sorted order'
+      - 'A pre-order traversal visits the root first, which makes it suitable for copying or saving a tree'
+      - 'A post-order traversal visits children before their parent, which makes it suitable for deleting a tree'
+      - 'An in-order traversal of any binary tree visits the keys in sorted order'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: level order visits the tree level by level with a **queue** (FIFO); a stack would give a depth-first order.
+      2. B is true: everything left of a node is smaller and everything right is larger, so left, node, right comes out sorted.
+      3. C is true: pre-order is node, left, right; rebuilding a tree from it inserts the root first.
+      4. D is true: post-order is left, right, node, so children are handled before the parent.
+      5. E is false: the sorted order depends on the BST property; for an arbitrary binary tree in-order is just some order.
+      6. So the answer is **B, C, D**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which of these trees are binary search trees? Select all that apply.
+    options:
+      - 'Root 10; left child 5, whose right child is 12'
+      - 'Root 10; left child 5; right child 15'
+      - 'Root 20; left child 10, whose right child is 15; right child 30'
+      - 'Root 10; left child 5, whose left child is 7'
+      - 'Root 10; right child 15, whose left child is 12'
+    answer: [B, C, E]
+    solution: |
+      1. A fails: 12 is in the left subtree of 10 but is greater than 10.
+      2. B holds: 5 < 10 < 15.
+      3. C holds: 15 is in the right subtree of 10 (so above 10) and in the left subtree of 20 (so below 20); $10 < 15 < 20$. And 30 > 20.
+      4. D fails: 7 is the **left** child of 5 but is greater than 5.
+      5. E holds: 12 is right of 10 (12 > 10) and left of 15 (12 < 15).
+      6. So the answer is **B, C, E**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      How do you find the smallest key in a BST?
+    options:
+      - 'It is always the root'
+      - 'It is always the root''s left child'
+      - 'Start at the root and follow left links until reaching a node with no left child'
+      - 'Take the first leaf found by a level-order traversal'
+    answer: C
+    solution: |
+      1. Every key in a left subtree is smaller than the node, so the minimum lies as far left as possible.
+      2. Follow `left` from the root until a node has no left child; that node is the minimum (it may still have a right child). This costs $O(h)$.
+      3. A is the minimum of a min-heap, not of a BST.
+      4. B is wrong whenever that child has its own left subtree, such as 20 below 30 in the lesson's tree.
+      5. D is wrong: the first leaf in level order is near the top-left, but the minimum may be deeper.
+      6. So the answer is **C**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      The keys $1, 2, \dots, n$ are inserted in increasing order into an empty plain BST. What is the height of the result (counting edges)?
+    options:
+      - '$\lfloor \log_2 n \rfloor$'
+      - '$n$'
+      - '$n/2$'
+      - '$n - 1$'
+    answer: D
+    solution: |
+      1. Each new key is larger than every key already in the tree, so it becomes the right child of the previous key.
+      2. The tree is a path of $n$ nodes, which has $n - 1$ edges: height $n - 1$, and search costs $\Theta(n)$.
+      3. A is the **best** possible height, for a nearly complete tree.
+      4. B counts nodes rather than edges on the path.
+      5. C has no basis: no node gets a left child at all.
+      6. So the answer is **D**.
+
+  - id: q086
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      The lesson writes BST `get` and `put` with loops instead of recursion. Which statements about this choice are true? Select all that apply.
+    options:
+      - 'Python limits recursion depth to about 1,000 frames by default'
+      - 'A badly shaped BST can be as deep as $n - 1$, so recursion on it may raise `RecursionError`'
+      - 'A loop makes BST search asymptotically faster than recursion'
+      - 'Recursive tree code always gives wrong answers'
+      - 'In a balanced tree (lesson 7) recursion is safe, because its depth is guaranteed to be small'
+    answer: [A, B, E]
+    solution: |
+      1. A is true: the lesson on stacks shows `sys.getrecursionlimit()` returning about 1000.
+      2. B is true: insertion in sorted order produces a path, and a few thousand sorted keys overflow the limit.
+      3. C is false: both follow the same single path; the cost is $O(h)$ either way.
+      4. D is false: recursive tree code is natural and correct; the only risk is depth.
+      5. E is true: lesson 7 uses recursive AVL insertion for exactly this reason.
+      6. So the answer is **A, B, E**.
+
+  - id: q087
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Keys 40, 20, 60, 10, 30, 50, 70, 25 are inserted in that order into an empty BST. What is the **post-order** traversal?
+    options:
+      - '10, 20, 25, 30, 40, 50, 60, 70'
+      - '40, 20, 10, 30, 25, 60, 50, 70'
+      - '10, 30, 25, 20, 50, 70, 60, 40'
+      - '10, 25, 30, 20, 50, 70, 60, 40'
+    answer: D
+    solution: |
+      1. Build the tree: 40 is the root; 20 left, 60 right; 10 left of 20; 30 right of 20; 50 left of 60; 70 right of 60; 25 goes left of 30 (25 < 40, > 20, < 30).
+      2. Post-order is left, right, node. Subtree of 20: 10, then the subtree of 30 (25, then 30), then 20: `10, 25, 30, 20`.
+      3. Subtree of 60: `50, 70, 60`. Then the root 40.
+      4. Result: 10, 25, 30, 20, 50, 70, 60, 40.
+      5. A is the in-order (sorted) traversal. B is the pre-order. C puts 30 before 25, as if 25 were the right child of 30.
+      6. So the answer is **D**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      In the BST built by inserting 40, 20, 60, 10, 30, 50, 70, 25, which statements are true? Select all that apply.
+    options:
+      - 'The ceiling of 33 is 30'
+      - 'The floor of 33 is 30'
+      - 'The ceiling of 75 is 70'
+      - 'The floor of 5 does not exist'
+      - 'The floor of 60 is 60'
+    answer: [B, D, E]
+    solution: |
+      1. The keys in order are 10, 20, 25, 30, 40, 50, 60, 70. Floor is the largest key $\le k$; ceiling is the smallest key $\ge k$.
+      2. A is false: the ceiling of 33 is 40. In the tree: at 40, 33 < 40, so 40 is a candidate, go left; at 20 go right; at 30 go right: empty. Answer 40.
+      3. B is true: at 40 go left; at 20, 20 is a candidate, go right; at 30, a better candidate, go right: empty. Answer 30.
+      4. C is false: no key is $\ge 75$, so the ceiling does not exist; 70 is the floor.
+      5. D is true: no key is $\le 5$.
+      6. E is true: 60 is in the tree, and a key equal to $k$ is its own floor.
+      7. So the answer is **B, D, E**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      In the BST built by inserting 40, 20, 60, 10, 30, 50, 70, 25, key 20 is deleted with Hibbard deletion (using the successor). What is the pre-order traversal afterwards?
+    options:
+      - '40, 30, 10, 25, 60, 50, 70'
+      - '40, 10, 30, 25, 60, 50, 70'
+      - '40, 25, 10, 30, 60, 50, 70'
+      - '40, 25, 10, 30, 25, 60, 50, 70'
+    answer: C
+    solution: |
+      1. 20 has two children (10 and 30), so it is case 3.
+      2. Its successor is the minimum of its right subtree: from 30 go left to 25, which has no left child. So $s = 25$.
+      3. Copy 25 into the node that held 20, then delete 25 from that node's right subtree; 25 is a leaf, so 30's left link becomes `None`.
+      4. The tree is 40 with left subtree 25(10, 30) and right subtree 60(50, 70): pre-order 40, 25, 10, 30, 60, 50, 70.
+      5. A replaces 20 by its right child 30, which is not the successor (a common mistake).
+      6. B is what the predecessor rule gives (10, the maximum of the left subtree, replaces 20): a valid BST, but not the successor rule the question asks for.
+      7. D copies 25 up but forgets to delete it below, so 25 appears twice.
+      8. So the answer is **C**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about deleting from a BST are true? Select all that apply.
+    options:
+      - 'Deletion costs $O(h)$, where $h$ is the height'
+      - 'For a node with two children, the predecessor (maximum of the left subtree) works as well as the successor'
+      - 'The successor of a node with two children is always its right child'
+      - 'Deleting a leaf requires finding its successor first'
+      - 'The successor of a node with two children never has a left child'
+    answer: [A, B, E]
+    solution: |
+      1. A is true: finding the node and its successor walks down one path.
+      2. B is true: the predecessor is the largest key smaller than the node, so it also keeps the left side smaller and the right side larger.
+      3. C is false: the successor is the **minimum** of the right subtree, which is the right child only if that child has no left child.
+      4. D is false: a leaf is case 1; its parent's link is simply set to `None`.
+      5. E is true: if it had a left child, that child would be smaller, so it would not be the minimum of the right subtree.
+      6. So the answer is **A, B, E**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      This recursive insertion has a bug. What does the program print?
+    code: |
+      class Node:
+          def __init__(self, key):
+              self.key, self.left, self.right = key, None, None
+
+      def insert(x, key):
+          if x is None:
+              return Node(key)
+          if key < x.key:
+              insert(x.left, key)          # result not stored
+          elif key > x.key:
+              insert(x.right, key)         # result not stored
+          return x
+
+      def inorder(x):
+          return [] if x is None else inorder(x.left) + [x.key] + inorder(x.right)
+
+      root = None
+      for k in [5, 3, 8, 1]:
+          root = insert(root, k)
+      print(inorder(root))
+    options:
+      - '`[1, 3, 5, 8]`'
+      - '`[5]`'
+      - '`[5, 3, 8, 1]`'
+      - 'A `RecursionError`'
+    answer: B
+    solution: |
+      1. `insert(None, 5)` returns a new node, stored in `root`: the tree is `5`.
+      2. `insert(root, 3)`: 3 < 5, so it calls `insert(None, 3)`, which returns a new node, but the caller throws it away instead of writing `x.left = ...`. It returns `root` unchanged.
+      3. The same happens for 8 (right side) and 1 (left side). Only the root survives.
+      4. `inorder(root)` is `[5]`.
+      5. A is what the correct version prints. C is the insertion order, which no traversal of a BST gives here. D would need deep recursion; this tree has one node.
+      6. So the answer is **B**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the shape of a plain BST built by insertions are true? Select all that apply.
+    options:
+      - 'With $n$ distinct keys in random order, the average node depth is about $2 \ln n \approx 1.39 \log_2 n$'
+      - 'With random order, the height is still logarithmic in $n$, though larger than the average depth'
+      - 'With random order, the height is exactly $\lfloor \log_2 n \rfloor$'
+      - 'Real data such as timestamps and auto-increment IDs often arrives sorted, which is the worst case'
+      - 'With random order, the average depth is about $n/2$'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the classic theorem gives average depth about $2 \ln n$, only about 39% worse than perfect (and a little lower at moderate $n$ because of a constant term).
+      2. B is true: the height grows like $4.3 \ln n$ for very large $n$, still logarithmic; the lesson's measurement shows a height a little over twice $\log_2 n$.
+      3. C is false: $\lfloor \log_2 n \rfloor$ is the minimum possible height, which random insertion almost never achieves.
+      4. D is true: that is why production libraries never use a plain BST.
+      5. E is false: average depth $n/2$ is the degenerate path from sorted input.
+      6. So the answer is **A, B, D**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which methods correctly decide whether a binary tree with distinct keys is a BST? Select all that apply.
+    options:
+      - 'Check at every node that the left child is smaller and the right child is larger'
+      - 'Pass a lower and an upper bound down the tree, narrowing them at each step, and check every key lies strictly between its bounds'
+      - 'Check that the tree is complete'
+      - 'Check that the in-order traversal is strictly increasing'
+      - 'Check at every node that its key is greater than the maximum of its left subtree and less than the minimum of its right subtree'
+    answer: [B, D, E]
+    solution: |
+      1. A is wrong: the lesson's counterexample (10, left child 5, whose right child is 12) passes every local test but is not a BST.
+      2. B is correct: going left sets the upper bound to the node's key, going right sets the lower bound; this is the lesson's recommended validation, $O(n)$.
+      3. C is wrong: completeness is about shape, not order; a complete tree can hold keys in any order, and most BSTs are not complete.
+      4. D is correct: the in-order sequence of a binary tree is sorted exactly when the BST property holds.
+      5. E is correct: it is the definition restated with the extreme keys of each subtree (computed bottom-up it is also $O(n)$).
+      6. So the answer is **B, D, E**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      In an order-statistic tree every node stores the size of its subtree. The tree is built from 40, 20, 60, 10, 30, 50, 70, 25. What is `rank(45)`, the number of keys less than 45?
+    options:
+      - '4'
+      - '6'
+      - '3'
+      - '5'
+    answer: D
+    solution: |
+      1. Walk down as in search, adding up the keys known to be smaller.
+      2. At 40: 45 > 40, so every key in 40's left subtree (20, 10, 30, 25: size 4) and 40 itself are smaller. Count $4 + 1 = 5$; go right.
+      3. At 60: 45 < 60, go left. At 50: 45 < 50, go left: empty. Nothing more to add.
+      4. `rank(45)` is 5. Check: the keys below 45 are 10, 20, 25, 30, 40.
+      5. A forgets to count 40 itself. B also counts 50, which is larger than 45. C counts only 40's direct children and 40.
+      6. So the answer is **D**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A BST with distinct keys has pre-order traversal 8, 3, 1, 6, 4, 7, 10, 14, 13. What is its post-order traversal?
+    options:
+      - '1, 4, 7, 6, 3, 13, 14, 10, 8'
+      - '1, 3, 4, 6, 7, 8, 10, 13, 14'
+      - '1, 4, 7, 6, 3, 14, 13, 10, 8'
+      - '13, 14, 10, 7, 4, 6, 1, 3, 8'
+    answer: A
+    solution: |
+      1. The first key, 8, is the root. The keys after it that are smaller (3, 1, 6, 4, 7) form the left subtree; the rest (10, 14, 13) form the right subtree.
+      2. Left subtree, pre-order 3, 1, 6, 4, 7: root 3, left `1`, right subtree with pre-order 6, 4, 7, which is 6 with children 4 and 7.
+      3. Right subtree, pre-order 10, 14, 13: root 10, no left keys, right subtree 14 with left child 13.
+      4. Post-order (left, right, node): left subtree `1, 4, 7, 6, 3`; right subtree `13, 14, 10`; root `8`.
+      5. B is the in-order (sorted) traversal. C puts 14 before 13, as if 13 were the parent. D visits right subtrees before left ones (right, left, node), which is not post-order.
+      6. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Balanced trees: AVL and red-black
+  # ------------------------------------------------------------------
+  - id: q096
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      The balance factor of a node is (height of left subtree) minus (height of right subtree), with an empty subtree of height $-1$. Which of these BSTs are AVL trees? Select all that apply.
+    options:
+      - 'Root 1, right child 2, whose right child is 3'
+      - 'Root 2 with children 1 and 3'
+      - 'Root 3; left child 2, whose left child is 1; right child 4'
+      - 'A single node'
+      - 'Root 5; left child 3 with children 2 and 4; no right child'
+    answer: [B, C, D]
+    solution: |
+      1. An AVL tree needs every node's balance factor in $\{-1, 0, +1\}$.
+      2. A: node 1 has left height $-1$ and right height 1: balance factor $-2$. Not AVL.
+      3. B: the root has two leaves: balance factor 0. AVL.
+      4. C: node 2 has left height 0, right $-1$: $+1$. Root 3 has left height 1, right height 0: $+1$. AVL, though not perfect.
+      5. D: one node has two empty subtrees: balance factor 0. AVL.
+      6. E: the root has left height 1 and right height $-1$: $+2$. Not AVL.
+      7. So the answer is **B, C, D**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about tree rotations are true? Select all that apply.
+    options:
+      - 'A rotation costs $O(h)$ because it moves a whole subtree'
+      - 'A rotation leaves the in-order sequence of keys unchanged'
+      - 'The rotation function returns the new subtree root, which the caller must store in the parent''s link'
+      - 'A rotation leaves every node''s depth unchanged'
+      - 'A rotation changes only a constant number of links'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: subtrees move as wholes by changing one link each; nothing inside them is touched, so a rotation is $O(1)$.
+      2. B is true: before and after, the order is $A, x, B, y, C$, so the BST property holds.
+      3. C is true: forgetting to store it silently detaches part of the tree (the lesson's first common mistake).
+      4. D is false: changing depths is the point; in a right rotation, $A$ moves up one level and $C$ moves down one.
+      5. E is true: three links change.
+      6. So the answer is **B, C, E**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Using $N(h) = N(h-1) + N(h-2) + 1$ with $N(0) = 1$ and $N(1) = 2$, what is the fewest number of nodes in an AVL tree of height 5?
+    options:
+      - '12'
+      - '31'
+      - '16'
+      - '20'
+    answer: D
+    solution: |
+      1. $N(2) = 2 + 1 + 1 = 4$, $N(3) = 4 + 2 + 1 = 7$, $N(4) = 7 + 4 + 1 = 12$.
+      2. $N(5) = 12 + 7 + 1 = 20$.
+      3. Check against Fibonacci: $N(h) = F_{h+3} - 1 = F_8 - 1 = 21 - 1 = 20$.
+      4. A (12) is $N(4)$, one height too low.
+      5. B (31) is the number of nodes in a **perfect** tree of height 4, $2^5 - 1$, the most rather than the fewest for a different height.
+      6. C (16) is $2^4$, a power of two that does not follow the recurrence.
+      7. So the answer is **D**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which are rules of a red-black tree? Select all that apply.
+    options:
+      - 'The root is black'
+      - 'Every black node has two red children'
+      - 'The empty subtrees (NIL leaves) are red'
+      - 'A red node has no red child'
+      - 'Every path from a node down to a NIL leaf passes through the same number of black nodes'
+    answer: [A, D, E]
+    solution: |
+      1. A is rule 1.
+      2. B is not a rule: black nodes may have children of any colour, and a tree with no red nodes at all can be valid.
+      3. C is false: NIL leaves count as **black**.
+      4. D is rule 2: no two reds in a row on any path.
+      5. E is rule 3, which defines the black height.
+      6. So the answer is **A, D, E**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      According to the lesson, which of these use red-black trees inside? Select all that apply.
+    options:
+      - 'Python''s `dict`'
+      - 'Java''s `TreeMap`'
+      - 'Python''s `heapq`'
+      - 'The usual C++ `std::map` implementations'
+      - 'The Linux kernel'
+    answer: [B, D, E]
+    solution: |
+      1. A is false: a `dict` is a hash table with open addressing (lesson 4); it keeps insertion order, not sorted order.
+      2. B is true: Java's ordered map is a red-black tree.
+      3. C is false: `heapq` is a binary heap stored in a list (lesson 5).
+      4. D is true: typical `std::map` implementations are red-black trees.
+      5. E is true: the lesson names the Linux kernel as a user.
+      6. So the answer is **B, D, E**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which are among the fixes a left-leaning red-black tree applies on the way back up after an insertion? Select all that apply.
+    options:
+      - 'A red right child with a black left child: `rotate_left`'
+      - 'A red left child with a red left grandchild: `rotate_right`'
+      - 'Both children red: flip colours (children black, node red)'
+      - 'A black right child: `rotate_right`'
+      - 'Colour the newly inserted node black'
+    answer: [A, B, C]
+    solution: |
+      1. A is a fix: red links must lean left, so a right-leaning red link is rotated.
+      2. B is a fix: two reds in a row are rotated into a node with two red children.
+      3. C is a fix: a temporary 4-node is split, passing a red link up.
+      4. D is not a fix: black right children are normal.
+      5. E is wrong: new keys always arrive **red**, because a new key joins an existing 2-3 node; only the root is recoloured black at the end.
+      6. So the answer is **A, B, C**.
+
+  - id: q102
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      30, 20, 10 are inserted in that order into an empty AVL tree. Which rotation happens during the third insertion?
+    options:
+      - '`rotate_right(30)`'
+      - '`rotate_left(30)`'
+      - '`rotate_left(20)`, then `rotate_right(30)`'
+      - 'None: the tree stays balanced'
+    answer: A
+    solution: |
+      1. After 30 and 20, the tree is 30 with left child 20.
+      2. Insert 10 as the left child of 20. Walking up: 20 has balance factor $0 - (-1) = +1$; 30 has left height 1 and right height $-1$: $+2$.
+      3. 30 is left-heavy and its left child leans left: the **left-left** case, fixed by `rotate_right(30)`. The result is 20 with children 10 and 30.
+      4. B rotates the wrong way and would make the imbalance worse.
+      5. C is the left-right double rotation, needed only when the left child leans right.
+      6. D is wrong: balance factor $+2$ is not allowed.
+      7. So the answer is **A**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      10, 30, 20 are inserted in that order into an empty AVL tree. Which rotations happen during the third insertion, in order?
+    options:
+      - '`rotate_left(10)` only'
+      - '`rotate_left(30)`, then `rotate_right(10)`'
+      - '`rotate_right(10)` only'
+      - '`rotate_right(30)`, then `rotate_left(10)`'
+    answer: D
+    solution: |
+      1. After 10 and 30, the tree is 10 with right child 30. Insert 20 as the left child of 30.
+      2. Walking up: 30 has balance factor $0 - (-1) = +1$ (leans left); 10 has $-1 - 1 = -2$ (right-heavy).
+      3. Right-heavy node whose right child leans left: the **right-left** case. First `rotate_right(30)` makes 20 the right child of 10 with 30 below it (a right-right shape), then `rotate_left(10)` gives 20 with children 10 and 30.
+      4. A, a single rotation, only mirrors the zig-zag: it would give 30 at the top with left child 10 whose right child is 20, still unbalanced.
+      5. B rotates both nodes the wrong way. C rotates the right-heavy node to the right, making it worse.
+      6. So the answer is **D**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      The lesson's AVL insertion is run on the keys 1 to 7 in increasing order. What does the program print?
+    code: |
+      class Node:
+          def __init__(self, key):
+              self.key, self.left, self.right, self.height = key, None, None, 0
+
+      def h(x): return -1 if x is None else x.height
+      def update(x): x.height = 1 + max(h(x.left), h(x.right))
+      def bf(x): return h(x.left) - h(x.right)
+
+      def rotate_right(y):
+          x = y.left; y.left, x.right = x.right, y; update(y); update(x); return x
+      def rotate_left(x):
+          y = x.right; x.right, y.left = y.left, x; update(x); update(y); return y
+
+      def rebalance(x):
+          update(x)
+          if bf(x) > 1:
+              if bf(x.left) < 0: x.left = rotate_left(x.left)
+              return rotate_right(x)
+          if bf(x) < -1:
+              if bf(x.right) > 0: x.right = rotate_right(x.right)
+              return rotate_left(x)
+          return x
+
+      def insert(x, key):
+          if x is None: return Node(key)
+          if key < x.key: x.left = insert(x.left, key)
+          elif key > x.key: x.right = insert(x.right, key)
+          return rebalance(x)
+
+      def shape(x):
+          if x is None: return "."
+          if x.left is None and x.right is None: return str(x.key)
+          return f"{x.key}({shape(x.left)} {shape(x.right)})"
+
+      root = None
+      for k in range(1, 8):
+          root = insert(root, k)
+      print(shape(root), root.height)
+    options:
+      - '`1(. 2(. 3(. 4(. 5(. 6(. 7))))))` 6'
+      - '`2(1 4(3 6(5 7)))` 3'
+      - '`4(2(1 3) 6(5 7))` 2'
+      - '`4(2(1 3) 5(. 6(. 7)))` 3'
+    answer: C
+    solution: |
+      1. Insert 1, 2, 3: at 1, balance factor $-2$ with a right-leaning child: `rotate_left(1)` gives `2(1 3)`.
+      2. Insert 4 (right of 3): all balance factors stay within $\pm 1$. Insert 5 (right of 4): node 3 becomes $-2$; `rotate_left(3)` gives `2(1 4(3 5))`.
+      3. Insert 6 (right of 5): the root 2 has left height 0 and right height 2: $-2$, and 4 leans right; `rotate_left(2)` gives `4(2(1 3) 5(. 6))`.
+      4. Insert 7 (right of 6): node 5 becomes $-2$; `rotate_left(5)` gives `6(5 7)`, so the tree is `4(2(1 3) 6(5 7))`, a perfect tree of height 2.
+      5. A is the plain BST path of lesson 6, which AVL prevents. B is the tree before the last two rebalances at the root. D forgets the final rotation at 5, leaving it with balance factor $-2$.
+      6. So the answer is **C**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Keys 3, 2, 1 are inserted into an empty left-leaning red-black tree with the lesson's code; red nodes print with `*`. What is the last line printed?
+    code: |
+      RED, BLACK = True, False
+      class Node:
+          def __init__(self, key):
+              self.key, self.left, self.right, self.color = key, None, None, RED
+      def is_red(x): return x is not None and x.color == RED
+      def rotate_left(h):
+          x = h.right; h.right, x.left = x.left, h; x.color, h.color = h.color, RED; return x
+      def rotate_right(h):
+          x = h.left; h.left, x.right = x.right, h; x.color, h.color = h.color, RED; return x
+      def flip_colors(h): h.color, h.left.color, h.right.color = RED, BLACK, BLACK
+      def put(h, key):
+          if h is None: return Node(key)
+          if key < h.key: h.left = put(h.left, key)
+          elif key > h.key: h.right = put(h.right, key)
+          if is_red(h.right) and not is_red(h.left): h = rotate_left(h)
+          if is_red(h.left) and is_red(h.left.left): h = rotate_right(h)
+          if is_red(h.left) and is_red(h.right): flip_colors(h)
+          return h
+      def shape(x):
+          if x is None: return "."
+          s = str(x.key) + ("*" if is_red(x) else "")
+          if x.left is None and x.right is None: return s
+          return f"{s}({shape(x.left)} {shape(x.right)})"
+
+      root = None
+      for k in [3, 2, 1]:
+          root = put(root, k); root.color = BLACK
+          print(f"insert {k}: {shape(root)}")
+    options:
+      - '`insert 1: 3(2*(1* .) .)`'
+      - '`insert 1: 2(1 3)`'
+      - '`insert 1: 2*(1 3)`'
+      - '`insert 1: 2(1* 3*)`'
+    answer: B
+    solution: |
+      1. Insert 3: one node, blackened: `3`.
+      2. Insert 2: a red left child of 3. At 3, none of the fixes applies (the red link leans left, and there is only one red). Tree `3(2* .)`.
+      3. Insert 1: a red left child of 2. At 2 nothing applies. At 3: red left child 2 with red left grandchild 1, so `rotate_right(3)`: 2 rises, takes 3's colour (black), and 3 becomes red. Now 2 has two red children, so flip colours: 1 and 3 black, 2 red.
+      4. Back at the top, the root is blackened: `2(1 3)`, all black. This is the 2-3 tree `[2]` over `[1]` and `[3]`.
+      5. A stops before the fixes, leaving two reds in a row. C forgets to blacken the root. D is the state just after the rotation, before the colour flip.
+      6. So the answer is **B**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      Which statements comparing AVL and red-black trees are true? Select all that apply.
+    options:
+      - 'An AVL tree with $n$ nodes has height less than $1.44 \log_2(n + 2)$'
+      - 'A red-black tree must store each node''s height'
+      - 'An AVL insertion needs at most one single or double rotation'
+      - 'A red-black tree with $n$ nodes has height at most $2 \log_2(n + 1)$'
+      - 'In the worst case, AVL search paths are longer than red-black search paths'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: it follows from $N(h) = F_{h+3} - 1$ and the exponential growth of Fibonacci numbers.
+      2. B is false: a red-black node stores one bit of colour; AVL nodes store a height (or a 2-bit balance factor).
+      3. C is true: after an insertion, one rebalancing restores the subtree's previous height, so no ancestor needs fixing.
+      4. D is true: black nodes form a perfectly balanced skeleton and reds at most double a path.
+      5. E is false: AVL's bound $1.44 \log_2 n$ is tighter than red-black's $2 \log_2 n$, so AVL search is, if anything, slightly faster.
+      6. So the answer is **A, C, D**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      What is the greatest possible height of an AVL tree with 32 nodes?
+    options:
+      - '6'
+      - '4'
+      - '5'
+      - '31'
+    answer: C
+    solution: |
+      1. An AVL tree of height $h$ needs at least $N(h)$ nodes: $N(0..7) = 1, 2, 4, 7, 12, 20, 33, 54$.
+      2. Height 6 needs at least 33 nodes, one more than we have, so height 6 is impossible.
+      3. Height 5 needs only 20 nodes, so 32 nodes can form a tree of height 5 (add 12 nodes to a sparsest height-5 tree without raising its height).
+      4. A (6) ignores that $N(6) = 33 > 32$.
+      5. B (4) is impossible: a binary tree of height 4 holds at most $2^5 - 1 = 31$ nodes. So every AVL tree with 32 nodes has height exactly 5.
+      6. D (31) is the height of a degenerate path, which AVL forbids.
+      7. So the answer is **C**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which statements about rebalancing after updates to an AVL tree are true? Select all that apply.
+    options:
+      - 'After an insertion, the single or double rotation restores the height the subtree had before, so at most one rebalancing is needed'
+      - 'After a deletion, a rotation can lower a subtree''s height, which may unbalance an ancestor'
+      - 'AVL deletion can take $\Theta(n)$ time in the worst case'
+      - 'AVL deletion may rotate at up to $O(\log n)$ nodes'
+      - 'AVL deletion never needs a rotation, because removing a node cannot increase any height'
+    answer: [A, B, D]
+    solution: |
+      1. A is true, as the lesson explains: the fixed subtree is exactly as tall as before the insertion, so its ancestors see no change.
+      2. B is true: removing a node can shorten one side, and a rotation there can shorten the whole subtree, passing the imbalance upwards.
+      3. C is false: deletion walks one path of length $O(\log n)$ and does $O(1)$ work per node.
+      4. D is true: one rebalance per node on the path, in the worst case.
+      5. E is false: shortening one side changes balance factors just as much as lengthening the other.
+      6. So the answer is **A, B, D**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      After a **deletion**, node $z$ has balance factor $+2$ and its left child has balance factor $0$ (both of the child's subtrees have the same height). Which fix is correct?
+    options:
+      - '`rotate_left(z.left)`, then `rotate_right(z)`'
+      - '`rotate_right(z)`'
+      - '`rotate_left(z)`'
+      - 'No fix: a child with balance factor 0 means the tree is balanced'
+    answer: B
+    solution: |
+      1. $z$ is left-heavy and its left child is level, which only happens after a deletion. The lesson's case table treats "left (or level)" as the left-left case: a single `rotate_right(z)`.
+      2. The rebalance code tests `bf(x.left) < 0` for the double rotation, so a level child takes the single rotation.
+      3. A is the mistake the lesson warns about (`<= 0` instead of `< 0`): for example, with $z = 10$ having left child 5 (children 3 with left child 2, and 7 with right child 8) and right child 12, the double rotation leaves node 5 with balance factor $+2$.
+      4. C rotates the wrong way for a left-heavy node.
+      5. D is wrong: $z$ itself has balance factor $+2$, which is not allowed.
+      6. So the answer is **B**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which statements about other balanced search structures named in the lesson are true? Select all that apply.
+    options:
+      - 'B-trees put hundreds of keys in a node so that one node fills a disk page, and a height of 3 or 4 covers billions of keys'
+      - 'Treaps guarantee $O(\log n)$ worst-case time for every operation'
+      - 'Each node of a B-tree holds exactly one key'
+      - 'Skip lists give $O(\log n)$ expected time, and Redis uses them for sorted sets'
+      - 'Splay trees move each accessed key to the root and guarantee $O(\log n)$ amortised time'
+    answer: [A, D, E]
+    solution: |
+      1. A is true: that is why almost every relational database indexes with B-trees or B+-trees; each level costs one disk read.
+      2. B is false: treaps balance **randomly**, so their $O(\log n)$ is expected, not worst case.
+      3. C is false: B-trees generalise 2-3 trees to nodes with many keys; one key per node is just a binary tree.
+      4. D is true: skip lists are randomised and simple to code.
+      5. E is true: splay trees reuse lesson 1's idea of amortised analysis and are fast when some keys are accessed much more often.
+      6. So the answer is **A, D, E**.
