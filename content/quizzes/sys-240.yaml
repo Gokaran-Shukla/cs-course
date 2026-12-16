@@ -1,0 +1,2339 @@
+module: sys-240
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Instruction set architectures
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Two companies sell RISC-V chips. Chip P runs at 1 GHz with a 5-stage pipeline; chip Q runs at 3 GHz with a 12-stage pipeline and a much bigger cache. What is the relationship between them?
+    options:
+      - 'They have different ISAs, so P''s programs must be recompiled for Q'
+      - 'They share an ISA but have different microarchitectures, so the same machine code runs on both, at different speeds'
+      - 'They share a microarchitecture but have different ISAs'
+      - 'They have the same ISA and the same microarchitecture, because both are RISC-V'
+    answer: B
+    solution: |
+      1. The ISA is the interface visible to software: the instructions, registers, memory addressing and encodings. Both chips are RISC-V, so they implement the same ISA.
+      2. The clock rate, the number of pipeline stages and the cache size are not visible to software. They are choices of the microarchitecture, one particular implementation of the ISA.
+      3. Software written for an ISA runs on any of its implementations; only its speed changes. So the same machine code runs on P and Q.
+      4. A is wrong: the ISA is the same, so no recompilation is needed. C reverses the two ideas. D is wrong because "RISC-V" names only the ISA; P and Q are clearly built differently.
+      5. So the answer is **B**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which of these facts are part of the RISC-V instruction set architecture (rather than of one particular chip)? Select all that apply.
+    options:
+      - 'Register `x0` always reads as 0'
+      - 'The processor has a 5-stage pipeline'
+      - '32-bit words are stored in memory in little-endian order'
+      - 'The clock runs at 2 GHz'
+      - '`addi` has a 12-bit signed immediate'
+    answer: [A, C, E]
+    solution: |
+      1. Ask of each fact: can a program see it, so that machine code depends on it? If yes, it belongs to the ISA.
+      2. A: a program can rely on `x0` being 0 (for example `mv` is really `addi rd, rs, 0` and `neg` uses `zero`). It is part of the ISA.
+      3. B: the number of pipeline stages changes the speed, not what any instruction does. It is microarchitecture.
+      4. C: how bytes of a word are ordered in memory changes the result of byte loads, so it is part of the ISA (the lesson's table lists little-endian words).
+      5. D: the clock rate is a property of one chip; the same code runs at any clock rate. Microarchitecture (and technology).
+      6. E: the width and signedness of the immediate field are part of the instruction encoding, which the ISA fixes.
+      7. So the answer is **A, C, E**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In a stored-program machine, what does the program counter (PC) hold?
+    options:
+      - 'The number of instructions executed so far'
+      - 'The value of the accumulator or of the last result computed'
+      - 'The address in memory of the next instruction to fetch'
+      - 'The number of the register to be written next'
+    answer: C
+    solution: |
+      1. The fetch-decode-execute cycle starts each turn by reading the instruction at the address held in the PC.
+      2. After executing, the PC is updated: to PC + the instruction's size, or to a new address if the instruction jumped or branched.
+      3. A describes a step counter (the simulator's `steps` variable), not the PC. B describes the accumulator `acc`. D describes the `rd` field of an instruction.
+      4. So the answer is **C**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      This program runs on the lesson's accumulator machine (`run_acc`). Memory holds instructions at addresses 0 to 5 and data at 10, 11 and 12. What is in `memory[12]` when it halts?
+    code: |
+      mem = [("LOAD", 10), ("SUB", 11), ("STORE", 12),
+             ("ADD", 12), ("STORE", 12), ("HALT",),
+             0, 0, 0, 0,
+             30, 12, 0]          # memory[10] = 30, memory[11] = 12, memory[12] = 0
+    options:
+      - '`18`'
+      - '`36`'
+      - '`42`'
+      - '`0`'
+    answer: B
+    solution: |
+      1. `LOAD 10`: `acc = memory[10] = 30`.
+      2. `SUB 11`: `acc = 30 - memory[11] = 30 - 12 = 18`.
+      3. `STORE 12`: `memory[12] = 18`.
+      4. `ADD 12`: `acc = 18 + memory[12] = 18 + 18 = 36` (memory[12] now holds 18, not the original 0).
+      5. `STORE 12`: `memory[12] = 36`. `HALT` stops the machine (6 instructions executed).
+      6. A is the value after the first store, forgetting the last two instructions. C adds 30 + 12 instead of subtracting. D forgets that the first `STORE` changed memory[12] before `ADD 12` read it.
+      7. So the answer is **B**.
+
+  - id: q005
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      The lesson's multiplication program on the accumulator machine (loop test at addresses 0-1, body at 2-8, `HALT` at 9) multiplies by adding repeatedly. With the counter at address 21 set to 3 and the value at address 22 set to 4, how many instructions does `run_acc` execute in total, including `HALT`?
+    options:
+      - '27'
+      - '29'
+      - '30'
+      - '36'
+    answer: C
+    solution: |
+      1. Each time round the loop, addresses 0 to 8 run: `LOAD 21`, `JUMPZ 9` (not taken), three instructions to add 4 to the total, three to subtract 1 from the counter, and `JUMP 0`. That is 9 instructions.
+      2. The counter starts at 3, so the loop body runs 3 times: $3 \times 9 = 27$ instructions.
+      3. Then the counter is 0: `LOAD 21` and `JUMPZ 9` (taken) run once more, 2 instructions, and `HALT` runs: 1 instruction.
+      4. Total $27 + 2 + 1 = 30$, and the total at address 20 is $3 \times 4 = 12$. (Running the code confirms 30.) The lesson's own check, with counter 5, gives $5 \times 9 + 3 = 48$ in the same way.
+      5. A counts only the loop iterations. B forgets either the final `HALT` or one of the two final test instructions. D charges 12 instructions per iteration.
+      6. So the answer is **C**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about where operands live are correct? Select all that apply.
+    options:
+      - 'Python bytecode is code for a stack machine: operands are pushed and popped on an implicit stack'
+      - 'x86-64 is a register-memory architecture: an arithmetic instruction may take one operand from memory'
+      - 'RISC-V is a load-store architecture: only loads and stores touch memory'
+      - 'A load-store machine needs the fewest instructions for `C = A + B` with A, B, C in memory'
+      - 'An accumulator machine has 32 general-purpose registers'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: `dis.dis` shows `LOAD_FAST` pushing, `BINARY_OP` popping two and pushing one, `STORE_FAST` popping.
+      2. B is true: `add eax, [B]` adds a value straight from memory.
+      3. C is true: that is the definition of load-store, and RISC-V, ARM and MIPS all work this way.
+      4. D is false: the lesson's table shows load-store needs 4 instructions (`lw`, `lw`, `add`, `sw`), the accumulator 3 and register-memory 3. Load-store wins on speed and simplicity, not on instruction count.
+      5. E is false: an accumulator machine has a single implicit register, the accumulator.
+      6. So the answer is **A, B, C**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which features are typical of a RISC instruction set such as RISC-V? Select all that apply.
+    options:
+      - 'Every instruction has the same length (32 bits in RISC-V)'
+      - 'Instructions of 1 to 15 bytes, so common ones can be short'
+      - 'Only load and store instructions access memory'
+      - 'About 32 general-purpose registers'
+      - 'Many addressing modes, so one instruction can do a lot of work'
+    answer: [A, C, D]
+    solution: |
+      1. The lesson's RISC versus CISC table lists, for RISC: fixed-length instructions, memory accessed only by loads and stores, few simple addressing modes and many (32) registers.
+      2. A, C and D match the RISC column.
+      3. B describes x86-64, a CISC ISA with variable-length instructions of 1 to 15 bytes.
+      4. E describes CISC too: many addressing modes and powerful instructions were the CISC answer to small, expensive memories.
+      5. So the answer is **A, C, D**.
+
+  - id: q008
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which of these RISC-V instructions can be encoded as a single real instruction, with the constant stored in the instruction's 12-bit immediate field? Select all that apply.
+    options:
+      - '`addi t0, t0, -2048`'
+      - '`addi t0, t0, 2047`'
+      - '`addi t0, t0, 2048`'
+      - '`addi t0, t0, -2049`'
+      - '`addi t0, t0, 0x7FF`'
+    answer: [A, B, E]
+    solution: |
+      1. A 12-bit two's-complement field holds the values from $-2^{11} = -2048$ to $2^{11} - 1 = 2047$.
+      2. A: $-2048$ is the smallest value that fits; its pattern is `0x800`. It fits.
+      3. B: 2047 is the largest value that fits (`0x7FF`). It fits.
+      4. C: 2048 would need the pattern `0x800`, but that pattern means $-2048$ after sign extension. It does not fit; an assembler must use two instructions (for example `li` into a temporary, then `add`).
+      5. D: $-2049$ is below the range. It does not fit.
+      6. E: `0x7FF` is 2047 written in hexadecimal, the same as B. It fits.
+      7. So the answer is **A, B, E**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Using the R-type layout `funct7 | rs2 | rs1 | funct3 | rd | opcode` (bits 31-25, 24-20, 19-15, 14-12, 11-7, 6-0), with `add` having opcode `0110011`, funct3 `000` and funct7 `0000000`, what is the machine word for `add x10, x11, x12`?
+    options:
+      - '`0x00C58533`'
+      - '`0x00B60533`'
+      - '`0x40C58533`'
+      - '`0x00A58633`'
+    answer: A
+    solution: |
+      1. In `add rd, rs1, rs2`, the destination comes first: `rd = 10`, `rs1 = 11`, `rs2 = 12`.
+      2. Shift each field into place: `rs2 << 20` = $12 \times 2^{20}$ = `0x00C00000`; `rs1 << 15` = $11 \times 2^{15}$ = `0x00058000`; `funct3 << 12` = 0; `rd << 7` = $10 \times 128$ = `0x00000500`; opcode `0110011` = `0x33`.
+      3. OR them together: `0x00C00000 | 0x00058000 | 0x00000500 | 0x33` = `0x00C58533`. (The `encode_r` function from the lesson gives the same.)
+      4. B swaps rs1 and rs2 (it encodes `add x10, x12, x11`). C sets funct7 to `0100000`, which is `sub`. D swaps rd and rs2 (it encodes `add x12, x11, x10`).
+      5. So the answer is **A**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Decode the 32-bit RISC-V instruction `0x00A28293`. (Opcodes: `0110011` R-type arithmetic, `0010011` I-type arithmetic, `0000011` loads; funct3 `000` with opcode `0010011` is `addi`.)
+    options:
+      - '`add x5, x5, x10`'
+      - '`addi x5, x5, 10`'
+      - '`lw x5, 10(x5)`'
+      - '`addi x5, x10, 5`'
+    answer: B
+    solution: |
+      1. Opcode = `word & 0x7F` = `0x93 & 0x7F` = `0x13` = `0010011`: an I-type arithmetic instruction.
+      2. rd = `(word >> 7) & 0x1F`: `0x293 >> 7` = 5, so rd = 5.
+      3. funct3 = `(word >> 12) & 0x7` = `0x28 & 7` = 0, so the instruction is `addi`.
+      4. rs1 = `(word >> 15) & 0x1F` = `0x145 & 0x1F` = 5.
+      5. The immediate is bits 31-20: `word >> 20` = `0x00A` = 10, positive because its top bit is 0.
+      6. So the instruction is `addi x5, x5, 10`.
+      7. A reads bits 24-20 as an rs2 field, but this is I-type, where those bits belong to the immediate. C needs opcode `0000011`. D swaps rs1 with the immediate.
+      8. So the answer is **B**.
+
+  - id: q011
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      The 12-bit immediate field of an `addi` holds the bits `100000000000` (hex `0x800`). Which number does the instruction add?
+    options:
+      - '2048'
+      - '-2048'
+      - '-1'
+      - '0'
+    answer: B
+    solution: |
+      1. Immediates are two's complement and are sign-extended. The top bit of this 12-bit field is 1, so the value is negative.
+      2. Sign extension subtracts $2^{12}$: $2048 - 4096 = -2048$. (The lesson's `sign_extend(0x800, 12)` returns $-2048$.)
+      3. A forgets to sign-extend. C would be the pattern `0xFFF`, all ones. D ignores the top bit altogether.
+      4. So the answer is **B**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      `sw x8, 12(x2)` stores register `x8` at address `x2 + 12`. It is S-type: `imm[11:5] | rs2 | rs1 | funct3 | imm[4:0] | opcode`, with funct3 `010` and opcode `0100011`. What is its encoding?
+    options:
+      - '`0x00242623`'
+      - '`0x00C12423`'
+      - '`0x00812623`'
+      - '`0x18812023`'
+    answer: C
+    solution: |
+      1. In a store, the register being stored is `rs2` and the base address register is `rs1`: rs2 = 8, rs1 = 2.
+      2. The immediate 12 is `000000001100` in 12 bits: `imm[11:5]` = `0000000`, `imm[4:0]` = `01100` = 12.
+      3. Place the fields: `0 << 25`, `8 << 20` = `0x00800000`, `2 << 15` = `0x00010000`, `2 << 12` = `0x00002000`, `12 << 7` = `0x00000600`, opcode `0x23`.
+      4. OR them: `0x00800000 | 0x00010000 | 0x00002000 | 0x00000600 | 0x23` = `0x00812623`.
+      5. A swaps rs1 and rs2 (it would store `x2` at `x8 + 12`). B uses the I-type layout, putting the whole immediate in bits 31-20 and the register in the rd slot, which is not how S-type works. D swaps the two halves of the immediate.
+      6. So the answer is **C**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      The word `0xFE0288E3` is a `beq` (opcode `1100011`, funct3 `000`). In B-type, bit 31 = `imm[12]`, bits 30-25 = `imm[10:5]`, bits 11-8 = `imm[4:1]`, bit 7 = `imm[11]`, and `imm[0]` is always 0. What is the branch offset in bytes?
+    options:
+      - '`8176`'
+      - '`-32`'
+      - '`-8`'
+      - '`-16`'
+    answer: D
+    solution: |
+      1. Bit 31 is 1 (the word starts with `0xF`): `imm[12] = 1`.
+      2. Bits 30-25: `(0xFE0288E3 >> 25) & 0x3F` = `0x3F`, so `imm[10:5] = 111111`.
+      3. Bits 11-8: `(0x8E3 >> 8) & 0xF` = 8 = `1000`, so `imm[4:1] = 1000`.
+      4. Bit 7: `(0xE3 >> 7) & 1` = 1, so `imm[11] = 1`.
+      5. Assemble 13 bits: $2^{12} + 2^{11} + 63 \cdot 2^5 + 8 \cdot 2 = 4096 + 2048 + 2016 + 16 = 8176$ (`0x1FF0`).
+      6. Bit 12 is the sign bit, so sign-extend: $8176 - 2^{13} = 8176 - 8192 = -16$. The branch jumps back 16 bytes, four instructions. (rs1 = 5 and rs2 = 0, so this is `beq x5, x0, -16`; the lesson's `decode_b_offset` gives $-16$.)
+      7. A forgets to sign-extend. B reads bits 31-20 as an I-type immediate (`0xFE0` = $-32$), ignoring the B-type scrambling. C forgets that the stored bits start at `imm[1]`, which halves the value.
+      8. So the answer is **D**.
+
+  - id: q014
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A program executes $4 \times 10^9$ instructions with an average CPI of 1.5 on a 2 GHz processor. How long does it take?
+    options:
+      - '3 s'
+      - '1.33 s'
+      - '12 s'
+      - '2 s'
+    answer: A
+    solution: |
+      1. Iron law: CPU time = instruction count × CPI × clock period, and the period of a 2 GHz clock is $1 / (2 \times 10^9)$ s.
+      2. Cycles = $4 \times 10^9 \times 1.5 = 6 \times 10^9$.
+      3. Time = $6 \times 10^9 / (2 \times 10^9) = 3$ s.
+      4. B divides by the CPI instead of multiplying. C multiplies by the clock rate instead of dividing. D ignores the CPI.
+      5. So the answer is **A**.
+
+  - id: q015
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A program's instruction mix is 40% ALU instructions (1 cycle each), 30% loads (3 cycles), 20% stores (2 cycles) and 10% branches (2 cycles). What is its average CPI?
+    options:
+      - '2.0'
+      - '1.9'
+      - '1.5'
+      - '1.6'
+    answer: B
+    solution: |
+      1. The average CPI is weighted by how often each class occurs: $\text{CPI} = \sum_i f_i \cdot \text{CPI}_i$.
+      2. ALU: $0.4 \times 1 = 0.4$. Loads: $0.3 \times 3 = 0.9$. Stores: $0.2 \times 2 = 0.4$. Branches: $0.1 \times 2 = 0.2$.
+      3. Sum: $0.4 + 0.9 + 0.4 + 0.2 = 1.9$.
+      4. A is the unweighted mean of the four CPIs, $(1 + 3 + 2 + 2)/4 = 2.0$, which ignores how often each class occurs. C leaves out the ALU class ($0.9 + 0.4 + 0.2 = 1.5$). D charges loads 2 cycles instead of 3 ($0.4 + 0.6 + 0.4 + 0.2 = 1.6$).
+      5. So the answer is **B**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      The same compiled program runs $6 \times 10^9$ instructions on two machines with the same ISA. Machine P has a 3 GHz clock and CPI 2.0; machine Q has a 2 GHz clock and CPI 1.2. Which statements are true? Select all that apply.
+    options:
+      - 'Q finishes first'
+      - 'P finishes first, because its clock is 50% faster'
+      - 'Q is about 1.11 times as fast as P'
+      - 'P executes more clock cycles than Q'
+      - 'Both take the same time, because they run the same instructions'
+    answer: [A, C, D]
+    solution: |
+      1. P: cycles $= 6 \times 10^9 \times 2.0 = 12 \times 10^9$; time $= 12 \times 10^9 / 3 \times 10^9 = 4.0$ s.
+      2. Q: cycles $= 6 \times 10^9 \times 1.2 = 7.2 \times 10^9$; time $= 7.2 \times 10^9 / 2 \times 10^9 = 3.6$ s.
+      3. A is true: 3.6 s < 4.0 s.
+      4. B is false: the clock rate alone does not decide; P needs many more cycles per instruction.
+      5. C is true: $4.0 / 3.6 \approx 1.11$.
+      6. D is true: $12 \times 10^9$ cycles against $7.2 \times 10^9$.
+      7. E is false: equal instruction counts give equal times only when CPI × period is equal too.
+      8. So the answer is **A, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: RISC-V assembly
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      In the standard RISC-V ABI, which register receives a function's first argument and also carries its return value?
+    options:
+      - '`t0`, which is `x5`'
+      - '`ra`, which is `x1`'
+      - '`s0`, which is `x8`'
+      - '`a0`, which is `x10`'
+    answer: D
+    solution: |
+      1. The ABI table gives `x10`-`x17` the names `a0`-`a7`: function arguments, with `a0` (and `a1`) also returning results.
+      2. So the first argument arrives in `a0` = `x10`, and the result is left in `a0`.
+      3. A is a temporary register. B holds the return address, not a value. C is a saved register that must survive calls.
+      4. So the answer is **D**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about register `x0` (`zero`) are true? Select all that apply.
+    options:
+      - 'It always reads as 0'
+      - 'Writing to it has no effect'
+      - 'It lets `neg t1, t0` be implemented as `sub t1, zero, t0` and `li t0, 5` as `addi t0, zero, 5`'
+      - 'It holds the return address of the current function'
+      - 'Writing to it raises an illegal-instruction exception'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: `x0` is hard-wired to 0.
+      2. B is true: writes are ignored. The lesson's warning notes that `addi zero, t0, 1` assembles without complaint and does nothing.
+      3. C is true: because a constant 0 is always available as a source, the ISA needs no separate negate or load-constant instruction: $0 - t0$ is the negation, and $0 + 5$ loads a small constant. Both are pseudo-instructions.
+      4. D is false: the return address lives in `ra` (`x1`).
+      5. E is false: as B says, the write is silently discarded.
+      6. So the answer is **A, B, C**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      The pseudo-instruction `mv t1, t0` copies `t0` into `t1`. Which real instruction does the assembler produce?
+    options:
+      - '`add t1, t0, t0`'
+      - '`addi t1, t0, 0`'
+      - '`lw t1, 0(t0)`'
+      - '`sub t1, t0, zero` followed by `neg t1, t1`'
+    answer: B
+    solution: |
+      1. Adding 0 to a value leaves it unchanged, so `t1 = t0 + 0` is a copy.
+      2. The lesson's pseudo-instruction table gives `mv rd, rs` = `addi rd, rs, 0`.
+      3. A computes `2 * t0`. C loads the word at the address held in `t0`, which is a memory access, not a copy. D is two instructions and would negate the value.
+      4. So the answer is **B**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which pseudo-instruction expansions are correct? Select all that apply.
+    options:
+      - '`nop` is `addi zero, zero, 0`'
+      - '`not t1, t0` is `xori t1, t0, -1`'
+      - '`j loop` is `jal zero, loop`'
+      - '`neg t1, t0` is `sub t1, t0, zero`'
+      - '`li t0, 5000` is `addi t0, zero, 5000`'
+    answer: [A, B, C]
+    solution: |
+      1. A is correct: an instruction that writes to `zero` changes nothing, so it does nothing.
+      2. B is correct: XOR with all ones (the immediate $-1$ sign-extends to `0xFFFFFFFF`) flips every bit.
+      3. C is correct: `jal` saves the return address in its rd; with `zero` as rd nothing is saved, so it is a plain jump.
+      4. D is wrong: `sub t1, t0, zero` is `t0 - 0 = t0`, a copy. Negation is `sub t1, zero, t0`, which is $0 - t0$.
+      5. E is wrong: 5000 does not fit in a 12-bit immediate (the range is $-2048$ to $2047$). `li` must use `lui` + `addi` for it.
+      6. So the answer is **A, B, C**.
+
+  - id: q021
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What are `t2` and `t3` (read as signed numbers) after this code runs?
+    code: |
+      li   t0, 5
+      slli t1, t0, 2
+      add  t2, t1, t0
+      sub  t3, t0, t1
+    lang: text
+    options:
+      - '`t2 = 25`, `t3 = 15`'
+      - '`t2 = 15`, `t3 = -5`'
+      - '`t2 = 25`, `t3 = -15`'
+      - '`t2 = 20`, `t3 = -15`'
+    answer: C
+    solution: |
+      1. `li t0, 5`: `t0 = 5`.
+      2. `slli t1, t0, 2`: shifting left by 2 multiplies by $2^2 = 4$, so `t1 = 20`.
+      3. `add t2, t1, t0`: `t2 = 20 + 5 = 25`.
+      4. `sub t3, t0, t1`: `t3 = t0 - t1 = 5 - 20 = -15` (the bit pattern `0xFFFFFFF1`). The lesson's simulator prints 20, 25 and $-15$ for `t1`, `t2`, `t3`.
+      5. A gets the order of subtraction backwards: `sub rd, rs1, rs2` is `rs1 - rs2`. B treats `slli` by 2 as multiplying by 2, giving `t1 = 10`, so `t2 = 15` and `t3 = -5`. D reports `t1` as `t2`.
+      6. So the answer is **C**.
+
+  - id: q022
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Register `t0` holds $-40$ (pattern `0xFFFFFFD8`). Which statements are true? Select all that apply.
+    options:
+      - '`srai t1, t0, 3` gives $-5$'
+      - '`srli t1, t0, 3` gives $-5$'
+      - '`srli t1, t0, 3` gives `0x1FFFFFFB`, a large positive number'
+      - '`slli t1, t0, 1` gives $-80$'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: `srai` shifts right and fills with copies of the sign bit, so it divides a signed number by $2^3 = 8$: $-40 / 8 = -5$.
+      2. B is false and C is true: `srli` fills with zeros, so the three top bits become 0. `0xFFFFFFD8 >> 3` = `0x1FFFFFFB` = 536,870,907, which is "garbage for a signed value", as the lesson puts it.
+      3. D is true: a left shift multiplies by 2 for signed values too (as long as the result fits): $-40 \times 2 = -80$, pattern `0xFFFFFFB0`.
+      4. Running the three shifts in the lesson's simulator prints $-5$, `0x1ffffffb` and $-80$.
+      5. So the answer is **A, C, D**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      The assembler expands `li t0, 0x12345FFF` into `lui t0, U` followed by `addi t0, t0, L`. What are `U` and `L`?
+    options:
+      - '`U = 0x12345`, `L = 0xFFF` (4095)'
+      - '`U = 0x12346`, `L = -1`'
+      - '`U = 0x12345`, `L = -1`'
+      - '`U = 0x12344`, `L = 4095`'
+    answer: B
+    solution: |
+      1. `lui` sets the top 20 bits; `addi` adds a 12-bit **sign-extended** immediate.
+      2. The low 12 bits of the constant are `0xFFF`. As a 12-bit immediate that pattern means $-1$, not 4095 (and 4095 is out of range anyway).
+      3. To end with `...FFF` after adding $-1$, the upper part must be one larger: `0x12346000 + (-1) = 0x12345FFF`. So `U = 0x12346`, `L = -1`. (The lesson's `lui_addi` function gives exactly this.)
+      4. A uses 4095 as the immediate, which `addi` cannot hold. C gives `0x12345000 - 1 = 0x12344FFF`, off by `0x1000`. D cannot be encoded either, since 4095 does not fit in 12 signed bits.
+      5. So the answer is **B**.
+
+  - id: q024
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      An array of 4-byte `int`s starts at address `0x1000`. At which address is `a[5]`?
+    options:
+      - '`0x1005`'
+      - '`0x1020`'
+      - '`0x1010`'
+      - '`0x1014`'
+    answer: D
+    solution: |
+      1. Element `i` of an `int` array is at `base + 4*i`.
+      2. $4 \times 5 = 20$ = `0x14`, so `a[5]` is at `0x1000 + 0x14 = 0x1014`.
+      3. A forgets to scale by 4 (it adds bytes). B scales by 8 (wrong in hexadecimal: `0x20` is 32). C is `a[4]`, an off-by-one.
+      4. So the answer is **D**.
+
+  - id: q025
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      The word `0x12345678` is stored with `sw` at address `0x100` on RISC-V. Which statements are true? Select all that apply.
+    options:
+      - 'The byte at address `0x100` is `0x78`'
+      - 'The byte at address `0x103` is `0x12`'
+      - '`lbu t0, 1(a0)`, with `a0 = 0x100`, loads `0x56`'
+      - 'The byte at address `0x100` is `0x12`'
+    answer: [A, B, C]
+    solution: |
+      1. RISC-V is little-endian: the lowest-addressed byte holds the least significant bits. The bytes in address order are `0x78, 0x56, 0x34, 0x12` (Python's `word.to_bytes(4, "little")`).
+      2. A is true: address `0x100` holds `0x78`.
+      3. B is true: address `0x103` holds the most significant byte, `0x12`.
+      4. C is true: address `0x101` holds `0x56`, and `lbu` zero-extends it, giving `0x56`.
+      5. D is false: that would be big-endian order.
+      6. So the answer is **A, B, C**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      This is the lesson's loop that adds up $0, 1, \dots, n-1$, with $n$ in `a1`. With `a1 = 6`, how many instructions does it execute?
+    code: |2
+          li   t0, 0            # i = 0
+          li   a0, 0            # sum = 0
+      loop:
+          bge  t0, a1, done     # if i >= n, leave the loop
+          add  a0, a0, t0       # sum += i
+          addi t0, t0, 1        # i += 1
+          j    loop
+      done:
+    lang: text
+    options:
+      - '24'
+      - '26'
+      - '27'
+      - '30'
+    answer: C
+    solution: |
+      1. Before the loop: 2 instructions (`li`, `li`).
+      2. Each of the 6 iterations runs `bge` (not taken), `add`, `addi`, `j`: 4 instructions, so 24.
+      3. After the 6th iteration `t0 = 6`, and `bge` runs once more, now taken: 1 instruction.
+      4. Total $2 + 24 + 1 = 27$, in general $4n + 3$. The simulator agrees (and `a0 = 15`).
+      5. A counts only the iterations. B forgets the final `bge`. D counts 5 instructions per iteration.
+      6. So the answer is **C**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Translate `if (a > b) { body }` with `a` in `a0` and `b` in `a1`, following the lesson's pattern of branching on the opposite condition to skip the body. Which instruction goes right before the body?
+    options:
+      - '`blt a1, a0, skip`'
+      - '`bge a0, a1, skip`'
+      - '`bge a1, a0, skip`'
+      - '`blt a0, a1, skip`'
+    answer: C
+    solution: |
+      1. The body must run when `a > b` and be skipped otherwise, so the branch to `skip` must be taken exactly when `a <= b`.
+      2. `a <= b` is the same as `b >= a`, which is `bge a1, a0, skip` (RISC-V has no `ble`; the pseudo-instruction `ble a0, a1, skip` expands to exactly this).
+      3. A branches when `b < a`, i.e. when `a > b`: it skips the body exactly when it should run.
+      4. B skips when `a >= b`, so it also skips the true case `a > b`.
+      5. D skips only when `a < b`; when `a == b` the body wrongly runs.
+      6. So the answer is **C**.
+
+  - id: q028
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      What are `t1` (read as signed), `t2` and `t3` after this code?
+    code: |
+      li   t0, 0x7FFFFFFF
+      addi t1, t0, 1
+      slt  t2, t1, t0
+      sltu t3, t1, t0
+    lang: text
+    options:
+      - '`t1 = 2147483648`, `t2 = 0`, `t3 = 0`'
+      - '`t1 = -2147483648`, `t2 = 1`, `t3 = 0`'
+      - '`t1 = -2147483648`, `t2 = 0`, `t3 = 1`'
+      - 'The `addi` raises an overflow exception'
+    answer: B
+    solution: |
+      1. `0x7FFFFFFF` is the largest signed 32-bit number, 2,147,483,647.
+      2. `addi t1, t0, 1` wraps around modulo $2^{32}$: `t1 = 0x80000000`, which read as signed is $-2{,}147{,}483{,}648$. RISC-V does not trap on overflow.
+      3. `slt t2, t1, t0` compares as signed: $-2{,}147{,}483{,}648 < 2{,}147{,}483{,}647$, so `t2 = 1`.
+      4. `sltu t3, t1, t0` compares as unsigned: `0x80000000` (2,147,483,648) is not less than `0x7FFFFFFF`, so `t3 = 0`.
+      5. The lesson's simulator prints $-2147483648$, 1 and 0.
+      6. A reads `t1` as unsigned and gets both comparisons wrong. C swaps the signed and unsigned results. D is wrong: RISC-V does not even flag overflow.
+      7. So the answer is **B**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      After `lui t0, 0x80000`, register `t0` holds `0x80000000`. Which results are correct? Select all that apply.
+    options:
+      - '`srai t1, t0, 31` gives `0xFFFFFFFF`'
+      - '`srli t2, t0, 31` gives `1`'
+      - '`slt t3, t0, zero` gives `1`'
+      - '`sltu t4, t0, zero` gives `1`'
+      - '`neg t5, t0` gives `0x80000000` again'
+    answer: [A, B, C, E]
+    solution: |
+      1. `lui` puts `0x80000` in the top 20 bits: `t0 = 0x80000000`, the most negative signed number, $-2^{31}$.
+      2. A is true: the arithmetic shift copies the sign bit (1) into all 31 vacated places, giving all ones, $-1$.
+      3. B is true: the logical shift brings in zeros, so only the old bit 31 remains, now at bit 0: 1.
+      4. C is true: as a signed number $-2^{31} < 0$.
+      5. D is false: as an unsigned number nothing is less than 0, so `sltu ..., zero` always gives 0.
+      6. E is true: $0 - (-2^{31}) = 2^{31}$, which does not fit in 32 signed bits and wraps to `0x80000000` again. The most negative number is its own negation.
+      7. The simulator confirms `0xffffffff`, 1, 1, 0 and `0x80000000`.
+      8. So the answer is **A, B, C, E**.
+
+  - id: q030
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A student's array-sum loop (array base in `a0`, index `i` in `t0`) computes the element address with `add t1, a0, t0` followed by `lw t2, 0(t1)`, without any `slli`. What goes wrong?
+    options:
+      - 'Nothing: `lw` multiplies the address by 4 automatically'
+      - 'On the second iteration it reads from `a0 + 1`, the middle of `a[0]`, not `a[1]`; with word alignment required (as in the lesson''s simulator) that is a misaligned access'
+      - 'It reads `a[0], a[2], a[4], ...`, skipping every other element'
+      - 'It reads the elements in reverse order'
+    answer: B
+    solution: |
+      1. `a[i]` is at `a0 + 4*i`, because each `int` is 4 bytes. The index must be scaled first: `slli t1, t0, 2`.
+      2. Without the shift, iteration `i` reads the word at `a0 + i` bytes. For `i = 0` that is `a[0]` by luck; for `i = 1` it is address `a0 + 1`, which lies inside `a[0]`.
+      3. That address is not a multiple of 4; the lesson's simulator asserts on misaligned word addresses, and even where hardware allows it the value read is a mix of bytes from `a[0]` and `a[1]`.
+      4. A is wrong: `lw` uses the address exactly as given (the offset is in bytes). C would need a scale of 8. D has no basis.
+      5. So the answer is **B**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      What is in `a0` when this program finishes, if `a1 = 7`? (`bgt rs1, rs2, L` branches if `rs1 > rs2`, signed; `andi t1, t0, 1` keeps only bit 0.)
+    code: |2
+          li   t0, 1
+          li   a0, 0
+      loop:
+          bgt  t0, a1, done
+          andi t1, t0, 1
+          beqz t1, skip
+          add  a0, a0, t0
+      skip:
+          addi t0, t0, 1
+          j    loop
+      done:
+    lang: text
+    options:
+      - '28'
+      - '12'
+      - '16'
+      - '7'
+    answer: C
+    solution: |
+      1. `t0` runs from 1 while `t0 <= 7` (the loop leaves when `t0 > a1`).
+      2. `andi t1, t0, 1` is 1 for odd `t0` and 0 for even `t0`. `beqz t1, skip` skips the `add` for even numbers.
+      3. So `a0` adds up the odd numbers: `t0 = 1` gives 1, `t0 = 3` gives 4, `t0 = 5` gives 9, `t0 = 7` gives 16. Even values add nothing.
+      4. When `t0 = 8`, `bgt` is taken and the loop ends with `a0 = 16`. (Running it gives 16.)
+      5. A is the sum of all of 1 to 7, ignoring the `beqz`. B is the sum of the even numbers $2 + 4 + 6$, as if the test were reversed. D counts iterations instead of summing.
+      6. So the answer is **C**.
+
+  - id: q032
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      The byte at address `0x200` is `0xF0`. Which statements are true? Select all that apply.
+    options:
+      - '`lb t0, 0(a0)` with `a0 = 0x200` gives `t0 = 0xFFFFFFF0`, which is $-16$'
+      - '`lbu t0, 0(a0)` gives `t0 = 0x000000F0`, which is 240'
+      - '`lb t0, 0(a0)` gives 240'
+      - '`lbu t0, 0(a0)` gives `0xFFFFFFF0`'
+      - '`sb t1, 0(a0)` writes only the low 8 bits of `t1` to address `0x200`'
+    answer: [A, B, E]
+    solution: |
+      1. `lb` loads one byte and **sign-extends** it to 32 bits: the top bit of `0xF0` is 1, so the result is `0xFFFFFFF0` = $-16$. A is true and C is false.
+      2. `lbu` loads one byte and **zero-extends** it: `0x000000F0` = 240. B is true and D is false.
+      3. `sb` stores one byte, the least significant 8 bits of the register. E is true.
+      4. So the answer is **A, B, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: From C to assembly
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Under the RISC-V calling convention, where does the callee find `z` in a call to `int f(int x, int y, int z)`?
+    options:
+      - 'In `a2`'
+      - 'In `a3`'
+      - 'On the stack, at `0(sp)`'
+      - 'In `t2`'
+    answer: A
+    solution: |
+      1. The first eight integer arguments are passed in `a0`-`a7`, in order.
+      2. `x` is in `a0`, `y` in `a1`, `z` in `a2`.
+      3. B is off by one (as if numbering started at `a1`). C applies only to the ninth argument onwards. D is a temporary register, not an argument register.
+      4. So the answer is **A**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      A function wants to use some registers. Which ones must it restore to their original values before it returns (callee-saved)? Select all that apply.
+    options:
+      - '`s0`'
+      - '`t0`'
+      - '`sp`'
+      - '`a0`'
+      - '`s11`'
+    answer: [A, C, E]
+    solution: |
+      1. The convention splits registers into caller-saved (`t0`-`t6`, `a0`-`a7`, `ra`), which a callee may destroy, and callee-saved (`s0`-`s11`, `sp`), which a callee must give back unchanged.
+      2. A, C and E are callee-saved: if the function changes them, it saves the old value in its prologue and restores it in its epilogue. (`sp` is restored by adding back exactly what the prologue subtracted.)
+      3. B is a temporary: the callee may overwrite it freely.
+      4. D is an argument and return register: the callee normally overwrites it with its result.
+      5. So the answer is **A, C, E**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What does `call f` (when `f` is near) do?
+    options:
+      - 'Jumps to `f` and pushes the return address on the stack'
+      - 'Jumps to `f` and stores the address of the next instruction in `ra`; it is `jal ra, f`'
+      - 'Jumps to `f` and saves all the `s` registers'
+      - 'Copies the address of `f` into `ra` without jumping'
+    answer: B
+    solution: |
+      1. `call f` is a pseudo-instruction for `jal ra, f`: jump and link.
+      2. It writes the address of the instruction after the call (PC + 4) into `ra`, then continues at `f`.
+      3. A is how x86 does it; RISC-V does not touch memory on a call. If the callee needs to save `ra`, its own prologue does it. C: saving registers is the callee's job, in its prologue. D gets it backwards: the jump happens, and `ra` holds the return address, not the target.
+      4. So the answer is **B**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Which real instruction is the pseudo-instruction `ret`?
+    options:
+      - '`jal zero, ra`'
+      - '`lw ra, 0(sp)`'
+      - '`jalr zero, 0(ra)`'
+      - '`addi sp, sp, 16`'
+    answer: C
+    solution: |
+      1. `ret` must jump to the address held in register `ra`, which needs an indirect jump: `jalr` jumps to a register plus an offset.
+      2. With `zero` as its destination, no new return address is saved: `jalr zero, 0(ra)`.
+      3. A is malformed: `jal` takes a PC-relative label, not a register. B only restores `ra` from the stack (part of an epilogue). D only releases a stack frame.
+      4. So the answer is **C**.
+
+  - id: q037
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      In the ILP32 ABI, what is `sizeof(struct s)`?
+    code: |
+      struct s {
+          char  a;
+          int   b;
+          short c;
+      };
+    lang: c
+    options:
+      - '7'
+      - '8'
+      - '10'
+      - '12'
+    answer: D
+    solution: |
+      1. `a` is at offset 0 and takes 1 byte.
+      2. `b` is an `int` with alignment 4, so 3 padding bytes follow `a` and `b` sits at offset 4, ending at 8.
+      3. `c` is a `short` with alignment 2; offset 8 is fine, so it ends at 10.
+      4. The size is rounded up to a multiple of the largest alignment (4) so that array elements stay aligned: 12.
+      5. A ignores all padding. B forgets `c` or packs it into the padding before `b`, which C forbids (fields stay in order). C forgets the tail padding.
+      6. So the answer is **D**.
+
+  - id: q038
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      For `struct t { char c; double d; int i; };` in the ILP32 ABI, which statements are true? Select all that apply.
+    options:
+      - '`d` is at offset 8'
+      - '`i` is at offset 16'
+      - '`sizeof(struct t)` is 24'
+      - '`sizeof(struct t)` is 13'
+      - '`d` is at offset 1'
+    answer: [A, B, C]
+    solution: |
+      1. `c` is at offset 0 (1 byte).
+      2. `double` needs 8-byte alignment, so 7 padding bytes follow and `d` is at offset 8, ending at 16. A is true and E is false.
+      3. `i` (alignment 4) can start at 16. B is true. It ends at 20.
+      4. The size is rounded up to a multiple of 8, the largest alignment: 24. C is true and D (no padding at all) is false.
+      5. So the answer is **A, B, C**.
+
+  - id: q039
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      `struct r { char a; double b; char c; int d; };` takes 24 bytes in the ILP32 ABI. If you reorder the fields to minimise the size, what is the smallest `sizeof` you can get?
+    options:
+      - '14'
+      - '16'
+      - '20'
+      - '24'
+    answer: B
+    solution: |
+      1. The fields need $1 + 8 + 1 + 4 = 14$ bytes of data, and the size must be a multiple of 8 (the largest alignment, from `double`). So no layout can be smaller than 16.
+      2. Sorting from largest to smallest alignment reaches it: `b` at 0 (ends at 8), `d` at 8 (ends at 12), `a` at 12, `c` at 13, ending at 14, then 2 bytes of tail padding: 16.
+      3. The original order costs 24: `a` at 0, `b` at 8, `c` at 16, `d` at 20, ending at 24.
+      4. A is impossible because the size must be a multiple of 8. C is not a multiple of 8 either. D is the original, unreordered size.
+      5. So the answer is **B**.
+
+  - id: q040
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      `x` is an `unsigned int` in `a0`. Which pairs of C expressions and single RISC-V instructions compute the same result in `a0`? Select all that apply.
+    options:
+      - '`x * 8` and `slli a0, a0, 3`'
+      - '`x / 16` and `srli a0, a0, 4`'
+      - '`x % 16` and `andi a0, a0, 15`'
+      - '`x % 16` and `andi a0, a0, 16`'
+      - '`x / 16` and `srai a0, a0, 4`'
+    answer: [A, B, C]
+    solution: |
+      1. A: multiplying by $8 = 2^3$ is a left shift by 3 (strength reduction).
+      2. B: unsigned division by $16 = 2^4$ is a logical right shift by 4.
+      3. C: the remainder by 16 is the low 4 bits, kept by AND with `15` = `0b1111`.
+      4. D is wrong: AND with 16 = `0b10000` keeps only bit 4, which is not the remainder.
+      5. E is wrong for unsigned values: `srai` copies the top bit, so for `x` of `0x80000000` or more it fills with 1s and gives a huge wrong answer. Unsigned division needs `srli`.
+      6. So the answer is **A, B, C**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      An optimising compiler **rotates** a top-tested loop into a guard plus a loop with its test at the bottom. Which statements are true? Select all that apply.
+    options:
+      - 'The rotated loop tests the condition once before entering (the guard) and then once at the bottom of every iteration'
+      - 'Each iteration of the rotated loop executes one branch instead of two'
+      - 'Without the guard, the rotated loop would run the body once even when the loop should run zero times'
+      - 'Rotation changes how many times the body runs'
+      - 'After rotation the loop needs no conditional branch at all'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: in the lesson, `blez a1, done` is the guard and `blt t0, a1, loop` (or `bne a0, a5, .L3`) is the test at the bottom.
+      2. B is true: the top-tested loop runs `bge` at the top and an unconditional `j` at the bottom every iteration, two branches; the rotated loop runs only the bottom test.
+      3. C is true: a do-while shape always runs its body once before testing. The guard handles `n <= 0`; the lesson's dot-product check notes that without it an empty array would make the loop run off forever.
+      4. D is false: rotation is a pure re-shaping; the body runs exactly as often as before.
+      5. E is false: the bottom test is still a conditional branch.
+      6. So the answer is **A, B, C**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      The lesson's hand-compiled `dot` function is below. How many instructions does it execute for arrays of 5 elements (`a2 = 5`), counting the final `ret`?
+    code: |
+      dot:
+          li   t3, 0            # s = 0
+          blez a2, done         # guard: no iterations
+          slli t0, a2, 2
+          add  t0, a0, t0       # t0 = &x[n]
+      loop:
+          lw   t1, 0(a0)        # *x
+          lw   t2, 0(a1)        # *y
+          mul  t1, t1, t2
+          add  t3, t3, t1       # s += x[i]*y[i]
+          addi a0, a0, 4        # x++
+          addi a1, a1, 4        # y++
+          bne  a0, t0, loop
+      done:
+          mv   a0, t3
+          ret
+    lang: text
+    options:
+      - '41'
+      - '35'
+      - '39'
+      - '47'
+    answer: A
+    solution: |
+      1. Before the loop: `li`, `blez` (not taken, since 5 > 0), `slli`, `add`: 4 instructions.
+      2. The loop body is 7 instructions (`lw`, `lw`, `mul`, `add`, `addi`, `addi`, `bne`) and runs once per element: $7 \times 5 = 35$.
+      3. After the loop: `mv` and `ret`: 2 instructions.
+      4. Total $4 + 35 + 2 = 41$, the lesson's formula $4 + 7n + 2$. Running it in the simulator gives 41 steps.
+      5. B counts only the loop body. C forgets the 2 instructions after the loop. D charges 8 instructions per iteration, as if the rotated loop still had a separate test at the top.
+      6. So the answer is **A**.
+
+  - id: q043
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      The programmer expects `main` to return $4^2 + 10 = 26$. Run on the lesson's simulator, what does it actually return in `a0`?
+    code: |
+      main:
+          addi sp, sp, -16
+          sw   ra, 12(sp)
+          li   t0, 10           # keep 10 for later
+          li   a0, 4
+          call sq
+          add  a0, a0, t0       # sq(4) + 10 ?
+          lw   ra, 12(sp)
+          addi sp, sp, 16
+          ret
+      sq:
+          mul  t0, a0, a0
+          mv   a0, t0
+          ret
+    lang: text
+    options:
+      - '26'
+      - '20'
+      - 'Nothing: the program loops forever because `ra` is lost'
+      - '32'
+    answer: D
+    solution: |
+      1. `main` puts 10 in `t0` and calls `sq` with `a0 = 4`.
+      2. `t0` is a caller-saved temporary, so `sq` may use it: `mul t0, a0, a0` sets `t0 = 16`, then `a0 = 16`.
+      3. Back in `main`, `t0` no longer holds 10: `add a0, a0, t0` computes $16 + 16 = 32$. The simulator returns 32.
+      4. The fix is to keep the value in an `s` register (saved in `main`'s prologue) or in `main`'s stack frame.
+      5. A is what the programmer hoped for, which the convention does not guarantee. B would be $4 + 16$, mixing up the operands. C is wrong: `main` saves and restores `ra` correctly, and `sq` is a leaf, so every return goes to the right place.
+      6. So the answer is **D**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      The lesson's recursive `fact` reserves a 16-byte frame on every call (`addi sp, sp, -16`) and saves `ra` at `12(sp)` and `s0` at `8(sp)`. Starting with `sp = 0x10000`, how many bytes below `0x10000` is the lowest word written while computing `fact(5)`?
+    options:
+      - '80'
+      - '64'
+      - '72'
+      - '20'
+    answer: C
+    solution: |
+      1. `fact(5)` calls `fact(4)`, ..., down to `fact(1)`: 5 activations, and each one runs the prologue before testing `n`, so each pushes a 16-byte frame.
+      2. The deepest frame (for `fact(1)`) starts $5 \times 16 = 80$ bytes below `0x10000`.
+      3. Within it, the lowest word written is the saved `s0` at offset 8: $80 - 8 = 72$ bytes. Offsets 0 and 4 are never written. The simulator reports 72 bytes touched (and 152 for `fact(10)`, as in the lesson).
+      4. A is where the deepest frame starts, but nothing is written at offsets 0 and 4. B counts only 4 frames, forgetting that `fact(1)` also builds one. D counts 4 bytes per call instead of 16.
+      5. So the answer is **C**.
+
+  - id: q045
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Three C pointers all hold the address `0x2000`: `int *p`, `char *c` and `double *d` (ILP32 sizes: `char` 1, `int` 4, `double` 8). Which statements are true? Select all that apply.
+    options:
+      - '`p + 5` is `0x2014`'
+      - '`c + 5` is `0x2005`'
+      - '`d + 5` is `0x2028`'
+      - '`p + 5` is `0x2005`'
+      - '`d + 1` is `0x2004`'
+    answer: [A, B, C]
+    solution: |
+      1. C pointer arithmetic counts elements, so `ptr + k` adds `k * sizeof(*ptr)` bytes.
+      2. A: $5 \times 4 = 20$ = `0x14`, so `0x2014`. True.
+      3. B: $5 \times 1 = 5$, so `0x2005`. True.
+      4. C: $5 \times 8 = 40$ = `0x28`, so `0x2028`. True.
+      5. D is false: it adds bytes, not `int`s; that would be right only for a `char *`.
+      6. E is false: one `double` is 8 bytes, so `d + 1` is `0x2008`.
+      7. So the answer is **A, B, C**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      This is GCC's `-O2` output for `int sum(int *a, int n) { int s = 0; for (int i = 0; i < n; i++) s += a[i]; return s; }`. Which optimisations can you see in it? Select all that apply.
+    code: |
+      sum:
+              blez    a1, .L4
+              slli    a5, a1, 2
+              add     a5, a0, a5
+              li      a4, 0
+      .L3:
+              lw      a3, 0(a0)
+              addi    a0, a0, 4
+              add     a4, a4, a3
+              bne     a0, a5, .L3
+              mv      a0, a4
+              ret
+      .L4:
+              li      a0, 0
+              ret
+    lang: text
+    options:
+      - 'Strength reduction: `a + 4*i` is replaced by a pointer that moves forward by 4, and `i` disappears'
+      - 'Loop rotation: a guard (`blez`) before the loop and a single test (`bne`) at the bottom'
+      - 'Register allocation: `s` and the pointer live in registers, with no stack frame and no loads or stores of locals'
+      - 'Inlining: the body of another function has been pasted in'
+      - 'Every local variable is kept in the stack frame so a debugger can show it'
+    answer: [A, B, C]
+    solution: |
+      1. A: there is no `slli` inside the loop; `addi a0, a0, 4` walks the pointer, and the loop ends when it reaches `a5 = &a[n]`. That is strength reduction, and `i` is gone.
+      2. B: `blez a1, .L4` guards against `n <= 0`, and the only branch per iteration is `bne` at the bottom: a rotated loop.
+      3. C: `s` lives in `a4` and the pointer in `a0`; the only memory access is the `lw` of the array element itself.
+      4. D is false: `sum` makes no call and nothing in it came from another function.
+      5. E describes `-O0` code (14 instructions per iteration with 9 memory accesses), the opposite of what is shown.
+      6. So the answer is **A, B, C**.
+
+  - id: q047
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Why does GCC at `-O0` store every local variable in the stack frame and reload it at every use, even though this is much slower?
+    options:
+      - 'Because RISC-V has too few registers to hold local variables'
+      - 'Because the calling convention forbids keeping locals in registers'
+      - 'Because the stack is faster than registers for small values'
+      - 'So that each C statement maps to its own instructions and every variable is always in memory, where a debugger can show and change it at any line'
+    answer: D
+    solution: |
+      1. The lesson explains that `-O0` code keeps a simple one-to-one relationship with the source: each statement becomes its own block of instructions, and every variable has a fixed home in the frame.
+      2. That is exactly what a debugger needs to display or modify any variable at any line. Optimised code is faster but variables vanish into registers or disappear (like `i` at `-O2`).
+      3. A is wrong: 32 registers are plenty for this function, as the `-O2` version shows. B is wrong: the convention only says which registers survive calls. C is backwards: memory is far slower than registers.
+      4. So the answer is **D**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      `int f(int n) { return g(n + 1); }` is compiled with a **tail call**: the call in return position becomes a plain jump. Which statements are true? Select all that apply.
+    options:
+      - '`f` can compile to just `addi a0, a0, 1` followed by a jump to `g`, with no stack frame'
+      - 'When `g` executes `ret`, control goes straight back to the function that called `f`'
+      - '`f` does not need to save `ra`, because it never overwrites it'
+      - 'After `g` returns, `f` must still copy `g`''s result into `a0`'
+      - 'The tail call makes `g` run with a different return address than `f` received'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the argument is prepared in `a0` and `f` jumps (`j g` or `tail g`) instead of calling. Nothing is saved, so no frame is needed.
+      2. C is true: a jump does not write `ra` (unlike `call`, which is `jal ra, ...`), so `ra` still holds the address in `f`'s caller.
+      3. B is true, and follows from C: `g`'s `ret` uses that same `ra`. Running `f(5)` with `g(n) = 2n` on the lesson's simulator returns 12 directly to the caller, in 4 instructions.
+      4. D is false: control never comes back to `f`, and `g` already left its result in `a0`, which is exactly where `f`'s caller expects it.
+      5. E is false: `g` inherits `f`'s `ra` unchanged; that is the whole point of reusing the frame.
+      6. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: The datapath
+  # ------------------------------------------------------------------
+  - id: q049
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which of these parts of the single-cycle datapath are **state elements** (they hold a value and change only at a clock edge)? Select all that apply.
+    options:
+      - 'The PC'
+      - 'The ALU'
+      - 'The register file'
+      - 'The `ALUSrc` multiplexer'
+      - 'The data memory'
+    answer: [A, C, E]
+    solution: |
+      1. The lesson lists four state elements: the PC, the instruction memory, the register file and the data memory. A, C and E are among them.
+      2. The ALU (B) is combinational: its output depends only on its current inputs, after a propagation delay, and it remembers nothing.
+      3. A multiplexer (D) is combinational too: it passes the selected input through unchanged.
+      4. So the answer is **A, C, E**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      In the lesson's control table, which settings are correct for an R-type instruction such as `add`? Select all that apply.
+    options:
+      - '`RegWrite = 1`'
+      - '`ALUSrc = 1`'
+      - '`MemtoReg = 1`'
+      - '`ALUOp = 10`'
+      - '`MemWrite = 0`'
+    answer: [A, D, E]
+    solution: |
+      1. `add` writes its result into `rd`, so `RegWrite = 1`. A is correct.
+      2. Its second ALU operand is the `rs2` register value, not an immediate, so `ALUSrc = 0`. B is wrong.
+      3. The value written comes from the ALU, not memory, so `MemtoReg = 0`. C is wrong.
+      4. `ALUOp = 10` tells ALU control to look at funct3 and funct7 to pick add, sub, and so on. D is correct.
+      5. `add` writes no memory, so `MemWrite = 0`. E is correct.
+      6. So the answer is **A, D, E**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What does the `MemtoReg` multiplexer choose?
+    options:
+      - 'Whether the register file''s write data comes from the ALU result or from the data memory'
+      - 'Whether the ALU''s second input is a register value or the immediate'
+      - 'Whether the next PC is PC + 4 or the branch target'
+      - 'Whether the data memory reads or writes'
+    answer: A
+    solution: |
+      1. A load must write the value read from memory into `rd`; an arithmetic instruction writes the ALU result. `MemtoReg` selects between the two (1 = memory, 0 = ALU).
+      2. B describes `ALUSrc`. C describes the PC mux, controlled by `Branch AND zero`. D is controlled by `MemRead` and `MemWrite`.
+      3. So the answer is **A**.
+
+  - id: q052
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which control signals are 1 when `lw x5, 8(x10)` executes in the single-cycle datapath? Select all that apply.
+    options:
+      - '`ALUSrc`'
+      - '`MemWrite`'
+      - '`MemtoReg`'
+      - '`Branch`'
+      - '`RegWrite`'
+    answer: [A, C, E]
+    solution: |
+      1. The address is `x10 + 8`, so the ALU's second input must be the immediate: `ALUSrc = 1`. A is right.
+      2. A load reads memory; it must not write it: `MemWrite = 0`. B is wrong.
+      3. The value written to `x5` comes from memory: `MemtoReg = 1`. C is right.
+      4. A load is not a branch: `Branch = 0`, and the PC becomes PC + 4. D is wrong.
+      5. The loaded value is written into `x5`: `RegWrite = 1`. E is right. (`MemRead` is also 1, as the lesson's trace shows, but it is not among the options.)
+      6. So the answer is **A, C, E**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      For `beq`, the main control unit sends `ALUOp = 01` to ALU control. What does that tell the ALU to do, and why?
+    options:
+      - 'Add, to compute a memory address'
+      - 'Look at funct3 and funct7 to choose the operation'
+      - 'Subtract, so that the `zero` output is 1 exactly when the two registers are equal'
+      - 'AND the registers, so the result is 0 when they share no bits'
+    answer: C
+    solution: |
+      1. The lesson's two-level control uses `ALUOp` to say what kind of operation is needed: `00` add (an address for a load or store), `01` subtract (a comparison for a branch), `10`/`11` look at the function fields.
+      2. `beq` compares by subtracting: $rs1 - rs2 = 0$ exactly when they are equal, and the ALU's `zero` flag reports that.
+      3. A is `ALUOp = 00`. B is `ALUOp = 10` or `11`. D would give 0 for many unequal pairs, such as 1 and 2.
+      4. So the answer is **C**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Why does the single-cycle datapath have a separate adder to compute the branch target `PC + imm`, instead of using the ALU?
+    options:
+      - 'Because the ALU cannot add numbers larger than 12 bits'
+      - 'Because the branch target must be computed after the clock edge'
+      - 'Because the ALU only works on register values'
+      - 'Because in the same cycle the ALU is busy subtracting the two registers to compare them'
+    answer: D
+    solution: |
+      1. A branch needs two results in one cycle: whether `rs1 == rs2`, and where to go if so.
+      2. The ALU produces the comparison (by subtracting and checking `zero`), so the target needs its own adder.
+      3. A is false: the ALU adds 32-bit values. B is false: everything in a single cycle happens before the next edge. C is false: with `ALUSrc = 1` the ALU takes the immediate.
+      4. So the answer is **D**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A single-cycle design has these delays: instruction memory 250 ps, register read 150 ps, ALU 180 ps, data memory 300 ps, register write 120 ps (muxes and control are negligible). What is the shortest possible clock period?
+    options:
+      - '1000 ps'
+      - '880 ps'
+      - '700 ps'
+      - '300 ps'
+    answer: A
+    solution: |
+      1. In a single-cycle design every instruction completes in one cycle, so the period must cover the longest path.
+      2. `lw` uses every unit: $250 + 150 + 180 + 300 + 120 = 1000$ ps.
+      3. For comparison: `sw` needs $250 + 150 + 180 + 300 = 880$ ps (no register write), R-type $250 + 150 + 180 + 120 = 700$ ps, `beq` $250 + 150 + 180 = 580$ ps.
+      4. B is the store path, C the R-type path; neither is the slowest. D is the slowest single unit, which would be the clock of a multi-cycle or pipelined design.
+      5. So the answer is **A**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Use the lesson's path delays (load 800 ps, store 700, ALU 600, branch 500). A program is 20% loads, 10% stores, 50% ALU instructions and 20% branches. On an imaginary single-cycle machine whose clock period could change for every instruction, what is the average time per instruction?
+    options:
+      - '645 ps'
+      - '800 ps'
+      - '650 ps'
+      - '630 ps'
+    answer: D
+    solution: |
+      1. Each instruction would take exactly its own path time, so average = $\sum$ (fraction × path time).
+      2. $0.2 \times 800 + 0.1 \times 700 + 0.5 \times 600 + 0.2 \times 500 = 160 + 70 + 300 + 100 = 630$ ps.
+      3. A is the lesson's answer for a different mix (25% loads, 15% branches). B is the real single-cycle period, where every instruction pays for the load. C is the unweighted mean of the four path times.
+      4. So the answer is **D**.
+
+  - id: q057
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      For the same mix (20% loads, 10% stores, 50% ALU, 20% branches), a multi-cycle design uses a 200 ps clock; a load takes 5 cycles, a store and an ALU instruction 4, and a branch 3. How does it compare with the 800 ps single-cycle design?
+    options:
+      - 'CPI 4.0, so 800 ps per instruction: no faster than single-cycle'
+      - 'CPI 4.0, so 630 ps per instruction: about 1.27 times faster'
+      - 'CPI 3.0, so 600 ps per instruction: 1.33 times faster'
+      - 'CPI 4.1, so 820 ps per instruction: slightly slower'
+    answer: A
+    solution: |
+      1. CPI $= 0.2 \times 5 + 0.1 \times 4 + 0.5 \times 4 + 0.2 \times 3 = 1.0 + 0.4 + 2.0 + 0.6 = 4.0$.
+      2. Time per instruction $= 4.0 \times 200 = 800$ ps, exactly the single-cycle period.
+      3. The gain on short instructions is lost because each step is rounded up to a whole 200 ps cycle (an ALU instruction does 600 ps of work in 800 ps). Overlapping the steps, i.e. pipelining, is what really helps.
+      4. B combines the right CPI with the variable-clock time from the previous question. C uses a wrong CPI. D is the lesson's result for its own mix (25% loads, 15% branches), not this one.
+      5. So the answer is **A**.
+
+  - id: q058
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      A don't-care (X) in the control table means the signal's value does not matter. Which of these are valid don't-cares? Select all that apply.
+    options:
+      - '`MemtoReg` for `sw`'
+      - '`RegWrite` for `beq`'
+      - '`MemtoReg` for `beq`'
+      - '`MemWrite` for `beq`'
+      - '`ALUSrc` for `beq`'
+    answer: [A, C]
+    solution: |
+      1. A signal can be X only if whatever it selects is not used.
+      2. A: `MemtoReg` picks the register write data, but `sw` writes no register (`RegWrite = 0`), so the choice is irrelevant. Valid.
+      3. C: the same reasoning for `beq`, which also writes no register. Valid.
+      4. B is not a don't-care: `RegWrite = 1` would write garbage into the register named by bits 11-7, which in a branch hold part of the offset. Write enables are never X.
+      5. D is not either: `MemWrite = 1` would corrupt memory.
+      6. E is not: `beq` compares two registers, so `ALUSrc` must be 0 to feed `rs2` to the ALU; with the immediate it would compare against the offset.
+      7. So the answer is **A, C**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      The immediate generator receives the S-type word `0xFE74AA23` (it is `sw x7, -12(x9)`). Which value does it output?
+    options:
+      - '-25'
+      - '-12'
+      - '4084'
+      - '20'
+    answer: B
+    solution: |
+      1. For S-type, the generator glues bits 31-25 (`imm[11:5]`) to bits 11-7 (`imm[4:0]`) and sign-extends.
+      2. Bits 31-25: `0xFE74AA23 >> 25` = `0x7F` = `1111111`.
+      3. Bits 11-7: `(0xA23 >> 7) & 0x1F` = `0x14` = `10100`.
+      4. Together: `1111111 10100` = `0xFF4`; the top bit is 1, so $4084 - 4096 = -12$. (The lesson's `imm_gen` returns $-12$.)
+      5. A takes bits 31-20 as if it were I-type (`0xFE7` = $-25$); those low 5 bits are really `rs2`. C forgets to sign-extend. D keeps only the low part, bits 11-7.
+      6. So the answer is **B**.
+
+  - id: q060
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      A buggy datapath selects the branch target whenever the ALU's `zero` output is 1, ignoring the `Branch` signal. The instruction `addi x7, x6, 8` is at address `0x100`, and `x6 = -8`. Which address does the buggy machine fetch next?
+    options:
+      - '`0x104`'
+      - '`0x100`'
+      - '`0x108`'
+      - '`0x10C`'
+    answer: C
+    solution: |
+      1. The ALU computes `x6 + 8 = -8 + 8 = 0`, so `zero = 1`.
+      2. The branch-target adder always computes `PC + imm`, with the immediate generator's output for this instruction: 8. So the target is `0x100 + 8 = 0x108`.
+      3. With the bug, `zero = 1` alone selects the target: the next PC is `0x108`, silently skipping the instruction at `0x104`. (`x7` is still correctly set to 0.)
+      4. A is what a correct datapath does (`Branch = 0`, so PC + 4). B would need an immediate of 0. D adds 4 as well as the immediate.
+      5. So the answer is **C**.
+
+  - id: q061
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about the register file in the single-cycle datapath are true? Select all that apply.
+    options:
+      - 'Reading is combinational: a register number on a read port produces its value a little later'
+      - 'A write happens at the clock edge, and only if `RegWrite` is 1'
+      - 'Writes to `x0` are ignored'
+      - 'In `addi x5, x5, 1`, the read of `x5` already sees the new, incremented value'
+      - 'It has two read ports and one write port'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true, as the lesson describes.
+      2. B is true: the register file is a state element written at the edge, gated by `RegWrite`.
+      3. C is true: `x0` is wired to 0.
+      4. D is false: the write happens at the end of the cycle, so the instruction reads the old value and the new one is stored at the edge. That is why `addi x5, x5, 1` works in one cycle.
+      5. E is true: two reads (`rs1`, `rs2`) and one write (`rd`) per cycle.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Suppose the control unit wrongly gave `addi` the R-type `ALUOp = 10`, so ALU control would look at bits 31-25 as if they were funct7. What would `addi x5, x5, 1024` compute? (Its word is `0x40028293`; `sub` is funct3 `000` with funct7 `0100000`.)
+    options:
+      - '`x5 + 1024`, as intended'
+      - '`x5 + 32`'
+      - '`x5 AND 1024`'
+      - '`x5 - 1024`'
+    answer: D
+    solution: |
+      1. In an I-type instruction, bits 31-20 are the immediate. 1024 = `0100 0000 0000`, so bits 31-25 are `0100000`.
+      2. funct3 is `000`. With `ALUOp = 10`, ALU control sees funct3 = 000 and "funct7" = `0100000`: exactly the code for `sub`. (The lesson's `alu_control(0b10, 0, 0x20)` returns `"sub"`.)
+      3. The ALU's second input is still the immediate 1024, so the result is `x5 - 1024`.
+      4. This is why I-type arithmetic gets its own `ALUOp = 11`, telling ALU control to ignore bit 30 (except for the shifts).
+      5. A is what correct control produces. B misreads the immediate. C would need funct3 = `111`.
+      6. So the answer is **D**.
+
+  - id: q063
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's datapath model, `addi x5, x6, 12` runs with `x6 = 100` and `x12 = 7`. The trace prints the two register values read (`A` and `B`) and the result. What does it show?
+    options:
+      - '`A = 100`, `B = 7`, and `x5` becomes 112: `B` is the value of `x12`, read and then ignored'
+      - '`A = 100`, `B = 12`, and `x5` becomes 112'
+      - '`A = 100`, `B = 0` because `addi` has no `rs2`, and `x5` becomes 112'
+      - '`A = 100`, `B = 7`, and `x5` becomes 107'
+    answer: A
+    solution: |
+      1. The register file reads `rs1` and `rs2` from fixed bit positions for **every** instruction. In `addi x5, x6, 12`, bits 24-20 are the low 5 bits of the immediate 12, so the "rs2" port reads `x12` = 7.
+      2. `A = x6 = 100`. `ALUSrc = 1`, so the ALU uses the immediate 12, not `B`: result $100 + 12 = 112$, written to `x5`.
+      3. The model's trace line shows `A=100 B=7 imm=12 ALU=112`.
+      4. B confuses the `B` wire with the immediate. C assumes the hardware knows not to read; it does not. D uses the ignored `B` value instead of the immediate.
+      5. So the answer is **A**.
+
+  - id: q064
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which instruction classes use the data memory in the single-cycle datapath? Select all that apply.
+    options:
+      - '`lw`'
+      - 'R-type, such as `add`'
+      - '`sw`'
+      - '`beq`'
+      - 'I-type arithmetic, such as `addi`'
+    answer: [A, C]
+    solution: |
+      1. The lesson's timing table lists the units each class uses. Only `lw` (instr mem + reg read + ALU + data mem + reg write) and `sw` (instr mem + reg read + ALU + data mem) include the data memory.
+      2. R-type and I-type arithmetic go from the ALU straight to register write; `beq` stops after the ALU comparison.
+      3. So the answer is **A, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Pipelining and hazards
+  # ------------------------------------------------------------------
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A 5-stage pipeline with no hazards runs 20 instructions. How many cycles does it take?
+    options:
+      - '20'
+      - '25'
+      - '24'
+      - '100'
+    answer: C
+    solution: |
+      1. The first instruction needs $k = 5$ cycles to pass all stages; after that one instruction finishes every cycle.
+      2. Cycles $= k + (n - 1) = 5 + 19 = 24$.
+      3. A ignores the cycles needed to fill the pipeline. B adds one too many ($k + n$). D is the time without overlap, $5 \times 20$.
+      4. So the answer is **C**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about pipelining are true? Select all that apply.
+    options:
+      - 'It increases throughput: more instructions finish per unit of time'
+      - 'It makes each individual instruction finish sooner'
+      - 'Because of pipeline-register overhead, one instruction alone can take longer than in a single-cycle design'
+      - 'For long programs with no hazards, the speedup approaches the number of stages at best'
+      - 'The clock period is set by the fastest stage'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: that is the whole point.
+      2. B is false: latency does not improve and even grows a little.
+      3. C is true: the lesson's example takes 5 × 220 = 1100 ps for one instruction against 800 ps single-cycle.
+      4. D is true: $k + n - 1$ cycles approaches $n$, so the speedup approaches $k$; unbalanced stages and overhead keep it below that.
+      5. E is false: the clock must fit the **slowest** stage.
+      6. So the answer is **A, C, D**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A 5-stage pipeline has stage delays of 250, 150, 200, 300 and 100 ps, and each pipeline register adds 20 ps. What is the clock period?
+    options:
+      - '320 ps'
+      - '300 ps'
+      - '1020 ps'
+      - '220 ps'
+    answer: A
+    solution: |
+      1. The clock period is the slowest stage plus the register overhead: $\max(250, 150, 200, 300, 100) + 20 = 300 + 20 = 320$ ps.
+      2. B forgets the overhead. C adds all the stages, which is the latency of an unpipelined design (plus overhead). D uses the average stage delay (200) instead of the maximum.
+      3. So the answer is **A**.
+
+  - id: q068
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      The pipeline of the previous question (5 stages, 320 ps clock) replaces a single-cycle design with a 1000 ps clock. How long does one instruction on its own take in the pipeline, and what speedup does a very long program get?
+    options:
+      - '1000 ps alone; speedup 5'
+      - '320 ps alone; speedup about 3.1'
+      - '1600 ps alone; speedup 5'
+      - '1600 ps alone; speedup about 3.1'
+    answer: D
+    solution: |
+      1. One instruction alone passes through all 5 stages: $5 \times 320 = 1600$ ps, slower than the 1000 ps single-cycle design.
+      2. For a long program the pipeline finishes about one instruction per cycle, so the speedup tends to $1000 / 320 \approx 3.1$.
+      3. The ideal 5 is lost because the stages are unbalanced (the 300 ps stage sets the clock) and because of the 20 ps overhead.
+      4. A ignores the pipeline entirely. B confuses latency with the clock period. C uses the ideal speedup.
+      5. So the answer is **D**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      What do the pipeline registers (IF/ID, ID/EX, EX/MEM, MEM/WB) carry from stage to stage? Select all that apply.
+    options:
+      - 'The control signals that later stages need, such as `MemWrite` and `RegWrite`'
+      - 'The destination register number, all the way to WB'
+      - 'Intermediate results, such as the ALU output and the values read from registers'
+      - 'A copy of the whole register file'
+      - 'The contents of the instruction memory'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: control is decoded once in ID and travels with the instruction, so each stage acts on the signals of the instruction that is in it.
+      2. B is true: otherwise WB would write into the `rd` of whatever instruction was being decoded at that moment.
+      3. C is true: each register holds the instruction's intermediate data for the next stage.
+      4. D and E are false: the register file and the memories stay where they are; only one instruction's worth of data moves through each pipeline register.
+      5. So the answer is **A, B, C**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which hazard classifications are correct? Select all that apply.
+    options:
+      - 'A load in MEM and a fetch in IF needing one shared memory in the same cycle: a structural hazard'
+      - '`add x1, x2, x3` followed by `sub x4, x1, x5`: a data hazard (read after write)'
+      - 'After a `beq`, the pipeline does not yet know which instruction to fetch: a control hazard'
+      - '`lw x1, 0(x2)` followed by `add x3, x1, x4`: a structural hazard'
+      - 'Two consecutive instructions that write different registers and read nothing in common: a data hazard'
+    answer: [A, B, C]
+    solution: |
+      1. A: two instructions need the same hardware at once; that is the definition of a structural hazard (avoided by separate instruction and data memories).
+      2. B: `sub` needs `x1` before `add` has written it back: a RAW data hazard.
+      3. C: the next PC is unknown until the branch resolves: a control hazard.
+      4. D is wrong: it is a data hazard, the load-use case. No hardware is in conflict.
+      5. E is wrong: with no register produced by one and read by the other there is no dependency at all.
+      6. So the answer is **A, B, C**.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      With full forwarding (and one load-use bubble where needed), how many cycles does this sequence take in the classic 5-stage pipeline, from the first fetch to the last write-back?
+    code: |
+      lw   x5, 0(x10)
+      lw   x6, 4(x10)
+      add  x7, x5, x6
+      sw   x7, 8(x10)
+      addi x10, x10, 12
+    lang: text
+    options:
+      - '9'
+      - '13'
+      - '11'
+      - '10'
+    answer: D
+    solution: |
+      1. Without hazards, 5 instructions take $5 + 4 = 9$ cycles.
+      2. `add x7, x5, x6` comes right after `lw x6`, which loads one of its operands: a load-use hazard, 1 bubble even with forwarding. (`x5` was loaded two instructions earlier and can be forwarded in time.)
+      3. `sw x7` needs `x7` from the `add`: forwarded from EX/MEM, no stall. `addi x10` depends on nothing new.
+      4. Total $9 + 1 = 10$. The lesson's `total_cycles` model gives 10.
+      5. A ignores the load-use bubble. B is the count **without** forwarding. C charges a bubble for both loads.
+      6. So the answer is **D**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      How many cycles does this sequence take with full forwarding, and how many without any forwarding (where a consumer must wait until its producer has written back)?
+    code: |
+      add x1, x2, x3
+      sub x4, x1, x5
+      and x6, x4, x7
+      or  x8, x1, x6
+    lang: text
+    options:
+      - '8 with forwarding; 14 without'
+      - '8 with forwarding; 10 without'
+      - '9 with forwarding; 14 without'
+      - '10 with forwarding; 16 without'
+    answer: A
+    solution: |
+      1. With forwarding: no instruction is a load, so every result is forwarded from EX/MEM or MEM/WB to the next ALU input in time. No stalls: $4 + 4 = 8$ cycles.
+      2. Without forwarding: each dependent instruction must reach ID no earlier than its producer's WB (the register file writes in the first half of the cycle and reads in the second), which costs 2 bubbles when the producer is just before it.
+      3. `sub` depends on the `add` just before it: 2 bubbles. `and` depends on `sub`: 2 more. `or` depends on `and` (and on `add`, which is long finished): 2 more.
+      4. Total $8 + 6 = 14$. The lesson's model gives 8 and 14.
+      5. B charges only 2 bubbles in all. C adds a bubble with forwarding, which only a load would need. D overcounts both.
+      6. So the answer is **A**.
+
+  - id: q073
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      This code runs on a 5-stage pipeline with forwarding. How many cycles does it take as written, and how many after the best reordering that keeps its meaning?
+    code: |
+      lw  x1, 0(x10)
+      add x2, x1, x1
+      lw  x3, 4(x10)
+      add x4, x3, x3
+      lw  x5, 8(x10)
+      add x6, x5, x5
+    lang: text
+    options:
+      - '13 as written; 11 after reordering'
+      - '12 as written; 10 after reordering'
+      - '13 as written; 10 after reordering'
+      - '16 as written; 10 after reordering'
+    answer: C
+    solution: |
+      1. Ideal time for 6 instructions: $6 + 4 = 10$ cycles.
+      2. As written, each `add` immediately follows the load it uses: 3 load-use bubbles, so $10 + 3 = 13$.
+      3. The three loads are independent of each other and of the adds that do not use them, so hoist them: `lw x1`, `lw x3`, `lw x5`, `add x2`, `add x4`, `add x6`.
+      4. Now each `add` is at least two instructions after its load, so no bubbles remain: 10 cycles, the ideal. The lesson's model gives 13 and 10.
+      5. A keeps one bubble that the best order removes. B undercounts the original. D charges 2 bubbles per load-use, as with no forwarding from MEM/WB.
+      6. So the answer is **C**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      The pipeline predicts branches not taken and resolves them in EX, so a taken branch costs 2 cycles. It has full forwarding. The `bne` below is taken, and the `lw` is the instruction at its target. How many cycles from the first fetch to the last write-back?
+    code: |
+      addi x5, x5, -1
+      bne  x5, x0, loop     # taken
+      lw   x6, 0(x10)       # first instruction at loop
+      add  x7, x6, x6
+    lang: text
+    options:
+      - '8'
+      - '9'
+      - '10'
+      - '11'
+    answer: D
+    solution: |
+      1. Ideal: 4 instructions take $4 + 4 = 8$ cycles.
+      2. `bne` uses `x5` from the `addi` just before it: forwarded, no stall.
+      3. The branch is taken, so the two instructions fetched after it are flushed: +2 cycles.
+      4. `add x7, x6, x6` uses the value just loaded by `lw x6`: a load-use bubble, +1.
+      5. Total $8 + 2 + 1 = 11$, as the lesson's model reports.
+      6. A ignores both penalties. B counts only the load-use bubble. C counts only the branch penalty.
+      7. So the answer is **D**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A branch has the outcome pattern `T T N` repeated 3 times (9 executions). A 1-bit predictor starts predicting taken; a 2-bit saturating counter starts at 2 (weakly taken, predicts taken at 2 or 3). How many mispredictions does each make?
+    options:
+      - '1-bit: 5; 2-bit: 3'
+      - '1-bit: 3; 2-bit: 3'
+      - '1-bit: 6; 2-bit: 2'
+      - '1-bit: 5; 2-bit: 5'
+    answer: A
+    solution: |
+      1. 1-bit (predicts the last outcome): T ok, T ok, N **wrong**, T **wrong**, T ok, N **wrong**, T **wrong**, T ok, N **wrong**: 5 mispredictions.
+      2. 2-bit: state 2 predicts T, T ok (state 3), T ok (3), N **wrong** (2), T ok (3), T ok (3), N **wrong** (2), T ok (3), T ok (3), N **wrong** (2): 3 mispredictions.
+      3. The 1-bit predictor is wrong twice per loop run (at the exit and at the next entry); the 2-bit counter only at the exit, exactly as the lesson explains.
+      4. B undercounts the 1-bit predictor's re-entry mistakes. C and D miscount the transitions.
+      5. So the answer is **A**.
+
+  - id: q076
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A branch has outcomes `N N T N N T`. A 2-bit saturating counter starts at 3 (strongly taken) and predicts taken at 2 or 3. How many of the 6 predictions are wrong?
+    options:
+      - '3'
+      - '5'
+      - '2'
+      - '6'
+    answer: B
+    solution: |
+      1. State 3, predict T; actual N: **wrong**, state 2.
+      2. State 2, predict T; actual N: **wrong**, state 1.
+      3. State 1, predict N; actual T: **wrong**, state 2.
+      4. State 2, predict T; actual N: **wrong**, state 1.
+      5. State 1, predict N; actual N: right, state 0.
+      6. State 0, predict N; actual T: **wrong**, state 1.
+      7. Five wrong out of six. (A 1-bit predictor starting at taken would be wrong 4 times here: the 2-bit counter's hysteresis, which helps on loops, hurts on a pattern whose minority outcome keeps pushing it back across the threshold.)
+      8. A and C undercount the effect of the bad starting state. D would need the fifth prediction to be wrong too.
+      9. So the answer is **B**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      In a 5-stage pipeline with forwarding and a 250 ps clock, 30% of instructions are loads and 40% of those are immediately followed by a user of the loaded value (1 stall each). 20% of instructions are branches, predicted correctly 92% of the time; a misprediction costs 2 cycles. What are the CPI and the average time per instruction?
+    options:
+      - 'CPI 1.12, 280 ps'
+      - 'CPI 1.136, 284 ps'
+      - 'CPI 1.52, 380 ps'
+      - 'CPI 1.152, 288 ps'
+    answer: D
+    solution: |
+      1. Load-use stalls per instruction: $0.30 \times 0.40 = 0.12$, each 1 cycle: 0.12.
+      2. Mispredictions per instruction: $0.20 \times (1 - 0.92) = 0.016$, each 2 cycles: 0.032.
+      3. CPI $= 1 + 0.12 + 0.032 = 1.152$.
+      4. Time per instruction $= 1.152 \times 250 = 288$ ps.
+      5. A forgets the branch stalls. B charges mispredictions 1 cycle. C charges the 2-cycle penalty to every branch, as if none were predicted correctly: $1 + 0.12 + 0.20 \times 2 = 1.52$.
+      6. So the answer is **D**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the forwarding unit of the 5-stage pipeline are true? Select all that apply.
+    options:
+      - 'It forwards a value only if the producing instruction has `RegWrite = 1`'
+      - 'It never forwards for register `x0`'
+      - 'If both EX/MEM and MEM/WB hold a matching destination, it takes the value from EX/MEM'
+      - 'It removes the load-use stall'
+      - 'It compares the destination of the producer with the destination of the consumer'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: an instruction that writes no register (a store, a branch) has nothing to forward, even if bits 11-7 happen to match.
+      2. B is true: writes to `x0` are discarded, so nothing ever depends on them; forwarding a non-zero ALU result for `x0` would be wrong.
+      3. C is true: EX/MEM holds the more recent instruction, hence the more recent value of the register.
+      4. D is false: a load's value exists only at the end of MEM, too late for the next instruction's EX in the same cycle; one bubble remains.
+      5. E is false: it compares the producer's **destination** with the consumer's **sources** (`rs1`, `rs2`).
+      6. So the answer is **A, B, C**.
+
+  - id: q079
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      With full forwarding, which of these sequences still need a stall? Select all that apply.
+    options:
+      - '`lw x5, 0(x6)` then `addi x7, x5, 1`'
+      - '`addi x5, x5, 1` then `addi x5, x5, 1`'
+      - '`lw x5, 0(x6)` then `lw x7, 0(x5)`'
+      - '`lw x5, 0(x6)` then `add x7, x8, x9` then `add x10, x5, x5`'
+      - '`lw x0, 0(x6)` then `add x7, x0, x0`'
+    answer: [A, C]
+    solution: |
+      1. A: the very next instruction uses the loaded value in its EX stage: a load-use stall.
+      2. B: the first `addi`'s result is forwarded from EX/MEM: no stall.
+      3. C: the second load uses `x5` to compute its address in EX, right after the first load: a load-use stall too. Address calculation counts as a use.
+      4. D: one independent instruction sits between the load and its user, so the value can be forwarded from MEM/WB in time: no stall.
+      5. E: the load writes `x0`, which is discarded, and `x0` always reads 0, so there is no dependency: no stall.
+      6. The lesson's timing model agrees: A and C take 7 cycles instead of 6; B, D and E take the ideal count.
+      7. So the answer is **A, C**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Compare two designs for the same program (30% loads, 40% of them followed by a user; 20% branches, 8% of them mispredicted). The 5-stage design has a 250 ps clock, a 1-cycle load-use penalty and a 2-cycle mispredict penalty (CPI 1.152). A 10-stage design has a 150 ps clock, a 2-cycle load-use penalty and a 6-cycle mispredict penalty. Which statements are true? Select all that apply.
+    options:
+      - 'The 10-stage design has a CPI of 1.336'
+      - 'The 10-stage design takes about 200 ps per instruction, faster than the 5-stage design''s 288 ps'
+      - 'The 10-stage clock is 40% shorter, but its time per instruction is only about 30% shorter'
+      - 'The 10-stage design is exactly twice as fast, because it has twice as many stages'
+      - 'Deepening the pipeline lowers the CPI'
+    answer: [A, B, C]
+    solution: |
+      1. 10-stage CPI $= 1 + 0.12 \times 2 + 0.016 \times 6 = 1 + 0.24 + 0.096 = 1.336$. A is true.
+      2. Time $= 1.336 \times 150 \approx 200$ ps, against $1.152 \times 250 = 288$ ps. B is true.
+      3. $150 / 250 = 0.6$, a 40% shorter clock; $200 / 288 \approx 0.70$, only about 30% less time, because every hazard costs more cycles. C is true.
+      4. D is false: $288 / 200 \approx 1.44$, far from 2.
+      5. E is false: deeper pipelines raise the CPI (1.152 to 1.336), since penalties grow with depth; they win only through the faster clock.
+      6. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Caches and the memory hierarchy
+  # ------------------------------------------------------------------
+  - id: q081
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which of these are examples of **spatial** locality? Select all that apply.
+    options:
+      - 'Incrementing the same loop counter on every iteration'
+      - 'Reading `a[0]`, `a[1]`, `a[2]`, ... of an array in order'
+      - 'Calling the same small function a thousand times'
+      - 'Executing a straight run of instructions one after another'
+    answer: [B, D]
+    solution: |
+      1. Spatial locality: addresses **near** one just used are likely to be used soon. Temporal locality: the **same** address is likely to be used again soon.
+      2. A reuses one address (the counter) again and again: temporal.
+      3. B moves to the neighbouring address each time: spatial. A cache exploits it by fetching a whole block, so one miss brings in the next several elements.
+      4. C runs the same code again: temporal.
+      5. D fetches consecutive instruction addresses: spatial.
+      6. So the answer is **B, D**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A 16 KB direct-mapped cache has 32-byte blocks, and addresses are 32 bits. How many bits are tag, index and offset?
+    options:
+      - '17 tag, 9 index, 6 offset'
+      - '19 tag, 8 index, 5 offset'
+      - '21 tag, 9 index, 2 offset'
+      - '18 tag, 9 index, 5 offset'
+    answer: D
+    solution: |
+      1. Offset: $\log_2 32 = 5$ bits select the byte within the block.
+      2. Lines (one per set, since it is direct-mapped): $16384 / 32 = 512 = 2^9$, so 9 index bits.
+      3. Tag: $32 - 9 - 5 = 18$ bits.
+      4. A uses a 64-byte block. B halves the number of sets, as if the cache were 2-way. C counts the offset in 4-byte words instead of bytes, and then the fields no longer add up to 32 bits.
+      5. So the answer is **D**.
+
+  - id: q083
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A 64 KB, 4-way set-associative cache has 64-byte blocks and 32-bit addresses. How many bits are tag, index and offset?
+    options:
+      - '16 tag, 10 index, 6 offset'
+      - '18 tag, 8 index, 6 offset'
+      - '20 tag, 6 index, 6 offset'
+      - '14 tag, 12 index, 6 offset'
+    answer: B
+    solution: |
+      1. Offset: $\log_2 64 = 6$ bits.
+      2. Sets: $65536 / (64 \times 4) = 256 = 2^8$, so 8 index bits. The index selects a **set**, not a line.
+      3. Tag: $32 - 8 - 6 = 18$ bits.
+      4. A takes the index from the number of lines (1024), forgetting the associativity. C uses too few sets. D is not derived from any of the cache's parameters.
+      5. So the answer is **B**.
+
+  - id: q084
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A direct-mapped cache holds 128 bytes in lines of 16 bytes (8 lines), and starts empty. The processor reads the byte addresses `0, 8, 32, 128, 4, 160, 36, 0, 132` in that order. How many accesses hit?
+    options:
+      - '2'
+      - '3'
+      - '5'
+      - '1'
+    answer: A
+    solution: |
+      1. For each address: block = `addr // 16`, index = `block % 8`, tag = `block // 8`.
+      2. `0`: block 0, index 0, tag 0: miss (empty).
+      3. `8`: block 0 again: **hit**.
+      4. `32`: block 2, index 2: miss.
+      5. `128`: block 8, index 0, tag 1: miss, evicts block 0.
+      6. `4`: block 0, index 0, tag 0: miss, evicts block 8.
+      7. `160`: block 10, index 2, tag 1: miss, evicts block 2.
+      8. `36`: block 2, index 2, tag 0: miss, evicts block 10.
+      9. `0`: block 0 is still in line 0: **hit**.
+      10. `132`: block 8, index 0, tag 1: miss.
+      11. Two hits; the lesson's `Cache(size=128, block=16, ways=1)` agrees. Blocks 0 and 8 fight over line 0, blocks 2 and 10 over line 2: conflict misses.
+      12. B and D miscount one of the evictions. C is the 2-way result (next question).
+      13. So the answer is **A**.
+
+  - id: q085
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Repeat the previous trace (`0, 8, 32, 128, 4, 160, 36, 0, 132`) on a 2-way set-associative cache of the same size (128 bytes, 16-byte blocks, so 4 sets) with LRU replacement. How many accesses hit?
+    options:
+      - '2'
+      - '4'
+      - '5'
+      - '7'
+    answer: C
+    solution: |
+      1. Now index = `block % 4` and each set holds two blocks.
+      2. `0`: block 0, set 0: miss. `8`: block 0: **hit**. `32`: block 2, set 2: miss. `128`: block 8, set 0: miss; set 0 now holds blocks 0 and 8.
+      3. `4`: block 0 is still in set 0: **hit**. `160`: block 10, set 2: miss; set 2 holds blocks 2 and 10.
+      4. `36`: block 2 is in set 2: **hit**. `0`: block 0: **hit**. `132`: block 8 is in set 0: **hit**.
+      5. Five hits: only the four compulsory misses remain, because each set never needs more than two blocks. The simulator agrees.
+      6. A is the direct-mapped result. B and D miscount the hits; the trace above shows exactly five, one for every access that is not the first touch of its block.
+      7. So the answer is **C**.
+
+  - id: q086
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A cache hits in 2 cycles, misses 4% of the time, and a miss costs 80 extra cycles. What is the average memory access time (AMAT)?
+    options:
+      - '3.2 cycles'
+      - '5.2 cycles'
+      - '82 cycles'
+      - '5.12 cycles'
+    answer: B
+    solution: |
+      1. AMAT = hit time + miss rate × miss penalty.
+      2. $2 + 0.04 \times 80 = 2 + 3.2 = 5.2$ cycles.
+      3. A forgets the hit time, which every access pays. C adds the hit time and the full penalty, as if every access missed. D subtracts the hit time from the penalty ($2 + 0.04 \times 78$); in this formula the penalty is already the extra time.
+      4. So the answer is **B**.
+
+  - id: q087
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      L1 hits in 1 cycle with a miss rate of 8%. L2 hits in 12 cycles with a **local** miss rate of 30%. Main memory takes 150 cycles. What is the AMAT?
+    options:
+      - '4.56 cycles'
+      - '4.6 cycles'
+      - '46.96 cycles'
+      - '5.56 cycles'
+    answer: D
+    solution: |
+      1. The L1 miss penalty is the AMAT of L2: $12 + 0.30 \times 150 = 12 + 45 = 57$ cycles.
+      2. AMAT $= 1 + 0.08 \times 57 = 1 + 4.56 = 5.56$ cycles.
+      3. A forgets the L1 hit time. B forgets the L2 hit time ($1 + 0.08 \times 0.3 \times 150$). C forgets to weight the L2 term by the L1 miss rate ($1 + 0.08 \times 12 + 0.3 \times 150$).
+      4. So the answer is **D**.
+
+  - id: q088
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Same system as the previous question (L1: 1 cycle, 8% misses; L2: 12 cycles, 30% local misses; memory 150 cycles, AMAT 5.56). In a program, 40% of instructions are loads or stores, instruction fetches always hit, and the pipeline's ideal CPI is 1 (every extra memory cycle stalls it). Which statements are true? Select all that apply.
+    options:
+      - 'The L2''s 30% local miss rate means that 30% of all accesses go to main memory'
+      - 'The global miss rate (accesses that reach main memory) is 2.4%'
+      - 'The CPI is about 2.82'
+      - 'Removing the L2 would lower the CPI, since it adds 12 cycles to every L1 miss'
+      - 'Without the L2 (L1 misses going straight to memory) the AMAT would be 13 cycles'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: the 30% applies only to the accesses that reach L2, which are 8% of all accesses.
+      2. B is true: global rate = $0.08 \times 0.30 = 0.024$.
+      3. C is true: each memory instruction stalls for AMAT − 1 = 4.56 cycles beyond the hit already in the pipeline, so CPI $= 1 + 0.4 \times 4.56 = 2.824$.
+      4. E is true: $1 + 0.08 \times 150 = 13$ cycles.
+      5. D is false: without L2 the AMAT rises from 5.56 to 13 and the CPI to $1 + 0.4 \times 12 = 5.8$. The L2 costs 12 cycles per L1 miss but saves 150 on 70% of them.
+      6. So the answer is **B, C, E**.
+
+  - id: q089
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about the three Cs of cache misses are true? Select all that apply.
+    options:
+      - 'Capacity misses are cured by raising the associativity'
+      - 'The first access to a block is a compulsory miss, whatever the cache''s design'
+      - 'If a fully associative cache of the same size would also have missed, the miss is not a conflict miss'
+      - 'Bigger blocks increase the number of compulsory misses'
+      - 'Conflict misses can be reduced by more associativity'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: capacity misses happen because the working set does not fit; even full associativity does not help. Only a bigger cache or a smaller working set does.
+      2. B is true: a block never accessed cannot be in the cache.
+      3. C is true: that is exactly how conflict misses are defined; such a miss is compulsory or capacity.
+      4. D is false: bigger blocks bring in more neighbours on each miss, so they **reduce** compulsory misses.
+      5. E is true: more ways give each set room for more of the blocks that map to it.
+      6. So the answer is **B, C, E**.
+
+  - id: q090
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A program reads a large array of 4-byte `int`s in order, once, through a cache with 32-byte blocks. Ignoring everything else, what is the hit rate?
+    options:
+      - '96.9%'
+      - '75%'
+      - '87.5%'
+      - '0%'
+    answer: C
+    solution: |
+      1. A 32-byte block holds $32 / 4 = 8$ `int`s.
+      2. The first `int` of each block misses (compulsory) and brings in the whole block; the next 7 hit.
+      3. Hit rate $= 7 / 8 = 87.5\%$. The simulator gives 0.875 for this walk.
+      4. A counts bytes instead of `int`s ($31/32$), a mistake the lesson warns about. B assumes 4 `int`s per block. D forgets spatial locality: the cache fetches whole blocks.
+      5. So the answer is **C**.
+
+  - id: q091
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A 32 × 32 matrix of 4-byte `int`s is stored row-major (one row = 128 bytes) and read **column by column**. The cache is 1 KB with 32-byte blocks. What hit rates do a direct-mapped, a 2-way and a fully associative cache (LRU) get?
+    options:
+      - '87.5% for all three'
+      - '0% direct-mapped, 0% 2-way, 87.5% fully associative'
+      - '0% direct-mapped, 43.75% 2-way, 87.5% fully associative'
+      - '0% for all three, since the 4 KB matrix is bigger than the cache'
+    answer: B
+    solution: |
+      1. Walking down a column touches 32 different blocks (one per row). The next column uses the same 32 blocks (the next `int` in each), and so do the 6 columns after it, since a block holds 8 `int`s.
+      2. The cache has $1024 / 32 = 32$ lines: exactly enough for those 32 blocks if they can go anywhere. Fully associative: one miss per block, then 7 hits: 87.5%.
+      3. Row $i$ starts at block $4i$ (128 bytes = 4 blocks). Direct-mapped, 32 sets: $4i \bmod 32$ uses only 8 sets, each wanted by 4 rows; every access evicts a block needed again. 2-way, 16 sets: $4i \bmod 16$ uses 4 sets of 2 lines, 8 lines for 32 blocks: still thrashing. Both get 0%.
+      4. The simulator gives 0.0, 0.0 and 0.875: these are conflict misses caused by the power-of-two row length.
+      5. A ignores mapping conflicts. C guesses that 2 ways help partly; they do not, since each used set is wanted by 8 blocks. D confuses the matrix size with the working set of one sweep of columns (32 blocks), which does fit.
+      6. So the answer is **B**.
+
+  - id: q092
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about a **write-back** cache are true? Select all that apply.
+    options:
+      - 'A store to a cached block sets the line''s dirty bit'
+      - 'Every store is also sent to the next level immediately'
+      - 'A dirty line is written to the next level when it is evicted'
+      - 'Evicting a clean line needs no write to the next level'
+      - 'It can never be combined with write-allocate'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: the dirty bit records that the cached copy differs from the next level.
+      2. B is false: that is write-through. Write-back delays the write.
+      3. C is true: the whole block is written once, on eviction, however many stores it received.
+      4. D is true: a clean line is identical to the next level's copy, so it can simply be dropped.
+      5. E is false: write-back is naturally paired with write-allocate, so later stores to the same block hit.
+      6. So the answer is **A, C, D**.
+
+  - id: q093
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about write policies are true? Select all that apply.
+    options:
+      - 'A write buffer is what makes a write-back cache keep memory up to date'
+      - 'Write-allocate fetches the block into the cache on a write miss, then performs the write'
+      - 'No-write-allocate is commonly paired with write-through'
+      - 'With write-through, the next level always holds the latest data'
+      - 'With write-back and write-allocate, further stores to the same block hit in the cache'
+    answer: [B, C, D, E]
+    solution: |
+      1. A is false: a write buffer lets the processor continue while a **write-through** cache's writes drain to memory. A write-back cache does not keep memory up to date; it writes dirty blocks only on eviction.
+      2. B is true: that is the definition of write-allocate.
+      3. C is true: with write-through every store goes to the next level anyway, so filling the cache on a write miss often buys little.
+      4. D is true: every write updates both the cache and the next level.
+      5. E is true: the block was fetched on the first write miss, and subsequent writes find it.
+      6. So the answer is **B, C, D, E**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      You keep a cache's total size and associativity fixed and double its block size. Which effects are expected? Select all that apply.
+    options:
+      - 'Fewer compulsory misses on a sequential walk through an array'
+      - 'A higher hit rate for every possible program'
+      - 'Fewer blocks fit, which can increase capacity and conflict misses'
+      - 'A longer miss penalty, since more bytes must be fetched on each miss'
+      - 'The offset field gains one bit and the index field loses one bit'
+    answer: [A, C, D, E]
+    solution: |
+      1. A is true: each miss brings in twice as many neighbours, so a sequential walk misses half as often.
+      2. B is false: the lesson warns that bigger blocks are not always better; a program with scattered accesses wastes most of each block and suffers from having fewer of them.
+      3. C is true: with the same total size, the number of blocks halves.
+      4. D is true: moving a larger block from the next level takes longer.
+      5. E is true: offset = $\log_2(\text{block})$ grows by 1; sets = size / (block × ways) halves, so the index shrinks by 1; the tag stays the same.
+      6. So the answer is **A, C, D, E**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A 32 KB, 8-way set-associative cache has 64-byte blocks and 32-bit addresses (20 tag bits, 6 index bits, 6 offset bits). Into which tag, set index and offset does the address `0x12345678` split?
+    options:
+      - 'tag `0x2468`, index `0x159`, offset `0x38`'
+      - 'tag `0x2468A`, index `0x33`, offset `0x18`'
+      - 'tag `0x12345`, index `0x6`, offset `0x78`'
+      - 'tag `0x12345`, index `0x19`, offset `0x38`'
+    answer: D
+    solution: |
+      1. Offset = low 6 bits: `0x78 & 0x3F` = `0x38` (56).
+      2. Index = next 6 bits: `(0x12345678 >> 6) & 0x3F`. `0x678 >> 6` = `0x19`, and the bits above do not affect the low 6 bits of that result, so index = `0x19` (25).
+      3. Tag = top 20 bits: `0x12345678 >> 12` = `0x12345`.
+      4. Check: `0x12345 << 12 | 0x19 << 6 | 0x38` = `0x12345000 + 0x640 + 0x38` = `0x12345678`.
+      5. A uses 9 index bits, as if the 512 lines were sets (forgetting the 8 ways). B uses 32-byte blocks. C splits on hexadecimal digits instead of bit positions.
+      6. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Virtual memory
+  # ------------------------------------------------------------------
+  - id: q096
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which of these does virtual memory give the operating system? Select all that apply.
+    options:
+      - 'Isolation: a process cannot reach physical memory that its tables do not map'
+      - 'Faster memory accesses than using physical addresses directly'
+      - 'Sharing: two processes can map the same physical page, for example a shared library'
+      - 'Demand paging: a virtual page need not be in RAM until it is used'
+      - 'A uniform address space: every program can be linked to run at the same virtual addresses'
+    answer: [A, C, D, E]
+    solution: |
+      1. The lesson lists four powers: isolation (A), a private, uniform address space (E), sharing (C) and demand paging (D).
+      2. B is false: translation is extra work on every access. The TLB makes it almost free, but never faster than no translation.
+      3. So the answer is **A, C, D, E**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about Sv32 (32-bit RISC-V virtual memory) are true? Select all that apply.
+    options:
+      - 'Pages are 4 KB, so the low 12 bits of an address are the page offset'
+      - 'The 20-bit VPN is split into `VPN[1]` (bits 31-22) and `VPN[0]` (bits 21-12)'
+      - 'The page offset is translated along with the VPN'
+      - 'A PTE is 4 bytes, so a table of 1024 entries fills exactly one page'
+      - 'The root table has 4096 entries'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: $4096 = 2^{12}$.
+      2. B is true: two 10-bit indices, one per level.
+      3. C is false: only the page number is translated; the offset is copied unchanged.
+      4. D is true: $1024 \times 4 = 4096$ bytes.
+      5. E is false: `VPN[1]` has 10 bits, so the root table has $2^{10} = 1024$ entries.
+      6. So the answer is **A, B, D**.
+
+  - id: q098
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Split the Sv32 virtual address `0xABCDE123` into `VPN[1]`, `VPN[0]` and offset.
+    options:
+      - '`VPN[1] = 0xAB`, `VPN[0] = 0xCDE`, offset `0x123`'
+      - '`VPN[1] = 0x2AF`, `VPN[0] = 0xCDE`, offset `0x123`'
+      - '`VPN[1] = 0x2AF`, `VPN[0] = 0x0DE`, offset `0x123`'
+      - '`VPN[1] = 0x55E`, `VPN[0] = 0x0DE`, offset `0x123`'
+    answer: C
+    solution: |
+      1. Offset = low 12 bits = `0x123`.
+      2. `VPN[0]` = bits 21-12 = `(0xABCDE123 >> 12) & 0x3FF` = `0xABCDE & 0x3FF` = `0x0DE`.
+      3. `VPN[1]` = bits 31-22 = `0xABCDE123 >> 22` = `0x2AF` (binary `1010101111`, the top 10 bits).
+      4. A splits on hexadecimal digits, but the fields are 10 bits wide, not multiples of 4. B forgets to mask `VPN[0]` to 10 bits. D shifts by 21 instead of 22.
+      5. So the answer is **C**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A single flat page table for a 32-bit address space with 4 KB pages and 4-byte entries would take how much memory per process?
+    options:
+      - '4 KB'
+      - '1 MB'
+      - '4 GB'
+      - '4 MB'
+    answer: D
+    solution: |
+      1. The VPN has $32 - 12 = 20$ bits, so the table needs $2^{20}$ entries, one per virtual page.
+      2. At 4 bytes each: $2^{20} \times 4 = 4\,194\,304$ bytes = 4 MB, almost all describing unused addresses.
+      3. A is the size of one Sv32 table level (1024 entries). B forgets the 4 bytes per entry. C is the whole address space, not its table.
+      4. So the answer is **D**.
+
+  - id: q100
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      A process uses exactly four 4 KB pages, at the virtual addresses `0x00400000`, `0x00401000`, `0x10000000` and `0x7FFFF000`. How much memory do its Sv32 page tables need?
+    options:
+      - '20 KB'
+      - '16 KB'
+      - '12 KB'
+      - '4 MB'
+    answer: B
+    solution: |
+      1. Each second-level table covers one 4 MB region, picked by `VPN[1]` = address >> 22.
+      2. `0x00400000` and `0x00401000` both have `VPN[1] = 1`: they share one second-level table.
+      3. `0x10000000` has `VPN[1] = 0x40`, and `0x7FFFF000` has `VPN[1] = 0x1FF`: one table each.
+      4. So 3 second-level tables plus the root: $4 \times 4$ KB = 16 KB.
+      5. A gives every page its own table, missing that the first two share a region. C forgets the root table. D is a flat table.
+      6. So the answer is **B**.
+
+  - id: q101
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      A leaf PTE holds `0x000C0017`. (Flag bits 0-7 are V, R, W, X, U, G, A, D; the PPN starts at bit 10.) Which statements are true? Select all that apply.
+    options:
+      - 'It maps physical page number `0x300`'
+      - 'It allows instruction fetches from the page'
+      - 'It allows writes in user mode'
+      - 'It points to a next-level page table'
+      - 'Its dirty bit is set'
+    answer: [A, C]
+    solution: |
+      1. Flags = low 8 bits: `0x17` = `0001 0111`: bits 0 (V), 1 (R), 2 (W) and 4 (U) are set.
+      2. PPN = `0x000C0017 >> 10` = `0x300`. A is true.
+      3. B is false: X (bit 3) is clear.
+      4. C is true: W and U are both set.
+      5. D is false: R is set, so this is a leaf; a pointer has V set but neither R nor X.
+      6. E is false: D is bit 7, which is clear (as is A, bit 6).
+      7. So the answer is **A, C**.
+
+  - id: q102
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      `satp` holds root PPN `0x80`. Physical memory contains the word `0x00020401` at address `0x80004` and the word `0x00169417` at address `0x8100C`. A user-mode program reads virtual address `0x00403ABC`. What physical address does the walk produce?
+    options:
+      - '`0x5A5000`'
+      - '`0x081ABC`'
+      - '`0x5A5ABC`'
+      - '`0x169ABC`'
+    answer: C
+    solution: |
+      1. Split the address: `VPN[1] = 0x00403ABC >> 22 = 1`, `VPN[0] = (0x00403ABC >> 12) & 0x3FF = 3`, offset `0xABC`.
+      2. Root PTE at $0x80 \times 4096 + 1 \times 4 = 0x80004$: `0x00020401`. Flags `0x01` (only V): a pointer. Its PPN is `0x00020401 >> 10 = 0x81`.
+      3. Second-level PTE at $0x81 \times 4096 + 3 \times 4 = 0x8100C$: `0x00169417`. Flags `0x17` = V, R, W, U: a leaf that allows a user-mode read. PPN = `0x00169417 >> 10 = 0x5A5`.
+      4. Physical address = $0x5A5 \times 4096 + 0xABC$ = `0x5A5ABC`. The lesson's `walk` returns this.
+      5. A drops the offset, which is copied unchanged. B stops at the root's pointer and treats the next table's page as the data page. D shifts the PTE right by 12 instead of 10 to get the PPN.
+      6. So the answer is **C**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      Which of these accesses raise a page fault? Select all that apply.
+    options:
+      - 'A user-mode read of a page whose leaf PTE has V = 1, R = 1 but U = 0'
+      - 'An access through a PTE with V = 1, W = 1 and R = 0'
+      - 'A TLB miss on a page whose PTEs are valid and allow the access'
+      - 'A read of a page with V = 1, R = 1, U = 1 that is not currently in the TLB'
+      - 'A store to a page whose leaf PTE has V = 1, R = 1, X = 1, W = 0'
+    answer: [A, B, E]
+    solution: |
+      1. A faults: pages with U = 0 belong to the kernel and are not accessible in user mode.
+      2. B faults: W = 1 with R = 0 is a reserved combination, treated as invalid by the walk.
+      3. C does not fault: a TLB miss just triggers a walk, which succeeds and fills the TLB.
+      4. D is the same situation as C: no fault.
+      5. E faults: the page is mapped and readable, but W = 0, so a store is not permitted. A mapped page is not always accessible.
+      6. So the answer is **A, B, E**.
+
+  - id: q104
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A TLB has 128 entries and pages are 4 KB. What is its TLB reach?
+    options:
+      - '512 KB'
+      - '128 KB'
+      - '4 MB'
+      - '32 KB'
+    answer: A
+    solution: |
+      1. TLB reach = entries × page size = $128 \times 4$ KB = 512 KB.
+      2. B forgets to multiply by the page size. C multiplies by 32 KB per entry. D divides instead of multiplying.
+      3. So the answer is **A**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      On a 64-bit machine using Sv39 (a **three**-level page table), a memory access takes 50 ns when its translation hits in the TLB. A TLB miss walks the tables, each PTE read costing 50 ns. If 0.5% of accesses miss in the TLB, what is the average access time?
+    options:
+      - '50.25 ns'
+      - '50.5 ns'
+      - '200 ns'
+      - '50.75 ns'
+    answer: D
+    solution: |
+      1. A miss costs one PTE read per level: $3 \times 50 = 150$ ns extra.
+      2. Average $= 50 + 0.005 \times 150 = 50 + 0.75 = 50.75$ ns.
+      3. A charges a single PTE read per miss. B uses Sv32's two levels. C walks the tables on every access, as if there were no TLB.
+      4. So the answer is **D**.
+
+  - id: q106
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Memory accesses take 100 ns and a page fault that reads from a hard disk costs 5 ms. Roughly what page-fault rate keeps the average access time within 5% of 100 ns?
+    options:
+      - 'At most about 1 fault in 20 accesses'
+      - 'At most about 1 fault in 50,000 accesses'
+      - 'At most about 1 fault in 1,000,000 accesses'
+      - 'At most about 1 fault in 1,000 accesses'
+    answer: C
+    solution: |
+      1. Average $= (1 - p) \cdot 100 + p \cdot 5\,000\,000$ ns, and we need it $\le 105$ ns.
+      2. $100 + p\,(5\,000\,000 - 100) \le 105$, so $p \le 5 / 4\,999\,900 \approx 1.0 \times 10^{-6}$.
+      3. That is about one fault per million accesses: a single disk fault costs as much as 50,000 memory accesses.
+      4. A takes 5% as the fault rate itself. B is the ratio of the fault time to the memory time, forgetting that only a 5% slowdown is allowed. D is far too generous: it would make the average about 5,100 ns.
+      5. So the answer is **C**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Three frames start empty and the clock algorithm runs as in the lesson's exercise (hand starts at frame 0; on a hit set the use bit; on a fault clear and skip frames whose use bit is 1, then load the page into the frame under the hand with its bit set and advance). The reference string is `1, 2, 3, 2, 4, 5, 2, 1`. Which page does the reference to 5 evict, and how many faults are there in total?
+    options:
+      - 'Page 3; 6 faults'
+      - 'Page 4; 7 faults'
+      - 'Page 1; 6 faults'
+      - 'Page 2; 7 faults'
+    answer: D
+    solution: |
+      1. `1, 2, 3` fill frames 0, 1, 2 (3 faults); all use bits are 1 and the hand is back at frame 0.
+      2. `2` hits: its bit is already 1.
+      3. `4` faults (4): the hand clears frames 0, 1, 2 and comes back to frame 0, evicting page 1. Page 4 goes there with bit 1; the hand moves to frame 1.
+      4. `5` faults (5): frame 1 holds page 2, whose bit was cleared in step 3, so **page 2** is evicted even though it was used just before 4. The hand moves to frame 2.
+      5. `2` faults (6): frame 2 (page 3) has bit 0, so page 3 is evicted.
+      6. `1` faults (7): frame 0 (page 4) has bit 1, so it is cleared; frame 1 (page 5) has bit 1, cleared; frame 2 (page 2) has bit 1, cleared; back at frame 0, page 4 is evicted.
+      7. Total 7 faults. Running the lesson's `clock_faults` gives 7.
+      8. A is what true LRU does (evict 3, then only `1` faults again: 6 in all). B and C pick the wrong victim.
+      9. So the answer is **D**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      With root PPN `0x80`, the root PTE at index 3 is `0x00100017` (flags V, R, W, U; PPN `0x400`). A user-mode program reads virtual address `0x00C12345`. What happens?
+    options:
+      - 'It reads physical address `0x412345`: the root PTE is a leaf mapping a 4 MB megapage'
+      - 'It reads physical address `0x400345`'
+      - 'It reads physical address `0x012345`'
+      - 'A page fault, because there is no second-level table for this region'
+    answer: A
+    solution: |
+      1. Split: `VPN[1] = 0x00C12345 >> 22 = 3`, `VPN[0] = (0x00C12345 >> 12) & 0x3FF = 0x12`, offset `0x345`.
+      2. The root PTE at index 3 has R set, so it is a **leaf** at level 1: it maps a whole 4 MB megapage, and no second-level table is needed. Its PPN `0x400` has `PPN[0] = 0`, so the megapage is properly aligned.
+      3. For a megapage, both `VPN[0]` and the offset pass through: PA $= (0x400 \gg 10) \ll 22 \mid 0x12 \ll 12 \mid 0x345 = 0x400000 + 0x12345 = 0x412345$. The lesson's `walk` returns `0x412345`.
+      4. B drops `VPN[0]`, as if the page were 4 KB. C forgets the PPN. D treats every valid root PTE as a pointer, a mistake the lesson warns about.
+      5. So the answer is **A**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Many L1 caches are virtually indexed, physically tagged (VIPT), with 4 KB pages. Which statements are true? Select all that apply.
+    options:
+      - 'A 32 KB, 8-way cache has 4 KB per way, so its index and offset bits lie inside the 12-bit page offset'
+      - 'Such a cache can look up its set at the same time as the TLB translates the page number'
+      - 'A 64 KB, 8-way cache with 64-byte blocks also has index and offset bits that fit inside 12 bits'
+      - 'With 64-byte blocks, the 32 KB 8-way cache uses 6 offset bits and 6 index bits'
+      - 'In a VIPT cache, the tag that is compared is taken from the virtual address'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: $32\,\text{KB} / 8 = 4\,\text{KB}$ per way; the set index plus offset address within one way, so they need $\log_2 4096 = 12$ bits.
+      2. B is true: those bits are not changed by translation, so the set can be read while the TLB works; the physical tag from the TLB is compared at the end.
+      3. D is true: offset $\log_2 64 = 6$; sets $= 32768 / (64 \times 8) = 64$, so 6 index bits: 12 in total.
+      4. C is false: 64 KB / 8 = 8 KB per way, so index plus offset need 13 bits, one more than the page offset.
+      5. E is false: "physically tagged" means the tag compared is the physical one, from the TLB.
+      6. So the answer is **A, B, D**.
+
+  - id: q110
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about TLB misses, page faults and ASIDs are true? Select all that apply.
+    options:
+      - 'A TLB miss always means the page is on disk'
+      - 'A TLB miss is handled by walking page tables that are in memory, typically in tens of nanoseconds'
+      - 'A page fault means the walk failed (or the access was not permitted) and the operating system must step in'
+      - 'Huge pages reduce TLB reach'
+      - 'Tagging TLB entries with an address space identifier (ASID) avoids flushing the TLB on every context switch'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: a TLB miss only means the translation is not cached; the page is usually in RAM, and the walk finds it.
+      2. B is true: on RISC-V, x86 and ARM the hardware walks the tables.
+      3. C is true: the OS then loads the page or kills the process, at a cost of microseconds to milliseconds.
+      4. D is false: one huge-page entry covers far more memory, so huge pages **increase** TLB reach.
+      5. E is true: entries of different processes can coexist, so a new time slice does not start with a burst of misses.
+      6. So the answer is **B, C, E**.

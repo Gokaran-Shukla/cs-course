@@ -1,0 +1,2325 @@
+module: sys-241
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: What an operating system does
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      The textbook for this module organises the work of an operating system into three jobs. Which are they? Select all that apply.
+    options:
+      - 'Virtualisation'
+      - 'Compilation'
+      - 'Concurrency'
+      - 'Persistence'
+      - 'Encryption'
+    answer: [A, C, D]
+    solution: |
+      1. The lesson's table lists the three jobs: **virtualisation** (each program gets its own virtual CPU and private memory), **concurrency** (tools to coordinate many things happening at once) and **persistence** (files and directories that survive crashes).
+      2. A is one of them: turning a few cores and one memory into many virtual ones.
+      3. C is one of them: threads, locks and condition variables (lessons 4 and 5).
+      4. D is one of them: file systems and crash consistency (lessons 7 and 8).
+      5. B is wrong: compiling is done by an ordinary user program, the compiler, not by the OS.
+      6. E is wrong: encryption is a service some systems offer, but it is not one of the three jobs the lesson names.
+      7. So the answer is **A, C, D**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      The lesson separates **mechanism** (how the OS does something) from **policy** (which choice it makes). Which of these is a policy?
+    options:
+      - 'How the kernel saves one program''s registers and restores another''s'
+      - 'Which ready program should run next'
+      - 'How a trap instruction switches the CPU into kernel mode'
+      - 'How the hardware timer raises an interrupt every few milliseconds'
+    answer: B
+    solution: |
+      1. A mechanism answers "how?"; a policy answers "which?" or "when?".
+      2. Choosing which ready program runs next is a decision among options: that is the scheduling **policy** (lesson 3 is all about it).
+      3. A is the context-switch mechanism: it says how to switch, not which program to switch to.
+      4. C is the trap mechanism that lets a program enter the kernel safely.
+      5. D is the timer mechanism that lets the kernel regain control; it makes no choice about who runs.
+      6. So the answer is **B**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      A program running in **user mode** tries each of the instructions below. Which ones does the CPU refuse, raising an exception that hands control to the kernel? Select all that apply.
+    options:
+      - 'Reading a byte directly from the disk controller'
+      - 'Adding two registers together'
+      - 'Changing the timer interrupt interval'
+      - 'Masking (switching off) interrupts'
+      - 'Loading a word from the program''s own memory'
+    answer: [A, C, D]
+    solution: |
+      1. In user mode the CPU forbids **privileged instructions**: talking to devices directly, changing which memory a program can see, masking interrupts, changing the timer, halting the machine.
+      2. A is privileged: talking to a device directly. The program must ask the kernel with a system call such as `read`.
+      3. C is privileged: if user programs could reprogram the timer, one could switch off preemption and keep the CPU forever.
+      4. D is privileged for the same reason: with interrupts masked, the timer could never take the CPU back.
+      5. B is an ordinary instruction; it runs directly on the CPU at full speed.
+      6. E is ordinary too: a program may load from memory that is mapped into its own address space.
+      7. So the answer is **A, C, D**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      On Linux x86-64, which instruction does a program execute to enter the kernel and make a system call?
+    options:
+      - '`syscall`'
+      - '`call write`'
+      - '`sysret`'
+      - 'A `jmp` straight to the kernel''s write handler'
+    answer: A
+    solution: |
+      1. The lesson's four steps: put the call number in a register, execute the special **trap instruction**, let the kernel dispatch, then return-from-trap.
+      2. On x86-64 the trap instruction is `syscall` (on RISC-V it is `ecall`). It saves the program's state, switches to kernel mode and jumps to the address the kernel stored at boot.
+      3. B is an ordinary function call: `write` in the C library is a user-mode wrapper, and calling it does not by itself change the mode.
+      4. C, `sysret`, is the return-from-trap instruction the kernel uses to go back to user mode, the opposite direction.
+      5. D is impossible by design: a program cannot choose where it lands in the kernel, and a plain jump does not change the mode bit.
+      6. So the answer is **A**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Which statement about the C library function `printf` is correct?
+    options:
+      - 'It is a system call that writes straight to the screen'
+      - 'It runs in kernel mode, because it produces output'
+      - 'It is library code in user mode that formats text into a buffer and calls `write` when the kernel is needed'
+      - 'It bypasses the kernel by writing to the terminal hardware directly'
+    answer: C
+    solution: |
+      1. The lesson's "Common mistakes" lists `printf`, `malloc` and `fopen` as library code in user mode that *uses* system calls.
+      2. `printf` formats the text into a buffer and eventually calls the system call `write` (once per line or per few kilobytes, not per character).
+      3. A is wrong: `printf` is not a system call; `write` is.
+      4. B is wrong: library code runs in user mode like the rest of the program; only the kernel's handler for `write` runs in kernel mode.
+      5. D is wrong: talking to hardware directly is privileged, so a user-mode function cannot do it.
+      6. So the answer is **C**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A program calls `write(1, msg, 5)`. What does it ask the kernel to do?
+    options:
+      - 'Run system call number 1 five times'
+      - 'Write one byte of `msg` five times'
+      - 'Write to the first disk in the machine'
+      - 'Write the first 5 bytes of `msg` to file descriptor 1, the program''s standard output'
+    answer: D
+    solution: |
+      1. `write(fd, buffer, count)` writes `count` bytes from `buffer` to the open file named by the descriptor `fd`.
+      2. The first argument, 1, is a **file descriptor**: a small number standing for an open file. Descriptor 1 is standard output.
+      3. So the call writes 5 bytes of `msg` to standard output.
+      4. A confuses the descriptor with the system-call number (which happens to be 1 for `write` on x86-64, but it travels in a different register).
+      5. B misreads the count as a repeat count.
+      6. C is wrong: a descriptor names an open file, not a device number, and programs cannot address disks directly.
+      7. So the answer is **D**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      The lesson's toy `Kernel` has a system-call table with `1: write`, `39: getpid` and `60: exit`. Its `sys_write` returns `-9` (`-EBADF`) for any descriptor other than 1 and otherwise returns the length of the text; an unknown call number returns `-38` (`-ENOSYS`). It runs this user program. What exit code does `k.run(proc)` return?
+    code: |
+      def prog():
+          a = yield (1, 1, "ok\n")     # write(1, "ok\n")
+          b = yield (1, 2, "err\n")    # write(2, "err\n")
+          c = yield (57,)              # call number 57
+          yield (60, a + b + c)        # exit(a + b + c)
+    options:
+      - '`3`'
+      - '`-35`'
+      - '`-44`'
+      - 'None: the kernel crashes on the unknown call 57'
+    answer: C
+    solution: |
+      1. Trap 1: call 1 (`write`) with fd 1 and the 3-character text `"ok\n"`. The descriptor is 1, so the text goes to the screen and the result is its length: `a = 3`.
+      2. Trap 2: call 1 with fd 2. The toy kernel accepts only fd 1, so it returns `-EBADF`: `b = -9`.
+      3. Trap 3: call 57 is not in the table, so `table.get(57)` is `None` and the result is `-ENOSYS`: `c = -38`.
+      4. Trap 4: `exit(3 + (-9) + (-38))` = `exit(-44)`. The run loop stops and returns `-44`.
+      5. A is just `a`; B treats the failed write to fd 2 as if it returned 0 ($3 + 0 - 38$); D is exactly what the kernel avoids by looking the number up instead of trusting it.
+      6. So the answer is **C**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A timer interrupt fires every 10 ms, and each interrupt plus context switch costs 20 µs. Using the lesson's formula $c/(q+c)$, roughly what fraction of the CPU is lost to switching?
+    options:
+      - '0.02%'
+      - '0.2%'
+      - '2%'
+      - '20%'
+    answer: B
+    solution: |
+      1. Put both times in the same unit: $q = 10$ ms $= 10000$ µs, $c = 20$ µs.
+      2. Overhead $= c/(q + c) = 20 / 10020 \approx 0.0020$.
+      3. As a percentage that is about **0.2%**.
+      4. A is ten times too small (a slip of one decimal place); C would need a 1 ms slice; D would need a slice of only 80 µs.
+      5. So the answer is **B**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      The lesson's `preemptive` scheduler runs each program for up to `quantum` steps; if the program has not exited by then (the `for` loop ends without `break`), it goes to the back of the queue. `worker(name, 3)` yields `"work"` three times and then `"exit"`; `spinner()` yields `"work"` forever. Only `"work"` steps are added to the trace, but every step (including `"exit"`) uses one unit of budget. What does this print?
+    code: |
+      def fresh():
+          return [("A", worker("A", 3)), ("S", spinner()), ("B", worker("B", 3))]
+
+      print("".join(preemptive(fresh(), quantum=3, budget=20)))
+    options:
+      - '`AAASSSBBBSSSSSSSSSSS`'
+      - '`AAABBBSSSSSSSSSSSSSS`'
+      - '`AAASSSSSSSSSSSSSSSSS`'
+      - '`AAASSSBBBSSSSSSSSS`'
+    answer: D
+    solution: |
+      1. A's turn: 3 `"work"` steps, trace `AAA`, budget 17. The loop ran its full 3 iterations without `break`, so A goes to the back of the queue even though it has no work left.
+      2. S's turn: `SSS`, budget 14; back of the queue. B's turn: `BBB`, budget 11; back of the queue.
+      3. A's turn again: its next step is `"exit"`; that uses 1 budget (10 left) and adds nothing to the trace. A leaves.
+      4. S: `SSS`, budget 7. B: `"exit"`, budget 6, nothing added. Now only S is left: `SSS` (budget 3), then `SSS` (budget 0).
+      5. Trace: `AAA SSS BBB SSS SSS SSS` = `AAASSSBBBSSSSSSSSS`, 18 characters, because two of the 20 budget units were the exit steps.
+      6. A forgets that the exit steps use budget (20 characters). B leaves out the spinner's first turn. C is the *cooperative* behaviour, where B never runs.
+      7. So the answer is **D**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A program outputs 1,000,000 characters. With buffering, it keeps a 4,096-character buffer, flushes it with one `write` system call whenever it is full, and flushes whatever remains once at exit. How many `write` calls does it make?
+    options:
+      - '245'
+      - '244'
+      - '1,000,000'
+      - '4,096'
+    answer: A
+    solution: |
+      1. Full buffers: $\lfloor 1000000 / 4096 \rfloor = 244$, because $244 \times 4096 = 999424$.
+      2. That leaves $1000000 - 999424 = 576$ characters in the buffer at exit, flushed by one more call.
+      3. Total: $244 + 1 = 245$ `write` calls.
+      4. At about 85 ns per system call (the lesson's measurement), that is about 21 µs of kernel crossings instead of about 85 ms for one call per character.
+      5. B forgets the final partial flush; C is the unbuffered count, one call per character; D is the buffer size, not a number of calls.
+      6. So the answer is **A**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about what happens during a single system call are true? Select all that apply.
+    options:
+      - 'The CPU switches to kernel mode and jumps to an address the kernel stored in the trap table at boot'
+      - 'The program passes the address of the kernel function it wants to run'
+      - 'The kernel''s entry code saves registers on the kernel''s own stack, not the program''s'
+      - 'The kernel checks the arguments, for example that a buffer lies inside the program''s memory'
+      - 'A system call involves exactly one change of mode'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: the trap switches the mode bit and jumps to the entry point the kernel installed at boot. The program cannot influence where the jump lands.
+      2. C is true: the program's stack pointer might be garbage, so the kernel uses its own stack.
+      3. D is true: a kernel that trusted a pointer from user mode would let any program read or write kernel memory, so every argument is validated.
+      4. B is false: the program passes a call **number** in a register; the kernel looks it up in its own system-call table. Letting the program choose an address would let it skip the checks.
+      5. E is false: there are exactly **two** switches per call, up at the trap and down at return-from-trap.
+      6. So the answer is **A, C, D**.
+
+  - id: q012
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about how kernels are organised are true? Select all that apply.
+    options:
+      - 'In a monolithic kernel, a bug in a device driver can crash the whole machine'
+      - 'In a microkernel, file systems and drivers run as user-mode servers, so each request costs extra messages and mode switches'
+      - 'A microkernel removes the need for system calls'
+      - 'The kernel is a process that runs continuously in the background, watching the other programs'
+      - 'Linux is a monolithic kernel, while seL4 is a microkernel'
+    answer: [A, B, E]
+    solution: |
+      1. A is true: in a monolithic kernel every driver runs in kernel mode as part of one program, so a driver bug can corrupt or halt everything.
+      2. B is true: a microkernel keeps only address spaces, threads and message passing in kernel mode; other services are user-mode servers. That is more robust (a crashed driver can be restarted) but slower.
+      3. E is true: the lesson names Linux and the BSDs as monolithic, and seL4, QNX and MINIX 3 as microkernels.
+      4. C is false: whatever the design, user programs reach the kernel's services only through system calls (in a microkernel, mostly calls that send and receive messages).
+      5. D is false: the kernel is code that runs only *when something enters it*: a system call, an exception or an interrupt.
+      6. So the answer is **A, B, E**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Three events each send the CPU into the kernel: (1) a program divides by zero; (2) the network card signals that a packet has arrived; (3) a program executes `ecall` to ask for `read`. Using this module's terms, which classifications are correct? Select all that apply.
+    options:
+      - 'Dividing by zero is an interrupt'
+      - 'Dividing by zero is an exception'
+      - 'The packet arriving is an interrupt'
+      - 'The `ecall` is an interrupt, because it enters the kernel'
+      - 'The `ecall` is a trap'
+    answer: [B, C, E]
+    solution: |
+      1. The lesson's definitions: an **interrupt** comes from a device and is unrelated to the current instruction; an **exception** is caused by the current instruction going wrong; a **trap** is an exception the program causes on purpose to make a system call.
+      2. B is true and A is false: dividing by zero is the current instruction going wrong, an exception, not a device event.
+      3. C is true: a network card signalling is a device event, an interrupt.
+      4. E is true and D is false: `ecall` is executed deliberately to request a service, a trap. All three events share the same hardware path into the kernel (save state, switch mode, jump through a kernel table), but entering the kernel does not make something an interrupt.
+      5. So the answer is **B, C, E**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A buggy kernel checks only the *start* of the buffer a program asks it to write. The program's region is addresses 100 to 199 of `mem`; everything else belongs to the kernel. Which call hands the program bytes it must not see?
+    code: |
+      def sys_write(memory, region, addr, count):
+          lo, hi = region
+          if addr < lo or addr >= hi:      # only the start address is checked
+              return -14                   # -EFAULT
+          return memory[addr:addr + count]
+
+      mem = b"K" * 100 + b"u" * 100 + b"S" * 50   # user bytes are 100..199
+    options:
+      - '`sys_write(mem, (100, 200), 100, 50)`'
+      - '`sys_write(mem, (100, 200), 190, 20)`'
+      - '`sys_write(mem, (100, 200), 99, 1)`'
+      - '`sys_write(mem, (100, 200), 200, 1)`'
+    answer: B
+    solution: |
+      1. A: `addr = 100` passes the check; the slice is bytes 100 to 149, all user bytes (`u`). Safe.
+      2. B: `addr = 190` passes the check (190 is inside 100..199). The slice is bytes 190 to 209: ten `u` bytes and then **ten kernel bytes `S`** (200 to 209). Running it returns `b'uuuuuuuuuuSSSSSSSSSS'`: a leak.
+      3. C: `addr = 99` is below `lo`, so the call returns `-14`. Nothing leaks.
+      4. D: `addr = 200` is not below `hi = 200`, so `addr >= hi` is true and the call returns `-14`.
+      5. The correct check, from the lesson's exercise, also tests the end: `addr + count <= hi` (and `count >= 0`).
+      6. So the answer is **B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Processes and system calls
+  # ------------------------------------------------------------------
+  - id: q015
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      What does the kernel record in a process's **process control block** (PCB)? Select all that apply.
+    options:
+      - 'Its saved registers, including the program counter'
+      - 'Its PID and the PID of its parent'
+      - 'Its table of open file descriptors'
+      - 'The C source code it was compiled from'
+      - 'Its state: ready, running, blocked or zombie'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is recorded: on a context switch the kernel saves the registers into the PCB and restores them later, so the process carries on as if nothing happened.
+      2. B is recorded: the lesson's list of bookkeeping includes the PID and the parent's PID (`ps` shows both).
+      3. C is recorded: each process has its own descriptor table.
+      4. E is recorded: the scheduler needs to know which processes are ready.
+      5. D is not: the kernel runs the compiled program in the address space; the source code is just some file on disk, if it exists at all.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q016
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which of these are legal moves in the lesson's process state diagram? Select all that apply.
+    options:
+      - 'Ready to running: the scheduler picks it'
+      - 'Blocked to running: its disk read has completed'
+      - 'Running to blocked: it waits for I/O or a child'
+      - 'Running to zombie: it calls `exit`'
+      - 'Zombie to ready: its parent calls `wait`'
+    answer: [A, C, D]
+    solution: |
+      1. A is legal: the scheduler's whole job is choosing which ready process becomes running.
+      2. C is legal: a running process that must wait for an event blocks.
+      3. D is legal: after `exit`, the process stays a zombie until its parent collects the status.
+      4. B is illegal: when the event happens, the interrupt handler marks the process **ready**; it runs only when the scheduler next picks it, since another process may be using the CPU.
+      5. E is illegal: when the parent calls `wait`, the zombie is removed (gone), not made runnable again.
+      6. So the answer is **A, C, D**.
+
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A process with PID 4210 calls `execvp("sort", argv)`, and the call succeeds. What is the PID of the process now running `sort`?
+    options:
+      - '4210'
+      - 'A new PID chosen by the kernel'
+      - '0'
+      - 'The PID of its parent'
+    answer: A
+    solution: |
+      1. `exec` does not create a process; it replaces the **program** a process is running: code, data, heap and stack.
+      2. The process itself continues, so its PID (and its parent and its open descriptors) stay the same: **4210**.
+      3. B describes `fork`, which creates a new process with a new PID.
+      4. C is `fork`'s return value in the child, not a PID.
+      5. D is wrong: the parent is a different process and is not affected.
+      6. So the answer is **A**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A parent process exits while its child is still running. What happens to the child?
+    options:
+      - 'It is killed at once'
+      - 'It becomes a zombie immediately'
+      - 'It takes over its parent''s PID'
+      - 'It becomes an orphan and is adopted by `init` (PID 1) or a designated subreaper, which will wait for it'
+    answer: D
+    solution: |
+      1. The lesson: if a parent exits before its children, the children become **orphans** and are adopted by `init` (or a subreaper), which waits for them so they do not stay zombies forever.
+      2. A is wrong: the child keeps running; a parent's exit does not kill it.
+      3. B is wrong: a zombie is a process that has *itself* exited; this child is still running.
+      4. C is wrong: PIDs are never transferred between processes.
+      5. So the answer is **D**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about the file descriptors of a newly started Unix program are true? Select all that apply.
+    options:
+      - 'Descriptor 0 is standard input'
+      - 'Descriptor 1 is standard output'
+      - 'Descriptor 2 is standard error'
+      - 'The first file the program opens gets descriptor 0'
+      - 'A file descriptor is an index into the process''s descriptor table'
+    answer: [A, B, C, E]
+    solution: |
+      1. By convention every program starts with three descriptors open: 0 standard input, 1 standard output, 2 standard error. So A, B and C are true.
+      2. E is true: the lesson defines a descriptor as "just an index into that array".
+      3. D is false: `open` returns the **lowest free** slot. Slots 0, 1 and 2 are already taken, so the first `open` returns 3.
+      4. So the answer is **A, B, C, E**.
+
+  - id: q020
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      How many lines `x` does this program print in total?
+    code: |
+      int main(void) {
+          for (int i = 0; i < 2; i++) {
+              fork();
+              printf("x\n");
+              fflush(stdout);
+          }
+          while (wait(NULL) > 0) ;
+          return 0;
+      }
+    lang: c
+    options:
+      - '2'
+      - '4'
+      - '6'
+      - '8'
+    answer: C
+    solution: |
+      1. Every process that exists at a `fork` doubles, and every child continues the loop from where its parent was (`i` is copied).
+      2. `i = 0`: 1 process forks, giving 2. Both print: **2 lines**.
+      3. `i = 1`: both processes fork, giving 4. All four print: **4 lines**.
+      4. The loop ends. Total $2 + 4 = 6$. (The `fflush` after each `printf` means no buffered text is copied into a child and printed twice.)
+      5. Running the program and piping it into `wc -l` gives 6.
+      6. A counts only the first iteration; B counts only the processes at the end; D is $2^3$, as if there were three forks.
+      7. So the answer is **C**.
+
+  - id: q021
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      On Linux, a child calls `exit(3)`, and its parent calls `wait(&status)`. What integer does `status` hold (before decoding with `WEXITSTATUS`)?
+    options:
+      - '`3`'
+      - '`768`'
+      - '`196608`'
+      - '`259`'
+    answer: B
+    solution: |
+      1. The lesson: for a normal exit, the exit code sits in bits 8 to 15 of the status, so exit code 7 arrives as $7 \times 256 = 1792$.
+      2. For exit code 3: $3 \times 256 = 768$. A C program that prints `status` after `exit(3)` prints 768, and `WEXITSTATUS(status)` gives 3.
+      3. A is the decoded value, not the raw status.
+      4. C is $3 \times 2^{16}$, a shift of 16 bits instead of 8.
+      5. D is $256 + 3$, adding instead of multiplying.
+      6. So the answer is **B**.
+
+  - id: q022
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Descriptors 0, 1 and 2 are open and all others are free. What are the values of `b` and `d` after this code runs?
+    code: |
+      int a = open("x.txt", O_RDONLY);
+      close(1);
+      int b = open("y.txt", O_RDONLY);
+      dup2(a, 5);
+      close(a);
+      int d = open("z.txt", O_RDONLY);
+    lang: c
+    options:
+      - '`b = 4`, `d = 6`'
+      - '`b = 1`, `d = 6`'
+      - '`b = 4`, `d = 3`'
+      - '`b = 1`, `d = 3`'
+    answer: D
+    solution: |
+      1. `open` always returns the lowest free slot. Slots 0, 1, 2 are taken, so `a = 3`.
+      2. `close(1)` frees slot 1. The free slots are now 1, 4, 5, ...
+      3. `b = open(...)` takes the lowest free slot: `b = 1`.
+      4. `dup2(a, 5)` makes slot 5 refer to the same file as slot 3. Slot 5 is no longer free.
+      5. `close(a)` frees slot 3 (the file stays open through slot 5).
+      6. `d = open(...)` takes the lowest free slot, which is now 3: `d = 3`.
+      7. A and C forget that `close(1)` frees slot 1; A and B forget that `close(a)` freed slot 3.
+      8. So the answer is **D**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      The lesson's `forkdemo` program sets `x = 100`, prints it, flushes, and forks. The child does `x = x + 1`, prints `x` and calls `exit(7)`. The parent calls `waitpid(pid, &status, 0)` and prints the decoded status and its own `x`. Which statements are true? Select all that apply.
+    options:
+      - 'The child prints `x = 101`'
+      - 'After `waitpid`, the parent''s `x` is still 100'
+      - 'The parent sees `WEXITSTATUS(status)` equal to 7'
+      - 'The child''s `x = x + 1` also changes the parent''s `x`, since they run the same code'
+      - 'Even without `waitpid`, the child''s line would always be printed before the parent''s'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the child's copy of `x` starts at 100 and becomes 101.
+      2. B is true: `fork` gives the child a **copy** of the memory, so the child's change does not touch the parent's `x`.
+      3. C is true: `exit(7)` stores 7 as the exit code, and `WEXITSTATUS` decodes it.
+      4. D is false: same code does not mean same memory; each process has its own address space.
+      5. E is false: without `waitpid`, the order depends on which process the scheduler runs first and can differ from run to run.
+      6. So the answer is **A, B, C**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's pipeline program for `printf 'b\na\nc\n' | sort`, suppose the parent closes `p[0]` but **forgets** `close(p[1])`, then waits for both children. What happens?
+    options:
+      - '`sort` prints the sorted lines and everything exits normally'
+      - '`printf` blocks forever because the pipe is full'
+      - 'The kernel closes the parent''s write end automatically when the writer child exits'
+      - '`sort` reads the three lines, then waits forever for more input, so the parent''s second `wait` never returns'
+    answer: D
+    solution: |
+      1. A reader gets end-of-file only when **every** write end of the pipe is closed.
+      2. The writer child closes its copies and exits after `printf`, so its write end is gone. But the parent still holds `p[1]`.
+      3. `sort` must read until end-of-file before it can output anything. It has the three lines, but because one write end is open, it blocks waiting for more.
+      4. The parent waits for `sort`, and `sort` waits for the parent to close `p[1]`: neither moves. This is mistake 3 in the lesson's list.
+      5. A would be true only if all write ends were closed. B is wrong: three short lines are far below the 64 KiB pipe capacity. C is wrong: the kernel does not close descriptors in one process because another process exited.
+      6. So the answer is **D**.
+
+  - id: q025
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      The lesson's toy kernel runs this "shell", starting it as PID 100 (the first child gets PID 101). `jz pid 4` jumps to instruction 4 when `pid` is 0, `exec` replaces the process's code and variables with another program, and `wait` blocks until a child has exited. What is printed?
+    code: |
+      programs = {
+          "shell": [
+              ("fork", "pid"),                              # 0
+              ("jz", "pid", 4),                             # 1: child goes to 4
+              ("wait", "status"),                           # 2
+              ("print", "shell: wc finished, exit status {status}"),  # 3
+              ("exec", "wc"),                               # 4
+          ],
+          "wc": [
+              ("print", "58 /etc/passwd"),
+              ("exit", 0),
+          ],
+      }
+    options:
+      - 'Two lines: `58 /etc/passwd` from PID 101, then the status line from PID 100'
+      - 'Two lines, both from PID 100, because `exec` makes a new process'
+      - 'Three lines: `58 /etc/passwd` from PID 101, the status line from PID 100, then `58 /etc/passwd` again from PID 100'
+      - 'Nothing: the parent blocks in `wait` forever'
+    answer: C
+    solution: |
+      1. Instruction 0: PID 100 forks PID 101. The parent's `pid` is 101; the child's is 0.
+      2. Instruction 1: the child jumps to 4 and `exec`s `wc`, which prints `58 /etc/passwd` (as PID 101: `exec` keeps the PID) and exits with 0.
+      3. The parent reaches `wait`, blocks until the child exits, collects status 0, and prints `shell: wc finished, exit status 0`.
+      4. The parent's code has no `exit` after instruction 3, so it **falls through** into instruction 4 and also becomes `wc`, printing `58 /etc/passwd` a second time as PID 100. Running the simulation prints exactly these three lines.
+      5. A misses the fall-through bug; B is wrong because `exec` keeps the PID and the child, not the parent, ran `wc` first; D is wrong because the child's `exit` wakes the waiting parent.
+      6. So the answer is **C**.
+
+  - id: q026
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      A shell runs `ls / > out.txt` the way the lesson shows: `fork`; in the child `fd = open("out.txt", ...)`, `dup2(fd, 1)`, `close(fd)`, `execlp("ls", ...)`; the parent waits. Which statements are true? Select all that apply.
+    options:
+      - 'The `open`, `dup2` and `close` run in the child, so the shell''s own standard output is unchanged'
+      - '`close(fd)` after `dup2` does not close the file, because slot 1 still refers to it'
+      - '`ls` must be given an extra argument telling it that its output is a file'
+      - 'Calling `execlp` first and `dup2` afterwards would work just as well'
+      - 'The trick works because `exec` keeps the descriptor table'
+    answer: [A, B, E]
+    solution: |
+      1. A is true: the code between `fork` and `exec` runs in the child, so the rearranged descriptors belong only to the child.
+      2. B is true: after `dup2`, slots 1 and `fd` both refer to the open file; closing `fd` removes one reference and the file stays open through slot 1.
+      3. E is true: `exec` replaces the program but keeps the descriptors, so `ls` writes to fd 1 as always, never knowing it is now a file.
+      4. C is false: the whole point is that the new program needs no knowledge of the redirection.
+      5. D is false: a successful `exec` never returns, so code after it never runs; the `dup2` would never happen.
+      6. So the answer is **A, B, E**.
+
+  - id: q027
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      What does this program print? (Standard output is buffered by the C library; the first `printf` has no newline.)
+    code: |
+      int main(void) {
+          printf("start ");
+          if (fork() == 0) {
+              printf("child\n");
+              return 0;
+          }
+          wait(NULL);
+          printf("parent\n");
+          return 0;
+      }
+    lang: c
+    options:
+      - 'Two lines: `start child` and `parent`'
+      - 'Two lines: `start child` and `start parent`'
+      - 'Two lines: `start parent` and `child`'
+      - 'Three lines: `start`, `child` and `parent`'
+    answer: B
+    solution: |
+      1. `printf("start ")` only puts the text into the C library's buffer: there is no newline and no `fflush`, so nothing has been written yet.
+      2. `fork` copies the whole address space, **including that buffer**. Now both processes hold `start ` in their buffers.
+      3. The child appends `child\n` and returns; at exit its buffer is flushed: `start child`.
+      4. The parent waits for the child, then appends `parent\n` and flushes at exit: `start parent`.
+      5. Compiling and running it prints `start child` then `start parent`. This is the lesson's mistake 6: call `fflush(stdout)` before forking.
+      6. A assumes `start ` was printed once before the fork; C gets the order wrong (the parent waits first); D assumes the text was written out at once.
+      7. So the answer is **B**.
+
+  - id: q028
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      How many `P` lines and how many `C` lines does this program print? (In C, `&&` evaluates its right side only if the left side is non-zero.)
+    code: |
+      int main(void) {
+          if (fork() && fork())
+              printf("P\n");
+          else
+              printf("C\n");
+          fflush(stdout);
+          while (wait(NULL) > 0) ;
+          return 0;
+      }
+    lang: c
+    options:
+      - 'One `P` and two `C`'
+      - 'One `P` and one `C`'
+      - 'Two `P` and two `C`'
+      - 'One `P` and three `C`'
+    answer: A
+    solution: |
+      1. The original process runs the first `fork`. It gets a non-zero PID, so `&&` evaluates the second `fork`.
+      2. First child: its first `fork` returned 0, so `&&` stops; the condition is false and it prints `C`.
+      3. The original process runs the second `fork`, creating a second child. The original gets a non-zero PID: both sides are true, it prints `P`.
+      4. Second child: its second `fork` returned 0, so the condition is false and it prints `C`.
+      5. Three processes in all: one `P`, two `C`. Running it confirms this.
+      6. B forgets the second child; C assumes four processes as with two unconditional forks; D assumes the first child also forks.
+      7. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: CPU scheduling
+  # ------------------------------------------------------------------
+  - id: q029
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A job arrives at time 4 ms, first gets the CPU at 10 ms, and completes at 25 ms. What are its turnaround time and response time?
+    options:
+      - 'Turnaround 21 ms, response 6 ms'
+      - 'Turnaround 25 ms, response 10 ms'
+      - 'Turnaround 15 ms, response 6 ms'
+      - 'Turnaround 21 ms, response 15 ms'
+    answer: A
+    solution: |
+      1. Turnaround = completion - arrival = $25 - 4 = 21$ ms.
+      2. Response = first run - arrival = $10 - 4 = 6$ ms.
+      3. B forgets to subtract the arrival time (the lesson's mistake 2).
+      4. C measures turnaround from the first run instead of the arrival ($25 - 10$).
+      5. D uses $25 - 10$ for the response, mixing up the two measures.
+      6. So the answer is **A**.
+
+  - id: q030
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about **shortest job first** (SJF) are true? Select all that apply.
+    options:
+      - 'When all jobs arrive together, SJF gives the lowest possible average turnaround'
+      - 'SJF needs to know each job''s burst length in advance'
+      - 'SJF stops a running job as soon as a shorter job arrives'
+      - 'SJF can postpone a long job indefinitely if short jobs keep arriving'
+      - 'SJF gives every job a response time of at most one time slice'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the exchange argument shows any order with a longer job before a shorter one can be improved by swapping them.
+      2. B is true: to pick the shortest job you must know the lengths, which a real OS never does; SJF is a yardstick.
+      3. D is true: strict preference for short jobs can starve a long one (the lesson's mistake 6).
+      4. C is false: SJF is non-preemptive; it chooses only when the CPU becomes free. Preempting on arrival is STCF.
+      5. E is false: SJF has no time slice; a job can wait for several whole jobs before it first runs.
+      6. So the answer is **A, B, D**.
+
+  - id: q031
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What is the **convoy effect**?
+    options:
+      - 'Jobs moving down the levels of an MLFQ together'
+      - 'Many processes waking at once when a condition variable is broadcast'
+      - 'Several short jobs stuck waiting behind one long job under FIFO scheduling'
+      - 'A burst of TLB misses after every context switch'
+    answer: C
+    solution: |
+      1. The lesson names it after a line of cars stuck behind a slow lorry: under FIFO, one long job at the front makes every short job behind it wait for the whole of it.
+      2. With A (100 ms), B (10 ms) and C (10 ms), FIFO gives an average turnaround of 110 ms, against 50 ms when the short jobs go first.
+      3. A, B and D are real things (MLFQ demotion, broadcast wake-ups, cold TLBs) but none is called the convoy effect.
+      4. So the answer is **C**.
+
+  - id: q032
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Under the rules of a multi-level feedback queue (MLFQ), where does a newly arrived job start?
+    options:
+      - 'In the lowest-priority queue'
+      - 'In the highest-priority queue'
+      - 'In the middle queue, until the scheduler has measured it'
+      - 'In the same queue as the job that created it'
+    answer: B
+    solution: |
+      1. Rule 3: a new job enters at the highest priority.
+      2. That makes every new job look short at first. If it really is short, it finishes at high priority (like SJF); if it is long, rule 4 pushes it down level by level.
+      3. A would make short interactive jobs wait behind everything; C and D are not rules of the lesson's MLFQ.
+      4. So the answer is **B**.
+
+  - id: q033
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about Linux's Completely Fair Scheduler (CFS) are true? Select all that apply.
+    options:
+      - 'It runs the process with the smallest virtual runtime (`vruntime`)'
+      - 'It draws a random ticket at each slice, like lottery scheduling'
+      - 'It keeps the processes in a red-black tree ordered by `vruntime`, so finding the minimum takes $O(\log n)$ time'
+      - 'A process with a higher nice value gets more of the CPU'
+      - 'Nice values run from -20 to +19, and each step changes the weight by a factor of about 1.25'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: `vruntime` grows as a process runs, and CFS always picks the smallest, which keeps the processes level, like stride scheduling's passes.
+      2. C is true: a red-black tree (a balanced binary search tree) makes finding the minimum and reinserting $O(\log n)$.
+      3. E is true: that is how CFS replaces tickets; `vruntime` grows more slowly for heavier weights.
+      4. B is false: CFS is deterministic; random draws are lottery scheduling.
+      5. D is false: a higher nice value means a lower weight ("nicer" to others), so `vruntime` grows faster and the process runs less.
+      6. So the answer is **A, C, E**.
+
+  - id: q034
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Jobs A (8 ms), B (4 ms) and C (2 ms) all arrive at time 0. What is the **average response time** under SJF?
+    options:
+      - '2.67 ms'
+      - '6.67 ms'
+      - '7.33 ms'
+      - '0 ms'
+    answer: A
+    solution: |
+      1. SJF runs the shortest first: C (0 to 2), B (2 to 6), A (6 to 14).
+      2. First-run times: C at 0, B at 2, A at 6. All arrived at 0, so these are the response times.
+      3. Average $= (0 + 2 + 6)/3 = 8/3 \approx 2.67$ ms. The lesson's simulator gives the same.
+      4. B is the FIFO average response (A, B, C start at 0, 8 and 12: $20/3$).
+      5. C is the SJF average **turnaround** ($(2 + 6 + 14)/3 = 22/3$).
+      6. D would need all three jobs to start at once, which one CPU cannot do.
+      7. So the answer is **A**.
+
+  - id: q035
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Jobs A (4 ms), B (3 ms) and C (2 ms) arrive at time 0 in that order. Under round robin with a 2 ms time slice, what is the average turnaround time?
+    options:
+      - '6.67 ms'
+      - '7.67 ms'
+      - '9 ms'
+      - '6 ms'
+    answer: B
+    solution: |
+      1. Timeline: A 0 to 2, B 2 to 4, C 4 to 6 (C finishes), A 6 to 8 (A finishes), B 8 to 9 (B finishes). Trace `AABBCCAAB`.
+      2. Completion times: A 8, B 9, C 6. All arrived at 0, so these are the turnarounds.
+      3. Average $= (8 + 9 + 6)/3 = 23/3 \approx 7.67$ ms. The lesson's `rr_trace` gives the same finish times.
+      4. A is the FIFO average ($(4 + 7 + 9)/3 = 20/3$): round robin is worse for turnaround, as the lesson says.
+      5. C is the completion time of the last job, not the average.
+      6. D is C's turnaround alone (the shortest job's completion time), not the average.
+      7. So the answer is **B**.
+
+  - id: q036
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Four jobs arrive: A at 0 needing 8 ms, B at 1 needing 4 ms, C at 2 needing 9 ms and D at 3 needing 5 ms. What is the average turnaround time under STCF (shortest time-to-completion first)?
+    options:
+      - '15.25 ms'
+      - '14.25 ms'
+      - '13 ms'
+      - '4.25 ms'
+    answer: C
+    solution: |
+      1. 0 to 1: only A is ready; A runs (7 left).
+      2. At 1, B arrives with 4 < 7, so A is preempted; B runs 1 to 5 and finishes. (C arrives at 2 with 9 and D at 3 with 5: both longer than B's remaining work.)
+      3. At 5, the remaining works are A 7, C 9, D 5: D runs 5 to 10.
+      4. At 10: A 7, C 9: A runs 10 to 17. Then C runs 17 to 26.
+      5. Turnarounds: A $17 - 0 = 17$, B $5 - 1 = 4$, C $26 - 2 = 24$, D $10 - 3 = 7$. Average $52/4 = 13$ ms. The lesson's simulator prints the trace `ABBBBDDDDDAAAAAAACCCCCCCCC` and the same numbers.
+      6. A is FIFO's average; B is non-preemptive SJF's (A runs to 8 first); D is STCF's average **response** time ($(0 + 0 + 15 + 2)/4$), not its turnaround.
+      7. So the answer is **C**.
+
+  - id: q037
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Stride scheduling with `stride = 10000 / tickets`: X has 400 tickets, Y 200 and Z 100. All passes start at 0; each slice runs the job with the lowest pass (ties broken alphabetically) and then adds its stride to its pass. Which jobs run in the first 7 slices?
+    options:
+      - '`XXXXYYZ`'
+      - '`XYXZXYX`'
+      - '`XXYXXYZ`'
+      - '`XYZXXYX`'
+    answer: D
+    solution: |
+      1. Strides: X $10000/400 = 25$, Y $50$, Z $100$.
+      2. Passes (X, Y, Z) = (0, 0, 0): tie, X runs, X = 25.
+      3. (25, 0, 0): Y runs, Y = 50. (25, 50, 0): Z runs, Z = 100.
+      4. (25, 50, 100): X runs, X = 50. (50, 50, 100): tie X and Y, X runs, X = 75.
+      5. (75, 50, 100): Y runs, Y = 100. (75, 100, 100): X runs, X = 100.
+      6. Sequence `XYZXXYX`: X 4 times, Y twice, Z once, exactly the ticket ratio 4 : 2 : 1 after 7 slices.
+      7. A gives the right counts but runs each job in a block, which stride does not do; B and C have the wrong order of early picks (at the start all passes are 0, so X, Y and Z each run once before anyone runs twice).
+      8. So the answer is **D**.
+
+  - id: q038
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Each context switch wastes 0.5 ms of useful work (saving registers plus cold caches and TLB), and the time slice is 4.5 ms. What fraction of the machine is wasted on switching?
+    options:
+      - '11.1%'
+      - '10%'
+      - '0.5%'
+      - '90%'
+    answer: B
+    solution: |
+      1. Each cycle is one slice of useful work plus one switch: $4.5 + 0.5 = 5$ ms.
+      2. Wasted fraction $= 0.5 / 5 = 0.10 = 10\%$, the same reasoning as the lesson's $1/11 \approx 9\%$ for a 10 ms slice and 1 ms switch.
+      3. A divides by the slice alone ($0.5/4.5$), forgetting that the switch time is part of the cycle.
+      4. C confuses the switch cost in ms with a percentage.
+      5. D is the useful fraction, not the wasted one.
+      6. So the answer is **B**.
+
+  - id: q039
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Run the lesson's `mlfq` function (levels with quanta 1, 2 and 4 ms, top level first; a job is demoted once it has used one quantum of its level; a job at a higher level preempts a lower one; a preempted job goes back to the *front* of its queue) on these jobs. What trace does it print, and what is B's turnaround time?
+    code: |
+      trace, finish = mlfq({"A": (0, 10), "B": (2, 2)})
+      print(trace, finish["B"] - 2)
+    options:
+      - '`AABBAAAAAAAA`, B''s turnaround 2 ms'
+      - '`ABBAAAAAAAAA`, B''s turnaround 1 ms'
+      - '`AABAABAAAAAA`, B''s turnaround 4 ms'
+      - '`AABAABAAAAAA`, B''s turnaround 6 ms'
+    answer: C
+    solution: |
+      1. t = 0: A enters level 0 (quantum 1) and runs 1 ms. At t = 1 it has used its allotment: demoted to level 1 (quantum 2). It is the only job, so it runs again at t = 1.
+      2. t = 2: B arrives at level 0. A (level 1, used 1 of 2) is preempted because a higher level is busy, and goes to the front of level 1. B runs at t = 2.
+      3. t = 3: B has used its 1 ms allotment at level 0: demoted to level 1, **behind** A. A runs at t = 3 and t = 4, using its 2 ms quantum at level 1.
+      4. t = 5: A is demoted to level 2. B, at level 1, runs at t = 5 and finishes at t = 6.
+      5. A then runs alone from 6 to 12. Trace `AABAABAAAAAA`; B's turnaround $6 - 2 = 4$ ms, twice its burst, because it used up its top-level allotment just before finishing.
+      6. A is what you would get if B were never demoted; B ignores that B arrives at 2; D forgets to subtract B's arrival time.
+      7. So the answer is **C**.
+
+  - id: q040
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the MLFQ rules are true? Select all that apply.
+    options:
+      - 'If demotion only happened when a job used a whole slice without blocking, a job could keep top priority by doing a tiny I/O just before each slice ends'
+      - 'Without the priority boost, a steady stream of interactive jobs could starve long-running jobs'
+      - 'The priority boost also helps a job that was CPU-bound and later becomes interactive'
+      - 'Like STCF, an MLFQ needs each job''s burst length in advance'
+      - 'An editor that runs for 1 ms after each key press soon sinks to the lowest queue'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: that is "gaming the scheduler". Rule 4 counts the total CPU used at a level, however many times the job gave up the CPU, which closes the loophole.
+      2. B is true: under rule 1, lower levels run only when higher ones are empty, so without boosts they can wait forever (starvation).
+      3. C is true: without the boost, a job that changed behaviour would stay at the bottom forever; rule 5 moves everyone back to the top.
+      4. D is false: the whole point of MLFQ is to *learn* from past behaviour instead of knowing the future.
+      5. E is false: the lesson says such an editor never uses up its allotment, so it stays near the top and gets excellent response time.
+      6. So the answer is **A, B, C**.
+
+  - id: q041
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Four jobs arrive: A at 0 needing 7 ms, B at 2 needing 4 ms, C at 4 needing 1 ms and D at 5 needing 4 ms. What is the average turnaround time under **non-preemptive** SJF (ties broken by earlier arrival)?
+    options:
+      - '7 ms'
+      - '8 ms'
+      - '8.75 ms'
+      - '4 ms'
+    answer: B
+    solution: |
+      1. At 0 only A is ready, so A starts and, being non-preemptive, runs to 7.
+      2. At 7 the ready jobs are B (4), C (1) and D (4). The shortest is C: it runs 7 to 8.
+      3. At 8, B and D both need 4; B arrived earlier, so B runs 8 to 12, then D 12 to 16.
+      4. Turnarounds: A $7 - 0 = 7$, B $12 - 2 = 10$, C $8 - 4 = 4$, D $16 - 5 = 11$. Average $32/4 = 8$ ms. The lesson's simulator prints `AAAAAAACBBBBDDDD` and the same numbers.
+      5. A is the STCF average: there B preempts A at 2, and the turnarounds are 16, 5, 1 and 6.
+      6. C is FIFO's average (A, B, C, D in arrival order: 7, 9, 8, 11).
+      7. D is SJF's average **response** time, not turnaround.
+      8. So the answer is **B**.
+
+  - id: q042
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about proportional-share scheduling are true? Select all that apply.
+    options:
+      - 'With tickets A 100, B 50, C 250 and `stride = 10000 / tickets`, stride scheduling gives A, B and C exactly 2, 1 and 5 of every 8 slices'
+      - 'Lottery scheduling guarantees each job its exact share in every short interval'
+      - 'In stride scheduling, starting a newly arrived job''s pass at 0 could let it hog the CPU until it catches up'
+      - 'CFS sets the `vruntime` of a process that wakes after a long sleep to near the current minimum'
+      - 'Under CFS, a process with nice value +19 gets more CPU than one with nice value -20'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: the strides are 100, 200 and 40. Running the lesson's `stride` for 8 slices gives `ABCCCACC`, after which all three passes equal 200: A twice, B once, C five times, exactly 25%, 12.5% and 62.5%.
+      2. C is true: everyone else's pass may be huge, so a new job at 0 would win every slice for a long time. The lesson raises exactly this question.
+      3. D is true: that is CFS's answer to the new-arrival problem.
+      4. B is false: lottery is random; over short periods luck can be unfair, and it only approaches the shares over time.
+      5. E is false: a lower nice value means a larger weight, so nice -20 gets the most CPU and +19 the least.
+      6. So the answer is **A, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Threads and concurrency
+  # ------------------------------------------------------------------
+  - id: q043
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which of these does **each thread** of a process have for itself, rather than sharing with the other threads? Select all that apply.
+    options:
+      - 'Its own stack'
+      - 'Its own program counter and registers'
+      - 'Its own heap'
+      - 'Its own copy of the global variables'
+      - 'Its own thread ID and scheduling state'
+    answer: [A, B, E]
+    solution: |
+      1. The lesson lists what each thread has of its own: registers (including the program counter and stack pointer), a stack, and a thread ID and scheduling state kept in its thread control block. So A, B and E.
+      2. C is wrong: all threads of a process share its address space, including the heap.
+      3. D is wrong: globals are shared too; that is exactly why `counter` in the lesson's program can be corrupted.
+      4. So the answer is **A, B, E**.
+
+  - id: q044
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Two threads take turns on a **single** CPU core, switched by the timer interrupt. How does the lesson describe this?
+    options:
+      - 'Parallelism but not concurrency'
+      - 'Neither concurrency nor parallelism'
+      - 'Concurrency but not parallelism'
+      - 'Both concurrency and parallelism'
+    answer: C
+    solution: |
+      1. **Concurrency**: several tasks are in progress at overlapping times; they may take turns on one core.
+      2. **Parallelism**: they literally run at the same instant on different cores.
+      3. Taking turns on one core is concurrency without parallelism. The lesson stresses that this is already enough for race conditions.
+      4. A and D would need two cores running at the same instant; B ignores that both threads are in progress at once.
+      5. So the answer is **C**.
+
+  - id: q045
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What is a **critical section**?
+    options:
+      - 'A piece of code that accesses a shared resource and must not be executed by more than one thread at a time'
+      - 'Any code that runs in kernel mode'
+      - 'The part of a program that takes the most time'
+      - 'A section of memory that only one thread may read'
+    answer: A
+    solution: |
+      1. The lesson's definition: code that accesses a shared resource and must not run in more than one thread at once. In the counter program it is the three instructions load, add, store.
+      2. B confuses it with kernel code; C confuses it with a performance hot spot; D describes memory, not code (and a thread's stack is private anyway).
+      3. So the answer is **A**.
+
+  - id: q046
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What does `pthread_join(t, NULL)` do?
+    options:
+      - 'Waits until thread `t` has finished'
+      - 'Starts thread `t` running'
+      - 'Merges thread `t` into the calling thread so they share one stack'
+      - 'Stops thread `t` immediately'
+    answer: A
+    solution: |
+      1. `pthread_create` starts a thread; `pthread_join` waits for a thread to finish, much as `wait` waits for a child process.
+      2. That is why, in the lesson's `greet` program, `main: done` is always printed last.
+      3. B describes `pthread_create`; C is not something threads can do; D is not what join does (it never stops the thread, it waits).
+      4. So the answer is **A**.
+
+  - id: q047
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In the RISC-V assembly the lesson shows, how many instructions does `counter = counter + 1` compile to, and what are they?
+    options:
+      - 'One: an atomic increment of memory'
+      - 'Two: a load and a store'
+      - 'Four: a load, an add, a compare and a store'
+      - 'Three: `lw` (load), `addi` (add 1), `sw` (store)'
+    answer: D
+    solution: |
+      1. The lesson's listing: `lw t0, 0(a0)` loads `counter` into the thread's register, `addi t0, t0, 1` adds 1, `sw t0, 0(a0)` stores it back.
+      2. A timer interrupt (or another core) can come between any two of them, which is how updates get lost.
+      3. A is wrong: ordinary C code does not compile to an atomic instruction. B leaves out the add; C invents a compare.
+      4. So the answer is **D**.
+
+  - id: q048
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      According to the lesson, which are good reasons to use several threads in one process? Select all that apply.
+    options:
+      - 'On a machine with several cores, threads can run at the same instant and finish a big computation sooner'
+      - 'While one thread waits for the disk or the network, others keep working'
+      - 'Threads see the same memory, so they can hand data to each other without copying'
+      - 'Threads cannot have race conditions, because each has its own registers'
+      - 'Each new thread gets a private copy of the heap, so threads never interfere'
+    answer: [A, B, C]
+    solution: |
+      1. The lesson gives three reasons: parallelism (A), overlapping I/O (B) and easy sharing (C).
+      2. D is false: private registers are exactly why `counter = counter + 1` goes wrong; the shared variable lives in memory.
+      3. E is false: the heap is shared by all threads; only stacks and registers are private.
+      4. So the answer is **A, B, C**.
+
+  - id: q049
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Three threads each execute 2 atomic steps. How many different interleavings (schedules) are there?
+    options:
+      - '8'
+      - '90'
+      - '720'
+      - '15'
+    answer: B
+    solution: |
+      1. The lesson's formula for threads with $a, b, c$ steps is the multinomial coefficient $\frac{(a+b+c)!}{a!\,b!\,c!}$.
+      2. Here $\frac{6!}{2!\,2!\,2!} = \frac{720}{8} = 90$.
+      3. A is $2^3$, which has nothing to do with orderings.
+      4. C is $6!$: it orders 6 distinct steps freely, but each thread's own steps must stay in program order.
+      5. D is $\binom{6}{2}$: it places only the first thread's steps and forgets to arrange the other two.
+      6. So the answer is **B**.
+
+  - id: q050
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Using the lesson's model, `incr` has three atomic steps (load into a private `r`, add 1, store) and `run` takes one step of thread `i` for each `i` in the schedule. Starting from `{"x": 10}`, which schedules end with `x == 12`? Select all that apply.
+    code: |
+      def incr(shared):
+          r = shared["x"]; yield
+          r = r + 1;       yield
+          shared["x"] = r
+
+      run([incr, incr], schedule, {"x": 10})
+    options:
+      - '`[0, 1, 0, 1, 0, 1]`'
+      - '`[0, 0, 0, 1, 1, 1]`'
+      - '`[0, 1, 1, 1, 0, 0]`'
+      - '`[1, 1, 1, 0, 0, 0]`'
+      - '`[0, 0, 1, 0, 1, 1]`'
+    answer: [B, D]
+    solution: |
+      1. `x` ends at 12 only if the second thread to load sees the first thread's store, i.e. one thread runs all three steps before the other loads.
+      2. B: thread 0 loads 10, adds, stores 11; then thread 1 loads 11 and stores 12. Correct.
+      3. D: the same with the threads swapped. Correct.
+      4. A: thread 0 loads 10, thread 1 loads 10, both add, both store 11. Final 11.
+      5. C: thread 0 loads 10; thread 1 loads 10, adds, stores 11; thread 0 adds and stores 11. Final 11 (the lesson's lost-update table).
+      6. E: thread 0 loads 10 and adds; thread 1 loads 10 before thread 0's store; both store 11. Final 11.
+      7. Running all five schedules gives 11, 12, 11, 12, 11.
+      8. So the answer is **B, D**.
+
+  - id: q051
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `withdraw` model (the check and the subtraction are separate atomic steps), what is the final balance?
+    code: |
+      def withdraw(amount):
+          def thread(acct):
+              if acct["balance"] >= amount:      # check
+                  yield
+                  acct["balance"] -= amount      # act
+          return thread
+
+      run([withdraw(70), withdraw(50)], [0, 1, 0, 1], {"balance": 100})
+    options:
+      - '`30`'
+      - '`50`'
+      - '`-20`'
+      - '`100`'
+    answer: C
+    solution: |
+      1. Step for thread 0: it checks `100 >= 70`, true, and pauses at `yield`.
+      2. Step for thread 1: it checks `100 >= 50`, also true (the balance has not changed yet), and pauses.
+      3. Step for thread 0: `balance = 100 - 70 = 30`; thread 0 finishes.
+      4. Step for thread 1: `balance = 30 - 50 = -20`; thread 1 finishes.
+      5. Both checks were true when made, and both acted: a check-then-act atomicity violation. Running it prints `{'balance': -20}`.
+      6. A is the result of schedule `[0, 0, 1, 1]` (thread 1's check then fails, 30 < 50); B is the result of `[1, 1, 0, 0]` (50 < 70 stops thread 0); D would mean neither withdrew.
+      7. So the answer is **C**.
+
+  - id: q052
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about race conditions are true? Select all that apply.
+    options:
+      - 'Declaring the shared counter `volatile` makes `counter = counter + 1` atomic'
+      - 'A single core with a timer interrupt is enough to lose updates'
+      - 'Python''s global interpreter lock does not stop `x += 1` in two threads from losing updates'
+      - 'Adding a `printf` can make a race disappear without fixing it'
+      - 'A local variable on a thread''s own stack must be protected by a lock'
+    answer: [B, C, D]
+    solution: |
+      1. B is true: the interrupt can land between the load and the store, and the bug needs only concurrency, not parallelism.
+      2. C is true: the GIL lets only one thread run bytecode at a time, but a thread can be switched out between the bytecodes of `x += 1`.
+      3. D is true: output changes the timing, so the bug may vanish while you look (a heisenbug).
+      4. A is false: `volatile` only stops the compiler keeping the variable in a register; the lesson's run with `volatile` still printed wrong totals.
+      5. E is false: a variable on a thread's own stack is private; only shared data (globals, statics, reachable heap) needs protection.
+      6. So the answer is **B, C, D**.
+
+  - id: q053
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      `x` starts at 3. Thread 1 executes `x = x + 1` and thread 2 executes `x = x * 2`, each as three atomic steps (load into a private register, compute, store). Which final values of `x` are possible? Select all that apply.
+    options:
+      - '`3`'
+      - '`4`'
+      - '`6`'
+      - '`7`'
+      - '`8`'
+    answer: [B, C, D, E]
+    solution: |
+      1. Thread 1 first, then thread 2: $(3 + 1) \times 2 = 8$ (E).
+      2. Thread 2 first, then thread 1: $3 \times 2 + 1 = 7$ (D).
+      3. Both load 3 before either stores. Thread 1 computes 4, thread 2 computes 6; whichever stores **last** wins: 6 (C) if thread 2 stores last, 4 (B) if thread 1 does.
+      4. A is impossible: at least one store happens, and every store writes 4, 6, 7 or 8.
+      5. Enumerating all 20 interleavings with the lesson's model gives 4 (9 schedules), 6 (9), 7 (1) and 8 (1).
+      6. So the answer is **B, C, D, E**.
+
+  - id: q054
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Three threads each run the lesson's 3-step `incr` once, starting from `x = 0`. There are $\frac{9!}{3!\,3!\,3!} = 1680$ interleavings. In how many of them is the final value the correct 3?
+    options:
+      - '1'
+      - '270'
+      - '6'
+      - '1404'
+    answer: C
+    solution: |
+      1. For the result to be 3, each thread's load must see the previous thread's store. So no thread may load until the thread before it has stored: the three threads must run one after another, without overlapping.
+      2. The only freedom left is which thread goes first, second and third: $3! = 6$ schedules.
+      3. Enumerating all 1680 schedules with the lesson's `interleavings` and `run` gives 1 in 1404 schedules, 2 in 270 and 3 in only 6.
+      4. A counts only one serial order; B is the number giving 2; D is the number giving 1.
+      5. So the answer is **C**.
+
+  - id: q055
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Two threads each increment a shared `x` **twice** (two rounds of load, add, store), starting from `x = 0`. Which final values are possible? Select all that apply.
+    options:
+      - '`1`'
+      - '`2`'
+      - '`3`'
+      - '`4`'
+    answer: [B, C, D]
+    solution: |
+      1. 4 (D) happens when nothing overlaps.
+      2. 3 (C): thread 0 and thread 1 both load 0 and both store 1 (one update lost), then they increment once more each without overlapping: 2, then 3.
+      3. 2 (B): thread 0 loads 0 and pauses. Thread 1 completes its first increment (x = 1), then loads 1 for its second and pauses. Thread 0 stores 1, then does its whole second increment (loads 1, stores 2). Thread 1 adds and stores 2. Final 2.
+      4. 1 (A) is impossible. Each thread's last store comes from its second increment, whose load happens after that thread's own first store. Every store writes at least 1, so that load sees at least 1 and the store writes at least 2. The final value is some thread's last store, so it is at least 2.
+      5. Enumerating all $\binom{12}{6} = 924$ interleavings with the lesson's model gives only 2, 3 and 4.
+      6. So the answer is **B, C, D**.
+
+  - id: q056
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Model checking tries every interleaving. How many interleavings do two threads of 10 atomic steps each have?
+    options:
+      - '100'
+      - '1,048,576'
+      - '184,756'
+      - 'About $2.4 \times 10^{18}$'
+    answer: C
+    solution: |
+      1. A schedule has 20 slots; choose which 10 belong to the first thread: $\binom{20}{10} = 184756$.
+      2. This grows fast: the lesson notes that two threads of 20 steps already have $\binom{40}{20} \approx 1.4 \times 10^{11}$, which is why models must be kept small.
+      3. A is $10 \times 10$; B is $2^{20}$, as if every slot were a free choice (it would allow schedules where one thread takes more than 10 steps); D is $20!$, which ignores that each thread's steps stay in program order.
+      4. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Locks, condition variables and semaphores
+  # ------------------------------------------------------------------
+  - id: q057
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      According to the lesson, which properties should a good lock have? Select all that apply.
+    options:
+      - 'It must disable interrupts while it is held'
+      - 'Mutual exclusion: never two holders at once'
+      - 'Progress: if the lock is free and threads want it, one of them gets it'
+      - 'Fairness: a thread that waits eventually gets the lock'
+      - 'Performance: little overhead when uncontended'
+    answer: [B, C, D, E]
+    solution: |
+      1. The lesson lists four properties: mutual exclusion (B), progress (C), fairness (D) and performance (E).
+      2. A is not a requirement and is a poor implementation in general: disabling interrupts is privileged, does nothing on other cores, and can lose interrupts.
+      3. So the answer is **B, C, D, E**.
+
+  - id: q058
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      What does the atomic **test-and-set** instruction do?
+    options:
+      - 'Writes 1 to a memory word and returns the old value, in one indivisible action'
+      - 'Reads a memory word and returns it, without changing it'
+      - 'Adds 1 to a memory word and returns the new value'
+      - 'Waits until a memory word becomes 0, then sets it to 1, by sleeping in the kernel'
+    answer: A
+    solution: |
+      1. Test-and-set writes 1 and returns what was there before, atomically.
+      2. If it returns 0, the lock was free and the caller now holds it; if it returns 1, someone else holds it and the caller tries again (a spin lock).
+      3. B is an ordinary load; C resembles fetch-and-add (which returns the *old* value, and is used for ticket locks); D describes a sleeping lock built on top, not the instruction.
+      4. So the answer is **A**.
+
+  - id: q059
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about `pthread_cond_wait(&cv, &m)` are true? Select all that apply.
+    options:
+      - 'The caller must hold the mutex `m` when it calls it'
+      - 'It atomically releases `m` and puts the caller to sleep on `cv`'
+      - 'It remembers a signal that was sent before the call, and returns at once'
+      - 'When woken, it re-acquires `m` before returning'
+      - 'When it returns, the condition the caller was waiting for is guaranteed to be true'
+    answer: [A, B, D]
+    solution: |
+      1. A, B and D are the lesson's description: the caller holds `m`; `wait` atomically releases it and sleeps; when woken it re-acquires `m` before returning. Releasing and sleeping in one atomic step means a signal cannot slip in between.
+      2. C is false: a condition variable holds no state, so a signal with no sleeper wakes nobody. That is why the waited-for state lives in a variable such as `done`. (Semaphores, unlike CVs, do remember posts.)
+      3. E is false: under Mesa semantics the signal is only a hint and spurious wakeups are allowed, so the caller must re-check in a `while` loop.
+      4. So the answer is **A, B, D**.
+
+  - id: q060
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Coffman and colleagues showed that a deadlock needs four conditions at once. Which of these are among the four? Select all that apply.
+    options:
+      - 'Mutual exclusion'
+      - 'Hold-and-wait'
+      - 'Each thread runs on its own core'
+      - 'No preemption'
+      - 'Circular wait'
+    answer: [A, B, D, E]
+    solution: |
+      1. The four conditions are mutual exclusion (A), hold-and-wait (B), no preemption (D) and circular wait (E). Break any one and deadlock is impossible.
+      2. C is not a condition: the number of cores is irrelevant. Two threads taking two locks in opposite orders can deadlock on a single core, since a timer interrupt is enough to interleave them.
+      3. So the answer is **A, B, D, E**.
+
+  - id: q061
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A program controls access to 5 identical printers with a semaphore: each user calls `sem_wait` before printing and `sem_post` afterwards. What should the semaphore's initial value be?
+    options:
+      - '0'
+      - '1'
+      - '-5'
+      - '5'
+    answer: D
+    solution: |
+      1. The lesson's table: initial value $N$ counts $N$ resources; each user takes one with `sem_wait` and returns it with `sem_post`.
+      2. With 5, the first five users pass straight through; the sixth finds the value 0, decrements it to -1 and sleeps until a printer is returned.
+      3. A is the ordering pattern (everyone would wait); B is a lock (only one printer would ever be used); C makes no sense as a count of free printers.
+      4. So the answer is **D**.
+
+  - id: q062
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A semaphore with Dijkstra's semantics (wait decrements and sleeps if the result is negative; post increments and wakes one sleeper if any) starts at 2. Threads T1, T2, T3 and T4 each call `sem_wait`, in that order. Then T1 calls `sem_post`. What is the value now, and who is still asleep?
+    options:
+      - 'Value `-1`; T4 is still asleep (T3 was woken)'
+      - 'Value `0`; nobody is asleep'
+      - 'Value `-2`; T3 and T4 are asleep'
+      - 'Value `1`; nobody is asleep'
+    answer: A
+    solution: |
+      1. T1: $2 \to 1$, passes. T2: $1 \to 0$, passes.
+      2. T3: $0 \to -1$, negative, so T3 sleeps. T4: $-1 \to -2$, sleeps. The magnitude, 2, is the number of sleepers.
+      3. T1's post: $-2 \to -1$, and one sleeper is woken (the longest sleeper, T3, in a fair queue). T4 is still asleep; the value $-1$ says one thread is waiting.
+      4. B and D forget that waits below zero count the sleepers; C forgets the post.
+      5. So the answer is **A**.
+
+  - id: q063
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Why must a thread re-check its condition in a `while` loop after `pthread_cond_wait` returns? Select all that apply.
+    options:
+      - 'Under Mesa semantics a signal is only a hint that the state may have changed'
+      - 'Between the signal and the moment the woken thread re-acquires the lock, another thread may run and change the state back'
+      - 'POSIX allows spurious wakeups, where `wait` returns although nobody signalled'
+      - 'Under Hoare semantics, which most systems use, the condition is guaranteed true when `wait` returns'
+      - 'Because `pthread_cond_wait` returns without the lock, and the loop re-acquires it'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C are the lesson's three reasons; B is exactly the worked example where C2 "sneaks in" and empties the buffer before C1 runs.
+      2. D is false in two ways: almost every real system uses **Mesa** semantics, and under Hoare semantics the guarantee would remove the need to loop, not create it.
+      3. E is false: `pthread_cond_wait` re-acquires the lock before returning.
+      4. So the answer is **A, B, C**.
+
+  - id: q064
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      The lesson's ticket lock starts with `ticket = 0` and `turn = 0`. T1 calls `lock`, then T2, then T3 (each takes a number with `fetch_and_add(&l->ticket, 1)`). Then T1 calls `unlock` (`turn = turn + 1`). Who holds the lock now, and what are `ticket` and `turn`?
+    options:
+      - 'T3 holds it; `ticket = 3`, `turn = 1`'
+      - 'T2 holds it; `ticket = 2`, `turn = 2`'
+      - 'Either T2 or T3, whichever spins faster; `ticket = 3`, `turn = 1`'
+      - 'T2 holds it; `ticket = 3`, `turn = 1`'
+    answer: D
+    solution: |
+      1. T1: `fetch_and_add` returns 0 (ticket becomes 1); `turn == 0`, so T1 enters.
+      2. T2 gets `my = 1` (ticket 2) and spins while `turn != 1`. T3 gets `my = 2` (ticket 3) and spins.
+      3. T1 unlocks: `turn` becomes 1. Only T2's number is called, so **T2** enters. `ticket` is still 3, `turn` is 1.
+      4. A and C ignore that threads are served strictly in the order they took numbers (that is what makes the ticket lock fair); B gets the counters wrong.
+      5. So the answer is **D**.
+
+  - id: q065
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Why does "disable interrupts on entry, enable them on exit" fail as a general-purpose lock? Select all that apply.
+    options:
+      - 'Disabling interrupts is privileged, and a user program that did it and looped forever would own the machine'
+      - 'On a multicore machine it does not stop a thread on another core from entering'
+      - 'Interrupts that arrive while they are disabled can be lost, causing trouble'
+      - 'It does not provide mutual exclusion even on a single core'
+      - 'It needs a test-and-set instruction to work'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C are the lesson's three reasons; the kernel uses the technique only for very short sections of its own code.
+      2. D is false: on a single core, a thread that cannot be interrupted cannot be descheduled, so it does give mutual exclusion there.
+      3. E is false: it needs no atomic instruction at all; that is its appeal on one core.
+      4. So the answer is **A, B, C**.
+
+  - id: q066
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      The semaphore bounded buffer from the lesson has `empty` (initially `MAX`), `full` (initially 0) and `mutex` (initially 1). With `MAX = 5`, a producer calls `put` three times and no consumer has run yet. What are the three semaphores' values?
+    options:
+      - '`empty = 2`, `full = 3`, `mutex = 1`'
+      - '`empty = 5`, `full = 3`, `mutex = 1`'
+      - '`empty = 2`, `full = 3`, `mutex = 0`'
+      - '`empty = 3`, `full = 2`, `mutex = 1`'
+    answer: A
+    solution: |
+      1. Each `put` does `sem_wait(&empty)`, takes and releases `mutex`, then `sem_post(&full)`.
+      2. After three puts: `empty` $= 5 - 3 = 2$ free slots, `full` $= 0 + 3 = 3$ items.
+      3. Each `put` ends with `sem_post(&mutex)`, so `mutex` is back to 1.
+      4. B forgets that `put` takes a free slot; C forgets that the mutex is released; D swaps the counts.
+      5. So the answer is **A**.
+
+  - id: q067
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      The lesson's bounded buffer with **one** condition variable and `while` loops (one producer, two consumers, buffer size 1) never takes from an empty buffer, but sometimes all three threads end up asleep. What causes that?
+    options:
+      - 'The producer signals the CV while not holding the lock'
+      - 'A consumer that empties the buffer signals the other consumer instead of the producer; that consumer re-checks, finds the buffer empty and sleeps, and nobody is left to wake the producer'
+      - 'The `while` loop makes a consumer spin forever while holding the lock'
+      - 'The buffer overflows, so the producer blocks for ever'
+    answer: B
+    solution: |
+      1. With one CV, a `signal` wakes the longest sleeper on it, whatever kind of thread that is.
+      2. If the producer is asleep (buffer full) and a consumer is asleep (buffer empty), a consumer that takes the item may wake the *other consumer*. That one re-checks, sees an empty buffer, and sleeps again. The producer was never woken: everyone sleeps.
+      3. The fix is two CVs (one per condition) so a signal always reaches the right kind of thread, or `broadcast`.
+      4. A is not what the lesson's model does (it signals while holding the lock). C is wrong: `wait` releases the lock while sleeping. D is impossible: the producer waits while the buffer is full instead of overflowing it.
+      5. So the answer is **B**.
+
+  - id: q068
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Three threads each take two locks, in these orders: T1 locks A then B; T2 locks B then C; T3 locks C then A. Each releases both when done. Which statements are true? Select all that apply.
+    options:
+      - 'If only T1 and T2 run, they can never deadlock'
+      - 'If all three run, they can deadlock'
+      - 'If only T1 and T3 run, they can deadlock'
+      - 'Changing T3 to lock A before C makes deadlock impossible for all three'
+      - 'Replacing the sleeping locks with spin locks makes deadlock impossible'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: T1 and T2 both follow the order A < B < C, so no cycle can form. (If T1 holds A and T2 holds B, T2 can still get C, finish and release B.)
+      2. B is true: T1 holds A, T2 holds B, T3 holds C; each then waits for the lock the next one holds: a cycle. Running the lesson's random-schedule model 2,000 times on the three threads finds this deadlock in about a third of the runs.
+      3. C is false: T1 and T3 alone follow the consistent order C < A < B, so again no cycle.
+      4. D is true: then every thread follows the global order A < B < C, which removes circular wait. The model finds no deadlock in 2,000 runs.
+      5. E is false: a spin lock still waits for ever; a spinning deadlock is still a deadlock.
+      6. So the answer is **A, B, D**.
+
+  - id: q069
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Semaphore `ready` starts at 0. What can happen when these two threads run?
+    code: |
+      /* thread W */                        /* thread S */
+      pthread_mutex_lock(&m);               pthread_mutex_lock(&m);
+      sem_wait(&ready);                     data = 42;
+      use(data);                            sem_post(&ready);
+      pthread_mutex_unlock(&m);             pthread_mutex_unlock(&m);
+    lang: c
+    options:
+      - 'It always works, because a semaphore remembers posts'
+      - 'S''s post can be lost if W is not yet waiting'
+      - 'If W takes `m` first, it sleeps in `sem_wait` while holding `m`; S then blocks on `m` and never posts: deadlock'
+      - 'It can only fail on a multicore machine'
+    answer: C
+    solution: |
+      1. Suppose W locks `m` first. `ready` is 0, so `sem_wait` sleeps, **still holding `m`**.
+      2. S calls `pthread_mutex_lock(&m)` and blocks, because W holds it. S can never reach `sem_post`.
+      3. W waits for S's post; S waits for W's unlock: a deadlock, the same shape as the lesson's "mutex taken first" buffer.
+      4. If S happens to run first, it posts (value 1) and W later passes straight through, so the bug depends on timing.
+      5. A is half right (posts are remembered) but misses the case where S cannot post at all. B is false for semaphores, unlike condition variables. D is false: one core with a timer is enough to produce either order.
+      6. The rule: never sleep while holding a lock that the thread who will wake you needs.
+      7. So the answer is **C**.
+
+  - id: q070
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about implementing locks are true? Select all that apply.
+    options:
+      - 'On one core, a thread spinning for a lock whose holder was descheduled wastes its whole time slice'
+      - 'A ticket lock serves threads in the order they arrived, so no waiting thread starves'
+      - 'A plain test-and-set spin lock guarantees that every waiting thread eventually gets the lock'
+      - 'With Linux futexes, locking and unlocking a free, uncontended `pthread_mutex` makes no system call'
+      - 'A two-phase lock spins briefly first, then asks the kernel to put it to sleep'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is true: the holder cannot release the lock until it runs again, so every cycle the spinner burns is wasted.
+      2. B is true: like the deli counter, numbers are served strictly in order.
+      3. D is true: when the lock is free, taking it is a single atomic instruction; the `futex` system call is needed only to sleep under contention.
+      4. E is true: the holder may be about to release, so a short spin can be cheaper than sleeping.
+      5. C is false: the lesson says a plain spin lock does not promise fairness; an unlucky thread can lose the race again and again.
+      6. So the answer is **A, B, D, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Memory virtualisation and paging
+  # ------------------------------------------------------------------
+  - id: q071
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      With 4 KiB pages, what are the virtual page number (VPN) and offset of virtual address `0x12345`?
+    options:
+      - 'VPN `0x1`, offset `0x2345`'
+      - 'VPN `0x12`, offset `0x345`'
+      - 'VPN `0x123`, offset `0x45`'
+      - 'VPN `0x345`, offset `0x12`'
+    answer: B
+    solution: |
+      1. 4 KiB $= 2^{12}$ bytes, so the offset is the low 12 bits: the last three hex digits, `0x345`.
+      2. The VPN is everything above: `0x12345 >> 12 = 0x12`. Python agrees: `0x12345 // 4096 == 0x12` and `0x12345 % 4096 == 0x345`.
+      3. A splits after 16 bits (64 KiB pages); C after 8 bits (256-byte pages); D swaps the two parts.
+      4. So the answer is **B**.
+
+  - id: q072
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which of these are kept in a page table entry (PTE)? Select all that apply.
+    options:
+      - 'A valid bit'
+      - 'The virtual address of the next page'
+      - 'A dirty bit, set when the page has been written'
+      - 'Protection bits (read, write, execute)'
+      - 'The PID of the process that owns the page'
+    answer: [A, C, D]
+    solution: |
+      1. The lesson's PTE table lists the PFN and the bits valid (A), protection (D), present, dirty (C), accessed and user/supervisor.
+      2. B is wrong: the page table is indexed by VPN, so no entry needs to name another page's address.
+      3. E is wrong: each process has its own page table, so ownership is implied by which table the entry is in.
+      4. So the answer is **A, C, D**.
+
+  - id: q073
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about the translation lookaside buffer (TLB) are true? Select all that apply.
+    options:
+      - 'It holds the whole page table of the running process'
+      - 'It is a small, very fast cache in the MMU holding recent VPN-to-PFN translations'
+      - 'On a TLB miss, the hardware (or, on some architectures, the kernel) walks the page table, fills the TLB and retries'
+      - 'A TLB miss means the page is on disk'
+      - 'On a context switch, the TLB is either flushed or its entries are tagged with an address-space identifier (ASID)'
+    answer: [B, C, E]
+    solution: |
+      1. B is true: without it every load would need an extra load of the PTE, doubling the cost of memory.
+      2. C is true: a miss costs a page-table walk, then the access is retried.
+      3. E is true: the old process's translations are wrong for the new one, so they must be removed or told apart.
+      4. A is false: the TLB has typically 64 entries in its first level, far fewer than a page table; the table lives in ordinary memory.
+      5. D is false: a TLB miss on a present page is resolved by the walk with no page fault at all.
+      6. So the answer is **B, C, E**.
+
+  - id: q074
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Why does paging avoid **external fragmentation**, the problem that segmentation has?
+    options:
+      - 'Because every page and frame is the same size, any free frame can hold any page'
+      - 'Because pages are always stored on disk'
+      - 'Because the kernel compacts memory after every allocation'
+      - 'Because page tables are smaller than segment tables'
+    answer: A
+    solution: |
+      1. Segments have different sizes, so as they come and go, free memory is chopped into holes too small to use.
+      2. Paging uses fixed-size pieces: any free frame fits any page, so there are no unusable holes between allocations.
+      3. B is false (pages live in memory unless swapped out); C is not what paging does; D is not the reason (linear page tables are in fact large).
+      4. So the answer is **A**.
+
+  - id: q075
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A process runs under **base and bounds** with base = 32768 and bounds = 4096. It loads from virtual address 1000. Which physical address is accessed?
+    options:
+      - '1000'
+      - '31768'
+      - '33768'
+      - 'None: the MMU raises an exception'
+    answer: C
+    solution: |
+      1. The MMU first checks the virtual address against the bounds: $1000 < 4096$, so the access is legal.
+      2. Then it adds the base: $32768 + 1000 = 33768$.
+      3. A forgets the translation; B subtracts the base instead of adding it; D would apply only to an address of 4096 or more.
+      4. So the answer is **C**.
+
+  - id: q076
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements are true? Select all that apply.
+    options:
+      - 'Touching an invalid page is an error: the process gets a segmentation fault'
+      - 'Touching a valid page that is not present makes the kernel load it from disk; the program does not notice'
+      - 'Right after `fork`, parent and child page tables point to the same frames, marked read-only, and a page is copied only when one of them writes to it'
+      - 'The page table is stored inside the MMU'
+      - 'A TLB miss is a kind of page fault'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: an invalid page is not part of the address space (the lesson's mistake 4).
+      2. B is true: the page is on disk; the kernel handles the page fault and restarts the instruction.
+      3. C is true: that is copy-on-write, which makes `fork` cheap even for huge processes.
+      4. D is false: page tables live in ordinary memory; the MMU holds only a pointer to the current one and a few cached entries in the TLB.
+      5. E is false: a TLB miss is resolved by walking the page table; if the page is present, no fault happens at all.
+      6. So the answer is **A, B, C**.
+
+  - id: q077
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A toy machine has a 128-byte virtual address space and 32-byte pages. A process's page table maps VPN 0 to PFN 5, VPN 1 is invalid, VPN 2 to PFN 1, and VPN 3 to PFN 6. What physical address does virtual address 75 translate to?
+    options:
+      - '43'
+      - '75'
+      - '171'
+      - 'None: segmentation fault'
+    answer: A
+    solution: |
+      1. 32-byte pages need 5 offset bits; 128 bytes need 7 address bits, leaving 2 bits of VPN.
+      2. $75 = 2 \times 32 + 11$: VPN 2, offset 11 (binary `10 01011`).
+      3. VPN 2 maps to PFN 1, so the physical address is $1 \times 32 + 11 = 43$ (binary `01 01011`: the offset bits are unchanged).
+      4. B forgets to translate; C uses PFN 5 (VPN 0's mapping) giving $5 \times 32 + 11$; D would be right for an address in VPN 1, such as 40.
+      5. So the answer is **A**.
+
+  - id: q078
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A 32-bit machine uses **8 KiB** pages and 4-byte page table entries. How big is one process's linear page table?
+    options:
+      - '4 MiB'
+      - '8 KiB'
+      - '512 KiB'
+      - '2 MiB'
+    answer: D
+    solution: |
+      1. 8 KiB $= 2^{13}$ bytes, so there are $2^{32}/2^{13} = 2^{19} = 524288$ pages.
+      2. One 4-byte entry each: $2^{19} \times 4 = 2^{21}$ bytes $= 2$ MiB.
+      3. A is the answer for 4 KiB pages; B is one page; C forgets the 4 bytes per entry ($2^{19}$ bytes).
+      4. So the answer is **D**.
+
+  - id: q079
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's LRU `tlb_sim`, a program reads an array of 12 four-byte ints starting at virtual address 8, once, in order. Pages are 16 bytes and the TLB has 2 entries and starts empty. What is the TLB hit rate?
+    options:
+      - '50%'
+      - '75%'
+      - '66.7%'
+      - '91.7%'
+    answer: C
+    solution: |
+      1. The addresses are 8, 12, 16, ..., 52. Their VPNs (address // 16) are 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3.
+      2. Each new page causes one miss and the following accesses to it hit: pages 0, 1, 2, 3 give 4 misses, the other 8 accesses hit.
+      3. Hit rate $8/12 \approx 66.7\%$. The simulation prints `mHmHHHmHHHmH`.
+      4. The TLB's size does not matter in a single in-order pass, because each page is finished before the next begins.
+      5. B would be 9 hits, as if the array started on a page boundary (3 pages); A and D do not match the page count.
+      6. So the answer is **C**.
+
+  - id: q080
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Memory has 3 frames, initially empty. How many page faults does **LRU** take on the reference string `7, 0, 1, 2, 0, 3, 0, 4, 2, 3`?
+    options:
+      - '6'
+      - '8'
+      - '9'
+      - '10'
+    answer: B
+    solution: |
+      1. 7, 0, 1: three faults (frames fill). Resident, least recent first: [7, 0, 1].
+      2. 2: fault, evict 7 → [0, 1, 2]. 0: hit → [1, 2, 0].
+      3. 3: fault, evict 1 → [2, 0, 3]. 0: hit → [2, 3, 0].
+      4. 4: fault, evict 2 → [3, 0, 4]. 2: fault, evict 3 → [0, 4, 2]. 3: fault, evict 0 → [4, 2, 3].
+      5. Faults: 7, 0, 1, 2, 3, 4, 2, 3 = **8**. The lesson's `faults` function agrees.
+      6. A is OPT's count (it evicts the page used furthest in the future); C is FIFO's; D treats all 10 references as faults, missing the two hits on page 0.
+      7. So the answer is **B**.
+
+  - id: q081
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      On 32-bit x86 (10-bit directory index, 10-bit table index, 12-bit offset, 4 KiB pages, 4-byte entries), a process uses 1,030 consecutive pages starting at address 0 (code and heap) and 2 pages just below `0xC0000000` (stack). How much memory does its two-level page table use?
+    options:
+      - '12 KiB'
+      - '16 KiB'
+      - '4 MiB'
+      - '8 KiB'
+    answer: B
+    solution: |
+      1. Each second-level table covers $2^{10}$ pages $\times$ 4 KiB $= 4$ MiB of address space, i.e. pages 0 to 1023, 1024 to 2047, and so on.
+      2. Pages 0 to 1029 touch two such regions: pages 0 to 1023 and pages 1024 to 1029. That needs **two** second-level tables.
+      3. The stack pages lie in the region that ends at `0xC0000000` (directory entry 767): one more table.
+      4. Add the page directory itself: $1 + 3 = 4$ pages $= 16$ KiB. (Grouping the page numbers by `page >> 10` gives 3 distinct regions.)
+      5. A is the lesson's worked-example answer, where code and heap fit in one region; here the heap crosses a 4 MiB boundary. C is the linear table. D forgets either the directory or the stack's table.
+      6. So the answer is **B**.
+
+  - id: q082
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      x86-64 splits a 48-bit virtual address into four 9-bit indices (bits 47-39, 38-30, 29-21, 20-12) and a 12-bit offset. What are the indices and offset of `0x0000008080604005`?
+    options:
+      - 'Indices 4, 3, 2, 1 (top level first), offset `0x005`'
+      - 'Indices 0, 1, 2, 3 (top level first), offset `0x4005`'
+      - 'Indices 128, 128, 96, 64 (top level first), offset `0x005`'
+      - 'Indices 1, 2, 3, 4 (top level first), offset `0x005`'
+    answer: D
+    solution: |
+      1. The offset is the low 12 bits: `0x005`.
+      2. `0x8080604005` $= 1 \cdot 2^{39} + 2 \cdot 2^{30} + 3 \cdot 2^{21} + 4 \cdot 2^{12} + 5$, because $2^{39} =$ `0x8000000000`, $2 \cdot 2^{30} =$ `0x80000000`, $3 \cdot 2^{21} =$ `0x600000` and $4 \cdot 2^{12} =$ `0x4000`.
+      3. So the level-4 index is 1, level 3 is 2, level 2 is 3, level 1 is 4. The lesson's `split_x86_64` prints `[1, 2, 3, 4]` and offset 5.
+      4. A lists the indices bottom level first; B splits at the wrong bit positions (a 16-bit offset); C reads the hex digit pairs `80 80 60 40` as if they were the indices, ignoring that the fields are 9 bits wide, not 8.
+      5. So the answer is **D**.
+
+  - id: q083
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about page replacement are true? Select all that apply.
+    options:
+      - 'On the reference string `1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5`, FIFO takes 9 faults with 3 frames but 10 with 4 frames'
+      - 'LRU and OPT are stack algorithms, so giving them more frames never increases their faults'
+      - 'OPT needs to know future references, so it serves as a yardstick rather than a real policy'
+      - 'Clock evicts the page that was loaded longest ago, regardless of whether it was used'
+      - 'On the same string, LRU takes more faults with 4 frames than with 3'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: this is Belady's anomaly, and the lesson's `faults` function prints FIFO 9 then 10.
+      2. B is true: the pages a stack algorithm keeps in $n$ frames are always a subset of those it would keep in $n + 1$.
+      3. C is true: OPT evicts the page used furthest in the future, which a real kernel cannot know.
+      4. D is false: that is FIFO. Clock sweeps over the frames clearing accessed bits and evicts the first page whose bit is already 0, approximating LRU.
+      5. E is false: LRU takes 10 faults with 3 frames and 8 with 4; as a stack algorithm it cannot get worse.
+      6. So the answer is **A, B, C**.
+
+  - id: q084
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A memory access takes 100 ns. A major page fault takes 10 ms to service. If 1 access in 10,000 causes a major fault, what is the average time per access?
+    options:
+      - 'About 100.1 ns'
+      - '1,100 ns, about 11 times slower than with no faults'
+      - '10,100 ns'
+      - '200 ns'
+    answer: B
+    solution: |
+      1. Average time $= 100\text{ ns} + \frac{1}{10000} \times 10\text{ ms}$.
+      2. $10$ ms $= 10{,}000{,}000$ ns, and $10{,}000{,}000 / 10{,}000 = 1000$ ns.
+      3. Average $= 100 + 1000 = 1100$ ns: memory is effectively 11 times slower. This is the lesson's point that even one major fault in 10,000 accesses makes memory several times slower.
+      4. A uses microseconds for the fault instead of milliseconds; C forgets to divide by 10,000 correctly (it uses 1 in 1,000); D simply doubles the access time.
+      5. So the answer is **B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: File systems
+  # ------------------------------------------------------------------
+  - id: q085
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Where is a file's name stored?
+    options:
+      - 'In the file''s inode'
+      - 'In the superblock'
+      - 'In the first data block of the file'
+      - 'In a directory entry, which pairs the name with the file''s inode number'
+    answer: D
+    solution: |
+      1. A directory is a special file whose contents are a list of (name, inode number) pairs.
+      2. The inode holds the size, owner, permissions, times, link count and block pointers, but **not** the name. That is why one inode can have several names (hard links).
+      3. A is the lesson's mistake 1; B holds facts about the whole file system; C holds the file's own contents.
+      4. So the answer is **D**.
+
+  - id: q086
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      What happens at the last command?
+    code: |
+      $ echo hi > a
+      $ ln -s a c
+      $ rm a
+      $ cat c
+    lang: text
+    options:
+      - 'It prints `hi`, because `c` keeps the file alive'
+      - 'It fails: `c` is a dangling symbolic link, because its target `a` no longer exists'
+      - 'It prints `a`, the path stored in the link'
+      - '`rm a` refused to run because a link pointed to `a`'
+    answer: B
+    solution: |
+      1. `ln -s a c` makes a **symbolic** link: a small file whose contents are the path `a`. It does not add a link to `a`'s inode.
+      2. `rm a` removes the only name of the file; its link count drops to 0 and it is freed.
+      3. `cat c` follows the link, looks up `a` again, finds nothing, and fails: the link dangles.
+      4. A would be true for a **hard** link (`ln a c`). C is wrong: following a symlink reads the target, not the path. D is wrong: `rm` does not check for symbolic links.
+      5. So the answer is **B**.
+
+  - id: q087
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about hard links and `rm` are true? Select all that apply.
+    options:
+      - 'After `ln a b`, the inode''s link count is 2'
+      - 'After `ln a b`, `b` is a copy of `a` with its own inode'
+      - '`rm` calls `unlink`, which removes a directory entry and decrements the link count'
+      - '`ls -i a b` shows the same inode number for both names'
+      - 'A hard link can point to a file on a different file system'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: a hard link adds a second directory entry for the same inode and increases its count.
+      2. C is true: that is why the call is named `unlink` rather than `delete`; the file is freed only when the count reaches 0 and no process has it open.
+      3. D is true: the lesson's shell session shows `1844674` for both `a` and `b`.
+      4. B is false: no copy is made; both names refer to one inode, and neither is "the original".
+      5. E is false: inode numbers mean something only within one file system, so hard links cannot cross file systems; symbolic links can.
+      6. So the answer is **A, C, D**.
+
+  - id: q088
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      What is the **superblock**?
+    options:
+      - 'The block that describes the whole file system: how many inodes and data blocks, where the inode table starts, and a magic number identifying its type'
+      - 'The largest data block of a file'
+      - 'The root directory''s inode'
+      - 'A block of pointers used by large files'
+    answer: A
+    solution: |
+      1. The superblock holds facts about the file system as a whole and is read first when the file system is mounted.
+      2. B is not a concept; C is the root inode (number 2 in the ext file systems); D describes an indirect block.
+      3. So the answer is **A**.
+
+  - id: q089
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A program calls `write(fd, buf, n)`, which returns `n`. Then it calls `fsync(fd)`. What does `fsync` add?
+    options:
+      - 'Nothing: once `write` returns, the data is already on disk'
+      - 'It moves the file offset back to the start'
+      - 'It forces the file''s data and metadata to the disk and returns only when they are there'
+      - 'It makes the next `write` atomic'
+    answer: C
+    solution: |
+      1. `write` normally only copies the data into the page cache and returns; the kernel writes dirty blocks to disk seconds later.
+      2. `fsync` forces the file's data and metadata to the disk and waits until they are there, so they survive a crash.
+      3. A is the lesson's mistake 3; B describes `lseek`; D is not something `fsync` does.
+      4. So the answer is **C**.
+
+  - id: q090
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about the file offset are true? Select all that apply.
+    options:
+      - 'The offset is stored in the file''s inode'
+      - 'Each `open` creates an entry in the open file table holding its own offset'
+      - '`lseek` moves the offset without doing any I/O'
+      - 'Every `read` starts at byte 0 of the file'
+      - 'After `fork`, a descriptor in the parent and the same descriptor in the child share one entry, and so one offset'
+    answer: [B, C, E]
+    solution: |
+      1. B is true: the offset belongs to the open file table entry in kernel memory.
+      2. C is true: `lseek` only changes that number.
+      3. E is true: `fork` copies the descriptor table, so both copies point to the same entry (the lesson notes this for `fork` and `dup2`).
+      4. A is false: two processes can read the same file at different positions, so the offset cannot live in the shared inode.
+      5. D is false: `read` starts at the current offset and advances it; in the lesson's `fileapi` program the second `write` continued at offset 11.
+      6. So the answer is **B, C, E**.
+
+  - id: q091
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's layout (inode table starting at block 3, 256-byte inodes, 4 KiB blocks, 512-byte sectors), which block holds inode 50, and which sector must be read to get it?
+    options:
+      - 'Block 6, sector 49'
+      - 'Block 6, sector 48'
+      - 'Block 5, sector 40'
+      - 'Block 3, sector 25'
+    answer: A
+    solution: |
+      1. Byte position in the inode table: $50 \times 256 = 12800$.
+      2. Block: $3 + \lfloor 12800 / 4096 \rfloor = 3 + 3 = 6$. Offset in the block: $12800 \bmod 4096 = 512$.
+      3. Byte address on the disk: $6 \times 4096 + 512 = 25088$. Sector: $25088 / 512 = 49$.
+      4. Check: each block holds 16 inodes, so block 6 holds inodes 48 to 63, and inode 50 is the third (offset $2 \times 256 = 512$).
+      5. B is the block's first sector, forgetting the offset; C is the lesson's answer for inode 32; D forgets to add the inode table's starting block.
+      6. So the answer is **A**.
+
+  - id: q092
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      An inode has 12 direct pointers, one single-indirect and one double-indirect pointer (no triple). Blocks are **1 KiB** and block numbers are 4 bytes. What is the largest file?
+    options:
+      - '268 KiB'
+      - '65,536 KiB'
+      - '65,804 KiB (about 64.3 MiB)'
+      - 'About 4 GiB'
+    answer: C
+    solution: |
+      1. Pointers per block: $1024 / 4 = 256$.
+      2. Blocks reachable: direct 12, single indirect 256, double indirect $256^2 = 65536$. Total $12 + 256 + 65536 = 65804$ blocks.
+      3. Each block is 1 KiB, so the largest file is 65,804 KiB $\approx 64.3$ MiB. The lesson's `max_file_bytes(12, 1024, 4, [1, 2])` gives the same.
+      4. A stops after the single-indirect block; B counts only the double-indirect blocks; D uses the 4 KiB-block figures (with 1024 pointers per block).
+      5. So the answer is **C**.
+
+  - id: q093
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      A file system has 4 KiB blocks, 4-byte block numbers, and inodes with 12 direct pointers followed by a single-indirect pointer. Which pointer leads to the block holding byte 60,000 of a file?
+    options:
+      - 'Entry 2 of the single-indirect block'
+      - 'Direct pointer 14'
+      - 'Entry 14 of the single-indirect block'
+      - 'The double-indirect pointer'
+    answer: A
+    solution: |
+      1. File block number: $\lfloor 60000 / 4096 \rfloor = 14$ (blocks are numbered from 0; byte 60,000 is at offset 2,656 inside it).
+      2. Direct pointers cover file blocks 0 to 11. Block 14 is past them, so it is reached through the single-indirect block.
+      3. Its position there: $14 - 12 = 2$, so **entry 2** of the indirect block.
+      4. B does not exist (there are only direct pointers 0 to 11); C forgets to subtract the 12 direct blocks; D is needed only past $12 + 1024$ blocks.
+      5. So the answer is **A**.
+
+  - id: q094
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      With nothing cached, and each directory fitting in one block, how many disk reads does `open("/a/b/c/d", O_RDONLY)` need?
+    options:
+      - '4'
+      - '8'
+      - '9'
+      - '10'
+    answer: C
+    solution: |
+      1. Each directory on the path costs two reads: its inode, then its data block (to find the next name).
+      2. The path has four directories to search: `/`, `a`, `b`, `c`. That is $4 \times 2 = 8$ reads, which finds `d`'s inode number.
+      3. Finally read `d`'s inode (to check permissions): 1 more. Total **9**.
+      4. This matches the lesson's rule: 5 reads for `/foo/bar`, plus 2 per extra level.
+      5. A counts only the names; B forgets `d`'s inode; D also counts a data read, which `open` does not do.
+      6. So the answer is **C**.
+
+  - id: q095
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's `ToyFS` (8 inodes, 16 data blocks of 8 bytes; inode 0 is the root; `_alloc` takes the first free entry of a bitmap), what inode and data blocks does `/c` get, and what does the data bitmap show at the end?
+    code: |
+      fs = ToyFS()
+      fs.create("/a");  fs.write("/a", b"x" * 17)
+      fs.create("/b");  fs.write("/b", b"y" * 5)
+      fs.unlink("/a")
+      fs.create("/c");  fs.write("/c", b"z" * 9)
+    options:
+      - 'Inode 3, data blocks [4, 5]; data bitmap `1111110000000000`'
+      - 'Inode 3, data blocks [0, 1]; data bitmap `1101000000000000`'
+      - 'Inode 1, data blocks [4, 5]; data bitmap `0001110000000000`'
+      - 'Inode 1, data blocks [0, 1]; data bitmap `1101000000000000`'
+    answer: D
+    solution: |
+      1. `create("/a")`: inode 1. Writing 17 bytes needs $\lceil 17/8 \rceil = 3$ blocks: 0, 1, 2.
+      2. `create("/b")`: inode 2. Writing 5 bytes needs 1 block: 3. Data bitmap `1111000000000000`.
+      3. `unlink("/a")`: its only name goes, so the link count is 0; inode 1 and blocks 0, 1, 2 are freed. Data bitmap `0001000000000000`.
+      4. `create("/c")`: the first free inode is 1 again. Writing 9 bytes needs 2 blocks, the first free ones: 0 and 1. Data bitmap `1101000000000000`.
+      5. Running the code and printing the inode shows `'blocks': [0, 1]` and `show` prints data bitmap `1101000000000000`.
+      6. A and C assume freed blocks are not reused; B assumes freed inodes are not reused. The allocator always takes the first free entry.
+      7. So the answer is **D**.
+
+  - id: q096
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the page cache and write buffering are true? Select all that apply.
+    options:
+      - '`write` usually returns as soon as the data has been copied into the page cache'
+      - 'A temporary file created and deleted within a few seconds may never reach the disk'
+      - 'If the power fails, the last few seconds of writes can be lost unless the program called `fsync`'
+      - 'Every `read` of a file goes to the disk, so that the data is up to date'
+      - 'By default Linux writes the inode''s access time to disk on every read'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the kernel writes dirty blocks later, typically within 5 to 30 seconds.
+      2. B is true: buffering can avoid I/O entirely, one of its benefits.
+      3. C is true: that is the price of buffering, and why `fsync` exists.
+      4. D is false: recently used blocks are served from the page cache, which is why a second `open` of a popular directory needs no I/O.
+      5. E is false: Linux mounts with `relatime` by default, which updates `atime` only occasionally, because an inode write per read is so wasteful.
+      6. So the answer is **A, B, C**.
+
+  - id: q097
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      A 1 GiB file is stored in one contiguous run of 4 KiB blocks. In ext4 an extent describes at most 32,768 blocks (128 MiB). How many extents does it need at least, compared with how many data-block pointers a classic multi-level index would hold?
+    options:
+      - '1 extent, against 1,024 pointers'
+      - '32,768 extents, against 262,144 pointers'
+      - '8 extents, against 262,144 pointers'
+      - '262,144 extents, against 8 pointers'
+    answer: C
+    solution: |
+      1. Extents: $1\text{ GiB} / 128\text{ MiB} = 1024 / 128 = 8$ extents, since one extent cannot exceed 32,768 blocks.
+      2. Pointers: $1\text{ GiB} / 4\text{ KiB} = 2^{30} / 2^{12} = 2^{18} = 262144$ data blocks, one pointer each (plus the indirect blocks that hold them).
+      3. This is the lesson's point: a large contiguous file needs only a few extents instead of thousands of pointers, provided the allocator finds long free runs.
+      4. A ignores the 128 MiB limit and miscounts the blocks; B uses the per-extent block limit as a count of extents; D swaps the two.
+      5. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 8: Crash consistency and journaling
+  # ------------------------------------------------------------------
+  - id: q098
+    lesson: 8
+    level: basic
+    type: single
+    q: |
+      Appending a block writes a new inode I, a new bitmap B and a data block D. After a crash, which of these outcomes leaves the file system **consistent** (although the append is lost)?
+    options:
+      - 'Only I reached the disk'
+      - 'Only B reached the disk'
+      - 'Only D reached the disk'
+      - 'I and D reached the disk, but not B'
+    answer: C
+    solution: |
+      1. If only D was written, no inode points to it and the bitmap still says the block is free: the metadata agrees, as if the append never happened.
+      2. A: the inode points to a block the bitmap calls free, and the block holds old garbage: inconsistent.
+      3. B: a block marked used that nothing points to: a space leak, inconsistent.
+      4. D: the inode points to the right data, but the bitmap says free, so the block may be given to another file: inconsistent.
+      5. So the answer is **C**.
+
+  - id: q099
+    lesson: 8
+    level: basic
+    type: multi
+    q: |
+      Which of these does the file system checker `fsck` do? Select all that apply.
+    options:
+      - 'Walk every inode and indirect block to find the blocks in use, and rebuild the bitmaps from that'
+      - 'Replay the committed transactions in the journal'
+      - 'Walk the directory tree from the root, count the references to each inode, and fix wrong link counts'
+      - 'Move inodes that are in use but named by no directory to `lost+found`'
+      - 'Read only the few blocks that were being written when the crash happened'
+    answer: [A, C, D]
+    solution: |
+      1. A is step 2 of the lesson's list: `fsck` trusts the inodes over the bitmaps.
+      2. C and D are step 4: link counts are fixed from the directory tree, and orphaned in-use inodes go to `lost+found`.
+      3. B is false: replaying a journal is journaling's recovery, the alternative to `fsck`.
+      4. E is false: `fsck` has no record of what was being changed, so it must scan **all** the metadata; that is why its running time grows with the size of the disk.
+      5. So the answer is **A, C, D**.
+
+  - id: q100
+    lesson: 8
+    level: basic
+    type: single
+    q: |
+      In data journaling, what does it mean when the transaction-end block TxE has been written to the journal?
+    options:
+      - 'The transaction has been checkpointed to its home locations'
+      - 'The transaction''s journal space has been freed'
+      - 'The disk has started writing the transaction'
+      - 'The transaction is committed: recovery will replay it if a crash happens before the checkpoint finishes'
+    answer: D
+    solution: |
+      1. TxE is written only after TxB and all the journal copies have completed. Once it is on disk, the transaction is **committed**.
+      2. If the machine crashes afterwards, recovery sees TxB and a valid TxE and replays the blocks to their home locations.
+      3. A happens after the commit (step 3); B happens after the checkpoint (step 4); C happened before TxE (step 1).
+      4. So the answer is **D**.
+
+  - id: q101
+    lesson: 8
+    level: basic
+    type: multi
+    q: |
+      Which statements about copy-on-write file systems such as ZFS, btrfs and APFS are true? Select all that apply.
+    options:
+      - 'They overwrite each block in place, after first writing it to a journal'
+      - 'They never overwrite live data: a change goes to free space, with new copies of the metadata blocks on the path up to the root'
+      - 'They need a full `fsck` after every crash'
+      - 'A single final write switches the root pointer from the old tree to the new one'
+      - 'Old trees can be kept cheaply as snapshots'
+    answer: [B, D, E]
+    solution: |
+      1. B and D describe the mechanism: a crash before the root-pointer write leaves the old tree intact; after it, the new tree is complete.
+      2. E is true: since old blocks are never overwritten, keeping an old root keeps a whole old version.
+      3. A describes journaling, not copy-on-write.
+      4. C is false: the old or the new tree is always complete, so no full scan is needed.
+      5. So the answer is **B, D, E**.
+
+  - id: q102
+    lesson: 8
+    level: basic
+    type: multi
+    q: |
+      Appending a block writes the inode I, the bitmap B and the data block D, and a crash can leave any subset on disk. Which subsets leave the metadata **inconsistent**? Select all that apply.
+    options:
+      - 'D only'
+      - 'I only'
+      - 'B only'
+      - 'I and B'
+      - 'I and D'
+    answer: [B, C, E]
+    solution: |
+      1. Metadata is consistent when the inode and the bitmap agree about the block.
+      2. B (I only): the inode points to a block the bitmap calls free. Inconsistent.
+      3. C (B only): the bitmap marks a block used that no inode points to (a leak). Inconsistent.
+      4. E (I and D): the inode points to the block but the bitmap says free. Inconsistent.
+      5. A (D only): neither inode nor bitmap changed, so they still agree. Consistent.
+      6. D (I and B): they agree, so the metadata is consistent, although the file now contains garbage. That is why `fsck` cannot detect it.
+      7. The lesson's model, applied to every subset, reports exactly these four INCONSISTENT cases.
+      8. So the answer is **B, C, E**.
+
+  - id: q103
+    lesson: 8
+    level: intermediate
+    type: single
+    q: |
+      After a crash, the journal holds, in order: TxB 11, I(v2), B(v2), TxE 11, TxB 12, I(v3), B(v3), TxE 12. The home locations hold I v2 and B v1. What do I and B hold after recovery?
+    options:
+      - 'I v2, B v2'
+      - 'I v2, B v1 (nothing is replayed, because I already shows v2)'
+      - 'I v3, B v1'
+      - 'I v3, B v3'
+    answer: D
+    solution: |
+      1. Transaction 11 has TxB and TxE: committed. Replay: I v2, B v2. (I already held v2 because the crash came partway through its checkpoint; writing it again is harmless.)
+      2. Transaction 12 also has TxB and TxE: committed. Replay it after 11: I v3, B v3.
+      3. Final state: I v3, B v3. Replaying in order brings the disk to the state after the last committed transaction.
+      4. A stops after transaction 11 although 12 committed too; B assumes recovery skips transactions that look partly applied, but redo logging replays every committed one; C replays only part of a transaction.
+      5. So the answer is **D**.
+
+  - id: q104
+    lesson: 8
+    level: intermediate
+    type: single
+    q: |
+      A transaction updates one inode and one bitmap block and writes 4 new data blocks. Counting TxB and TxE as one block each, how many block writes (journal plus home locations) does it cost under data journaling, and under ordered journaling?
+    options:
+      - 'Data journaling 14, ordered 10'
+      - 'Data journaling 12, ordered 6'
+      - 'Data journaling 14, ordered 6'
+      - 'Data journaling 10, ordered 14'
+    answer: A
+    solution: |
+      1. Data journaling: journal TxB + 2 metadata + 4 data + TxE $= 8$; checkpoint 2 metadata + 4 data $= 6$. Total **14**.
+      2. Ordered journaling: 4 data blocks straight home; journal TxB + 2 metadata + TxE $= 4$; checkpoint 2 metadata. Total $4 + 4 + 2 = $ **10**.
+      3. The difference, 4, is exactly the data written twice, as in the lesson's worked example (26 against 16 for 10 data blocks).
+      4. B leaves out TxB and TxE; C leaves out ordered mode's own data writes; D swaps the two modes.
+      5. So the answer is **A**.
+
+  - id: q105
+    lesson: 8
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about journaling modes are true? Select all that apply.
+    options:
+      - 'Ordered journaling writes the data block to its home location before committing the metadata that points to it'
+      - 'In writeback mode the metadata stays consistent, but after a crash a file may contain garbage'
+      - 'Ordered journaling writes each data block twice'
+      - 'For a workload that writes large files, data journaling roughly halves the disk''s write bandwidth'
+      - 'ext4''s default mode is writeback'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: "write the pointed-to object before the object that points to it".
+      2. B is true: the lesson's model of writeback reports no INCONSISTENT state, but some GARBAGE states (5 of 20 crash points).
+      3. D is true: every data block goes to the journal and then home.
+      4. C is false: only data journaling writes data twice; ordered mode journals only metadata.
+      5. E is false: ext3's and ext4's default is `data=ordered`.
+      6. So the answer is **A, B, D**.
+
+  - id: q106
+    lesson: 8
+    level: intermediate
+    type: single
+    q: |
+      Why must the file system wait for TxB and the journal copies to complete before it writes TxE (when the commit block carries no checksum)?
+    options:
+      - 'Because the disk may reorder writes; TxE could reach the disk before a block it vouches for, and recovery would then replay garbage'
+      - 'Because TxE is larger than a sector and must be written last'
+      - 'Because the journal must be freed first'
+      - 'To give the checkpoint time to finish'
+    answer: A
+    solution: |
+      1. A disk (and its cache) may complete requests in any order.
+      2. If TxE were issued with the other blocks, it could be written first; a crash then leaves a complete-looking transaction with, say, D missing, and recovery copies garbage home.
+      3. The lesson's model confirms it: issuing TxE together with the log gives 8 INCONSISTENT and 2 GARBAGE outcomes; waiting gives none.
+      4. B is false: TxE fits in one sector precisely so that it is written atomically. C and D get the order wrong: checkpointing and freeing come after the commit.
+      5. So the answer is **A**.
+
+  - id: q107
+    lesson: 8
+    level: intermediate
+    type: multi
+    q: |
+      A program wants to replace `settings.json` so that after a crash it finds either the complete old file or the complete new one. Which steps belong to the safe pattern from the lesson? Select all that apply.
+    options:
+      - 'Write the complete new contents to a temporary file such as `settings.json.tmp`'
+      - '`fsync` the temporary file'
+      - '`rename` the temporary file over `settings.json`'
+      - '`fsync` the directory, so the rename itself is durable'
+      - 'Open `settings.json` with `O_TRUNC` and write the new contents in place, then `fsync`'
+    answer: [A, B, C, D]
+    solution: |
+      1. A: the new version is built where a crash cannot hurt the old one.
+      2. B: makes sure the new data is on disk before the switch; without it, the rename could become durable before the data.
+      3. C: `rename` is atomic, so `settings.json` names either the old file or the new one, never a mixture.
+      4. D: the rename changes a directory, and that change must reach the disk too.
+      5. E is the unsafe approach the pattern replaces: a crash after the truncation leaves an empty or half-written file. The file system protects only its own structures, not your file's contents.
+      6. So the answer is **A, B, C, D**.
+
+  - id: q108
+    lesson: 8
+    level: advanced
+    type: multi
+    q: |
+      Each protocol is a list of groups of writes; writes inside a group are issued together (a crash may leave any subset of them), and each group starts after the previous one completes. `log` is TxB plus the journal copies of I, B and D; `commit` is TxE; `home` writes I, B and D home; `free` frees the journal. In the ordered protocol, `data` writes D home and `meta_log` and `meta_home` cover only I and B. Using the lesson's `crash_everywhere`, which protocols can leave the disk INCONSISTENT or GARBAGE after recovery? Select all that apply.
+    options:
+      - '`[log, commit, home, free]`'
+      - '`[log + commit, home, free]`'
+      - '`[log, home, commit, free]`'
+      - '`[log, commit, free, home]`'
+      - '`[data + meta_log, commit, meta_home, free]`'
+    answer: [B, C, D]
+    solution: |
+      1. A is the correct data-journaling protocol: all 28 crash points recover to a consistent state.
+      2. B issues TxE with the log, so TxE can land before a journal copy: 8 INCONSISTENT and 2 GARBAGE outcomes.
+      3. C checkpoints before committing. A crash partway through `home` leaves no TxE, so recovery discards the transaction, but the home locations are already half-changed: 4 INCONSISTENT and 1 GARBAGE (the lesson's mistake 4).
+      4. D frees the journal before checkpointing. A crash during `home` leaves nothing to replay: again 4 INCONSISTENT and 1 GARBAGE.
+      5. E is ordered journaling: data goes home before the commit, and all 24 crash points are consistent.
+      6. So the answer is **B, C, D**.
+
+  - id: q109
+    lesson: 8
+    level: advanced
+    type: single
+    q: |
+      ext4 can put a checksum of the transaction's contents in the commit block. What does that allow?
+    options:
+      - 'It lets the file system skip writing TxB'
+      - 'It lets fsck detect a consistent inode that points at garbage'
+      - 'It lets all of a transaction''s blocks, including the commit block, be issued at once; recovery replays the transaction only if the checksum matches what is in the journal'
+      - 'It makes checkpointing unnecessary'
+    answer: C
+    solution: |
+      1. Without a checksum, TxE must wait for the other journal writes, because the disk could persist it first.
+      2. With a checksum, a TxE that reached the disk before some journal block no longer matches the contents, so recovery treats the transaction as uncommitted and discards it. The wait (a write barrier) can be dropped.
+      3. A is wrong: the transaction still needs its begin record and block addresses. B is wrong: this is about the journal, not fsck, and a commit checksum says nothing about home locations. D is wrong: the blocks must still reach their home locations.
+      4. So the answer is **C**.
+
+  - id: q110
+    lesson: 8
+    level: advanced
+    type: multi
+    q: |
+      Which statements about crash consistency are true? Select all that apply.
+    options:
+      - 'Replaying a committed transaction twice, after a crash during recovery, is harmless because it writes the same values again'
+      - 'Soft updates order every write so that the disk is never harmfully inconsistent, needing no journal; leaks are reclaimed by a background check'
+      - 'A disk that reports writes as done while they are only in its volatile cache, and ignores flush commands, can defeat any of these schemes'
+      - 'A journaling file system makes an application that overwrites its file in place crash-safe'
+      - '`fsck` can tell when a consistent inode points at a block of garbage'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: this is redo logging; replay is idempotent.
+      2. B is true: McKusick and Ganger's soft updates, used in BSD; the ordering rules are intricate but no journal is needed.
+      3. C is true: every scheme depends on the disk honouring order, so file systems send explicit flush or force-unit-access commands as barriers.
+      4. D is false: the file system protects its own structures, not your file's contents; use temporary file, `fsync`, `rename`, `fsync` the directory.
+      5. E is false: when the inode and bitmap agree, `fsck` sees nothing wrong; it cannot tell garbage from data.
+      6. So the answer is **A, B, C**.

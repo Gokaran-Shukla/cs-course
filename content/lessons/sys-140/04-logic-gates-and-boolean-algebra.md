@@ -390,8 +390,9 @@ endmodule
    testing $A = 1, B = 0$: the two sides disagree.
 3. **Using Python's `~` for NOT on bits.** `~1` is `-2`, and `-2 & 1` is 0 by luck while
    `~0 | 0` is `-1`. Use `1 - a` or `a ^ 1` for single bits.
-4. **Precedence surprises in Python.** `a ^ b == c` means `a ^ (b == c)`, because comparisons
-   bind tighter than `^`, `&` and `|` in Python. Put brackets round bitwise expressions.
+4. **Precedence surprises.** In Python, `^`, `&` and `|` bind tighter than comparisons, so
+   `a ^ b == c` means `(a ^ b) == c`, but in C it means `a ^ (b == c)`. Arithmetic binds
+   tighter still: `1 + 2 ^ 3` is `(1 + 2) ^ 3`, which is 0. Put brackets round bitwise expressions.
 5. **K-map labels in binary order.** Labelling columns 00, 01, 10, 11 breaks adjacency: 01
    and 10 sit side by side but differ in two bits. Always use 00, 01, 11, 10.
 6. **K-map groups of 3 or 6, or groups that are not rectangles.** Only rectangles of 1, 2, 4,
