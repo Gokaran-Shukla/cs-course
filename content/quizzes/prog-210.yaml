@@ -1,0 +1,2635 @@
+module: prog-210
+questions:
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: "Every Python object has an identity, a type and a value. Which of these can **never** change during the object's whole life?"
+    options:
+      - "Its value"
+      - "Its identity"
+      - "The names that refer to it"
+      - "How many lists contain it"
+    answer: B
+    solution: |
+      1. The lesson's table lists three properties of every object: identity (`id(x)`), type (`type(x)`) and value.
+      2. The identity says *which object this is*; in CPython it is the memory address. It is fixed for the object's whole life. So the answer is **B**.
+      3. A is wrong: the value of a **mutable** object (a list, a dict, most of your own classes) can change, for example with `append`.
+      4. C is wrong: names are labels attached by assignment. You can attach new names (`b = a`) or move old ones (`a = 5`) at any time without touching the object.
+      5. D is wrong: you can put the same object into new containers, or take it out of them, whenever you like; that is not a property of the object.
+      6. So the answer is **B**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: "What does this program print?"
+    code: |
+      a = [1, 2, 3]
+      b = [1, 2, 3]
+      print(a == b, a is b)
+    options:
+      - "`True True`"
+      - "`False False`"
+      - "`True False`"
+      - "`False True`"
+    answer: C
+    solution: |
+      1. Line 1 builds a list object and binds `a` to it.
+      2. Line 2 builds a **second**, separate list object with the same items and binds `b` to it.
+      3. `a == b` asks "same value?". `list.__eq__` compares the items: 1 = 1, 2 = 2, 3 = 3, so `True`.
+      4. `a is b` asks "same object?". There are two different list objects, so `False`.
+      5. The output is `True False`: **C**. A would need `b = a` (an alias); B and D are impossible here, because two lists with equal items always compare `==` as `True`.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which of these types are **immutable** (their objects' values cannot change after they are made)? Select all that apply."
+    options:
+      - "`str`"
+      - "`list`"
+      - "`tuple`"
+      - "`dict`"
+      - "`frozenset`"
+    answer: [A, C, E]
+    solution: |
+      1. The lesson's rule: a type is mutable if its objects can change in place, immutable if every "change" must build a new object.
+      2. A, `str`: immutable. `s += "x"` builds a new string and rebinds `s`; the old string is untouched.
+      3. B, `list`: mutable (`append`, `extend`, item assignment).
+      4. C, `tuple`: immutable. It always holds the same objects (even if one of those objects is itself mutable).
+      5. D, `dict`: mutable (`d[k] = v`, `pop`, `update`).
+      6. E, `frozenset`: immutable, the frozen version of `set`.
+      7. Correct set: **A, C, E**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: "When you write `len(x)`, what does Python actually call?"
+    options:
+      - "`x.length()`"
+      - "`x.__dict__['__len__']()`"
+      - "A built-in counter that loops over `x` and counts its items"
+      - "`type(x).__len__(x)`"
+    answer: D
+    solution: |
+      1. Python's built-in functions and syntax do not do the work themselves; they call a **special method** on the object's **type**.
+      2. For `len(x)`, that method is `__len__`, looked up on `type(x)` and called with `x`: `type(x).__len__(x)`. So the answer is **D**.
+      3. A is wrong: Python deliberately has no `.length()` method; every type plugs into the one function `len`.
+      4. B is wrong: special methods are looked up on the type, not in the instance's `__dict__`. The lesson shows that `b.__len__ = lambda: 99` on an instance does not change `len(b)`.
+      5. C is wrong: `len` never iterates. An object with no `__len__` makes `len` raise `TypeError`, even if it can be iterated.
+      6. So the answer is **D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: multi
+    q: "In which of these tests is `is` the right operator to use? Select all that apply."
+    options:
+      - "`if result is None:`"
+      - "`if a is b:`, to check whether two names refer to the very same list object"
+      - "`if n is 1000:`, to check whether a number equals 1000"
+      - "`if name is 'admin':`, to check a user name typed by the user"
+    answer: [A, B]
+    solution: |
+      1. `is` compares **identities**: it asks "are these the same object?". `==` compares **values**.
+      2. A: `None` is a one-of-a-kind object, so testing identity is exactly right, and it is the style the lesson recommends.
+      3. B: checking for aliasing is a genuine identity question, so `is` is correct.
+      4. C is wrong: you want the *value* 1000. Whether two equal integers are the same object is an implementation detail (CPython shares only -5 to 256), so `is` may give `False` for an equal number. Use `==`.
+      5. D is wrong for the same reason: a string the user typed is usually a different object from the literal `'admin'`, even when the text is equal. Use `==`.
+      6. Correct set: **A, B**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which of these objects are **callable**, so that `callable(obj)` returns `True`? Select all that apply."
+    options:
+      - "The built-in function `len`"
+      - "The class `int`"
+      - "The integer `42`"
+      - "An instance of a class that defines `__call__`"
+      - "The string `'print'`"
+    answer: [A, B, D]
+    solution: |
+      1. An object is callable when its type defines `__call__`: functions, methods, classes, and instances of classes with `__call__`.
+      2. A: `len` is a `builtin_function_or_method`, which is callable.
+      3. B: classes are callable; calling `int` makes an `int` instance. (The type of `int` is `type`, which defines `__call__`.)
+      4. C: `int` objects have no `__call__`, so `42()` raises `TypeError`. Not callable.
+      5. D: this is exactly how the lesson's `Polynomial` works; `p(3)` calls `type(p).__call__(p, 3)`.
+      6. E: a string that happens to spell a function's name is still just a string. Not callable.
+      7. Correct set: **A, B, D**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "What does this program print?"
+    code: |
+      s = "cat"
+      t = s
+      s += "s"
+      nums = [1]
+      alias = nums
+      nums += [2]
+      print(t, alias)
+    options:
+      - "`cats [1, 2]`"
+      - "`cat [1]`"
+      - "`cats [1]`"
+      - "`cat [1, 2]`"
+    answer: D
+    solution: |
+      1. Lines 1-2: `s` and `t` both refer to the string object `"cat"`.
+      2. Line 3: `str` has no `__iadd__`, so `s += "s"` falls back to `s = s + "s"`. That builds a **new** string `"cats"` and rebinds only `s`. `t` still refers to `"cat"`.
+      3. Lines 4-5: `nums` and `alias` both refer to one list `[1]`.
+      4. Line 6: `list` has `__iadd__`, which extends the list **in place** and returns it. The shared list becomes `[1, 2]`, and both names see it.
+      5. Line 7 prints `cat [1, 2]`: **D**.
+      6. A treats the string like the list (strings are immutable, so the alias cannot change). B treats the list like the string. C gets both backwards.
+      7. So the answer is **D**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "What does this program print?"
+    code: |
+      class Dog:
+          species = "dog"
+
+      a = Dog()
+      b = Dog()
+      a.species = "robot"
+      print(a.species, b.species, Dog.species)
+    options:
+      - "`robot robot robot`"
+      - "`dog dog dog`"
+      - "`robot robot dog`"
+      - "`robot dog dog`"
+    answer: D
+    solution: |
+      1. `species = "dog"` is a **class attribute**, stored in `Dog.__dict__` and shared by all dogs.
+      2. `a.species = "robot"` is an assignment to an attribute of an instance. Assignment always stores into the **instance's** `__dict__`, so `a.__dict__` becomes `{'species': 'robot'}`. The class is not touched.
+      3. Reading `a.species`: lookup finds `species` in `a.__dict__` first, giving `'robot'`. The instance attribute **shadows** the class one.
+      4. Reading `b.species`: `b.__dict__` is empty, so lookup moves on to the class: `'dog'`.
+      5. `Dog.species` is still `'dog'`.
+      6. Output: `robot dog dog`, option **D**. A and C wrongly assume the assignment changed the class attribute; B ignores the new instance attribute.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "What does this program print?"
+    code: |
+      class Box:
+          def __len__(self):
+              return 3
+
+      b = Box()
+      b.__len__ = lambda: 99
+      print(len(b), b.__len__())
+    options:
+      - "`3 99`"
+      - "`99 99`"
+      - "`3 3`"
+      - "An error, because a lambda cannot replace a method"
+    answer: A
+    solution: |
+      1. `b.__len__ = lambda: 99` stores a function in the **instance's** `__dict__` under the key `'__len__'`.
+      2. `len(b)` calls the special method on the **type**: `type(b).__len__(b)`, which is the class's method, returning 3. The instance dictionary is not consulted.
+      3. `b.__len__()` is an ordinary attribute lookup. Ordinary lookup checks the instance's `__dict__` first and finds the lambda, which returns 99.
+      4. Output: `3 99`, option **A**.
+      5. B assumes `len` looks at the instance; C assumes ordinary lookup skips the instance; D is wrong because any object can be stored as an instance attribute.
+      6. So the answer is **A**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: "A class defines **only** `__getitem__`, which returns `i * i` for `0 <= i < 4` and raises `IndexError` otherwise. With `sq = Squares()`, which of these work without an error? Select all that apply."
+    code: |
+      class Squares:
+          def __getitem__(self, i):
+              if not 0 <= i < 4:
+                  raise IndexError(i)
+              return i * i
+
+      sq = Squares()
+    options:
+      - "`list(sq)`, giving `[0, 1, 4, 9]`"
+      - "`4 in sq`, giving `True`"
+      - "`len(sq)`, giving `4`"
+      - "`for v in sq: print(v)`"
+      - "`list(reversed(sq))`, giving `[9, 4, 1, 0]`"
+    answer: [A, B, D]
+    solution: |
+      1. With no `__iter__`, Python's iteration falls back to calling `__getitem__` with 0, 1, 2, ... until `IndexError`.
+      2. A: `list` iterates: indexes 0-3 give 0, 1, 4, 9, and index 4 raises `IndexError`, which ends the loop. Works.
+      3. B: with no `__contains__`, `in` iterates and compares; 4 is found at index 2. Works, `True`.
+      4. C: `len` needs `__len__`; there is no fallback. `TypeError: object of type 'Squares' has no len()`.
+      5. D: a `for` loop uses the same iteration fallback as A. Works.
+      6. E: `reversed` needs either `__reversed__` or **both** `__len__` and `__getitem__`, because it must know where the end is. There is no `__len__`, so it raises `TypeError`.
+      7. Correct set: **A, B, D**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "What does `print(bool(Weird()))` print?"
+    code: |
+      class Weird:
+          def __bool__(self):
+              return False
+          def __len__(self):
+              return 5
+    options:
+      - "`False`"
+      - "`True`, because the length is not 0"
+      - "`5`"
+      - "An error, because the two methods disagree"
+    answer: A
+    solution: |
+      1. The truth rule from the lesson: use `__bool__` if the type has it; otherwise use `__len__` (false when 0); otherwise always true.
+      2. `Weird` has `__bool__`, so Python calls it and stops there. It returns `False`.
+      3. `__len__` is never consulted for truth.
+      4. So `bool(Weird())` is `False`: **A**.
+      5. B applies the `__len__` rule even though `__bool__` comes first. C is wrong because `bool` always returns `True` or `False`. D is wrong: Python does not compare the two methods.
+      6. So the answer is **A**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "What does this program print?"
+    code: |
+      class Counter:
+          total = 0
+          def __init__(self):
+              self.total += 1
+
+      a = Counter()
+      b = Counter()
+      c = Counter()
+      print(Counter.total, a.total, c.total)
+    options:
+      - "`3 3 3`"
+      - "`3 1 3`"
+      - "`0 0 0`"
+      - "`0 1 1`"
+    answer: D
+    solution: |
+      1. `self.total += 1` means `self.total = self.total + 1`.
+      2. Reading `self.total` in a new instance: the instance's `__dict__` is empty, so lookup finds the **class** attribute, 0.
+      3. `0 + 1 = 1`, and the assignment `self.total = 1` stores into the **instance's** `__dict__`, creating an instance attribute. The class attribute is never changed.
+      4. This happens independently for `a`, `b` and `c`: each gets its own `total` of 1.
+      5. `Counter.total` is still 0; `a.total` and `c.total` are 1. Output: `0 1 1`, option **D**.
+      6. A and B assume the class counter was updated (that needs `type(self).total += 1` or `Counter.total += 1`). C ignores the instance attributes that the assignments created.
+      7. So the answer is **D**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: multi
+    q: "Each statement is run on a fresh `t = (1, 2, [30, 40])`. After which statements is `t == (1, 2, [30, 40, 50])` **and** no exception was raised? Select all that apply."
+    options:
+      - "`t[2] += [50]`"
+      - "`t[2].append(50)`"
+      - "`t[2] = t[2] + [50]`"
+      - "`t[2].extend([50])`"
+      - "`t[2][len(t[2]):] = [50]`"
+    answer: [B, D, E]
+    solution: |
+      1. A tuple has no `__setitem__`, so any statement that assigns **to `t[2]`** raises `TypeError`. Statements that only change the list inside are fine.
+      2. A: `t[2] += [50]` calls the list's `__iadd__`, which extends the list in place, **then** assigns the result back with `t[2] = ...`, which raises `TypeError`. The list changed, but an exception was raised. Not in the set.
+      3. B: `append` is a method call on the list; there is no assignment to the tuple. The list becomes `[30, 40, 50]` with no error. In the set.
+      4. C: `t[2] + [50]` builds a **new** list, then `t[2] = ...` raises `TypeError` before anything is stored. The old list is unchanged and an exception was raised. Not in the set.
+      5. D: like B, `extend` mutates the list in place with no assignment to the tuple. In the set.
+      6. E: the target is `t[2][2:]`, a slice of the **list**. `t[2]` is only read; the assignment calls the list's `__setitem__` with a slice, appending 50. No tuple assignment, no error. In the set.
+      7. Correct set: **B, D, E**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: single
+    q: "In the lesson, `Polynomial` defines `__add__` (which handles ints and returns `NotImplemented` for unknown types) and sets `__radd__ = __add__`. How does Python evaluate `5 + p`?"
+    options:
+      - "It calls `p.__add__(5)` directly, because `p` is the more specialised object"
+      - "It calls `int.__add__(5, p)`, which raises `TypeError`, and Python then gives up"
+      - "It calls `int.__add__(5, p)`, which returns `NotImplemented`, so Python then calls `p.__radd__(5)`"
+      - "It converts `p` to an `int` with `__int__` and adds the two integers"
+    answer: C
+    solution: |
+      1. For `x + y`, Python first tries `x.__add__(y)`. Here `x` is the int 5, so it calls `int.__add__(5, p)`.
+      2. `int` knows nothing about polynomials, so its `__add__` **returns** the special value `NotImplemented` (it does not raise).
+      3. Seeing `NotImplemented`, Python tries the reflected method on the right operand: `p.__radd__(5)`. Because `__radd__` is the same function as `__add__`, that wraps 5 as `Polynomial(5)` and adds. So the answer is **C**.
+      4. A is wrong: Python always tries the left operand's method first (except for one rule about subclasses that does not apply here).
+      5. B is wrong: returning `NotImplemented` rather than raising is precisely what lets the right operand have a turn. Python raises `TypeError` only if **both** sides return `NotImplemented`.
+      6. D is wrong: `+` never converts operands with `__int__` by itself, and `Polynomial` has no `__int__`.
+      7. So the answer is **C**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: "What happens when this program runs?"
+    code: |
+      class P:
+          def __init__(self, x):
+              self.x = x
+          def __eq__(self, other):
+              return isinstance(other, P) and self.x == other.x
+
+      print(P(1) == P(1))
+      s = {P(1)}
+      print(len(s))
+    options:
+      - "It prints `True`, then `1`"
+      - "It prints `False`, then `1`"
+      - "It prints `True`, then raises `TypeError: unhashable type: 'P'`"
+      - "It prints `True`, then `2`"
+    answer: C
+    solution: |
+      1. `P(1) == P(1)` calls the custom `__eq__`: both are `P` objects with `x == 1`, so it prints `True`.
+      2. When a class defines `__eq__` but not `__hash__`, Python sets `__hash__` to `None` for that class. Equal objects must have equal hashes, and Python cannot guess a hash that agrees with your `__eq__`.
+      3. `{P(1)}` must hash its element to put it in a set. `P.__hash__` is `None`, so this raises `TypeError: unhashable type: 'P'`, and the last line never runs.
+      4. So **C**. A and D would be right only if `P` were hashable (for example with a `__hash__` returning `hash(self.x)`). B is wrong because the custom `__eq__` compares values, not identities.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: "Consider this class. Which statements are true? Select all that apply."
+    code: |
+      class Cfg:
+          def __init__(self):
+              self.data = {"a": 1}
+          def __getattr__(self, name):
+              return self.data[name]
+
+      c = Cfg()
+    options:
+      - "`c.a` gives `1`"
+      - "Reading `c.data` calls `__getattr__`"
+      - "`hasattr(c, 'b')` raises `KeyError` instead of returning `False`"
+      - "`getattr(c, 'b', 0)` returns `0`"
+      - "`c.__dict__` is `{'data': {'a': 1}}`"
+    answer: [A, C, E]
+    solution: |
+      1. `__getattr__` is called **only** when normal lookup (instance dict, then class and bases) fails.
+      2. A: `a` is not in `c.__dict__` or the class, so `__getattr__('a')` runs and returns `self.data['a']`, which is 1. True.
+      3. B: `data` *is* in the instance's `__dict__`, so normal lookup finds it and `__getattr__` is never called. False.
+      4. C: `hasattr` works by calling `getattr` and catching **only** `AttributeError`. Here `__getattr__('b')` raises `KeyError`, which escapes. True: this is the lesson's common mistake 5.
+      5. D: `getattr` with a default also catches only `AttributeError`, so the `KeyError` escapes and no default is returned. False.
+      6. E: the only instance attribute set is `data`, so `c.__dict__` is `{'data': {'a': 1}}`. True.
+      7. Correct set: **A, C, E**. The fix is to convert the error: `raise AttributeError(name) from None`.
+
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: "Which special method must an **iterator's** type define to hand over the next item?"
+    options:
+      - "`__iter__` only"
+      - "`__getitem__`"
+      - "`__len__`"
+      - "`__next__`"
+    answer: D
+    solution: |
+      1. An **iterator** is the object that does the stepping: each `next(it)` calls `type(it).__next__(it)`, which returns the next item or raises `StopIteration`.
+      2. So the answer is **D**. (An iterator also has `__iter__` returning `self`, so it can be used in a `for` loop, but `__next__` is what hands over items.)
+      3. A is wrong: `__iter__` is what makes something **iterable**; on its own it hands out no items.
+      4. B is the old fallback that makes a sequence iterable, not the iterator protocol.
+      5. C is wrong: most iterators do not even know their length.
+      6. So the answer is **D**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which statements about `StopIteration` are true? Select all that apply."
+    options:
+      - "`__next__` raises it when there are no more items"
+      - "A `for` loop catches it and ends quietly"
+      - "`next(it, default)` returns `default` instead of letting it escape"
+      - "`len(it)` raises it when the iterator is exhausted"
+    answer: [A, B, C]
+    solution: |
+      1. A: true. That is the iterator protocol's way of saying "finished".
+      2. B: true. The lesson's rewrite of `for` shows `try: c = next(_it)` / `except StopIteration: break`.
+      3. C: true. With a second argument, `next` returns that default when the iterator is exhausted.
+      4. D: false. Iterators usually have no length at all, so `len(it)` raises `TypeError`, exhausted or not.
+      5. Correct set: **A, B, C**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which of these objects are **iterators**, so that `next(obj)` works directly on them? Select all that apply."
+    options:
+      - "`filter(None, [0, 1])`"
+      - "`{'a': 1}`"
+      - "`reversed([1, 2])`"
+      - "`range(3)`"
+      - "`'abc'`"
+    answer: [A, C]
+    solution: |
+      1. An iterator has `__next__`. Containers such as lists, dicts, strings and ranges are iterables: they make a **fresh** iterator when you call `iter` on them, but have no `__next__` themselves.
+      2. A: `filter` returns a lazy `filter` iterator. `next` works. Iterator.
+      3. B: a dict is iterable (over its keys) but `next({'a': 1})` raises `TypeError`. Not an iterator.
+      4. C: `reversed` returns a `list_reverseiterator`. Iterator.
+      5. D: `range(3)` is a re-iterable sequence with `len` and indexing; `next(range(3))` raises `TypeError`. Not an iterator.
+      6. E: a string is iterable but not an iterator. `next('abc')` raises `TypeError`.
+      7. Correct set: **A, C**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: "What does this program print?"
+    code: |
+      it = iter([7])
+      print(next(it, 0), next(it, 0))
+    options:
+      - "`7 7`"
+      - "It raises `StopIteration`"
+      - "`0 0`"
+      - "`7 0`"
+    answer: D
+    solution: |
+      1. `iter([7])` gives a list iterator positioned before the single item 7.
+      2. The first `next(it, 0)` returns 7 and moves past it.
+      3. The second `next(it, 0)` finds nothing left. Because a default was given, it returns 0 instead of raising `StopIteration`.
+      4. Output: `7 0`, option **D**.
+      5. A forgets that the iterator moves on. C ignores the first item. B would happen only without the default argument.
+      6. So the answer is **D**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: "With `it = iter([1, 2, 3])`, what is `iter(it) is it`?"
+    options:
+      - "`True`: calling `iter` on an iterator returns the same iterator"
+      - "`False`: `iter` always builds a new iterator"
+      - "`False`: `iter` makes a copy that starts again from the beginning"
+      - "It raises `TypeError`, because an iterator is not iterable"
+    answer: A
+    solution: |
+      1. The protocol says an iterator's `__iter__` returns `self`.
+      2. So `iter(it)` gives back `it` itself and `iter(it) is it` is `True`: **A**.
+      3. This rule is what lets you pass an iterator anywhere an iterable is expected, for example `for x in it:` continues from where `it` already is.
+      4. B and C describe what happens with a **container** such as a list, where each `iter` call makes a fresh iterator. D is wrong: iterators are iterable precisely because they define `__iter__`.
+      5. So the answer is **A**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which of these built-ins **return a lazy iterator** rather than consuming their input straight away? Select all that apply."
+    options:
+      - "`enumerate`"
+      - "`sorted`"
+      - "`zip`"
+      - "`reversed`"
+      - "`sum`"
+    answer: [A, C, D]
+    solution: |
+      1. The lesson splits the built-ins into those that return lazy iterators (`enumerate`, `zip`, `map`, `filter`, `reversed`) and those that consume an iterable (`list`, `tuple`, `set`, `dict`, `sum`, `min`, `max`, `sorted`, `any`, `all`, `str.join`).
+      2. A, C, D: `enumerate`, `zip` and `reversed` return iterator objects that produce items only when asked.
+      3. B: `sorted` must see every item to sort, so it consumes the whole input and returns a **list**.
+      4. E: `sum` consumes the whole input and returns a number.
+      5. Correct set: **A, C, D**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which of these **consume** an iterable (pull items out of it to produce a result)? Select all that apply."
+    options:
+      - "`sorted(it)`"
+      - "`map(str, it)`"
+      - "`sum(it)`"
+      - "`enumerate(it)`"
+      - "`', '.join(it)`"
+    answer: [A, C, E]
+    solution: |
+      1. A consumer runs the iteration protocol to the end (or until it has its answer) and returns a finished result. A lazy tool returns another iterator and pulls nothing yet.
+      2. A: `sorted` pulls every item and returns a list. Consumer.
+      3. B: `map` returns a lazy iterator; nothing is pulled until someone asks. Not a consumer.
+      4. C: `sum` pulls every item and returns a number. Consumer.
+      5. D: `enumerate` returns a lazy iterator. Not a consumer.
+      6. E: `str.join` pulls every item and returns one string. Consumer.
+      7. Correct set: **A, C, E**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "What does this program print?"
+    code: |
+      m = map(abs, [-1, -2])
+      print(sum(m), sum(m))
+    options:
+      - "`3 3`"
+      - "`-3 -3`"
+      - "`3 0`"
+      - "`0 0`"
+    answer: C
+    solution: |
+      1. `map(abs, [-1, -2])` returns a lazy iterator that will produce 1 and 2.
+      2. The first `sum(m)` pulls both items: `1 + 2 = 3`. The iterator is now **exhausted**.
+      3. The second `sum(m)` pulls nothing; the sum of no items is 0. No error is raised: this is the silent one-shot trap.
+      4. Output: `3 0`, option **C**.
+      5. A assumes a map can be reused like a list. B forgets `abs`. D assumes `map` does nothing at all, but the first `sum` does pull the items.
+      6. So the answer is **C**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "What does this program print?"
+    code: |
+      it = iter([1, 2, 3, 4, 5])
+      for x in it:
+          if x == 2:
+              break
+      print(list(it))
+    options:
+      - "`[1, 2, 3, 4, 5]`"
+      - "`[2, 3, 4, 5]`"
+      - "`[]`"
+      - "`[3, 4, 5]`"
+    answer: D
+    solution: |
+      1. The `for` loop calls `iter(it)`, which returns `it` itself, so the loop and the last line share one bookmark.
+      2. The loop takes 1 (not 2, keep going), then takes 2 and `break`s. The iterator has now handed out 1 and 2.
+      3. `list(it)` continues from the bookmark: 3, 4, 5.
+      4. Output: `[3, 4, 5]`, option **D**.
+      5. A would be the answer for a list (each loop gets a fresh iterator). B wrongly thinks the item that caused the `break` is put back. C assumes `break` exhausts the iterator.
+      6. So the answer is **D**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "This iterator forgot something. What does the last line print?"
+    code: |
+      from itertools import islice
+
+      class Up:
+          def __init__(self):
+              self.i = 0
+          def __iter__(self):
+              return self
+          def __next__(self):
+              if self.i < 2:
+                  self.i += 1
+                  return self.i
+
+      print(list(islice(Up(), 4)))
+    options:
+      - "`[1, 2]`"
+      - "`[1, 2, None, None]`"
+      - "`[0, 1, 2, 3]`"
+      - "It loops forever"
+    answer: B
+    solution: |
+      1. `__next__` returns 1, then 2. After that, `self.i < 2` is false and the method just ends, which returns `None`. It never raises `StopIteration`.
+      2. So the iterator produces 1, 2, `None`, `None`, `None`, ... forever.
+      3. `islice(..., 4)` takes only the first four items: `[1, 2, None, None]`. Option **B**.
+      4. A is what a correct iterator (with `raise StopIteration`) would give. C misreads the counting (the increment happens before the return). D would be true for `list(Up())` without `islice`, which never finishes; `islice` bounds it.
+      5. So the answer is **B**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "After `from itertools import *`, which expressions evaluate to `[1, 3, 6]`? Select all that apply."
+    options:
+      - "`list(accumulate([1, 2, 3]))`"
+      - "`list(islice(count(1, 2), 3))`"
+      - "`list(takewhile(lambda x: x < 7, accumulate(count(1))))`"
+      - "`[a + b for a, b in pairwise([0, 1, 2, 4])]`"
+      - "`list(chain([1, 3], 6))`"
+    answer: [A, C, D]
+    solution: |
+      1. A: running totals of 1, 2, 3 are 1, 1+2 = 3, 3+3 = 6. Gives `[1, 3, 6]`.
+      2. B: `count(1, 2)` is 1, 3, 5, 7, ...; the first three are `[1, 3, 5]`. Not equal.
+      3. C: `accumulate(count(1))` is 1, 3, 6, 10, ... (running totals of 1, 2, 3, 4, ...). `takewhile(x < 7)` stops at 10: `[1, 3, 6]`. Equal, and the infinite input is safe because `takewhile` stops.
+      4. D: `pairwise` gives (0, 1), (1, 2), (2, 4); their sums are 1, 3, 6. Equal.
+      5. E: `chain` needs every argument to be iterable; 6 is an int, so it raises `TypeError: 'int' object is not iterable` when it reaches it.
+      6. Correct set: **A, C, D**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "What does this print?"
+    code: |
+      from itertools import groupby
+      print([(k, len(list(g))) for k, g in groupby("aabbbaa")])
+    options:
+      - "`[('a', 4), ('b', 3)]`"
+      - "`[('a', 1), ('b', 1), ('a', 1)]`"
+      - "`[('a', 2), ('b', 3)]`"
+      - "`[('a', 2), ('b', 3), ('a', 2)]`"
+    answer: D
+    solution: |
+      1. `groupby` groups **consecutive** items with the same key. It does not sort or merge separate runs.
+      2. The string has three runs: `aa`, `bbb`, `aa`.
+      3. For each run it yields the key and an iterator over the run; `len(list(g))` counts it: 2, 3, 2.
+      4. Result: `[('a', 2), ('b', 3), ('a', 2)]`, option **D** (this is run-length encoding).
+      5. A is what counting all letters (for example with `Counter`) would give. C drops the last run. B counts groups, not items.
+      6. So the answer is **D**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: single
+    q: "What does this program print?"
+    code: |
+      it = iter([1, 2, 3, 4, 5])
+      print(list(zip(it, it)))
+    options:
+      - "`[(1, 1), (2, 2), (3, 3), (4, 4), (5, 5)]`"
+      - "`[(1, 2), (3, 4), (5, None)]`"
+      - "`[(1, 2), (3, 4)]`"
+      - "`[(1, 2), (2, 3), (3, 4), (4, 5)]`"
+    answer: C
+    solution: |
+      1. `zip(it, it)` calls `iter` on both arguments. Since `it` is an iterator, both calls return the **same** object: there is one bookmark, not two.
+      2. To build each pair, `zip` calls `next` on its first input, then on its second. Pair 1: `next(it)` is 1, then `next(it)` is 2, giving (1, 2).
+      3. Pair 2: 3 and 4, giving (3, 4).
+      4. Pair 3: `next(it)` gives 5, then the second `next(it)` raises `StopIteration`, so `zip` stops and the half-built pair is dropped.
+      5. Output: `[(1, 2), (3, 4)]`, option **C**.
+      6. A would need two independent iterators (for example `zip(lst, lst)` on a list). B pads like `itertools.zip_longest`, which `zip` does not. D is what `pairwise` gives.
+      7. So the answer is **C**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: single
+    q: "What does this program print?"
+    code: |
+      nums = [1, 2, 2, 3]
+      for n in nums:
+          if n == 2:
+              nums.remove(n)
+      print(nums)
+    options:
+      - "`[1, 3]`"
+      - "`[1, 2, 3]`"
+      - "`[1, 2, 2, 3]`"
+      - "It raises `RuntimeError`"
+    answer: B
+    solution: |
+      1. A list iterator keeps an **index** into the list, moving it on by one each step.
+      2. Index 0: `n = 1`, nothing removed.
+      3. Index 1: `n = 2`. `nums.remove(2)` removes the **first** 2, so the list is now `[1, 2, 3]`.
+      4. Index 2: the item there is now 3 (the second 2 moved down to index 1 and was skipped). `n = 3`, nothing removed.
+      5. Index 3 is past the end of the 3-item list, so the loop stops. `nums` is `[1, 2, 3]`: option **B**.
+      6. A is what the programmer intended, which you get by looping over a copy (`for n in list(nums):`). C ignores the removal. D is what a **dict** does when its size changes during iteration; lists do not raise, they just skip.
+      7. So the answer is **B**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: multi
+    q: "A class `Library` stores `self.books` (a list) and must work correctly when looped over many times and in **nested** loops. Which designs achieve that? Select all that apply."
+    options:
+      - "`__iter__` returns `iter(self.books)`"
+      - "`__iter__` returns `self`, and `__next__` steps through `self.books` using an index stored on `self`"
+      - "`__iter__` returns a new `LibraryIterator(self.books)` object each time it is called"
+      - "No `__iter__`; `__getitem__(self, i)` returns `self.books[i]`"
+      - "`__iter__` returns `self.books`"
+    answer: [A, C, D]
+    solution: |
+      1. To be re-iterable, each call of `iter(library)` must produce a **fresh, independent** iterator.
+      2. A: `iter(self.books)` builds a new list iterator on every call. Works.
+      3. B: the object is its own iterator, so every loop shares one bookmark. It works once, then gives nothing, and nested loops interfere (the `BadRange` problem). Does not work.
+      4. C: a new iterator object per call is exactly the `GoodRange` design. Works.
+      5. D: with no `__iter__`, each loop uses the `__getitem__` fallback with its own counter starting at 0, and the list raises `IndexError` at the end. Works.
+      6. E: `__iter__` must return an **iterator**. A list is not one, so `iter(library)` raises `TypeError: iter() returned non-iterator of type 'list'`.
+      7. Correct set: **A, C, D**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: single
+    q: "What does this program print?"
+    code: |
+      data = [3, 1, 0, 4]
+      it = iter(data.pop, 1)
+      print(list(it), data)
+    options:
+      - "`[3] [1, 0, 4]`"
+      - "`[4, 0] [3]`"
+      - "`[4, 0, 1] [3]`"
+      - "`[4, 0] [3, 1]`"
+    answer: B
+    solution: |
+      1. `iter(func, sentinel)` calls `func()` again and again, yielding each result, and stops (without yielding it) when a result equals the sentinel.
+      2. `data.pop()` with no argument removes and returns the **last** item.
+      3. Call 1: returns 4 (data is now `[3, 1, 0]`). Not 1, so yield 4.
+      4. Call 2: returns 0 (data `[3, 1]`). Yield 0.
+      5. Call 3: returns 1 (data `[3]`). That equals the sentinel, so iteration stops; 1 is not yielded, but it **has** been popped.
+      6. Output: `[4, 0] [3]`, option **B**.
+      7. A pops from the front, which `pop()` does not do. C wrongly yields the sentinel. D forgets that the call that returned the sentinel still removed it from the list.
+      8. So the answer is **B**.
+
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: "`countdown` is a function whose body contains `yield`. What happens when you run `gen = countdown(3)`?"
+    options:
+      - "The body runs to the end and `gen` is a list of every yielded value"
+      - "The body runs up to the first `yield`, and `gen` is the first value"
+      - "None of the body runs; `gen` is a generator object, which is an iterator"
+      - "Python raises `TypeError`, because a generator function must be called with `next`"
+    answer: C
+    solution: |
+      1. Any function that contains `yield` is a **generator function**.
+      2. Calling it does **not** run its body. It creates and returns a **generator object**, which is an iterator: the body runs only when someone calls `next` on it (directly or through a `for` loop, `list`, `sum`, ...).
+      3. So the answer is **C**.
+      4. A describes an eager function that builds a list. B is what the **first `next(gen)`** does, not the call. D is wrong: you call the function normally, then call `next` on the object it returns.
+      5. So the answer is **C**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Given `s = [1, 2, 3]` and a function `g` whose body contains `yield`, which expressions produce a **generator object**? Select all that apply."
+    options:
+      - "`(x * 2 for x in s)`"
+      - "`[x * 2 for x in s]`"
+      - "`g()`"
+      - "`{x * 2 for x in s}`"
+      - "`iter(s)`"
+    answer: [A, C]
+    solution: |
+      1. A generator object comes from either a generator expression or a call of a generator function.
+      2. A: round brackets around a comprehension make a **generator expression**. Generator.
+      3. B: square brackets make a list comprehension, which builds a list immediately. Not a generator.
+      4. C: calling a generator function returns a generator object. Generator.
+      5. D: curly brackets make a **set** comprehension, built immediately. Not a generator.
+      6. E: `iter(s)` is an iterator, but of type `list_iterator`, not a generator. (Every generator is an iterator, but not every iterator is a generator.)
+      7. Correct set: **A, C**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Which of these are **generator functions**? Select all that apply."
+    options:
+      - "`def a(n):` whose body is `if n > 99: yield n`, called only with small `n`"
+      - "`def b(n):` whose body is `return [i for i in range(n)]`"
+      - "`def c(xs):` whose body is `yield from xs`"
+      - "`def d(n):` whose body is `return (i for i in range(n))`"
+    answer: [A, C]
+    solution: |
+      1. The rule: a function is a generator function if `yield` (or `yield from`) appears **anywhere** in its body, even in a branch that never runs.
+      2. A: contains `yield`, so calling `a(5)` returns a generator, which simply yields nothing. Generator function.
+      3. B: no `yield`; it returns a list. Ordinary function.
+      4. C: `yield from` counts. Generator function.
+      5. D: an ordinary function that **returns** a generator object made by a generator expression. Calling it runs its body at once; the function itself contains no `yield`. Not a generator function, even though the result is a generator.
+      6. Correct set: **A, C**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Inside a generator function, which of these yield every item of list `a` followed by every item of list `b`? Select all that apply."
+    options:
+      - "`yield from a` then `yield from b`"
+      - "`for x in a: yield x` then `for x in b: yield x`"
+      - "`yield a` then `yield b`"
+      - "`yield from itertools.chain(a, b)`"
+    answer: [A, B, D]
+    solution: |
+      1. `yield from iterable` hands out each item of the iterable in turn; for plain iteration it is shorthand for `for x in iterable: yield x`.
+      2. A: yields the items of `a`, then those of `b`. Correct.
+      3. B: the long-hand form of A. Correct.
+      4. C: `yield a` yields the **list itself** as one item, then the list `b`: two items, both lists. Not what was asked.
+      5. D: `chain(a, b)` is an iterator over all items of `a` then `b`; `yield from` hands them out one by one. Correct.
+      6. Correct set: **A, B, D**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: single
+    q: "What does this print?"
+    code: |
+      def countdown(n):
+          while n > 0:
+              yield n
+              n -= 1
+
+      print(list(countdown(3)), sum(countdown(3)))
+    options:
+      - "`[3, 2, 1] 6`"
+      - "`[3, 2, 1, 0] 6`"
+      - "`[3, 2, 1] 0`"
+      - "`[2, 1, 0] 3`"
+    answer: A
+    solution: |
+      1. `list(countdown(3))` creates a generator and pulls every value: `n = 3` yields 3, then 2, then 1; when `n` reaches 0 the loop ends and the generator finishes. `[3, 2, 1]`.
+      2. `sum(countdown(3))` calls the generator function **again**, so it gets a **fresh** generator: 3 + 2 + 1 = 6.
+      3. Output: `[3, 2, 1] 6`, option **A**.
+      4. B yields 0, which the `while n > 0` test prevents. C would be right only if the *same* generator object were reused; here each call makes a new one. D decrements before the first yield, which the code does not do.
+      5. So the answer is **A**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: multi
+    q: "In which situations should you build a **list** rather than use a generator expression? Select all that apply."
+    options:
+      - "You need `len` of the result"
+      - "You will loop over the values several times"
+      - "You need to index into the values, as in `values[10]`"
+      - "You only need the sum of the values, once"
+    answer: [A, B, C]
+    solution: |
+      1. The lesson's rule: when you pass over the values once, prefer a generator expression (it uses almost no memory). When you need them several times, or need `len`, indexing or sorting, build a list.
+      2. A: generators have no `len`. List.
+      3. B: a generator is one-shot; a second loop over it is empty. List.
+      4. C: generators cannot be indexed. List.
+      5. D: one pass, with `sum` consuming items one at a time: a generator expression is better, as in `sum(x * x for x in data)`.
+      6. Correct set: **A, B, C**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "What does this program print, line by line?"
+    code: |
+      def g():
+          print("start")
+          yield 1
+          print("middle")
+          yield 2
+          print("end")
+
+      for v in g():
+          print(v)
+    options:
+      - "`start`, `middle`, `end`, `1`, `2`"
+      - "`start`, `1`, `middle`, `2`, `end`"
+      - "`1`, `2`, `start`, `middle`, `end`"
+      - "`start`, `1`, `middle`, `2`"
+    answer: B
+    solution: |
+      1. `for` calls `next` on the generator. The body runs from the top: prints `start`, reaches `yield 1`, pauses. The loop body prints `1`.
+      2. Second `next`: the generator resumes after `yield 1`, prints `middle`, pauses at `yield 2`. The loop prints `2`.
+      3. Third `next`: resumes, prints `end`, falls off the end, which raises `StopIteration`. The loop ends quietly.
+      4. Output: `start`, `1`, `middle`, `2`, `end`: option **B**.
+      5. A and C assume the body runs all at once. D forgets that the loop's final `next` resumes the generator and runs the code after the last `yield`.
+      6. So the answer is **B**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "What does this program print?"
+    code: |
+      gen = (c for c in "ab")
+      print(list(gen), "".join(gen) == "")
+    options:
+      - "`['a', 'b'] False`"
+      - "`[] True`"
+      - "`ab True`"
+      - "`['a', 'b'] True`"
+    answer: D
+    solution: |
+      1. `gen` is a generator expression over the characters of `"ab"`.
+      2. `list(gen)` pulls both items: `['a', 'b']`. The generator is now exhausted.
+      3. `"".join(gen)` pulls nothing, so it returns the empty string, and `"" == ""` is `True`.
+      4. Output: `['a', 'b'] True`, option **D**.
+      5. A assumes the generator can be read twice. C confuses `list` with `join`. B assumes the generator was empty from the start.
+      6. So the answer is **D**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "How many lines starting with `read` does this program print?"
+    code: |
+      def source():
+          for n in [1, 2, 3, 4, 5]:
+              print("read", n)
+              yield n
+
+      evens = (n for n in source() if n % 2 == 0)
+      print(next(evens))
+    options:
+      - "0"
+      - "5"
+      - "1"
+      - "2"
+    answer: D
+    solution: |
+      1. Creating `evens` runs nothing yet except obtaining the source generator (the first `for` clause is evaluated immediately, but no item is pulled).
+      2. `next(evens)` asks for one even number. The generator expression pulls from `source()`: `read 1`, and 1 is odd so it is skipped.
+      3. It pulls again: `read 2`; 2 is even, so it is yielded and printed. Pulling stops there.
+      4. Items 3, 4 and 5 are never read. So 2 `read` lines: **D**.
+      5. A ignores that `next` drives the pipeline. B assumes the source is read eagerly. C forgets that the odd 1 is read before being filtered out.
+      6. So the answer is **D**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "What does this program print?"
+    code: |
+      limit = 2
+      gen = (x for x in range(5) if x < limit)
+      limit = 4
+      print(list(gen))
+    options:
+      - "`[0, 1]`"
+      - "`[0, 1, 2, 3]`"
+      - "`[0, 1, 2, 3, 4]`"
+      - "`[]`"
+    answer: B
+    solution: |
+      1. In a generator expression, only the **first** `for` clause's iterable (`range(5)`) is evaluated straight away.
+      2. The condition `x < limit` is evaluated later, as each item is produced, using the current value of `limit`.
+      3. By the time `list(gen)` pulls the items, `limit` is 4, so the kept values are 0, 1, 2, 3.
+      4. Output: `[0, 1, 2, 3]`, option **B**. This is the lesson's "late evaluation" mistake.
+      5. A assumes `limit` was captured when the generator was built. C ignores the condition. D has no basis.
+      6. So the answer is **B**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: "Consider this generator function. Which statements are true? Select all that apply."
+    code: |
+      def g():
+          yield 1
+          return 99
+    options:
+      - "`list(g())` is `[1]`"
+      - "`list(g())` is `[1, 99]`"
+      - "When the generator finishes, the 99 rides on the `StopIteration` as its `value`"
+      - "Inside another generator, `result = yield from g()` sets `result` to 99"
+      - "`for x in g(): print(x)` prints `1` and then `99`"
+    answer: [A, C, D]
+    solution: |
+      1. `return` in a generator **ends** it; the returned value is attached to the `StopIteration` that signals the end.
+      2. A: `list` collects yielded values only: `[1]`. True.
+      3. B: the 99 is not yielded, so it is not in the list. False.
+      4. C: true; `except StopIteration as stop: stop.value` would show 99.
+      5. D: true; `yield from` is the one construct that receives a sub-generator's return value.
+      6. E: a `for` loop ignores the return value, so only `1` is printed. False.
+      7. Correct set: **A, C, D**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "What does this print?"
+    code: |
+      def walk(n):
+          if n > 0:
+              yield n
+              yield from walk(n - 1)
+              yield -n
+
+      print(list(walk(2)))
+    options:
+      - "`[2, 1]`"
+      - "`[2, -2, 1, -1]`"
+      - "`[2, 1, -1, -2]`"
+      - "`[2, 1, 0, -1, -2]`"
+    answer: C
+    solution: |
+      1. `walk(2)`: yields 2, then `yield from walk(1)` passes up everything `walk(1)` yields, then yields -2.
+      2. `walk(1)`: yields 1, then `yield from walk(0)`, then yields -1.
+      3. `walk(0)`: the test `n > 0` is false, so it yields nothing.
+      4. So `walk(1)` produces 1, -1, and `walk(2)` produces 2, 1, -1, -2.
+      5. Output: `[2, 1, -1, -2]`, option **C**.
+      6. A forgets the `yield -n` lines after the recursion. B puts each `-n` straight after its `n`, ignoring that the recursive call comes in between. D yields 0, which `walk(0)` does not do.
+      7. So the answer is **C**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: single
+    q: "What happens when this program runs (Python 3.7 or later)?"
+    code: |
+      def firsts(*iterables):
+          for it in iterables:
+              yield next(iter(it))
+
+      print(list(firsts([1], [], [3])))
+    options:
+      - "It prints `[1, 3]`, skipping the empty list"
+      - "It prints `[1]`, because the `StopIteration` quietly ends the generator"
+      - "It raises `RuntimeError: generator raised StopIteration`"
+      - "It prints `[1, None, 3]`"
+    answer: C
+    solution: |
+      1. The first iterable gives 1, which is yielded.
+      2. For the empty list, `next(iter([]))` raises `StopIteration` **inside the generator body**.
+      3. Since Python 3.7, a `StopIteration` escaping from a generator's body is converted into `RuntimeError`, so the bug cannot be mistaken for a normal end of the data. `list` therefore sees a `RuntimeError`.
+      4. So **C**.
+      5. B is how very old Python behaved, and it is exactly the silent truncation the rule exists to prevent. A and D would need `next(iter(it), default)` plus code to skip or keep the default.
+      6. So the answer is **C**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: single
+    q: "What does this program print, line by line?"
+    code: |
+      def gen():
+          try:
+              yield 1
+              yield 2
+          finally:
+              print("cleanup")
+
+      g = gen()
+      print(next(g))
+      g.close()
+      print(next(g, "done"))
+    options:
+      - "`1`, `2`, `cleanup`"
+      - "`1`, `cleanup`, `done`"
+      - "`1`, `done`, `cleanup`"
+      - "`1`, `cleanup`, `2`"
+    answer: B
+    solution: |
+      1. `next(g)` runs to `yield 1` and pauses inside the `try`. Prints `1`.
+      2. `g.close()` raises `GeneratorExit` at the paused `yield`. The exception unwinds the `try`, so the `finally` block prints `cleanup`. The generator is now closed.
+      3. `next(g, "done")`: a closed generator raises `StopIteration` straight away, so the default `"done"` is returned and printed.
+      4. Output: `1`, `cleanup`, `done`: option **B**.
+      5. A and D assume `close` does nothing and the generator can continue to `yield 2`. C puts the cleanup at the end, as if it waited for garbage collection; `close()` runs it immediately.
+      6. So the answer is **B**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: single
+    q: "What does this program print?"
+    code: |
+      def running_max():
+          best = None
+          while True:
+              x = yield best
+              if best is None or x > best:
+                  best = x
+
+      r = running_max()
+      print(next(r))
+      print(r.send(3), r.send(1), r.send(7))
+    options:
+      - "`None`, then `3 3 7`"
+      - "`None`, then `None 3 3`"
+      - "`3`, then `3 3 7`"
+      - "`None`, then `3 1 7`"
+    answer: A
+    solution: |
+      1. `next(r)` primes the generator: it runs to the first `yield best` and hands out `best`, which is `None`. Prints `None`.
+      2. `r.send(3)`: the paused `yield` evaluates to 3, so `x = 3`. `best` is `None`, so `best = 3`. The loop reaches `yield best` again and hands out 3.
+      3. `r.send(1)`: `x = 1`, and 1 > 3 is false, so `best` stays 3. Hands out 3.
+      4. `r.send(7)`: `x = 7 > 3`, so `best = 7`. Hands out 7.
+      5. Output: `None`, then `3 3 7`: option **A**.
+      6. B forgets that each `send` returns the value of the **next** `yield`, computed after updating `best`. C skips the priming step's output. D echoes the inputs rather than the running maximum.
+      7. So the answer is **A**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: multi
+    q: "`stage` is the last generator of a lazy pipeline over a huge log. Which of these consumers make memory use grow with the **number of records**? Select all that apply."
+    options:
+      - "`sorted(stage)`"
+      - "`(r for r in stage if r['status'] >= 500)`"
+      - "`Counter(r['path'] for r in stage)`"
+      - "`list(stage)[-1]`"
+      - "`max(stage, key=lambda r: r['bytes'])`"
+    answer: [A, D]
+    solution: |
+      1. A consumer that must hold every item at once grows with the data; one that keeps only a running result does not.
+      2. A: sorting needs every item in memory at once. Grows with the records.
+      3. B: another lazy stage; it holds one record at a time. Constant.
+      4. C: `Counter` keeps one count per **distinct path**, not per record. Memory grows with the number of distinct paths, which is usually tiny compared with the number of lines (the lesson's example says exactly this).
+      5. D: `list(stage)` materialises the whole stream just to take the last item. Grows with the records. (Keeping only the last item in a loop would be constant.)
+      6. E: `max` keeps only the best record so far. Constant.
+      7. Correct set: **A, D**.
+
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: "After `def shout(t): return t.upper()` and `speak = shout`, what is `speak is shout`?"
+    options:
+      - "`True`, because both names refer to the same function object"
+      - "`False`, because `speak` is a copy of the function"
+      - "`False`, because `speak` holds the result of calling `shout`"
+      - "An error, because functions cannot be assigned to other names"
+    answer: A
+    solution: |
+      1. Functions are first-class objects. Assignment attaches a new name to an object and never copies it (lesson 1).
+      2. So `speak` and `shout` are two names for one function object, and `speak is shout` is `True`: **A**.
+      3. B is wrong: assignment never copies. C is wrong: there are no parentheses, so `shout` is not called; the bare name is the function itself. D is wrong: assigning a function to a name is ordinary and common.
+      4. So the answer is **A**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: multi
+    q: "With `words = ['b', 'A', 'c']`, which calls correctly **pass a function** for the receiving function to call later? Select all that apply."
+    options:
+      - "`sorted(words, key=str.lower)`"
+      - "`sorted(words, key=str.lower())`"
+      - "`list(map(str.upper, words))`"
+      - "`max(words, key=len)`"
+      - "`list(filter(len(), words))`"
+    answer: [A, C, D]
+    solution: |
+      1. A bare name such as `str.lower` or `len` is the function object; adding `()` **calls** it immediately and passes the result instead.
+      2. A: passes the method `str.lower`; `sorted` calls it once per word. Correct.
+      3. B: `str.lower()` is called right away with no string, which raises `TypeError` before `sorted` even starts.
+      4. C: passes `str.upper` to `map`. Correct.
+      5. D: passes the built-in `len` as the key. Correct.
+      6. E: `len()` is called with no argument and raises `TypeError`.
+      7. Correct set: **A, C, D**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: single
+    q: "What does `sorted(['bb', 'a', 'ccc'], key=len, reverse=True)` return?"
+    options:
+      - "`['a', 'bb', 'ccc']`"
+      - "`[3, 2, 1]`"
+      - "`['ccc', 'a', 'bb']`"
+      - "`['ccc', 'bb', 'a']`"
+    answer: D
+    solution: |
+      1. `sorted` calls `len` on each item to get its key: `'bb'` → 2, `'a'` → 1, `'ccc'` → 3.
+      2. It sorts the **items** by these keys; `reverse=True` puts the largest key first: 3, 2, 1.
+      3. Result: `['ccc', 'bb', 'a']`, option **D**.
+      4. A ignores `reverse=True`. B returns the keys instead of the items. C sorts alphabetically after the first item, which no rule here does.
+      5. So the answer is **D**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Python functions are **first-class** values. Which of these can you do with a function object? Select all that apply."
+    options:
+      - "Assign it to another name"
+      - "Store it as a value in a dictionary"
+      - "Pass it as an argument to another function"
+      - "Return it from another function"
+      - "Call it without parentheses, just by writing its name on a line"
+    answer: [A, B, C, D]
+    solution: |
+      1. First-class means a function can be used anywhere any other value can.
+      2. A, B, C and D are exactly the four abilities the lesson lists: assign (`speak = shout`), store (`{'loud': shout}`), pass (`greet(whisper, 'Ada')`) and return (`return multiply` in `make_multiplier`).
+      3. E is false: writing the bare name only evaluates to the function object, which does nothing. A call always needs parentheses.
+      4. Correct set: **A, B, C, D**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: single
+    q: "What does this print?"
+    code: |
+      from functools import partial
+
+      def power(base, exponent):
+          return base ** exponent
+
+      square = partial(power, exponent=2)
+      print(square(5))
+    options:
+      - "`32`"
+      - "`10`"
+      - "A `functools.partial` object"
+      - "`25`"
+    answer: D
+    solution: |
+      1. `partial(power, exponent=2)` builds a new callable that calls `power` with `exponent=2` fixed, plus whatever arguments you add.
+      2. `square(5)` therefore calls `power(5, exponent=2)`, which is `5 ** 2 = 25`. Option **D**.
+      3. A is `2 ** 5`, swapping base and exponent. B is `5 * 2`. C is what `square` itself is, but we print the **result of calling it**.
+      4. So the answer is **D**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: multi
+    q: "A **higher-order function** takes a function as an argument or returns one. Which of these are used as higher-order functions? Select all that apply."
+    options:
+      - "`sorted(words, key=len)`"
+      - "`map(str, nums)`"
+      - "`functools.partial(int, base=2)`"
+      - "`len(words)`"
+      - "`functools.reduce(operator.mul, nums, 1)`"
+    answer: [A, B, C, E]
+    solution: |
+      1. Check whether a function is passed in (or returned).
+      2. A: `sorted` receives the function `len` as its key. Higher-order.
+      3. B: `map` receives the function `str`. Higher-order.
+      4. C: `partial` receives the function `int` and **returns** a new function. Higher-order.
+      5. D: `len` receives a list, not a function. Not higher-order here.
+      6. E: `reduce` receives the function `operator.mul`. Higher-order.
+      7. Correct set: **A, B, C, E**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "What does this print?"
+    code: |
+      def make_counter():
+          count = 0
+          def increment():
+              nonlocal count
+              count += 1
+              return count
+          return increment
+
+      a = make_counter()
+      b = make_counter()
+      print(a(), a(), b(), a())
+    options:
+      - "`1 2 1 3`"
+      - "`1 2 3 4`"
+      - "`1 1 1 1`"
+      - "`1 2 1 2`"
+    answer: A
+    solution: |
+      1. Each call of `make_counter` creates a **new** local `count = 0` and a new closure over it. So `a` and `b` have separate counters.
+      2. `a()`: `a`'s count goes 0 → 1, returns 1.
+      3. `a()`: 1 → 2, returns 2.
+      4. `b()`: `b`'s own count 0 → 1, returns 1.
+      5. `a()`: `a`'s count 2 → 3, returns 3.
+      6. Output: `1 2 1 3`, option **A**.
+      7. B assumes one shared counter. C assumes `count` resets each call (it would without the closure). D forgets that `a`'s count continues independently of `b`.
+      8. So the answer is **A**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "What happens when `c()` runs?"
+    code: |
+      def make_counter():
+          count = 0
+          def increment():
+              count += 1
+              return count
+          return increment
+
+      c = make_counter()
+      c()
+    options:
+      - "It returns 1"
+      - "It returns 0, because the outer `count` is read-only"
+      - "It raises `NameError: name 'count' is not defined` when `make_counter` is called"
+      - "It raises `UnboundLocalError`"
+    answer: D
+    solution: |
+      1. `count += 1` is an **assignment** to `count`. Any assignment inside a function makes that name local to the function, for the whole function, unless it is declared `nonlocal` or `global`.
+      2. So inside `increment`, `count` is a local variable. `count += 1` must first **read** it, and the local has no value yet.
+      3. Python raises `UnboundLocalError` (a subclass of `NameError` that says the local was referenced before assignment). Option **D**.
+      4. A is what you get after adding `nonlocal count`. C is wrong: `make_counter()` itself runs fine; the error comes when `c()` runs. B is wrong: there is no read-only mode; the assignment simply makes the name local.
+      5. So the answer is **D**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "What does this print?"
+    code: |
+      def outer():
+          x = 1
+          def show():
+              return x
+          x = 5
+          return show
+
+      print(outer()())
+    options:
+      - "`1`"
+      - "`5`"
+      - "A function object"
+      - "An error, because `x` changed after `show` was defined"
+    answer: B
+    solution: |
+      1. `show` uses the free variable `x` from `outer`. A closure captures the **variable** (a cell), not the value it had when `show` was defined.
+      2. After `def show`, `outer` sets `x = 5`, which updates the cell.
+      3. `outer()` returns `show`; the second `()` calls it, and it reads the cell's current content: 5. Option **B**.
+      4. A assumes the value was frozen at definition time (only default arguments do that). C forgets the second pair of parentheses. D is wrong: changing a captured variable is perfectly legal.
+      5. So the answer is **B**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: "Which of these lists `fs` give `[f(10) for f in fs] == [10, 11, 12]`? Assume `def make_adder(n): return lambda x: x + n`, `def add(x, n): return x + n` and `from functools import partial`. Select all that apply."
+    options:
+      - "`fs = [lambda x, i=i: x + i for i in range(3)]`"
+      - "`fs = [lambda x: x + i for i in range(3)]`"
+      - "`fs = [make_adder(i) for i in range(3)]`"
+      - "`fs = [partial(add, n=i) for i in range(3)]`"
+      - "`fs = [(lambda x: x + i) for i in list(range(3))]`"
+    answer: [A, C, D]
+    solution: |
+      1. The trap is **late binding**: lambdas that use the loop variable `i` share one variable and read it when called, when it is 2.
+      2. A: a default argument is evaluated once, when each lambda is **defined**, so each stores its own `i`. Gives `[10, 11, 12]`.
+      3. B: all three share `i`, which is 2 at call time: `[12, 12, 12]`.
+      4. C: each `make_adder(i)` call creates a new scope with its own `n`. Gives `[10, 11, 12]`.
+      5. D: `partial` stores the current value of `i` in each partial object. Gives `[10, 11, 12]`.
+      6. E: wrapping `range` in `list` or adding brackets changes nothing; the lambdas still share `i`: `[12, 12, 12]`.
+      7. Correct set: **A, C, D**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "What does this print?"
+    code: |
+      from functools import reduce
+      print(reduce(lambda acc, d: acc * 10 + d, [1, 2, 3]))
+    options:
+      - "`6`"
+      - "`60`"
+      - "`123`"
+      - "`321`"
+    answer: C
+    solution: |
+      1. With no start value, `reduce` uses the first item as the starting accumulator: `acc = 1`.
+      2. It combines with the next item: `1 * 10 + 2 = 12`.
+      3. Then: `12 * 10 + 3 = 123`.
+      4. Output: `123`, option **C**.
+      5. A is the plain sum. B would be `(1 + 2 + 3) * 10`. D processes the items in reverse, which `reduce` does not do: it works left to right.
+      6. So the answer is **C**.
+
+  - id: q060
+    lesson: 4
+    level: advanced
+    type: single
+    q: "What does this print?"
+    code: |
+      def make():
+          items = []
+          def add(x):
+              items.append(x)
+              return len(items)
+          return add
+
+      a = make()
+      b = make()
+      a(1)
+      a(2)
+      print(b(3), a(4))
+    options:
+      - "`3 4`"
+      - "`1 3`"
+      - "`1 1`"
+      - "An error, because `items` needs `nonlocal`"
+    answer: B
+    solution: |
+      1. Each call of `make` creates a new list `items` and a new closure `add` over it. `a` and `b` have separate lists.
+      2. `a(1)` and `a(2)`: `a`'s list becomes `[1, 2]`.
+      3. `b(3)`: `b`'s own list becomes `[3]`; returns 1.
+      4. `a(4)`: `a`'s list becomes `[1, 2, 4]`; returns 3.
+      5. Output: `1 3`, option **B**.
+      6. A assumes one list shared by every call of `make`. C ignores `a`'s earlier calls. D is wrong: `items.append(x)` **mutates** the list without rebinding the name, so no `nonlocal` is needed.
+      7. So the answer is **B**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "Consider this code. Which statements are true? Select all that apply."
+    code: |
+      def outer(a, b):
+          c = 10
+          def inner(x):
+              return x + a + c
+          return inner
+
+      f = outer(1, 2)
+    options:
+      - "`f.__code__.co_freevars` is `('a', 'c')`"
+      - "`b` is captured in a cell of `f`, because it is a parameter of `outer`"
+      - "`f.__closure__` holds two cells"
+      - "`f(5)` returns `16`"
+      - "`f.__closure__[0].cell_contents` is `1`"
+    answer: [A, C, D, E]
+    solution: |
+      1. A free variable is a name a function uses that is neither its own local nor a global. `inner` uses `x` (its parameter), `a` and `c` (from `outer`).
+      2. A: the free variables are `a` and `c`, so `co_freevars` is `('a', 'c')`. True.
+      3. B: `inner` never mentions `b`, so it is not captured. Only variables the inner function actually uses become free variables. False.
+      4. C: one cell per free variable: two cells. True.
+      5. D: `5 + 1 + 10 = 16`. True.
+      6. E: the cells are in the same order as `co_freevars`, so cell 0 is `a`, holding 1. True.
+      7. Correct set: **A, C, D, E**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: single
+    q: "This whole file is run with `python3`. What happens?"
+    code: |
+      count = 0
+
+      def bump():
+          nonlocal count
+          count += 1
+
+      print("loaded")
+    options:
+      - "It prints `loaded`; the problem would only appear when `bump()` is called"
+      - "It prints `loaded`, and `bump()` would increase the global `count`"
+      - "It raises `SyntaxError: no binding for nonlocal 'count' found` before printing anything"
+      - "It raises `UnboundLocalError` when the `def` statement runs"
+    answer: C
+    solution: |
+      1. `nonlocal` refers only to variables of **enclosing functions**. `bump` is defined at module level, so it has no enclosing function, and `count` is a global.
+      2. Python checks this when it **compiles** the file, before any line runs. It reports `SyntaxError: no binding for nonlocal 'count' found`, so even `print("loaded")` never runs. Option **C**.
+      3. A is wrong because the error is a compile-time `SyntaxError`, not a run-time one. B confuses `nonlocal` with `global`, which is what this code needs. D names a run-time error for a problem caught at compile time.
+      4. So the answer is **C**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: single
+    q: "What does this print?"
+    code: |
+      fs = []
+      for i in range(3):
+          def f(x, i=i):
+              return x * i
+          fs.append(f)
+      i = 10
+      print([f(2) for f in fs])
+    options:
+      - "`[20, 20, 20]`"
+      - "`[4, 4, 4]`"
+      - "`[2, 4, 6]`"
+      - "`[0, 2, 4]`"
+    answer: D
+    solution: |
+      1. The default value `i=i` is evaluated **once, when each `def` runs**, so each function stores the loop's current `i`: 0, 1 and 2.
+      2. Setting the global `i = 10` afterwards does not affect the parameters' defaults.
+      3. Calls: `2 * 0 = 0`, `2 * 1 = 2`, `2 * 2 = 4`.
+      4. Output: `[0, 2, 4]`, option **D**.
+      5. A is what you get **without** the default (all three read the global `i`, now 10). B uses the loop's final value 2 for all three. C starts the loop at 1.
+      6. So the answer is **D**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "You can bundle behaviour with state using a closure or a class with `__call__`. According to the lesson, which situations point towards a **class**? Select all that apply."
+    options:
+      - "The state needs several operations, such as `add`, `reset` and `report`"
+      - "Other code needs to inspect the state, as in `avg.count`"
+      - "There is one obvious operation and two numbers of state"
+      - "Other code needs to recognise the type, for example with `isinstance`"
+    answer: [A, B, D]
+    solution: |
+      1. The lesson's guidance: choose a closure when there is one obvious operation and little state; choose a class when there are several operations, when the state should be inspectable, or when other code needs to recognise the type.
+      2. A: several operations. Class.
+      3. B: inspectable state. Class (a closure's cells are hidden behind `__closure__`).
+      4. C: one operation, little state: this is the closure case, like `make_averager`.
+      5. D: type recognition. Class.
+      6. Correct set: **A, B, D**.
+
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: "Which code means exactly the same as writing `@decorator` on the line above `def f(x): ...`?"
+    options:
+      - "`def f(x): ...` followed by `f = decorator(f)`"
+      - "`def f(x): ...` followed by `decorator(f)` on its own line"
+      - "`def f(x): ...` followed by `f = decorator(f())`"
+      - "`def f(x): ...` followed by `decorator = f(decorator)`"
+    answer: A
+    solution: |
+      1. The decorator rule: Python defines `f`, passes the **function object** to `decorator`, and binds the name `f` to whatever comes back.
+      2. That is `f = decorator(f)`: option **A**.
+      3. B calls the decorator but throws its result away, so the name `f` still refers to the original function (only a registration decorator would still have its side effect).
+      4. C calls `f()` first and passes its result, not the function.
+      5. D swaps the roles of the two functions.
+      6. So the answer is **A**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: single
+    q: "A decorator's own body (the code outside its inner wrapper) contains a `print`. When does that `print` run?"
+    options:
+      - "Every time the decorated function is called"
+      - "Never, unless the wrapper calls it"
+      - "Once, when the `def` statement of the decorated function runs"
+      - "Only the first time the decorated function is called"
+    answer: C
+    solution: |
+      1. `@decorator` means `f = decorator(f)`, which is executed when the `def` statement runs, usually when the module is imported. This is **decoration time**.
+      2. The decorator's body runs then, once. Only the wrapper it returns runs on each call. So the answer is **C**.
+      3. A describes code **inside** the wrapper. B is wrong: the decorator body runs as part of `decorator(f)`. D confuses decoration time with the first call; the lesson's `announce` example prints `decorating greet` before any call is made.
+      4. So the answer is **C**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: multi
+    q: "You are writing a general-purpose wrapping decorator. Which of these are essential for the decorated function to keep working like the original? Select all that apply."
+    options:
+      - "The wrapper accepts `*args, **kwargs` and passes them on with `func(*args, **kwargs)`"
+      - "The wrapper returns the result of calling `func`"
+      - "The decorator returns `wrapper`, without calling it"
+      - "The wrapper is written as a `lambda`"
+      - "The decorator prints a message"
+    answer: [A, B, C]
+    solution: |
+      1. The lesson's template has three details that matter: `*args, **kwargs`, `return result`, and `return wrapper` without parentheses.
+      2. A: without it, the wrapper would only fit functions of one particular signature. Essential.
+      3. B: forgetting `return` makes every decorated function return `None`. Essential.
+      4. C: `return wrapper()` would call the wrapper at decoration time and bind the name to its result. Essential.
+      5. D: a lambda is just one way to write a function, and the template uses `def`. Not required.
+      6. E: printing is optional behaviour, nothing to do with correctness.
+      7. Correct set: **A, B, C**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: multi
+    q: "A decorator uses `@wraps(func)` on its wrapper, and is applied to `def area(w, h):` which has a docstring. Which statements are true afterwards? Select all that apply."
+    options:
+      - "`area.__name__` is `'area'`"
+      - "`area.__doc__` is the original docstring"
+      - "`area` is the original function object"
+      - "`area.__wrapped__` is the original function"
+    answer: [A, B, D]
+    solution: |
+      1. After decoration, the name `area` refers to the **wrapper**. `functools.wraps(func)` copies the original's metadata onto that wrapper and adds `__wrapped__`.
+      2. A: `__name__` is copied, so it reads `'area'` rather than `'wrapper'`. True.
+      3. B: `__doc__` is copied too. True.
+      4. C: false. `area` is still the wrapper; `wraps` only makes it *look* like the original.
+      5. D: true. `__wrapped__` points at the undecorated function, handy in tests.
+      6. Correct set: **A, B, D**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: single
+    q: "Two decorators are stacked: `@a` on the first line, `@b` on the second, then `def f(): ...`. What does this build?"
+    options:
+      - "`f = b(a(f))`"
+      - "`f = a(f)` and `f = b(f)` as two unrelated functions"
+      - "`f = a(b)(f)`"
+      - "`f = a(b(f))`"
+    answer: D
+    solution: |
+      1. Stacked decorators are applied **from the bottom up**: the one nearest the `def` first.
+      2. `b` is nearest, so `b(f)` is computed first; then `a` wraps that result: `f = a(b(f))`. Option **D**.
+      3. On each call, the outer wrapper (from `a`) runs first and calls into the inner one (from `b`).
+      4. A applies them top-down. B is wrong: the second decorator receives the first one's result, not the original. C treats `a` as a decorator factory taking `b`, which only happens with `@a(b)`.
+      5. So the answer is **D**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which of these functions are safe to decorate with `@cache`? Select all that apply."
+    options:
+      - "`def square(n): return n * n`"
+      - "`def now(): return time.time()`"
+      - "`def roll(): return random.randint(1, 6)`"
+      - "`def digits(n): return len(str(abs(n)))`"
+      - "`def read_config(path): return open(path).read()`"
+    answer: [A, D]
+    solution: |
+      1. Caching is only correct for **pure** functions: the same arguments always give the same result, and there are no side effects that matter.
+      2. A: pure. Safe.
+      3. B: the clock changes; a cache would return the first time forever. Not safe.
+      4. C: random; a cache would freeze the first roll. Not safe.
+      5. D: pure arithmetic on the argument. Safe.
+      6. E: the file's contents can change between calls; a cache would keep returning the old contents. Not safe.
+      7. Correct set: **A, D**.
+
+  - id: q071
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which statements about the standard library's class decorators are true? Select all that apply."
+    options:
+      - "A `@classmethod` receives the class as its first argument, usually named `cls`"
+      - "A `@staticmethod` receives the instance as its first argument"
+      - "Assigning to a `@property` that has no setter raises `AttributeError`"
+      - "`@dataclass` writes `__init__`, `__repr__` and `__eq__` from the annotated attributes"
+    answer: [A, C, D]
+    solution: |
+      1. A: true. That is what makes alternative constructors such as `Date.from_iso` work, and build the right subclass.
+      2. B: false. A static method receives **neither** the instance nor the class; it is a plain function kept in the class's namespace.
+      3. C: true. The lesson's `t.fahrenheit = 0` is rejected with `AttributeError` because `fahrenheit` is a read-only property.
+      4. D: true. With `order=True` it adds comparisons and with `frozen=True` it makes instances immutable and hashable.
+      5. Correct set: **A, C, D**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "What does this program print, line by line?"
+    code: |
+      def deco(f):
+          print("deco", f.__name__)
+          return f
+
+      print("start")
+
+      @deco
+      def a():
+          print("a")
+
+      @deco
+      def b():
+          print("b")
+
+      b()
+      a()
+    options:
+      - "`start`, `deco a`, `deco b`, `b`, `a`"
+      - "`start`, `deco b`, `b`, `deco a`, `a`"
+      - "`deco a`, `deco b`, `start`, `b`, `a`"
+      - "`start`, `b`, `a`"
+    answer: A
+    solution: |
+      1. The module runs top to bottom. `print("start")` prints `start`.
+      2. The `@deco` on `a` runs `a = deco(a)` as the `def` executes: prints `deco a`.
+      3. The same for `b`: prints `deco b`.
+      4. `b()` and `a()` call the original functions (`deco` returned them unchanged): `b`, then `a`.
+      5. Output: `start`, `deco a`, `deco b`, `b`, `a`: option **A**.
+      6. B runs each decorator at call time. C runs the decorators before `print("start")`, although their `def`s come later in the file. D forgets the decorator's prints altogether.
+      7. So the answer is **A**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "What does this program print?"
+    code: |
+      def add(n):
+          def deco(f):
+              def w(x):
+                  return f(x) + n
+              return w
+          return deco
+
+      def mul(n):
+          def deco(f):
+              def w(x):
+                  return f(x) * n
+              return w
+          return deco
+
+      @mul(3)
+      @add(1)
+      def g(x):
+          return x
+
+      print(g(2))
+    options:
+      - "`7`"
+      - "`3`"
+      - "`6`"
+      - "`9`"
+    answer: D
+    solution: |
+      1. `add(1)` and `mul(3)` are decorator factories; each returns a decorator.
+      2. Decorators apply bottom-up: `g = mul(3)(add(1)(g))`.
+      3. Calling `g(2)`: the outer `mul` wrapper calls the `add` wrapper, which calls the original `g(2) = 2` and adds 1, giving 3.
+      4. The `mul` wrapper multiplies that by 3: **9**, option **D**.
+      5. A, `2 * 3 + 1`, is the top-down order. C ignores `add`; B ignores `mul`.
+      6. So the answer is **D**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "What do the hits and misses in `square.cache_info()` show after this loop?"
+    code: |
+      from functools import lru_cache
+
+      @lru_cache(maxsize=2)
+      def square(n):
+          return n * n
+
+      for n in [1, 2, 3, 1, 3]:
+          square(n)
+    options:
+      - "2 hits, 3 misses"
+      - "0 hits, 5 misses"
+      - "1 hit, 4 misses"
+      - "3 hits, 2 misses"
+    answer: C
+    solution: |
+      1. The cache holds at most 2 results and evicts the **least recently used** one when full.
+      2. `1`: miss; cache {1}.
+      3. `2`: miss; cache {1, 2}.
+      4. `3`: miss; full, so evict the least recently used, 1. Cache {2, 3}.
+      5. `1`: miss (it was evicted); evict 2. Cache {3, 1}.
+      6. `3`: hit.
+      7. Totals: 1 hit, 4 misses, option **C**.
+      8. A is what an unbounded `@cache` gives (1 and 3 would both hit). B forgets that 3 is still cached at the end. D has no basis.
+      9. So the answer is **C**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "`repeat(times)` is the decorator factory from the lesson, but it is used here **without** parentheses. What happens?"
+    code: |
+      from functools import wraps
+
+      def repeat(times):
+          def decorator(func):
+              @wraps(func)
+              def wrapper(*args, **kwargs):
+                  return [func(*args, **kwargs) for _ in range(times)]
+              return wrapper
+          return decorator
+
+      @repeat
+      def hi():
+          return "hi"
+
+      print(hi())
+    options:
+      - "It prints `['hi']`, because `times` defaults to 1"
+      - "It prints `hi`"
+      - "It raises `TypeError` at the `def`, because `repeat` needs an integer"
+      - "It raises `TypeError` at `hi()`: `decorator()` is missing the argument `func`"
+    answer: D
+    solution: |
+      1. `@repeat` means `hi = repeat(hi)`. The function `hi` arrives as `times`, which nothing checks at this point.
+      2. `repeat` returns its inner `decorator` function, so the name `hi` now refers to `decorator`.
+      3. `hi()` calls `decorator()` with no arguments, but it needs `func`: `TypeError: ... missing 1 required positional argument: 'func'`. Option **D**.
+      4. A is wrong: `times` has no default. B assumes the decorator was skipped. C is wrong: Python does not check types, so the `def` succeeds and the error appears only at the call. This is the lesson's mistake 4: decorating "eats" the function.
+      5. So the answer is **D**.
+
+  - id: q076
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: "A function is decorated with `@functools.cache`. Which calls raise `TypeError`? Select all that apply."
+    options:
+      - "`f([1, 2])`"
+      - "`f((1, 2))`"
+      - "`f('ab')`"
+      - "`f({1: 2})`"
+      - "`f(frozenset({1}))`"
+    answer: [A, D]
+    solution: |
+      1. A cache stores results in a dictionary keyed by the arguments, so every argument must be **hashable**.
+      2. A: a list is mutable and unhashable: `TypeError: unhashable type: 'list'`.
+      3. B: a tuple of ints is hashable. Fine.
+      4. C: a string is hashable. Fine.
+      5. D: a dict is unhashable: `TypeError`.
+      6. E: a `frozenset` is the immutable, hashable set. Fine.
+      7. Correct set: **A, D**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: single
+    q: "What does this program print? (The naive recursive `fib(20)` makes 21,891 calls.)"
+    code: |
+      from functools import cache
+
+      calls = 0
+
+      def fib(n):
+          global calls
+          calls += 1
+          return n if n < 2 else fib(n - 1) + fib(n - 2)
+
+      fast = cache(fib)
+      fast(20)
+      print(calls)
+    options:
+      - "`21`"
+      - "`1`"
+      - "`21891`"
+      - "`20`"
+    answer: C
+    solution: |
+      1. `fast = cache(fib)` makes a cached wrapper, but the name `fib` still refers to the **original**, uncached function.
+      2. `fast(20)` is a miss, so the wrapper calls the original `fib(20)`.
+      3. Inside, the recursive calls `fib(n - 1)` and `fib(n - 2)` look up the name `fib`, which is the uncached original. None of them go through the cache.
+      4. So the full naive recursion runs: 21,891 calls. Option **C**.
+      5. A (21) is what `@cache` above the `def` gives, because then the name `fib` refers to the wrapper and every recursive call is cached. The lesson stresses this: recursion goes through the cache only because `fib` calls itself **through its name**. B and D miscount.
+      6. So the answer is **C**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: single
+    q: "What does this program print?"
+    code: |
+      class Shape:
+          count = 0
+
+          @classmethod
+          def make(cls):
+              cls.count += 1
+              return cls()
+
+      class Square(Shape):
+          pass
+
+      Square.make()
+      Square.make()
+      Shape.make()
+      print(Shape.count, Square.count)
+    options:
+      - "`3 3`"
+      - "`1 2`"
+      - "`3 0`"
+      - "`1 3`"
+    answer: B
+    solution: |
+      1. In a class method, `cls` is the class the method was called on.
+      2. First `Square.make()`: `cls` is `Square`. `cls.count += 1` reads `Square.count`, which lookup finds on the base class (0), and assigns `Square.count = 1`, creating a **new** attribute in `Square`'s own namespace. `Shape.count` is still 0.
+      3. Second `Square.make()`: reads `Square.count` (now 1, its own), assigns 2.
+      4. `Shape.make()`: `cls` is `Shape`; `Shape.count` goes 0 → 1.
+      5. Output: `1 2`, option **B**. This combines lesson 1's shadowing rule with `@classmethod`.
+      6. A and C assume `cls.count += 1` always updates the base class's attribute. D forgets that `Square` stopped sharing `Shape.count` after its first assignment.
+      7. So the answer is **B**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "`flaky` always raises `ConnectionError`. Which statements are true when `flaky()` is called? Select all that apply."
+    code: |
+      from functools import wraps
+
+      def retry(times):
+          def decorator(func):
+              @wraps(func)
+              def wrapper(*args, **kwargs):
+                  for attempt in range(1, times + 1):
+                      try:
+                          return func(*args, **kwargs)
+                      except ConnectionError:
+                          if attempt == times:
+                              raise
+              return wrapper
+          return decorator
+
+      @retry(3)
+      def flaky():
+          raise ConnectionError("down")
+    options:
+      - "The original `flaky` body runs 3 times"
+      - "The caller finally receives the `ConnectionError`"
+      - "`retry` is a decorator factory, and `retry(3)` is the decorator"
+      - "If `flaky` raised `KeyError` instead, it would also be retried 3 times"
+      - "`flaky.__name__` is `'flaky'`"
+    answer: [A, B, C, E]
+    solution: |
+      1. A: attempts 1 and 2 catch the error and loop; attempt 3 catches it, sees `attempt == times` and re-raises. Three calls in all. True.
+      2. B: the bare `raise` re-raises the last `ConnectionError` to the caller. True.
+      3. C: `@retry(3)` first evaluates `retry(3)`, whose result is the decorator applied to `flaky`. True.
+      4. D: false. Only `ConnectionError` is caught; a `KeyError` passes straight out of the first attempt, unretried. Retrying bugs would only make them slow.
+      5. E: `@wraps(func)` copies the name onto the wrapper. True.
+      6. Correct set: **A, B, C, E**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: single
+    q: "What happens when this program runs?"
+    code: |
+      from dataclasses import dataclass
+
+      @dataclass
+      class P:
+          x: int
+
+      print(P(1) == P(1), P(1) is P(1))
+      print({P(1)})
+    options:
+      - "It prints `True False`, then raises `TypeError: unhashable type: 'P'`"
+      - "It prints `True False`, then `{P(x=1)}`"
+      - "It prints `False False`, then `{P(x=1)}`"
+      - "It prints `True True`, then `{P(x=1)}`"
+    answer: A
+    solution: |
+      1. `@dataclass` writes an `__eq__` that compares fields, so `P(1) == P(1)` is `True`. They are still two separate objects, so `is` gives `False`. First line: `True False`.
+      2. Because the class now has `__eq__` and is **not** frozen, `@dataclass` sets `__hash__` to `None` (the same rule as lesson 1 for hand-written `__eq__`): mutable objects whose equality can change must not be dictionary keys or set members.
+      3. Building `{P(1)}` needs a hash, so it raises `TypeError: unhashable type: 'P'`. Option **A**.
+      4. B and D would need `@dataclass(frozen=True)` (or `unsafe_hash=True`), as the lesson's `Point` used. C ignores the generated `__eq__`; D also confuses `==` with `is`.
+      5. So the answer is **A**.
+
+  - id: q081
+    lesson: 6
+    level: basic
+    type: multi
+    q: "In which situations does a `finally` block run? Select all that apply."
+    options:
+      - "The `try` block finishes normally"
+      - "A `return` inside the `try` block leaves the function"
+      - "An exception is raised in the `try` block and not caught there"
+      - "A `break` inside the `try` block leaves the surrounding loop"
+      - "The function containing the `try` is defined but never called"
+    answer: [A, B, C, D]
+    solution: |
+      1. A `finally` block runs **however the `try` block is left**: normally, through `return` or `break`, or by an exception (which keeps propagating after the `finally` has run).
+      2. A, B, C and D are those four ways of leaving the block. All run the `finally`.
+      3. E: if the function is never called, its `try` block is never entered, so there is nothing to leave and the `finally` never runs.
+      4. Correct set: **A, B, C, D**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: single
+    q: "In `with EXPR as name:`, what is bound to `name`?"
+    options:
+      - "The context manager object made by `EXPR`, always"
+      - "`None`, unless the block raises an exception"
+      - "The return value of the manager's `__exit__` method"
+      - "The return value of the manager's `__enter__` method"
+    answer: D
+    solution: |
+      1. `with` evaluates `EXPR` to get the manager, calls its `__enter__`, and binds `__enter__`'s **return value** to the name after `as`. Option **D**.
+      2. A is a common belief, and it is true only when `__enter__` returns `self`, as a file's does. The lesson's `Noisy` returns a string, so `r` is a string.
+      3. C is wrong: `__exit__` runs at the end, and its return value only decides whether an exception is suppressed.
+      4. B is wrong: the binding happens at the start, before the block runs.
+      5. So the answer is **D**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which statements about `__exit__(self, exc_type, exc_value, traceback)` are true? Select all that apply."
+    options:
+      - "If the block raised, the three arguments describe the exception: its class, the exception object and its traceback"
+      - "If the block finished normally, all three arguments are `None`"
+      - "If it returns a true value, an exception raised in the block is suppressed"
+      - "It is skipped when the block raises an exception"
+    answer: [A, B, C]
+    solution: |
+      1. A: true; that is how the manager learns what went wrong.
+      2. B: true; `None, None, None` means "no exception".
+      3. C: true; a true return value tells `with` the exception has been handled, so it is not re-raised.
+      4. D: false. `__exit__` runs exactly once on **every** way out of the block; running when the block fails is the whole point.
+      5. Correct set: **A, B, C**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which statements about `contextlib.ExitStack` are true? Select all that apply."
+    options:
+      - "`stack.enter_context(cm)` enters `cm` and promises to exit it when the stack closes"
+      - "When the stack closes, the managers are exited in reverse order of entry"
+      - "You must know how many managers you need when you write the code"
+      - "`stack.callback(func, *args)` schedules a function call for the end"
+    answer: [A, B, D]
+    solution: |
+      1. A: true; that is the main method.
+      2. B: true; like nested `with` blocks, the last one entered is the first one exited.
+      3. C: false. This is exactly the problem `ExitStack` solves: the lesson opens a list of files whose length is only known at run time.
+      4. D: true; any cleanup function can be scheduled, not only context managers.
+      5. Correct set: **A, B, D**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: single
+    q: "What does `with contextlib.suppress(FileNotFoundError): os.remove('old.txt')` do if `old.txt` does not exist?"
+    options:
+      - "It raises `FileNotFoundError` as usual"
+      - "It creates `old.txt` first and then removes it"
+      - "It ignores the `FileNotFoundError` and execution continues after the `with` block"
+      - "It suppresses every exception that could happen in the block"
+    answer: C
+    solution: |
+      1. `suppress(E1, E2, ...)` is a context manager whose `__exit__` returns a true value only for the listed exception types.
+      2. `os.remove` raises `FileNotFoundError`, which is listed, so it is suppressed and execution continues after the block. Option **C**.
+      3. A would happen without `suppress`. B is not something `suppress` does. D is wrong: only the **listed** types are suppressed; a `PermissionError`, for example, would still propagate.
+      4. So the answer is **C**.
+
+  - id: q086
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which pairs correctly match a standard library context manager with what it guarantees? Select all that apply."
+    options:
+      - "`open(...)`: the file is closed at the end"
+      - "`tempfile.TemporaryDirectory()`: the folder and everything in it are deleted at the end"
+      - "`contextlib.redirect_stdout(f)`: `print` writes to `f` from then on, for the rest of the program"
+      - "`decimal.localcontext()`: a temporary arithmetic precision, restored at the end"
+      - "`contextlib.nullcontext(x)`: suppresses every exception and yields `x`"
+    answer: [A, B, D]
+    solution: |
+      1. A: true.
+      2. B: true; it yields the folder's path and removes it afterwards.
+      3. C: false. Output goes to `f` only **inside** the block; the original `sys.stdout` is restored when the block ends.
+      4. D: true; the lesson prints 1/7 with 50 digits inside the block and 28 afterwards.
+      5. E: false. `nullcontext(x)` does nothing at all except yield `x`; it is a stand-in when a manager is optional. It does not suppress exceptions.
+      6. Correct set: **A, B, D**.
+
+  - id: q087
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "What does this program print, line by line?"
+    code: |
+      class M:
+          def __enter__(self):
+              print("enter")
+              return self
+          def __exit__(self, *exc):
+              print("exit", exc[0].__name__ if exc[0] else None)
+
+      try:
+          with M():
+              print("body")
+              raise ValueError
+      except ValueError:
+          print("caught")
+    options:
+      - "`enter`, `body`, `caught`, `exit ValueError`"
+      - "`enter`, `body`, `exit ValueError`"
+      - "`enter`, `body`, `exit None`, `caught`"
+      - "`enter`, `body`, `exit ValueError`, `caught`"
+    answer: D
+    solution: |
+      1. `with M()` calls `__enter__`: prints `enter`.
+      2. The block prints `body`, then raises `ValueError`.
+      3. On the way out, `__exit__` runs with `exc[0]` set to the class `ValueError`: prints `exit ValueError`.
+      4. `__exit__` returns nothing, that is `None`, which is false, so the exception is **not** suppressed. It reaches the outer `except`, which prints `caught`.
+      5. Output: `enter`, `body`, `exit ValueError`, `caught`: option **D**.
+      6. A puts the handler before the cleanup, but `__exit__` runs first, as the exception leaves the block. B assumes `__exit__` suppressed the error. C says no exception was passed in.
+      7. So the answer is **D**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "What does this program print?"
+    code: |
+      class Conn:
+          def __enter__(self):
+              self.open = True
+          def __exit__(self, *exc):
+              self.open = False
+
+      with Conn() as c:
+          print(c)
+    options:
+      - "`None`"
+      - "`<__main__.Conn object at ...>`"
+      - "`True`"
+      - "It raises `AttributeError`"
+    answer: A
+    solution: |
+      1. The name after `as` gets whatever `__enter__` **returns**.
+      2. This `__enter__` sets an attribute but has no `return`, so it returns `None`.
+      3. So `c` is `None` and `print(c)` prints `None`: option **A**. This is the lesson's mistake 3: forgetting `return self`.
+      4. B would need `return self`. C confuses the attribute that was set with the return value. D is wrong: nothing here looks up a missing attribute.
+      5. So the answer is **A**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "What does this program print, line by line?"
+    code: |
+      from contextlib import contextmanager
+
+      @contextmanager
+      def tag(name):
+          print(f"<{name}>")
+          try:
+              yield
+          finally:
+              print(f"</{name}>")
+
+      with tag("a"):
+          with tag("b"):
+              print("x")
+    options:
+      - "`<a>`, `<b>`, `x`, `</a>`, `</b>`"
+      - "`<a>`, `</a>`, `<b>`, `</b>`, `x`"
+      - "`<a>`, `<b>`, `x`, `</b>`, `</a>`"
+      - "`x`, `<a>`, `<b>`, `</b>`, `</a>`"
+    answer: C
+    solution: |
+      1. Entering the outer block runs `tag("a")` up to its `yield`: prints `<a>`.
+      2. Entering the inner block runs `tag("b")` up to its `yield`: prints `<b>`.
+      3. The inner body prints `x`.
+      4. The inner block ends first, so `tag("b")` resumes after its `yield`: `</b>`. Then the outer block ends: `</a>`.
+      5. Output: `<a>`, `<b>`, `x`, `</b>`, `</a>`: option **C**. Managers exit in reverse order, like correctly nested HTML tags.
+      6. A closes the outer one first. B and D run the body at the wrong time.
+      7. So the answer is **C**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: "The lesson's `Ignore` class returns `exc_type is not None and issubclass(exc_type, self.exception_types)` from `__exit__`. For which block bodies does `with Ignore(LookupError): <body>` finish without any exception reaching the caller? Select all that apply."
+    options:
+      - "`{}['k']`"
+      - "`[][0]`"
+      - "`int('x')`"
+      - "`print('ok')`"
+      - "`open('missing.txt')`, for a file that does not exist"
+    answer: [A, B, D]
+    solution: |
+      1. `LookupError` is the base class of both `KeyError` and `IndexError`, so `issubclass` is true for both.
+      2. A: `KeyError`, a subclass of `LookupError`. Suppressed.
+      3. B: `IndexError`, a subclass of `LookupError`. Suppressed.
+      4. C: `ValueError` is not a `LookupError`; `__exit__` returns `False` and it propagates.
+      5. D: no exception at all. `exc_type` is `None`, `__exit__` returns `False`, and the block finishes normally.
+      6. E: `FileNotFoundError` is an `OSError`, not a `LookupError`. It propagates.
+      7. Correct set: **A, B, D**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "`io.StringIO` behaves like an open text file. What happens here?"
+    code: |
+      import io
+
+      with io.StringIO("hi") as f:
+          pass
+      print(f.closed)
+      print(f.read())
+    options:
+      - "It prints `False`, then `hi`"
+      - "It prints `True`, then `hi`"
+      - "It raises `NameError`, because `f` does not exist after the block"
+      - "It prints `True`, then raises `ValueError: I/O operation on closed file`"
+    answer: D
+    solution: |
+      1. The `with` block does not create a new scope: the name `f` still exists after it.
+      2. But the file-like object's `__exit__` closed it at the end of the block, so `f.closed` is `True`.
+      3. Reading a closed file raises `ValueError: I/O operation on closed file`.
+      4. So it prints `True` and then raises: option **D**. This is the lesson's mistake 5.
+      5. A and B ignore the close. C is wrong: a `with` block does not delete names.
+      6. So the answer is **D**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: single
+    q: "This transaction manager has a bug compared with the lesson's version. What does the program print?"
+    code: |
+      from contextlib import contextmanager
+
+      @contextmanager
+      def transaction(d):
+          snapshot = dict(d)
+          try:
+              yield d
+          except Exception:
+              d.clear()
+              d.update(snapshot)
+
+      data = {"a": 1}
+      with transaction(data) as t:
+          t["a"] = 2
+          t["b"] = 1 / 0
+      print(data)
+    options:
+      - "`{'a': 1}`"
+      - "`{'a': 2}`"
+      - "Nothing: `ZeroDivisionError` propagates out of the `with` block"
+      - "`{'a': 2, 'b': 0}`"
+    answer: A
+    solution: |
+      1. On entry, `snapshot` is `{'a': 1}` and the live dict is yielded as `t`.
+      2. The block sets `t['a'] = 2`, then `1 / 0` raises `ZeroDivisionError` before `t['b']` is assigned.
+      3. `@contextmanager` throws the exception into the generator at the `yield`. The `except Exception` catches it and restores the snapshot: `data` is `{'a': 1}` again.
+      4. The handler does **not** re-raise. When the generator catches the exception and finishes, `@contextmanager` treats it as handled, so the exception is suppressed and execution continues after the block.
+      5. `print(data)` prints `{'a': 1}`: option **A**. The bug is the missing `raise`: the rollback works, but the caller never learns that the transaction failed.
+      6. B ignores the rollback. C is what the lesson's version, with `raise`, does. D is impossible, because the division fails before anything is assigned to `'b'`.
+      7. So the answer is **A**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: single
+    q: "What happens when this program runs?"
+    code: |
+      from contextlib import contextmanager
+
+      @contextmanager
+      def twice():
+          yield 1
+          yield 2
+
+      with twice() as x:
+          print(x)
+    options:
+      - "It prints `1` and `2`"
+      - "It prints `1`, then raises `RuntimeError: generator didn't stop`"
+      - "It prints `2`"
+      - "It raises `RuntimeError: generator didn't yield` before printing anything"
+    answer: B
+    solution: |
+      1. On entry, `@contextmanager` runs the generator to its first `yield`; `x` becomes 1 and the block prints `1`.
+      2. On a normal exit, it resumes the generator and expects it to **finish**. Instead the generator reaches `yield 2`.
+      3. A `@contextmanager` generator must yield exactly once, so this raises `RuntimeError: generator didn't stop`. Option **B**.
+      4. A assumes the block runs once per `yield`; a `with` block runs once. C picks the wrong value. D is the error for a generator that never yields at all.
+      5. So the answer is **B**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: multi
+    q: "Which lines does this program print? Select all that apply."
+    code: |
+      class R:
+          def __init__(self, name, fail=False):
+              self.name, self.fail = name, fail
+          def __enter__(self):
+              print("enter", self.name)
+              if self.fail:
+                  raise OSError(self.name)
+              return self
+          def __exit__(self, *exc):
+              print("exit", self.name)
+
+      try:
+          with R("a"), R("b", fail=True):
+              print("body")
+      except OSError:
+          print("caught")
+    options:
+      - "`exit a`"
+      - "`exit b`"
+      - "`body`"
+      - "`caught`"
+      - "`enter b`"
+    answer: [A, D, E]
+    solution: |
+      1. Several managers in one `with` behave like nested blocks: `with R('a'):` around `with R('b', fail=True):`.
+      2. `R('a')` is entered: prints `enter a`.
+      3. `R('b')` is entered: prints `enter b`, then its `__enter__` raises `OSError`. So E is printed.
+      4. Because `b`'s `__enter__` failed, `b` was never entered: its `__exit__` is **not** called, and the body never runs. So B and C are not printed.
+      5. The exception leaves the outer block, so `a`'s `__exit__` runs: prints `exit a` (A). It returns `None`, so the exception propagates.
+      6. The outer `except` prints `caught` (D).
+      7. Correct set: **A, D, E**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: single
+    q: "What does this program print?"
+    code: |
+      class Quiet:
+          def __enter__(self):
+              return self
+          def __exit__(self, *exc):
+              return True
+
+      total = 1
+      with Quiet():
+          totl += 1
+          print("inside")
+      print("after", total)
+    options:
+      - "`inside`, then `after 2`"
+      - "`after 1`"
+      - "`inside`, then `after 1`"
+      - "Nothing: `NameError` is raised"
+    answer: B
+    solution: |
+      1. The block's first line misspells `total` as `totl`. Reading `totl` raises `NameError`.
+      2. The exception leaves the block at once, so `print("inside")` never runs.
+      3. `__exit__` returns `True` **unconditionally**, so the `NameError` is suppressed and execution continues after the block.
+      4. `total` was never changed, so the last line prints `after 1`. Option **B**.
+      5. D is what a well-behaved manager would give. A and C assume the block carried on after the error. This is why the lesson warns never to return `True` for every exception: here a simple typo vanished silently.
+      6. So the answer is **B**.
+
+  - id: q096
+    lesson: 7
+    level: basic
+    type: single
+    q: "What does this program print when it is **run** with `python3` (no type checker involved)?"
+    code: |
+      def half(n: int) -> int:
+          return n // 2
+
+      print(half(7.0))
+    options:
+      - "`3`"
+      - "`3.0`"
+      - "A `TypeError`, because `7.0` is not an `int`"
+      - "`3.5`"
+    answer: B
+    solution: |
+      1. Python evaluates annotations and stores them, but it does **not** check them when the function is called.
+      2. So `n` is the float `7.0`, and `7.0 // 2` is floor division on a float, which gives the float `3.0`.
+      3. The return annotation `-> int` is not checked either, so `3.0` is returned and printed. Option **B**.
+      4. A would need Python to convert the argument, which it never does. C is what a static checker would report before running (an argument of type `float` where `int` is expected), not what happens at run time. D confuses `//` with `/`.
+      5. So the answer is **B**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: single
+    q: "Where does Python keep a function's parameter and return annotations at run time?"
+    options:
+      - "In the function's `__annotations__` dictionary"
+      - "Nowhere: annotations are removed when the file is compiled"
+      - "In the function's `__doc__` string"
+      - "In a separate `.pyi` file that Python writes next to the module"
+    answer: A
+    solution: |
+      1. Python evaluates each annotation and stores it in the function's `__annotations__` dictionary, keyed by parameter name, with `'return'` for the return type. That is **all** it does with them. Option **A**.
+      2. The lesson prints `apply_discount.__annotations__` to show this.
+      3. B is wrong: they are kept, which is why tools such as `@dataclass` and `typing.get_type_hints` can read them at run time.
+      4. C is wrong: the docstring is separate. D is wrong: `.pyi` stub files are written by people (or tools such as typeshed) for code without hints; Python never writes them.
+      5. So the answer is **A**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: multi
+    q: "Which of these annotations mean \"an `int` or `None`\"? Assume the needed names are imported from `typing`. Select all that apply."
+    options:
+      - "`int | None`"
+      - "`Optional[int]`"
+      - "`Union[int, None]`"
+      - "`int or None`"
+      - "`Any`"
+    answer: [A, B, C]
+    solution: |
+      1. A: the modern union syntax (Python 3.10+). Correct.
+      2. B: `Optional[X]` is the older spelling of `X | None`. Correct.
+      3. C: `Union[X, Y]` is the older spelling of `X | Y`, so `Union[int, None]` is the same type. Correct.
+      4. D: `or` is a Boolean operator, not type syntax. The expression `int or None` evaluates to `int` (a class is true), so the annotation would just mean `int`.
+      5. E: `Any` means anything at all and switches checking off. Much wider than "int or None".
+      6. Correct set: **A, B, C**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: single
+    q: "What does the hint `tuple[int, ...]` mean?"
+    options:
+      - "A tuple of exactly two items: an `int`, then anything"
+      - "A tuple of integers of any length"
+      - "A tuple whose first item is an `int` and whose other items can be any type"
+      - "A tuple of at most one integer"
+    answer: B
+    solution: |
+      1. In `tuple[...]` hints, a literal `...` (Ellipsis) after one type means "any number of items of this type".
+      2. So `tuple[int, ...]` is a tuple of integers of any length, including empty. Option **B**.
+      3. A and C misread the `...` as "anything". A fixed-length tuple is written by listing each item's type, like `tuple[str, int]` (exactly a string, then an integer). D has no basis.
+      4. So the answer is **B**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: single
+    q: "A function's parameter is used with `len(items)` and `items[i]`, and is never changed. Which annotation from `collections.abc` fits best?"
+    options:
+      - "`Iterable[str]`"
+      - "`Iterator[str]`"
+      - "`Sequence[str]`"
+      - "`MutableMapping[int, str]`"
+    answer: C
+    solution: |
+      1. Choose the most general abstract type that supports what the function actually does: `len` and indexing.
+      2. `Sequence[T]` promises exactly that (plus slicing), and lists, tuples, strings and ranges all match. Option **C**.
+      3. A: `Iterable` promises only `for x in items`; the checker would reject `len(items)` and `items[i]`.
+      4. B: an iterator supports `next` but has no length and cannot be indexed.
+      5. D: a mapping is keyed lookup with assignment, which is more than needed and the wrong shape for a list or tuple.
+      6. So the answer is **C**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: multi
+    q: "Which statements about `typing.Protocol` are true? Select all that apply."
+    options:
+      - "A class satisfies a protocol if it has the required methods, even if it never mentions the protocol"
+      - "A class must inherit from a protocol to be accepted where the protocol is expected"
+      - "With `@runtime_checkable`, `isinstance` checks only that the methods exist, not their signatures"
+      - "Python checks every call against the protocol at run time"
+    answer: [A, C]
+    solution: |
+      1. Protocols give **structural typing**: compatibility by having the right structure, not by a declared name.
+      2. A: true; the lesson's `Door` matches `SupportsClose` without inheriting from it.
+      3. B: false; that describes **nominal** typing (inheritance), which protocols exist to avoid.
+      4. C: true; that is exactly what the lesson says about `@runtime_checkable`.
+      5. D: false; like all hints, protocols are checked by a static checker before the program runs, not on every call.
+      6. Correct set: **A, C**.
+
+  - id: q102
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "What does mypy report for `reveal_type(x)` in this function?"
+    code: |
+      def f(x: int | str | None) -> int:
+          if x is None:
+              return 0
+          if isinstance(x, str):
+              return len(x)
+          reveal_type(x)
+          return x
+    options:
+      - "`int | str | None`"
+      - "`int | str`"
+      - "`int`"
+      - "`Any`"
+    answer: C
+    solution: |
+      1. The checker follows the `if` statements, **narrowing** the union as it goes.
+      2. After `if x is None: return 0`, every path that continues has `x` not `None`: `int | str`.
+      3. After `if isinstance(x, str): return len(x)`, the remaining paths have `x` not a `str`: just `int`.
+      4. So mypy prints `Revealed type is "int"`, option **C**, and `return x` is accepted for the `-> int` return type.
+      5. A ignores narrowing entirely. B applies only the first test. D would be true only if `x` were unannotated.
+      6. So the answer is **C**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "With `T = TypeVar('T')` and `def first(items: Sequence[T]) -> T: return items[0]`, what type does mypy reveal for `first([[1, 2], [3]])`?"
+    options:
+      - "`int`"
+      - "`list[list[int]]`"
+      - "`list[int]`"
+      - "`T`"
+    answer: C
+    solution: |
+      1. The argument `[[1, 2], [3]]` is a list whose items are lists of ints: `list[list[int]]`.
+      2. A list is a `Sequence`, so matching `Sequence[T]` against `list[list[int]]` solves `T = list[int]`.
+      3. The return type `T` therefore becomes `list[int]`, option **C**. That matches what the function returns at run time: `[1, 2]`.
+      4. A goes one level too deep. B is the type of the whole argument, not of one item. D is never shown: the checker solves `T` at each call.
+      5. So the answer is **C**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: "Given `def total(xs: Iterable[float]) -> float`, which calls does mypy accept? Select all that apply."
+    options:
+      - "`total([1.5, 2.0])`"
+      - "`total((1, 2))`"
+      - "`total(x / 2 for x in range(3))`"
+      - "`total(['1'])`"
+      - "`total('123')`"
+    answer: [A, B, C]
+    solution: |
+      1. `Iterable[float]` accepts anything you can loop over that produces floats. An `int` is accepted where a `float` is expected.
+      2. A: a `list[float]` is iterable over floats. Accepted.
+      3. B: a `tuple[int, int]`; ints are accepted as floats. Accepted.
+      4. C: a generator expression producing floats (`/` always gives a float) is an iterator, hence iterable. Accepted. This is the point of a general parameter type: `list[float]` would have rejected B and C.
+      5. D: a list of strings. Rejected: `List item 0 has incompatible type "str"; expected "float"`.
+      6. E: a string is iterable, but over `str`, not `float`. Rejected with an `arg-type` error.
+      7. Correct set: **A, B, C**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "A function is decorated with `@contextmanager`, and its body is `print('start')`, then `try: yield` (a bare `yield`), then `finally: print('end')`. What should its return annotation be?"
+    options:
+      - "`-> None`"
+      - "`-> Iterator[None]`"
+      - "`-> ContextManager`"
+      - "`-> Generator`"
+    answer: B
+    solution: |
+      1. A `@contextmanager` function is a generator function. You annotate the function you wrote, before decoration, so annotate it as a generator.
+      2. For a generator used in the ordinary way, the lesson's rule is `Iterator[YieldType]`. A bare `yield` yields `None`, so the annotation is `Iterator[None]`, exactly like the lesson's `section` example. Option **B**.
+      3. A is wrong: the function returns a generator object, not `None`; mypy would reject the `yield`.
+      4. C describes what the **decorated** name becomes, not the function you annotate (and it is missing the type parameter).
+      5. D is incomplete: the full form needs its three parameters, `Generator[None, None, None]`; the lesson recommends the simpler `Iterator[None]` when `send` and return values are not used.
+      6. So the answer is **B**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "This file is checked with plain `mypy` (no `--strict`). What does mypy report?"
+    code: |
+      def legacy(x):
+          return x + 1
+
+      y: int = legacy("a")
+    options:
+      - "An error on line 4: argument has incompatible type `str`"
+      - "An error on line 2: `str` and `int` cannot be added"
+      - "No errors"
+      - "An error on line 4: `legacy` returns `None`"
+    answer: C
+    solution: |
+      1. `legacy` has no annotations. Under **gradual typing**, mypy treats an unannotated function as untyped: its parameters and return are effectively `Any`, and its body is not checked.
+      2. So the call `legacy("a")` is trusted and its `Any` result is accepted for `y: int`. Plain mypy prints `Success: no issues found`. Option **C**.
+      3. The program will still crash at run time (`"a" + 1`), which is the lesson's point: unannotated code is trusted.
+      4. A and B are the kinds of errors mypy would find only if `legacy` were annotated. `--strict` reports something else again: `Function is missing a type annotation` and `Call to untyped function "legacy" in typed context`. D has no basis.
+      5. So the answer is **C**.
+
+  - id: q107
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: "Which statements about `Any` and `object` as type hints are true? Select all that apply."
+    options:
+      - "A value of type `Any` turns checking off for everything done with it"
+      - "Results computed from an `Any` value are `Any` too, so the problem spreads"
+      - "With a parameter of type `object`, the checker only lets you do what every object supports"
+      - "`Any` and `object` are interchangeable: both accept everything and check nothing"
+    answer: [A, B, C]
+    solution: |
+      1. A: true; `Any` is an escape hatch, not a type: the checker accepts any operation on it.
+      2. B: true; whatever you compute from an `Any` is `Any`, which is why the lesson says it spreads.
+      3. C: true; `object` accepts any value, but then only allows operations every object has (such as `==`, `repr`), so mistakes are still caught.
+      4. D: false. Both **accept** any value, but `object` keeps checking what you do with it and `Any` does not. That is why the lesson says to prefer `object` when you only pass a value along.
+      5. Correct set: **A, B, C**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: multi
+    q: "Given the definitions below, which lines does mypy report as errors? Select all that apply."
+    code: |
+      from typing import Literal, TypedDict
+
+      Level = Literal["INFO", "WARNING", "ERROR"]
+
+      class Record(TypedDict):
+          level: Level
+          message: str
+          status: int
+
+      def make(level: Level, message: str, status: int = 200) -> Record:
+          return {"level": level, "message": message, "status": status}
+    options:
+      - "`make('WARNING', 'low disk')`"
+      - "`make('warning', 'low disk')`"
+      - "`r: Record = {'level': 'INFO', 'message': 'hi', 'status': 200}`"
+      - "`r2: Record = {'level': 'INFO', 'message': 'hi'}`"
+      - "`print(r['status'] + 1)`, for the `r` of option C"
+    answer: [B, D]
+    solution: |
+      1. A `Literal` type allows only the listed values, exactly; a `TypedDict` requires every listed key with a value of the right type.
+      2. A: `'WARNING'` is one of the allowed literals, and `status` has a default. Fine.
+      3. B: `'warning'` is a different string (case matters), so mypy reports an `arg-type` error: `Literal['warning']` is not `Literal['INFO', 'WARNING', 'ERROR']`.
+      4. C: all three keys are present with the right types. Fine.
+      5. D: the `status` key is missing: `Missing key "status" for TypedDict "Record"`.
+      6. E: `r['status']` is an `int`, so adding 1 is fine.
+      7. Correct set: **B, D**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: single
+    q: "A decorator is annotated as `def logged(func: Callable[..., Any]) -> Callable[..., Any]`, and applied to `def area(width: float, height: float) -> float`. What does mypy say about the call `area('3', 4)`?"
+    options:
+      - "Nothing: after decoration `area` is typed as taking any arguments and returning `Any`, so the call is not checked"
+      - "An `arg-type` error, because the first argument should be a `float`"
+      - "An error saying that `logged` is missing a `ParamSpec`"
+      - "A `TypeError` when the file is checked"
+    answer: A
+    solution: |
+      1. The decorator's return annotation is what mypy uses as the new type of `area`: `Callable[..., Any]`, that is, any arguments and an `Any` result.
+      2. The original signature `(width: float, height: float) -> float` is lost, so `area('3', 4)` matches `...` and passes silently. Option **A**.
+      3. B is what you get when the decorator is annotated with `ParamSpec` and a type variable, `Callable[P, R] -> Callable[P, R]`, which keeps the signature. That is why the lesson uses `ParamSpec`.
+      4. C is wrong: mypy does not demand `ParamSpec`; it simply checks less without it. D confuses a checker report with a run-time exception.
+      5. So the answer is **A**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: multi
+    q: "Which statements about what typing constructs do **at run time** are true? Select all that apply."
+    options:
+      - "`typing.cast(int, '5')` returns the string `'5'` unchanged"
+      - "With a `@runtime_checkable` protocol `SupportsClose` requiring `close()`, `isinstance(obj, SupportsClose)` is `False` for an object with no `close` method"
+      - "After `from __future__ import annotations`, a function's `__annotations__` holds strings, such as `'int'`"
+      - "An object created from a `TypedDict` class is an ordinary `dict`"
+      - "`# type: ignore` at the end of a line makes Python skip that line"
+    answer: [A, B, C, D]
+    solution: |
+      1. A: true. `cast` only tells the checker to treat the value as an `int`; at run time it returns its argument untouched, so the promise is yours to keep.
+      2. B: true. A runtime-checkable protocol's `isinstance` check tests whether the required methods exist; with no `close`, it is `False` (the lesson's `Window`).
+      3. C: true. With that import, annotations are stored as strings and not evaluated at definition time; `typing.get_type_hints` evaluates them when you need the real objects.
+      4. D: true. `TypedDict` exists only for the checker; `type(r)` is `dict`.
+      5. E: false. It is a comment: it only tells the checker to suppress errors on that line, and the line runs as usual.
+      6. Correct set: **A, B, C, D**.

@@ -1,0 +1,2474 @@
+module: prog-212
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Pure functions and immutability
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: "Which pair of conditions defines a **pure** function, as the lesson uses the word?"
+    options:
+      - "It is short, and it has no loops"
+      - "It returns a value, and it never raises an exception"
+      - "Its result depends only on its arguments, and calling it has no side effects"
+      - "It uses only immutable types, and it is written with `lambda`"
+    answer: C
+    solution: |
+      1. The lesson gives two conditions. First, **same inputs, same output**: the result depends only on the arguments, not on globals, the clock, a random generator, a file or the keyboard.
+      2. Second, **no side effects**: calling it changes nothing that anyone outside could notice (no printing, no changing an argument, no assigning a global, no writing a file).
+      3. Option C states exactly these two conditions, so the answer is **C**.
+      4. A is wrong: purity has nothing to do with length or loops. The lesson's note says a pure function may even use loops and local variables.
+      5. B is wrong: `add_bonus` from the hook returned a value and raised nothing, yet it mutated its argument, so it was impure.
+      6. D is wrong: `lambda` is just syntax for a small function, and a pure function may build and change a local list (like `sorted` does inside); what matters is what callers can observe.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which of these, done inside a function, are **side effects**? Select all that apply."
+    options:
+      - "Printing a message with `print`"
+      - "Appending to the list that was passed in as an argument"
+      - "Assigning a new value to a local variable that only the function can see"
+      - "Assigning to a global variable"
+      - "Returning a newly built dictionary"
+    answer: [A, B, D]
+    solution: |
+      1. A **side effect** is any change to the world outside the function that someone could notice.
+      2. A is a side effect: output appears on the screen.
+      3. B is a side effect: the caller's list changes, exactly the `add_bonus` bug from the hook.
+      4. C is **not** a side effect: a local variable disappears when the function returns, and no caller can see it. The lesson's `f6` exercise (a loop that updates a local `total`) is pure.
+      5. D is a side effect: any other code that reads the global sees the change.
+      6. E is not a side effect: returning a value is the one thing a pure function is supposed to do.
+      7. So the side effects are **A, B and D**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: "Which of these calls is **impure**?"
+    options:
+      - "`sorted(xs)`"
+      - "`len(xs)`"
+      - "`math.sqrt(x)`"
+      - "`xs.sort()`"
+    answer: D
+    solution: |
+      1. Check each call for hidden inputs and for changes to anything outside it.
+      2. A, `sorted(xs)`, builds and returns a **new** sorted list; `xs` is untouched. Pure.
+      3. B, `len(xs)`, depends only on `xs` and changes nothing. Pure.
+      4. C, `math.sqrt(x)`, is a mathematical function of `x`. Pure.
+      5. D, `xs.sort()`, rearranges the caller's list **in place** (and returns `None`). That change is visible to everyone holding `xs`, so it is a side effect.
+      6. The answer is **D**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which of these Python types are **immutable**? Select all that apply."
+    options:
+      - "`tuple`"
+      - "`list`"
+      - "`frozenset`"
+      - "`dict`"
+      - "`str`"
+    answer: [A, C, E]
+    solution: |
+      1. An immutable object cannot be changed after it is created; any "change" builds a new object.
+      2. A, `tuple`: immutable. `t + (4,)` makes a new tuple.
+      3. B, `list`: mutable (`append`, `sort`, item assignment).
+      4. C, `frozenset`: immutable, the frozen partner of `set`.
+      5. D, `dict`: mutable (`d[k] = v`, `del d[k]`).
+      6. E, `str`: immutable; `s.upper()` returns a new string.
+      7. So the immutable ones are **A, C and E**, matching the lesson's table.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: "What does it mean for an expression to be **referentially transparent**?"
+    options:
+      - "It can be replaced by its value anywhere in the program without changing what the program does"
+      - "Its source code is visible to every other module"
+      - "It refers only to variables defined in the same function"
+      - "It never refers to a function defined elsewhere"
+    answer: A
+    solution: |
+      1. The lesson defines it directly: because a pure call always produces the same value, you can replace the call by that value anywhere without changing the program's behaviour.
+      2. That is option **A**. It is what makes equational reasoning, such as rewriting `f(x) + f(x)` as `2 * f(x)`, safe.
+      3. B confuses the word "transparent" with visibility of code; it is about values, not about who can read the source.
+      4. C and D describe scope rules. A pure function can call other pure functions defined anywhere; calling `math.sqrt` does not stop `math.sqrt(16)` being replaceable by `4.0`.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: "What does this code print?"
+    code: |
+      a = [1, 2]
+      b = a
+      b.append(3)
+      c = a + [4]
+      c.append(5)
+      print(a, b is a)
+    options:
+      - "`[1, 2] True`"
+      - "`[1, 2, 3, 4, 5] True`"
+      - "`[1, 2, 3] False`"
+      - "`[1, 2, 3] True`"
+    answer: D
+    solution: |
+      1. `a = [1, 2]` creates one list. `b = a` makes `b` a second name for the **same** list (aliasing).
+      2. `b.append(3)` changes that shared list, so `a` is now `[1, 2, 3]`.
+      3. `c = a + [4]` builds a **new** list `[1, 2, 3, 4]`; `c` names it, and `a` still names the old one.
+      4. `c.append(5)` changes only the new list: `c` is `[1, 2, 3, 4, 5]`, `a` is unchanged.
+      5. `b is a` is `True`, because both names label the same object. Output: `[1, 2, 3] True`, option **D**.
+      6. A forgets that appending through `b` changes `a`. B wrongly thinks `+` modifies `a`. C wrongly thinks `b = a` makes a copy.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: "What does this code print?"
+    code: |
+      from dataclasses import dataclass, replace
+
+      @dataclass(frozen=True)
+      class Point:
+          x: float
+          y: float
+
+      p = Point(1, 2)
+      q = replace(p, y=5)
+      print(p, q)
+    options:
+      - "`Point(x=1, y=5) Point(x=1, y=5)`"
+      - "`Point(x=1, y=2) Point(x=1, y=5)`"
+      - "A `FrozenInstanceError`, because `p` is frozen"
+      - "`Point(x=1, y=2) Point(x=1, y=2)`"
+    answer: B
+    solution: |
+      1. `p = Point(1, 2)` creates a frozen (immutable) record.
+      2. `replace(p, y=5)` does **not** change `p`: it builds a new `Point` with the same fields as `p` except `y`, which becomes 5.
+      3. So `p` is still `Point(x=1, y=2)` and `q` is `Point(x=1, y=5)`. The answer is **B**.
+      4. A assumes `replace` changes `p` in place, which is impossible for a frozen dataclass.
+      5. C is wrong: the error is raised only by assigning to a field (`p.y = 5`); `replace` is the approved way to get a changed copy.
+      6. D ignores the `y=5` argument.
+
+  - id: q008
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Given a list `xs` and a dictionary `d`, which expressions produce a new value and leave `xs` and `d` unchanged? Select all that apply."
+    options:
+      - "`{**d, \"k\": 1}`"
+      - "`d.update({\"k\": 1})`"
+      - "`sorted(xs)`"
+      - "`xs + [4]`"
+      - "`xs.append(4)`"
+    answer: [A, C, D]
+    solution: |
+      1. Use the lesson's table of mutating idioms and their non-mutating partners.
+      2. A unpacks `d` into a brand-new dictionary and adds (or overrides) the key `"k"`. `d` is untouched: non-mutating.
+      3. B, `update`, changes `d` in place (and returns `None`): mutating.
+      4. C, `sorted`, returns a new sorted list: non-mutating.
+      5. D, `+` on lists, builds a new list: non-mutating.
+      6. E, `append`, changes `xs` in place: mutating.
+      7. So the non-mutating ones are **A, C and D**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "What does this code print?"
+    code: |
+      rate = 0.10
+
+      def price_with_tax(amount):
+          return amount + amount * rate
+
+      a = price_with_tax(200)
+      rate = 0.25
+      b = price_with_tax(200)
+      print(a, b)
+    options:
+      - "`220.0 220.0`"
+      - "`220.0 250.0`"
+      - "`250.0 250.0`"
+      - "`220.0`, then a `NameError` for `rate`"
+    answer: B
+    solution: |
+      1. `price_with_tax` reads the global `rate`, which is not an argument: a **hidden input**.
+      2. First call: `rate` is `0.10`, so the result is `200 + 200 * 0.10 = 220.0`; `a = 220.0`.
+      3. `rate = 0.25` changes the global.
+      4. Second call, same argument: `200 + 200 * 0.25 = 250.0`; `b = 250.0`.
+      5. Output `220.0 250.0`, option **B**. Same input, different output: the function is impure.
+      6. A assumes the function captured the rate when it was defined; Python looks the global up at each call. C assumes the second assignment somehow affected the first call, which had already finished. D is wrong: `rate` exists at module level, so there is no `NameError`.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "What does this code print?"
+    code: |
+      def remember(x, seen=[]):
+          seen.append(x)
+          return len(seen)
+
+      print(remember("a"), remember("b"), remember("c", []), remember("d"))
+    options:
+      - "`1 1 1 1`"
+      - "`1 2 3 4`"
+      - "`1 2 1 3`"
+      - "`1 2 1 1`"
+    answer: C
+    solution: |
+      1. The default list `seen=[]` is created **once**, when `def` runs, and shared by every call that does not pass its own list (the mutable-default trap).
+      2. `remember("a")`: default list becomes `["a"]`, returns 1.
+      3. `remember("b")`: the same default list becomes `["a", "b"]`, returns 2.
+      4. `remember("c", [])`: a fresh list is passed in, it becomes `["c"]`, returns 1. The default is not touched.
+      5. `remember("d")`: back to the shared default, now `["a", "b", "d"]`, returns 3.
+      6. Output `1 2 1 3`, option **C**.
+      7. A assumes a new default list for each call. B forgets that the third call used its own list. D assumes the explicit list somehow reset the default.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: "Which of these values can be used as a dictionary key? Assume `Point` is the frozen dataclass from the lesson. Select all that apply."
+    options:
+      - "`Point(1, 2)`"
+      - "`([1], 2)`"
+      - "`((1, 2), (3, 4))`"
+      - "`\"abc\"`"
+      - "`{1, 2}`"
+    answer: [A, C, D]
+    solution: |
+      1. A dictionary key must be **hashable**. Immutable values are hashable, as long as everything inside them is too.
+      2. A: a frozen dataclass with `eq=True` (the default) gets a generated `__hash__`, so `Point(1, 2)` works; the lesson used `{p: "start", q: "end"}`.
+      3. B: a tuple is hashable only if all its items are; this one holds a list, so hashing it raises `TypeError` (shallow immutability).
+      4. C: a tuple of tuples of numbers is immutable all the way down: hashable.
+      5. D: strings are immutable and hashable.
+      6. E: a `set` is mutable and unhashable (a `frozenset` would work).
+      7. So the answer is **A, C and D**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "What does this code print?"
+    code: |
+      t = ([1], 2)
+      t[0].append(9)
+      print(t)
+    options:
+      - "`([1], 2)`"
+      - "`([1], 2, 9)`"
+      - "A `TypeError`, because tuples are immutable"
+      - "`([1, 9], 2)`"
+    answer: D
+    solution: |
+      1. A tuple fixes **which** objects it holds, but it does not freeze those objects. This is the lesson's warning about shallow immutability.
+      2. `t[0]` is the list `[1]`. Calling `.append(9)` on that list changes the list, not the tuple's slots.
+      3. The tuple still holds the same list object, which now contains `[1, 9]`. Output: `([1, 9], 2)`, option **D**.
+      4. A assumes the inner list cannot change. B confuses appending to the inner list with adding an item to the tuple. C would be right for `t[0] = [1, 9]` (item assignment on a tuple), but not for a method call on the list inside it.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "What does this code print?"
+    code: |
+      rows = [[1, 2], [3, 4]]
+      copy = list(rows)
+      copy[0].append(99)
+      copy.append([5])
+      print(rows, len(copy))
+    options:
+      - "`[[1, 2, 99], [3, 4]] 3`"
+      - "`[[1, 2], [3, 4]] 3`"
+      - "`[[1, 2, 99], [3, 4], [5]] 3`"
+      - "`[[1, 2], [3, 4]] 2`"
+    answer: A
+    solution: |
+      1. `list(rows)` makes a **shallow copy**: a new outer list whose items are the **same** inner lists.
+      2. `copy[0].append(99)` changes the inner list `[1, 2]`, which `rows[0]` also refers to. Now `rows[0]` is `[1, 2, 99]`.
+      3. `copy.append([5])` changes only the new outer list. `rows` still has two items; `copy` has three.
+      4. Output: `[[1, 2, 99], [3, 4]] 3`, option **A**.
+      5. B treats the copy as a deep copy. C thinks the outer lists are shared too. D gets both parts wrong: it ignores the shared inner list and the third item of `copy`.
+
+  - id: q014
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: "Which of these are genuine benefits of writing a function as a pure function? Select all that apply."
+    options:
+      - "It can be tested with a single call and comparison, with no setup of global state"
+      - "Its results can safely be cached with `functools.lru_cache`"
+      - "Two calls to it can run in either order, or at the same time, without interfering"
+      - "It is guaranteed to run faster than an impure version"
+      - "It can never raise any exception"
+    answer: [A, B, C]
+    solution: |
+      1. The lesson lists four concrete benefits: testing, caching, reordering and parallelism, and local reasoning.
+      2. A is the testing benefit: call it, compare the result; no fake clock, no temporary files.
+      3. B is the caching benefit: memoisation is correct exactly when the same arguments always give the same result.
+      4. C is the reordering and parallelism benefit: pure calls cannot interfere with each other.
+      5. D is false: purity is about behaviour, not speed. A pure version that copies data can even be slower (the lesson discusses the cost of copying).
+      6. E is false: a pure function may raise an exception that depends only on its argument, for example dividing by a zero argument; what it must not do is depend on hidden state.
+      7. So the answer is **A, B and C**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: "What does this code print?"
+    code: |
+      from functools import lru_cache
+
+      rates = {"EUR": 1.10}
+
+      @lru_cache(maxsize=None)
+      def to_usd(amount, cur):
+          return round(amount * rates[cur], 2)
+
+      print(to_usd(100, "EUR"))
+      rates["EUR"] = 1.20
+      print(to_usd(100, "EUR"), to_usd(200, "EUR"))
+    options:
+      - "`110.0`, then `120.0 240.0`"
+      - "`110.0`, then `110.0 240.0`"
+      - "`110.0`, then `110.0 220.0`"
+      - "`110.0`, then `120.0 220.0`"
+    answer: B
+    solution: |
+      1. `to_usd` reads the global `rates`: a hidden input, so it is impure, and caching it is risky.
+      2. First call `to_usd(100, "EUR")`: not in the cache, computes `round(100 * 1.10, 2) = 110.0` and stores it under the key `(100, "EUR")`. Prints `110.0`.
+      3. `rates["EUR"] = 1.20` changes the table, but the cache does not know.
+      4. `to_usd(100, "EUR")` again: the key `(100, "EUR")` is in the cache, so it returns the **stale** `110.0` without running the body.
+      5. `to_usd(200, "EUR")`: a new key, so the body runs with the new rate: `round(200 * 1.20, 2) = 240.0`.
+      6. Second line: `110.0 240.0`, option **B**.
+      7. A assumes the cache noticed the change. C assumes even the new argument used the old rate, but the body reads `rates` fresh whenever it actually runs. D mixes both mistakes.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: "Which of these functions are pure, judged by what a caller can observe? Select all that apply."
+    code: |
+      import random
+
+      def f(xs):
+          ys = list(xs)
+          ys.sort()
+          return ys[0]
+
+      def g(seed):
+          return random.Random(seed).random()
+
+      def h(path):
+          with open(path) as fh:
+              return fh.read()
+
+      def k(d):
+          d.setdefault("count", 0)
+          return d["count"]
+
+      def m(x):
+          global last
+          last = x
+          return 2 * x
+    options:
+      - "`f`"
+      - "`g`"
+      - "`h`"
+      - "`k`"
+      - "`m`"
+    answer: [A, B]
+    solution: |
+      1. Ask two questions of each function: does the result depend on anything besides the arguments, and does it change anything a caller could see?
+      2. `f` copies `xs` into a new local list and sorts **that** copy. The sort is invisible from outside, and the result depends only on `xs`: pure. (This is the lesson's note: purity is about what can be observed.)
+      3. `g` builds a brand-new random generator from the argument `seed`. The same seed always gives the same number, and the module's shared generator is not touched: pure.
+      4. `h` reads a file: a hidden input (the file can change between calls). Impure.
+      5. `k` may add the key `"count"` to the caller's dictionary: a side effect. Impure.
+      6. `m` assigns the global `last`: a side effect. Impure.
+      7. So the pure ones are **A and B**.
+
+  - id: q017
+    lesson: 1
+    level: advanced
+    type: single
+    q: "Equational reasoning says `f(x) + f(x)` equals `2 * f(x)` when `f` is pure. What does this code print?"
+    code: |
+      count = 0
+
+      def tick(x):
+          global count
+          count += 1
+          return x * count
+
+      count = 0
+      a = tick(5) + tick(5)
+      count = 0
+      b = 2 * tick(5)
+      print(a, b)
+    options:
+      - "`10 10`"
+      - "`15 15`"
+      - "`20 10`"
+      - "`15 10`"
+    answer: D
+    solution: |
+      1. `tick` both reads and changes the global `count`, so it is impure and the rewrite is not safe.
+      2. `a`: the first `tick(5)` sets `count` to 1 and returns `5 * 1 = 5`; the second sets `count` to 2 and returns `5 * 2 = 10`. So `a = 5 + 10 = 15`.
+      3. `count` is reset to 0. `b`: `tick(5)` sets `count` to 1 and returns 5, so `b = 2 * 5 = 10`.
+      4. Output `15 10`, option **D**: the two expressions that would be equal for a pure function differ.
+      5. A is what a pure `tick` (returning `x * 1` every time) would give. B assumes `2 * tick(5)` also calls `tick` twice. C assumes both calls in `a` see `count = 2`.
+
+  - id: q018
+    lesson: 1
+    level: advanced
+    type: single
+    q: "You build a sequence of $n$ items by repeating one of two steps $n$ times. Which statement about the total cost is correct?"
+    options:
+      - "Both `t = t + (x,)` on a tuple and `lst = (x, lst)` on a cons list cost $O(n)$ in total, because each step makes one new object"
+      - "`t = t + (x,)` costs $O(n^2)$ in total, because each step copies the whole tuple; `lst = (x, lst)` costs $O(n)$ in total, because each step makes one pair and shares the rest"
+      - "`lst = (x, lst)` costs $O(n^2)$ in total, because each pair contains the whole old list"
+      - "Both cost $O(n^2)$, because immutable data must always be copied"
+    answer: B
+    solution: |
+      1. `t + (x,)` builds a new tuple and copies every item of `t` into it. When `t` has $k$ items, that step costs $O(k)$.
+      2. Summing over $k = 0, 1, \ldots, n-1$ gives $O(n^2)$ for the whole loop.
+      3. `(x, lst)` makes **one** new pair whose second component is the old list object itself, not a copy: structural sharing. Each step is $O(1)$, so $n$ steps cost $O(n)$.
+      4. So the answer is **B**.
+      5. A is wrong about the tuple: the new tuple is one object, but filling it copies $k$ references. C is wrong: the pair holds a *reference* to the old list, so nothing is copied. D is wrong: persistent data structures exist precisely so that immutable updates need not copy everything.
+
+  - id: q019
+    lesson: 1
+    level: advanced
+    type: multi
+    q: "In the lesson's bank account, `step(state, command)` returns `(new_state, message)` and the shell loop reads commands, calls `step` and prints. Which statements about this design are true? Select all that apply."
+    options:
+      - "`step` never prints and never changes the `state` it is given"
+      - "Because old states are never changed, an undo feature only needs a list of past states"
+      - "The overdraft check belongs in the shell, because refusing a withdrawal is an effect"
+      - "`step` could print the message itself without losing any of the benefits"
+      - "The core can be tested with plain calls such as `step(Account(), \"deposit 50\")`, with no keyboard input"
+    answer: [A, B, E]
+    solution: |
+      1. In "functional core, imperative shell", the core makes every decision with pure functions, and the shell only moves data in and out.
+      2. A is true: `step` builds a new `Account` with `replace` and returns the message as a string.
+      3. B is true: the lesson's check says undo is trivial, because every old state survives intact.
+      4. C is false: deciding to refuse is logic, and it lives in `step` (it returns the same state and a "Refused" message). The shell only prints.
+      5. D is false: printing inside `step` would be a side effect, so tests would have to capture screen output, and `step` would no longer be pure.
+      6. E is true: the lesson's `assert` lines do exactly this.
+      7. So the answer is **A, B and E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Higher-order functions
+  # ------------------------------------------------------------------
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: "What is a **higher-order function**?"
+    options:
+      - "A function defined inside another function"
+      - "A function that takes a function as an argument, returns a function, or both"
+      - "A function that calls itself"
+      - "A function that works on numbers larger than 64 bits"
+    answer: B
+    solution: |
+      1. The lesson's definition: a higher-order function takes other functions as arguments, returns a function, or both. That is option **B**.
+      2. `map(f, xs)` takes a function; `make_multiplier(k)` returns one.
+      3. A describes a nested function. Nesting is how many closures are made, but a nested function is not higher-order unless it takes or returns functions.
+      4. C describes recursion.
+      5. D has nothing to do with the term; "higher" refers to working with functions as values.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: "What does this code print?"
+    code: |
+      words = ["a", "abc", "de", "abcd"]
+      print(list(filter(lambda w: len(w) > 2, words)))
+    options:
+      - "`['abc', 'abcd']`"
+      - "`[False, True, False, True]`"
+      - "`['a', 'de']`"
+      - "`[3, 4]`"
+    answer: A
+    solution: |
+      1. `filter(p, xs)` keeps, in order, the items `x` for which `p(x)` is true.
+      2. The predicate is `len(w) > 2`: `"a"` (1) no, `"abc"` (3) yes, `"de"` (2) no, `"abcd"` (4) yes.
+      3. `list(...)` collects the kept items: `['abc', 'abcd']`, option **A**.
+      4. B is what `map` with the same lambda would give: the predicate's results, not the kept items.
+      5. C keeps the items for which the predicate is false. D gives lengths, which `filter` never does: it returns original items.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which expressions always give the same list as `[f(x) for x in xs if p(x)]`, for any `f`, `p` and list `xs`? Select all that apply."
+    options:
+      - "`list(map(f, filter(p, xs)))`"
+      - "`list(filter(p, map(f, xs)))`"
+      - "`[f(x) for x in filter(p, xs)]`"
+      - "`list(map(f, xs))`"
+    answer: [A, C]
+    solution: |
+      1. The comprehension tests `p` on each **original** item and applies `f` only to the items that pass.
+      2. A: `filter(p, xs)` keeps the items that pass, then `map(f, ...)` transforms them. Same list. The lesson's table lists exactly this pair.
+      3. B transforms first and then tests `p` on the **results** `f(x)`. For example, with `f = lambda x: x + 1`, `p = lambda x: x % 2 == 0` and `xs = [1, 2]`, the comprehension gives `[3]`, but B gives `[2]`. Not always the same.
+      4. C filters first, then applies `f` in a comprehension: same as the original.
+      5. D never filters at all.
+      6. So the answer is **A and C**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: single
+    q: "Which of these is a real restriction on Python's `lambda`?"
+    options:
+      - "It can take at most one argument"
+      - "It cannot be passed to another function"
+      - "Its body must be a single expression, so it cannot contain statements such as assignments or loops"
+      - "It cannot refer to variables from the enclosing function"
+    answer: C
+    solution: |
+      1. The lesson says `lambda a, b: a + b` is the same as a `def` except that it has no name and its body must be a single expression.
+      2. So the restriction is **C**.
+      3. A is false: `lambda a, b: a + b` takes two arguments.
+      4. B is false: passing lambdas to `map`, `filter` and `sorted` is their main use.
+      5. D is false: lambdas form closures, like `lambda b: a + b` inside `curried_add`.
+
+  - id: q024
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Given `words = [\"tea\", \"coffee\"]`, which expressions evaluate to the list `[3, 6]`? Select all that apply."
+    options:
+      - "`list(map(len, words))`"
+      - "`[len(w) for w in words]`"
+      - "`list(map(len(), words))`"
+      - "`map(len, words)`"
+      - "`list(map(lambda w: len(w), words))`"
+    answer: [A, B, E]
+    solution: |
+      1. A passes the function `len` itself to `map`, and `list` collects `[3, 6]`. Correct.
+      2. B is the comprehension form of the same thing. Correct.
+      3. C **calls** `len()` with no arguments before `map` ever runs, which raises `TypeError`. This is the lesson's "calling instead of passing" mistake.
+      4. D returns a lazy `map` object, not a list; printing it shows `<map object at ...>`.
+      5. E wraps `len` in a lambda that does the same thing. Correct, though `map(len, words)` is simpler.
+      6. So the answer is **A, B and E**.
+
+  - id: q025
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which of these are higher-order functions? Select all that apply."
+    options:
+      - "`map`"
+      - "`sorted`, which accepts a `key` function"
+      - "`functools.partial`"
+      - "`len`"
+      - "`str.upper`"
+    answer: [A, B, C]
+    solution: |
+      1. A function is higher-order if it takes a function as an argument or returns one.
+      2. A: `map(f, xs)` takes the function `f`. Higher-order.
+      3. B: `sorted(xs, key=...)` takes a key function. Higher-order (the lesson calls `sorted`, `min` and `max` higher-order for this reason).
+      4. C: `partial(power, exponent=2)` takes a function and returns a new function. Higher-order.
+      5. D: `len` takes a sized object and returns a number. It can be **passed to** a higher-order function, but it is not one itself.
+      6. E: `str.upper` takes a string and returns a string. Not higher-order.
+      7. So the answer is **A, B and C**.
+
+  - id: q026
+    lesson: 2
+    level: basic
+    type: single
+    q: "With `compose = lambda f, g: lambda x: f(g(x))`, `inc = lambda x: x + 1` and `dbl = lambda x: 2 * x`, what is `compose(inc, dbl)(5)`?"
+    options:
+      - "`12`"
+      - "`11`"
+      - "`10`"
+      - "`7`"
+    answer: B
+    solution: |
+      1. `compose(f, g)(x)` is `f(g(x))`, so `g` runs **first**.
+      2. Here `g = dbl`: `dbl(5) = 10`.
+      3. Then `f = inc`: `inc(10) = 11`. The answer is **B**.
+      4. A, 12, is `compose(dbl, inc)(5) = dbl(inc(5)) = dbl(6)`: the order reversed, the lesson's "getting composition backwards" mistake.
+      5. C stops after `dbl`; D adds 1 and 1 instead of doubling.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "What does this code print?"
+    code: |
+      m = map(lambda n: n * n, [1, 2, 3])
+      print(sum(m), sum(m))
+    options:
+      - "`14 14`"
+      - "`14 28`"
+      - "`14 0`"
+      - "A `TypeError`, because `sum` needs a list"
+    answer: C
+    solution: |
+      1. `map` returns a **lazy iterator**: it produces `1, 4, 9` on demand, and only once.
+      2. The first `sum(m)` pulls all three values: `1 + 4 + 9 = 14`. The iterator is now exhausted.
+      3. The second `sum(m)` finds no values left, and the sum of nothing is `0`.
+      4. Output `14 0`, option **C**: the exhausted-iterator trap.
+      5. A assumes `m` is a list. B assumes the iterator restarts and accumulates. D is wrong: `sum` accepts any iterable.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "What does this code print?"
+    code: |
+      from functools import partial
+
+      def power(base, exponent):
+          return base ** exponent
+
+      two_to_the = partial(power, 2)
+      square = partial(power, exponent=2)
+      print(two_to_the(5), square(5))
+    options:
+      - "`25 32`"
+      - "`25 25`"
+      - "`32 32`"
+      - "`32 25`"
+    answer: D
+    solution: |
+      1. `partial(power, 2)` fixes the first **positional** argument, `base = 2`. So `two_to_the(5)` is `power(2, 5) = 2 ** 5 = 32`.
+      2. `partial(power, exponent=2)` fixes the keyword argument `exponent = 2`. So `square(5)` is `power(5, exponent=2) = 5 ** 2 = 25`.
+      3. Output `32 25`, option **D**.
+      4. A swaps the two, B and C assume both fix the same argument.
+
+  - id: q029
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "What does this code print?"
+    code: |
+      def curried_sub(a):
+          return lambda b: a - b
+
+      from_ten = curried_sub(10)
+      print(curried_sub(3)(4), list(map(from_ten, [1, 2, 3])))
+    options:
+      - "`-1 [9, 8, 7]`"
+      - "`1 [9, 8, 7]`"
+      - "`-1 [-9, -8, -7]`"
+      - "A `TypeError`, because `curried_sub` takes only one argument"
+    answer: A
+    solution: |
+      1. `curried_sub(a)` returns a function of `b` that computes `a - b`; `a` is remembered in a closure.
+      2. `curried_sub(3)(4)`: first `curried_sub(3)` gives `lambda b: 3 - b`, then calling it with 4 gives `3 - 4 = -1`.
+      3. `from_ten` is `lambda b: 10 - b`. Mapping over `[1, 2, 3]` gives `[9, 8, 7]`.
+      4. Output `-1 [9, 8, 7]`, option **A**.
+      5. B computes `4 - 3` (arguments swapped). C computes `b - 10`. D is wrong: `curried_sub(3)(4)` is two calls of one argument each, which is the whole point of currying.
+
+  - id: q030
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "With `people = [(\"Ada\", 36), (\"Alan\", 41), (\"Grace\", 85), (\"Linus\", 21)]` and `from operator import itemgetter`, which expressions evaluate to `(\"Grace\", 85)`? Select all that apply."
+    options:
+      - "`max(people, key=itemgetter(1))`"
+      - "`sorted(people, key=lambda p: p[1])[0]`"
+      - "`sorted(people, key=lambda p: -p[1])[0]`"
+      - "`min(people, key=itemgetter(1))`"
+      - "`max(people, key=lambda p: len(p[0]))`"
+    answer: [A, C, E]
+    solution: |
+      1. A: `itemgetter(1)` picks the age, so `max` finds the oldest person: Grace, 85. Correct.
+      2. B: sorts by age ascending; item 0 is the youngest, `("Linus", 21)`. Wrong.
+      3. C: the key `-age` sorts oldest first, so item 0 is `("Grace", 85)`. Correct.
+      4. D: `min` by age is the youngest, Linus. Wrong.
+      5. E: the longest names are `"Grace"` and `"Linus"`, both 5 letters. When several items tie for the maximum, `max` returns the **first** one it met, which is Grace. Correct.
+      6. So the answer is **A, C and E**.
+
+  - id: q031
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "What does this code print?"
+    code: |
+      fs = [lambda: i * 2 for i in range(3)]
+      print([f() for f in fs])
+    options:
+      - "`[0, 2, 4]`"
+      - "`[4, 4, 4]`"
+      - "`[0, 0, 0]`"
+      - "`[2, 2, 2]`"
+    answer: B
+    solution: |
+      1. Each lambda refers to the **variable** `i`, not to the value `i` had when the lambda was made.
+      2. The lambdas are only called after the comprehension has finished, when `i` is 2.
+      3. So every call returns `2 * 2 = 4`: `[4, 4, 4]`, option **B**. This is the late-binding closure trap.
+      4. A is what you get with the fix `lambda i=i: i * 2`, which binds the current value as a default argument.
+      5. C would need `i` to be 0 at call time; D would need `i` to be 1.
+
+  - id: q032
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "What does this code print?"
+    code: |
+      print(list(map(lambda a, b: a * b, [1, 2, 3], [10, 20])))
+    options:
+      - "`[10, 40, 3]`"
+      - "A `TypeError`, because the lists have different lengths"
+      - "`[10, 40]`"
+      - "`[10, 40, 0]`"
+    answer: C
+    solution: |
+      1. With two sequences, `map` calls the function with one item from each: `f(1, 10)`, `f(2, 20)`, ...
+      2. `1 * 10 = 10`, `2 * 20 = 40`.
+      3. The second list then runs out. Like `zip`, `map` silently stops at the shortest input, so the `3` is ignored.
+      4. Output `[10, 40]`, option **C**.
+      5. A and D invent a value for the missing partner. B is wrong: Python raises no error; that silence is exactly why the lesson lists it as a common mistake.
+
+  - id: q033
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "Using the lesson's `compose(f, g)` (runs `g` first) and `pipe(*fs)` (runs left to right), which expressions evaluate to `'abc'` when `s = \"  ABC \"`? Select all that apply."
+    options:
+      - "`pipe(str.strip, str.lower)(s)`"
+      - "`compose(str.strip, str.lower)(s)`"
+      - "`compose(str.lower, str.strip)(s)`"
+      - "`pipe(str.lower)(s)`"
+      - "`compose(len, str.strip)(s)`"
+    answer: [A, B, C]
+    solution: |
+      1. A: strip first gives `'ABC'`, then lower gives `'abc'`. Correct.
+      2. B: `compose(f, g)` runs `g` first, so `str.lower` runs first: `'  abc '`, then `str.strip`: `'abc'`. Correct.
+      3. C: strip first, then lower: `'abc'`. Correct.
+      4. B and C give the same answer because lowering and stripping do not affect each other here; in general the order of composition matters (`inc` and `dbl` in the lesson gave 11 versus 12).
+      5. D only lowers: `'  abc '`, still with spaces. Wrong.
+      6. E returns `len('ABC')`, the number `3`. Wrong.
+      7. So the answer is **A, B and C**.
+
+  - id: q034
+    lesson: 2
+    level: advanced
+    type: single
+    q: "What does this code print?"
+    code: |
+      twice = lambda f: lambda x: f(f(x))
+      add3 = lambda x: x + 3
+      print(twice(add3)(0), twice(twice)(add3)(0))
+    options:
+      - "`6 9`"
+      - "`6 6`"
+      - "`3 12`"
+      - "`6 12`"
+    answer: D
+    solution: |
+      1. `twice(f)` is the function that applies `f` two times.
+      2. `twice(add3)(0) = add3(add3(0)) = add3(3) = 6`.
+      3. `twice(twice)` is `lambda x: twice(twice(x))`. Applied to `add3`, it gives `twice(twice(add3))`.
+      4. `twice(add3)` adds 3 twice, i.e. adds 6. Then `twice` of that applies the "add 6" function twice, i.e. adds 12.
+      5. So `twice(twice)(add3)(0) = 12`. Output `6 12`, option **D**.
+      6. A assumes `twice(twice)` applies `add3` three times. B assumes it is the same as `twice(add3)`. C gets the first part wrong (it applies `add3` once).
+
+  - id: q035
+    lesson: 2
+    level: advanced
+    type: multi
+    q: "Using the lesson's validator combinators, `strong = all_of(min_length(6), contains(str.isdigit), negate(contains(str.isspace)))`. For which passwords is `strong(pw)` `True`? Select all that apply."
+    code: |
+      def min_length(n):
+          return lambda s: len(s) >= n
+
+      def contains(test):
+          return lambda s: any(test(ch) for ch in s)
+
+      def negate(p):
+          return lambda s: not p(s)
+
+      def all_of(*ps):
+          return lambda s: all(p(s) for p in ps)
+    options:
+      - "`\"abc123\"`"
+      - "`\"abcdef\"`"
+      - "`\"abc 12 3\"`"
+      - "`\"123456\"`"
+      - "`\"a1\"`"
+    answer: [A, D]
+    solution: |
+      1. `strong` is true only when all three predicates hold: length at least 6, at least one digit, and **no** whitespace character.
+      2. A, `"abc123"`: length 6, has digits, no spaces. True.
+      3. B, `"abcdef"`: no digit. False.
+      4. C, `"abc 12 3"`: length 8 and has digits, but `contains(str.isspace)` is true, so its negation is false. False.
+      5. D, `"123456"`: length 6, all digits, no spaces. True (nothing requires a letter).
+      6. E, `"a1"`: length 2, too short. False.
+      7. So the answer is **A and D**.
+
+  - id: q036
+    lesson: 2
+    level: advanced
+    type: single
+    q: "What does this code print?"
+    code: |
+      fs = [lambda x, k=k: x * k for k in range(3)]
+      print([f(10) for f in fs], fs[2](10, 5))
+    options:
+      - "`[20, 20, 20] 50`"
+      - "`[0, 10, 20] 20`"
+      - "`[0, 10, 20] 50`"
+      - "A `TypeError`, because the lambdas take one argument"
+    answer: C
+    solution: |
+      1. `k=k` makes `k` a **parameter** whose default value is fixed when each lambda is created: 0, 1 and 2. This is the lesson's fix for the late-binding trap.
+      2. Calling each with one argument uses the default: `10 * 0, 10 * 1, 10 * 2 = [0, 10, 20]`.
+      3. `fs[2](10, 5)` passes a second argument, which overrides the default `k = 2`: `10 * 5 = 50`.
+      4. Output `[0, 10, 20] 50`, option **C**.
+      5. A is the late-binding result, which the default argument avoids. B ignores the explicit second argument. D is wrong: each lambda has two parameters, the second with a default, so both one and two arguments are accepted.
+
+  - id: q037
+    lesson: 2
+    level: advanced
+    type: multi
+    q: "Which statements about currying and partial application are true? Select all that apply."
+    options:
+      - "Currying turns a function of several arguments into a chain of functions of one argument each, so `f(a, b, c)` becomes `f(a)(b)(c)`"
+      - "Partial application fixes some arguments of a function and gives back a function of the remaining ones"
+      - "`partial(int, base=2)(\"101\")` evaluates to `5`"
+      - "A curried function cannot be partially applied"
+      - "`partial(power, 2)`, with `power(base, exponent)`, fixes the exponent to 2"
+    answer: [A, B, C]
+    solution: |
+      1. A is the lesson's definition of currying. True.
+      2. B is the lesson's definition of partial application. True.
+      3. C: `partial(int, base=2)` is a function that parses binary strings; `int("101", base=2) = 5`. True (the lesson's `parse_binary`).
+      4. D is false: with a curried function, partial application "comes for free", as in `add_ten = curried_add(10)`.
+      5. E is false: a positional argument to `partial` fills the **first** parameter, `base`. `partial(power, 2)` is `two_to_the`, and `partial(power, exponent=2)` is `square`.
+      6. So the answer is **A, B and C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Folds and recursion schemes
+  # ------------------------------------------------------------------
+  - id: q038
+    lesson: 3
+    level: basic
+    type: single
+    q: "What does `reduce(lambda acc, x: acc + x, [1, 2, 3, 4], 10)` return? (`reduce` is `functools.reduce`.)"
+    options:
+      - "`10`"
+      - "`30`"
+      - "`20`"
+      - "A `TypeError`, because the starting value must come first"
+    answer: C
+    solution: |
+      1. `reduce(f, xs, z)` is a left fold: the list comes second and the starting value third.
+      2. Start with `acc = 10`.
+      3. `x = 1`: `acc = 11`. `x = 2`: `acc = 13`. `x = 3`: `acc = 16`. `x = 4`: `acc = 20`.
+      4. The answer is **20**, option C.
+      5. A ignores the list. B adds the starting value twice (or the list twice). D is wrong: `functools.reduce` takes the list before the starting value, as the lesson points out.
+
+  - id: q039
+    lesson: 3
+    level: basic
+    type: single
+    q: "In the lesson's `foldr(f, z, xs)` and in `functools.reduce(f, xs, z)`, in what order does each pass its two arguments to `f`?"
+    options:
+      - "Both call `f(element, acc)`"
+      - "Both call `f(acc, element)`"
+      - "`foldr` calls `f(acc, element)`; `reduce` calls `f(element, acc)`"
+      - "`foldr` calls `f(element, acc)`; `reduce` calls `f(acc, element)`"
+    answer: D
+    solution: |
+      1. The lesson stresses the argument order: `foldr` passes **element first, accumulated result second**, matching Haskell's `foldr`.
+      2. `foldl`, and therefore `reduce`, passes the **accumulator first and the element second**.
+      3. So the answer is **D**.
+      4. A and B treat the two folds as the same; C swaps them. Getting this wrong is the first common mistake in the lesson: for a non-symmetric operation such as `-` or list building, the result is nonsense.
+
+  - id: q040
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Which pairs (operation, starting value) form a **monoid**, an associative operation with that value as identity? Select all that apply."
+    options:
+      - "`(*, 1)` on numbers"
+      - "`(or, True)` on booleans"
+      - "`(and, True)` on booleans"
+      - "list concatenation with `[]`"
+      - "`(**, 1)` on numbers"
+    answer: [A, C, D]
+    solution: |
+      1. Check two things: is the operation associative, and is the value an identity (`z op a = a op z = a`)?
+      2. A: multiplication is associative and `1 * a = a * 1 = a`. Monoid.
+      3. B: `or` is associative, but `True` is not its identity: `True or False` is `True`, not `False`. The identity for `or` is `False`. Not a monoid with this value.
+      4. C: `and` is associative and `True and a = a`. Monoid.
+      5. D: concatenation is associative and `[] + xs = xs + [] = xs`. Monoid.
+      6. E: exponentiation is not associative: `(2 ** 3) ** 2 = 64` but `2 ** (3 ** 2) = 512`. Not a monoid.
+      7. So the answer is **A, C and D**.
+
+  - id: q041
+    lesson: 3
+    level: basic
+    type: single
+    q: "What does `list(itertools.accumulate([1, 2, 3, 4]))` return?"
+    options:
+      - "`10`"
+      - "`[1, 3, 6, 10]`"
+      - "`[0, 1, 3, 6, 10]`"
+      - "`[10, 9, 7, 4]`"
+    answer: B
+    solution: |
+      1. `accumulate` is a left **scan**: a fold that reports every intermediate accumulator, using `+` by default.
+      2. Running totals: `1`, `1 + 2 = 3`, `3 + 3 = 6`, `6 + 4 = 10`.
+      3. Result `[1, 3, 6, 10]`, option **B**. Its last value, 10, is the fold's result.
+      4. A is the fold (`sum`), not the scan. C includes a starting 0, which `accumulate` does not add unless you pass `initial=0`. D is a scan from the right.
+
+  - id: q042
+    lesson: 3
+    level: basic
+    type: single
+    q: "Using the lesson's `unfold`, what does the last line print?"
+    code: |
+      def unfold(step, seed):
+          out = []
+          while True:
+              result = step(seed)
+              if result is None:
+                  return out
+              value, seed = result
+              out.append(value)
+
+      print(unfold(lambda n: None if n == 0 else (n, n - 1), 3))
+    options:
+      - "`[3, 2, 1]`"
+      - "`[3, 2, 1, 0]`"
+      - "`[2, 1, 0]`"
+      - "`[1, 2, 3]`"
+    answer: A
+    solution: |
+      1. An unfold produces a list from a seed. Each step either returns `None` (stop) or `(value, next_seed)`.
+      2. Seed 3: not 0, so emit 3 and continue with 2.
+      3. Seed 2: emit 2, continue with 1. Seed 1: emit 1, continue with 0.
+      4. Seed 0: the step returns `None`, so stop. Result `[3, 2, 1]`, option **A**.
+      5. B wrongly emits the seed 0, but the step stops before emitting anything for it. C emits the next seed instead of the value. D reverses the order: values are appended as they are produced.
+
+  - id: q043
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Which statements about **structural recursion** on lists are true? Select all that apply."
+    options:
+      - "It has one case for the empty list and one for a head followed by a tail"
+      - "The recursive call is made on the tail of the list"
+      - "Each call works on a strictly smaller list, so the recursion must stop"
+      - "In Python, taking the tail with `xs[1:]` costs $O(1)$"
+      - "Haskell's lists, like the lesson's linked pairs, give the tail in $O(1)$"
+    answer: [A, B, C, E]
+    solution: |
+      1. A list is either empty or a head followed by a tail; a structurally recursive function has one case for each form. A is true.
+      2. B is true: for example `total(x : xs) = x + total(xs)` recurses on `xs`.
+      3. C is true: the lesson says this is why structural recursion is easy to get right.
+      4. D is false: slicing **copies** the rest of the list, which costs $O(n)$. The lesson notes that this makes the Python versions slow on long lists.
+      5. E is true: a linked list's tail is already there, so taking it is $O(1)$.
+      6. So the answer is **A, B, C and E**.
+
+  - id: q044
+    lesson: 3
+    level: basic
+    type: multi
+    q: "In which of these `return` statements is the recursive call a **tail call**? Select all that apply."
+    options:
+      - "`return total_acc(xs[1:], acc + xs[0])`"
+      - "`return xs[0] + total(xs[1:])`"
+      - "`return 1 + count(xs[1:])`"
+      - "`return go(n - 1, acc * n)`"
+      - "`return max(xs[0], biggest(xs[1:]))`"
+    answer: [A, D]
+    solution: |
+      1. A tail call is a call that is the very last thing the function does: its result is returned unchanged.
+      2. A: the result of `total_acc(...)` is returned directly; the addition happens before the call, in the argument. Tail call.
+      3. B: after `total` returns, the function still has to add `xs[0]`. Not a tail call.
+      4. C: after `count` returns, it still adds 1. Not a tail call.
+      5. D: the result of `go(...)` is returned directly. Tail call.
+      6. E: after `biggest` returns, `max` still has to be called. Not a tail call.
+      7. So the answer is **A and D**.
+
+  - id: q045
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "What does this code print?"
+    code: |
+      def foldr(f, z, xs):
+          if not xs:
+              return z
+          return f(xs[0], foldr(f, z, xs[1:]))
+
+      print(foldr(lambda x, acc: x - acc, 0, [1, 2, 3, 4]))
+    options:
+      - "`-10`"
+      - "`-2`"
+      - "`2`"
+      - "`10`"
+    answer: B
+    solution: |
+      1. `foldr` brackets from the right: `1 - (2 - (3 - (4 - 0)))`.
+      2. Innermost first: `4 - 0 = 4`.
+      3. `3 - 4 = -1`.
+      4. `2 - (-1) = 3`.
+      5. `1 - 3 = -2`. The answer is **B**.
+      6. A, `-10`, is the left fold `((((0 - 1) - 2) - 3) - 4)`: the bracketing of `reduce`, not `foldr`. C, `2`, is the right fold of only `[1, 2, 3]`, dropping the 4. D, `10`, treats the operation as `+`. Subtraction is not associative, so the bracketing matters.
+
+  - id: q046
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "What does `reduce(lambda acc, x: [x] + acc, [\"a\", \"b\", \"c\"], [])` return?"
+    options:
+      - "`['a', 'b', 'c']`"
+      - "`'cba'`"
+      - "`[['a'], ['b'], ['c']]`"
+      - "`['c', 'b', 'a']`"
+    answer: D
+    solution: |
+      1. `reduce` is a left fold: start with `acc = []` and take the elements from the left.
+      2. `x = "a"`: `acc = ["a"] + [] = ["a"]`.
+      3. `x = "b"`: `acc = ["b"] + ["a"] = ["b", "a"]`.
+      4. `x = "c"`: `acc = ["c"] + ["b", "a"] = ["c", "b", "a"]`.
+      5. The answer is **D**: putting each element in front of what you have so far reverses the list, the lesson's "natural foldl".
+      6. A would need `acc + [x]`. B confuses a list of strings with one string. C would need the accumulator to collect `[x]` without concatenating.
+
+  - id: q047
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "With the lesson's `foldr(f, z, xs)`, what does `foldr(lambda x, acc: f\"({x}*{acc})\", \"1\", [2, 3])` return?"
+    options:
+      - "`'(2*(3*1))'`"
+      - "`'((1*2)*3)'`"
+      - "`'(3*(2*1))'`"
+      - "`'6'`"
+    answer: A
+    solution: |
+      1. `foldr` combines from the right: `f(2, f(3, "1"))`.
+      2. Inner call: `f(3, "1")` is `"(3*1)"`.
+      3. Outer call: `f(2, "(3*1)")` is `"(2*(3*1))"`.
+      4. The answer is **A**: the string shows the right-nested bracketing of `foldr`, as in the lesson's "show the shape" example.
+      5. B is the left fold's shape `((z * x1) * x2)`. C reverses the elements. D evaluates the product, but the function builds text and never multiplies.
+
+  - id: q048
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: "With the lesson's `foldr(f, z, xs)` and `from functools import reduce`, which expressions evaluate to `[2, 4, 6]`? Select all that apply."
+    options:
+      - "`foldr(lambda x, acc: [2 * x] + acc, [], [1, 2, 3])`"
+      - "`foldr(lambda x, acc: acc + [2 * x], [], [1, 2, 3])`"
+      - "`reduce(lambda acc, x: acc + [2 * x], [1, 2, 3], [])`"
+      - "`reduce(lambda acc, x: [2 * x] + acc, [1, 2, 3], [])`"
+      - "`list(map(lambda x: 2 * x, [1, 2, 3]))`"
+    answer: [A, C, E]
+    solution: |
+      1. A: `foldr` works from the right and puts each new item at the **front**: `[6]`, then `[4, 6]`, then `[2, 4, 6]`. Correct. This is the lesson's `map` as a fold.
+      2. B: from the right, appending at the **end**: `[6]`, `[6, 4]`, `[6, 4, 2]`. Reversed, wrong.
+      3. C: from the left, appending at the end: `[2]`, `[2, 4]`, `[2, 4, 6]`. Correct.
+      4. D: from the left, putting each item at the front: `[2]`, `[4, 2]`, `[6, 4, 2]`. Reversed, wrong.
+      5. E: plain `map`. Correct.
+      6. So the answer is **A, C and E**. The rule of thumb: the direction of the fold and the end you add to must match to keep the order.
+
+  - id: q049
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "What happens when this line runs?"
+    code: |
+      from functools import reduce
+      print(reduce(lambda acc, w: acc + len(w), ["ab", "cde"]))
+    options:
+      - "It prints `5`"
+      - "It prints `ab3`"
+      - "It raises a `TypeError`"
+      - "It prints `3`"
+    answer: C
+    solution: |
+      1. With no starting value, `reduce` uses the **first element** as the starting accumulator and folds over the rest.
+      2. So `acc = "ab"` (a string), and the only step is `acc + len("cde")`, that is `"ab" + 3`.
+      3. Adding a string and an integer raises `TypeError: can only concatenate str (not "int") to str`. The answer is **C**.
+      4. A is what `reduce(lambda acc, w: acc + len(w), ["ab", "cde"], 0)` gives: the lesson's advice is to always pass the starting value when the accumulator has a different type from the elements.
+      5. B would need Python to convert 3 to a string automatically, which it never does. D counts only the second word.
+
+  - id: q050
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "Using the lesson's tree representation (`None` or `(left, value, right)`), what does the last line print?"
+    code: |
+      tree = (((None, 1, None), 3, None), 5, ((None, 7, None), 8, (None, 9, None)))
+
+      def fold_tree(node, z, t):
+          if t is None:
+              return z
+          left, v, right = t
+          return node(fold_tree(node, z, left), v, fold_tree(node, z, right))
+
+      print(fold_tree(lambda l, v, r: l + r + (1 if v % 2 else 0), 0, tree))
+    options:
+      - "`6`"
+      - "`5`"
+      - "`25`"
+      - "`3`"
+    answer: B
+    solution: |
+      1. `fold_tree` replaces every empty tree by `z = 0` and every node by `node(left_result, value, right_result)`.
+      2. The node function adds the two subtree results, plus 1 if the node's value is odd. So the fold **counts the odd values**.
+      3. The values are 1, 3, 5, 7, 8, 9. The odd ones are 1, 3, 5, 7, 9: five of them.
+      4. The answer is **5**, option B.
+      5. A counts every node (`size`). C adds the odd values instead of counting them. D is the tree's height.
+
+  - id: q051
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: "Which statements about `foldr`, `foldl` and `reduce` are true? Select all that apply."
+    options:
+      - "`foldl` brackets as $((z \\oplus x_1) \\oplus x_2) \\oplus \\ldots$"
+      - "`functools.reduce` takes the list before the starting value: `reduce(f, xs, z)`"
+      - "`foldr` is the natural choice for rebuilding a list in order, as in `map` and `filter`"
+      - "`foldl` and `foldr` give the same result for every operation and starting value"
+      - "`itertools.accumulate` is a scan from the right"
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the left fold starts by combining `z` with the first element.
+      2. B is true, and easy to get wrong.
+      3. C is true: the lesson's table lists `map` and `filter` as natural right folds (with `[g(x)] + acc`).
+      4. D is false: they agree only for a monoid (associative operation with an identity start). Subtraction gives `2` and `-6` for `[1, 2, 3]` with start 0.
+      5. E is false: `accumulate` is a **left** scan (Haskell's `scanl`).
+      6. So the answer is **A, B and C**.
+
+  - id: q052
+    lesson: 3
+    level: advanced
+    type: single
+    q: "In Haskell, which of these expressions finishes and gives an answer? (`[1 ..]` is the infinite list 1, 2, 3, ...)"
+    options:
+      - "`foldl (\\acc x -> acc || x > 10) False [1 ..]`"
+      - "`sum [1 ..]`"
+      - "`foldr (\\x acc -> x > 10 || acc) False [1 ..]`"
+      - "`length [1 ..]`"
+    answer: C
+    solution: |
+      1. Haskell is lazy: a value is computed only when needed.
+      2. C: `foldr f False (1 : rest)` is `1 > 10 || foldr f False rest`. The left side of `||` is false, so `||` looks at the right, which unfolds to the next element, and so on. At `x = 11`, the left side is `True`, and `||` stops without ever looking at `acc`, so the rest of the infinite list is never touched. Result: `True`. This is the lesson's aside on folds in a lazy language.
+      3. A: `foldl` must walk to the **end** of the list before it can return its accumulator, and an infinite list has no end. It never finishes, even though the answer is "obviously" `True`.
+      4. B and D also need every element, so they never finish.
+      5. So the answer is **C**.
+    lang: haskell
+
+  - id: q053
+    lesson: 3
+    level: advanced
+    type: multi
+    q: "Which statements about recursion schemes are true? Select all that apply."
+    options:
+      - "A fold over a data type is called a **catamorphism**"
+      - "An **anamorphism** is a fold that consumes a list from the right"
+      - "A **hylomorphism** is an unfold followed by a fold"
+      - "Computing a factorial as `product(unfold(countdown, n))` is an example of a hylomorphism"
+      - "An unfold consumes a list to produce a single value"
+    answer: [A, C, D]
+    solution: |
+      1. The lesson names the three schemes from the "Bananas" paper by Meijer, Fokkinga and Paterson.
+      2. A is true: catamorphism (from *kata*, "downwards") is the fold.
+      3. B is false: anamorphism is the **unfold**, which produces a structure from a seed.
+      4. C is true: unfold to get the pieces, fold to combine them.
+      5. D is true: unfold the numbers `n, n-1, ..., 1`, then fold them with multiplication. The lesson gives exactly this example.
+      6. E is false: that describes a fold. An unfold goes the other way, from a seed to a list.
+      7. So the answer is **A, C and D**.
+
+  - id: q054
+    lesson: 3
+    level: advanced
+    type: single
+    q: "What does this code print?"
+    code: |
+      from functools import reduce
+
+      def unfold(step, seed):
+          out = []
+          while (r := step(seed)) is not None:
+              value, seed = r
+              out.append(value)
+          return out
+
+      def digits(n):
+          return unfold(lambda m: None if m == 0 else (m % 10, m // 10), n)
+
+      def rev(n):
+          return reduce(lambda acc, d: acc * 10 + d, digits(n), 0)
+
+      print(digits(9300), rev(9300))
+    options:
+      - "`[9, 3, 0, 0] 9300`"
+      - "`[0, 0, 3, 9] 0039`"
+      - "`[0, 0, 3, 9] 9300`"
+      - "`[0, 0, 3, 9] 39`"
+    answer: D
+    solution: |
+      1. `digits` unfolds by taking `m % 10` and continuing with `m // 10`, so it yields digits from least to most significant.
+      2. `9300`: emit 0, seed 930; emit 0, seed 93; emit 3, seed 9; emit 9, seed 0; stop. `digits(9300) = [0, 0, 3, 9]`.
+      3. `rev` is a left fold that reads the digits as a decimal number: `acc = 0`, then `0*10 + 0 = 0`, `0*10 + 0 = 0`, `0*10 + 3 = 3`, `3*10 + 9 = 39`.
+      4. Output `[0, 0, 3, 9] 39`, option **D**. The leading zeros of the reversed number simply vanish, because a number has no leading zeros.
+      5. A lists the digits most-significant first, which this unfold does not. B prints `0039`, but `rev` returns an integer, not a string. C ignores the fold and assumes `rev` gives back the original.
+
+  - id: q055
+    lesson: 3
+    level: advanced
+    type: single
+    q: "Which of these Python functions correctly sums a list of 100,000 numbers, without crashing?"
+    code: |
+      import operator
+      from functools import reduce
+
+      def total_a(xs):
+          return 0 if not xs else xs[0] + total_a(xs[1:])
+
+      def total_b(xs, acc=0):
+          return acc if not xs else total_b(xs[1:], acc + xs[0])
+
+      def total_c(xs):
+          return reduce(operator.add, xs, 0)
+
+      def total_d(xs):
+          return 0 if not xs else total_d(xs[:-1]) + xs[-1]
+    options:
+      - "`total_a`"
+      - "`total_b`"
+      - "`total_c`"
+      - "`total_d`"
+    answer: C
+    solution: |
+      1. Python keeps every unfinished call on its call stack and stops at its recursion limit (about 1000 frames) with `RecursionError`.
+      2. `total_a` and `total_d` make one nested call per element, so 100,000 calls would be pending. Both crash.
+      3. `total_b` is **tail-recursive**: nothing is left to do after the recursive call. In Scheme or OCaml that would run in constant stack space, but Python deliberately does **not** eliminate tail calls, so it still makes 100,000 nested calls and crashes. This is the trap.
+      4. `total_c` uses `reduce`, which is a loop with one accumulator: constant stack space. It works.
+      5. The answer is **C**, matching the lesson's rule: think recursively, then write a loop or use `reduce` in Python.
+
+  - id: q056
+    lesson: 3
+    level: advanced
+    type: multi
+    q: "You split a long list into chunks, fold each chunk with `foldl(op, z, chunk)` on a different machine, then fold the chunk results together with `foldl(op, z, results)`. For which `(op, z)` is the answer always the same as one fold over the whole list? Select all that apply."
+    options:
+      - "`(+, 0)`"
+      - "`(max, -inf)`"
+      - "`(-, 0)`"
+      - "string concatenation with `\"\"`"
+      - "`(lambda acc, x: acc * 2 + x, 0)`"
+    answer: [A, B, D]
+    solution: |
+      1. Splitting into chunks changes the bracketing. The result is safe exactly when the operation is associative and `z` is an identity: a **monoid**. This is the lesson's point about big-data "reduce" steps.
+      2. A: addition with 0 is a monoid. Safe.
+      3. B: `max` with $-\infty$ is a monoid. Safe.
+      4. C: subtraction is not associative. For `[1, 2, 3, 4]` in chunks `[1, 2]` and `[3, 4]`: chunk results `-3` and `-7`, combined `(0 - (-3)) - (-7) = 10`, but one fold gives `-10`. Not safe.
+      5. D: concatenation with `""` is a monoid, and the chunks are combined in order. Safe.
+      6. E: this reads digits as a binary number, which depends on position. For `[1, 0, 1, 1]` in chunks `[1, 0]` and `[1, 1]`: chunk results 2 and 3, combined `(0*2 + 2)*2 + 3 = 7`, but one fold gives 11. Not safe.
+      7. So the answer is **A, B and D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: A first look at Haskell
+  # ------------------------------------------------------------------
+  - id: q057
+    lesson: 4
+    level: basic
+    type: single
+    q: "What does GHCi print for `min 5 2 + 10`?"
+    lang: haskell
+    options:
+      - "`12`"
+      - "`5`"
+      - "`2`"
+      - "`15`"
+    answer: A
+    solution: |
+      1. In Haskell, function application binds tighter than any operator.
+      2. So `min 5 2 + 10` means `(min 5 2) + 10`.
+      3. `min 5 2 = 2`, and `2 + 10 = 12`. The answer is **A**.
+      4. B is `min 5 (2 + 10) = 5`: it treats `2 + 10` as the second argument, which would need brackets. C forgets the `+ 10`. D adds 10 to the maximum.
+
+  - id: q058
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which Haskell expressions evaluate to `3`? Select all that apply."
+    lang: haskell
+    options:
+      - "`` 7 `div` 2 ``"
+      - "`div 7 2`"
+      - "`7 / 2`"
+      - "`` 7 `mod` 4 ``"
+      - "`2 ^ 3`"
+    answer: [A, B, D]
+    solution: |
+      1. A: `div` is integer division, and backticks turn a two-argument function into an operator: `` 7 `div` 2 `` is `div 7 2 = 3`. Yes.
+      2. B: the same call written as an ordinary function application. Yes.
+      3. C: `/` is fractional division, so `7 / 2 = 3.5`. No.
+      4. D: `mod` is the remainder: `7 = 1 * 4 + 3`, so `3`. Yes.
+      5. E: `^` is exponentiation: `2 ^ 3 = 8`. No.
+      6. So the answer is **A, B and D**.
+
+  - id: q059
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which statements about Haskell's basic types are true? Select all that apply."
+    options:
+      - "`String` is the same type as `[Char]`"
+      - "`Int` is unbounded, like Python's `int`"
+      - "`Integer` is unbounded, so `2 ^ 100 :: Integer` is computed exactly"
+      - "Every element of a list must have the same type"
+      - "Every component of a tuple must have the same type"
+    answer: [A, C, D]
+    solution: |
+      1. A is true: the lesson's table says a `String` *is* a list of `Char`.
+      2. B is false: `Int` is fixed size (64 bits on usual machines) and wraps around; `(2 :: Int) ^ 64` is `0`.
+      3. C is true: `Integer` is the unbounded type.
+      4. D is true: `[1, True]` is a type error.
+      5. E is false: `(1, True)` is a perfectly good `(Int, Bool)`. Tuples have a fixed size, and their components may differ.
+      6. So the answer is **A, C and D**.
+
+  - id: q060
+    lesson: 4
+    level: basic
+    type: single
+    q: "GHCi reports `fst :: (a, b) -> a`. What are the lower-case `a` and `b`?"
+    lang: haskell
+    options:
+      - "The names of `fst`'s two arguments"
+      - "Type variables: `fst` works for pairs of any two types and returns a value of the first type"
+      - "Abbreviations for the types `Array` and `Bool`"
+      - "Placeholders that you must replace with real types before the code compiles"
+    answer: B
+    solution: |
+      1. In a type, a lower-case name is a **type variable**, standing for any type.
+      2. So `(a, b) -> a` says: give `fst` a pair whose components have any types `a` and `b`, and it returns something of type `a`. A function like this is **polymorphic**. The answer is **B**.
+      3. A is wrong: `fst` takes **one** argument, a pair, and a type signature never names arguments.
+      4. C is wrong: concrete types such as `Bool` start with a capital letter.
+      5. D is wrong: GHC fills them in at each use; `fst (1, True)` and `fst ('x', "y")` both compile.
+
+  - id: q061
+    lesson: 4
+    level: basic
+    type: single
+    q: "What does GHCi print for `[2, 4 .. 12]`?"
+    lang: haskell
+    options:
+      - "`[2,4,12]`"
+      - "`[2,4,6,8,10]`"
+      - "`[2,4,6,8,10,12]`"
+      - "`[4,6,8,10,12]`"
+    answer: C
+    solution: |
+      1. `[a, b .. c]` is a range that starts at `a`, steps by `b - a`, and goes up to `c`, **including** `c` when it is reached.
+      2. Start 2, step 2: 2, 4, 6, 8, 10, 12.
+      3. GHCi shows lists without spaces: `[2,4,6,8,10,12]`, option **C**.
+      4. A reads the notation as a literal list of three items. B stops before the end, as Python's `range` would. D drops the first element.
+
+  - id: q062
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which Haskell expressions evaluate to the string `\"abcd\"`? Select all that apply."
+    lang: haskell
+    options:
+      - "`\"ab\" ++ \"cd\"`"
+      - "`concat [\"ab\", \"cd\"]`"
+      - "`'a' : \"bcd\"`"
+      - "`\"ab\" + \"cd\"`"
+      - "`['a', 'b'] ++ \"cd\"`"
+    answer: [A, B, C, E]
+    solution: |
+      1. A: `++` joins two lists, and strings are lists of `Char`. Yes.
+      2. B: `concat` joins a list of lists. Yes.
+      3. C: `:` (cons) puts the character `'a'` on the front of the list `"bcd"`. Yes.
+      4. D: `+` needs a number type, and `String` is not one, so this is a type error (a common mistake in the lesson).
+      5. E: `['a', 'b']` **is** the string `"ab"`, because `String` is `[Char]`. Joining gives `"abcd"`. Yes.
+      6. So the answer is **A, B, C and E**.
+
+  - id: q063
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which Haskell expressions are functions that **double** a number? Select all that apply."
+    lang: haskell
+    options:
+      - "`(2 *)`"
+      - "`(* 2)`"
+      - "`\\x -> x * 2`"
+      - "`(^ 2)`"
+      - "`(2 ^)`"
+    answer: [A, B, C]
+    solution: |
+      1. A **section** is an operator with one side filled in.
+      2. A: `(2 *)` is `\x -> 2 * x`. Doubles.
+      3. B: `(* 2)` is `\x -> x * 2`. Doubles.
+      4. C: a lambda written out in full. Doubles.
+      5. D: `(^ 2)` is `\x -> x ^ 2`, which **squares**.
+      6. E: `(2 ^)` is `\x -> 2 ^ x`, a power of two.
+      7. So the answer is **A, B and C**. For `*` the two sections agree because multiplication is commutative; for `^` (or `-`, `/`) the side you fill in matters.
+
+  - id: q064
+    lesson: 4
+    level: basic
+    type: single
+    q: "A function has the equation `f (x : xs) = ...`, and you call `f \"haskell\"`. What are `x` and `xs`?"
+    lang: haskell
+    options:
+      - "`x = \"h\"` and `xs = \"askell\"`"
+      - "`x = 'h'` and `xs = 'askell'`"
+      - "`x = \"haskell\"` and `xs = []`"
+      - "`x = 'h'` and `xs = \"askell\"`"
+    answer: D
+    solution: |
+      1. The pattern `(x : xs)` matches any non-empty list and names its **head** `x` and its **tail** `xs`.
+      2. `"haskell"` is the list `'h' : 'a' : 's' : ...`. Its head is the character `'h'`, and its tail is the string `"askell"`.
+      3. So the answer is **D**.
+      4. A gives the head as a one-character **string**, but the head of a `[Char]` is a `Char`. B writes the tail in single quotes, which in Haskell is only for single characters. C confuses `(x : xs)` with a one-element list.
+
+  - id: q065
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "What does GHCi print for `foldr (-) 10 [1, 2, 3]`?"
+    lang: haskell
+    options:
+      - "`4`"
+      - "`-8`"
+      - "`2`"
+      - "`-16`"
+    answer: B
+    solution: |
+      1. `foldr` replaces each `:` by the function and `[]` by the start value: `1 - (2 - (3 - 10))`.
+      2. Innermost first: `3 - 10 = -7`.
+      3. `2 - (-7) = 9`.
+      4. `1 - 9 = -8`. The answer is **B**.
+      5. A, 4, is `foldl (-) 10 [1, 2, 3] = ((10 - 1) - 2) - 3`. C, 2, is `foldr (-) 0 [1, 2, 3]`, ignoring the start value 10. D, `-16`, subtracts everything from `-10`.
+
+  - id: q066
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "What does GHCi print for `(sum . map (^ 2) . filter odd) [1 .. 5]`?"
+    lang: haskell
+    options:
+      - "`55`"
+      - "`81`"
+      - "`35`"
+      - "`9`"
+    answer: C
+    solution: |
+      1. `.` is composition, right to left: the pipeline runs `filter odd` first, then `map (^ 2)`, then `sum`.
+      2. `filter odd [1 .. 5]` gives `[1,3,5]`.
+      3. `map (^ 2)` squares them: `[1,9,25]`.
+      4. `sum` adds them: `35`, option **C**.
+      5. A, 55, is the sum of all squares from 1 to 5 (no filter). B, 81, is $(1+3+5)^2$: summing the odd numbers first and squaring the total, i.e. running the steps in the wrong order. D, 9, sums the odd numbers but forgets to square.
+
+  - id: q067
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "What does GHCi print for `takeWhile (< 20) (iterate (* 3) 1)`?"
+    lang: haskell
+    options:
+      - "`[3,9]`"
+      - "`[1,3,9,27]`"
+      - "Nothing: it runs for ever, because `iterate` builds an infinite list"
+      - "`[1,3,9]`"
+    answer: D
+    solution: |
+      1. `iterate (* 3) 1` is the infinite list `[1, 3, 9, 27, 81, ...]`, starting with `1` itself.
+      2. `takeWhile (< 20)` keeps elements while they are below 20 and stops at the first that is not: 1, 3, 9 are kept, 27 stops it.
+      3. Laziness means only the elements up to 27 are ever computed, so the expression finishes: `[1,3,9]`, option **D**.
+      4. A forgets that `iterate` starts with the seed. B includes 27, which fails the test. C ignores laziness: `takeWhile` never asks for more than it needs.
+
+  - id: q068
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: "Which of these does GHC **reject** (the code does not compile)? Select all that apply."
+    lang: haskell
+    options:
+      - "`length [1, 2, 3] / 2`"
+      - "`fromIntegral (length [1, 2, 3]) / 2`"
+      - "`abs -3`"
+      - "`` 7 `div` 2 ``"
+      - "`\"a\" + \"b\"`"
+    answer: [A, C, E]
+    solution: |
+      1. A is rejected: `length` returns an `Int`, and `/` needs a fractional type. Haskell never converts numbers silently.
+      2. B compiles: `fromIntegral` converts the `Int` to a fractional type, giving `1.5`. This is the lesson's fix for A.
+      3. C is rejected: it parses as `abs - 3`, subtracting 3 from the **function** `abs`, which gives a baffling type error. Write `abs (-3)`.
+      4. D compiles: integer division, `3`.
+      5. E is rejected: strings are joined with `++`; `+` needs a number type.
+      6. So the rejected ones are **A, C and E**.
+
+  - id: q069
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "With this definition, what is `f [10, 3, 5, 1, 7]`?"
+    lang: haskell
+    code: |
+      f :: [Int] -> Int
+      f []             = 0
+      f [x]            = x
+      f (x : y : rest) = x - y + f rest
+    options:
+      - "`18`"
+      - "`11`"
+      - "`4`"
+      - "A run-time error, because the list has an odd length"
+    answer: A
+    solution: |
+      1. Equations are tried top to bottom; the first matching pattern wins. `[x]` matches a one-element list; `(x : y : rest)` matches two or more.
+      2. Application binds tighter than operators, so the last right-hand side is `(x - y) + (f rest)`.
+      3. `f [10, 3, 5, 1, 7]`: two or more elements, so `(10 - 3) + f [5, 1, 7] = 7 + f [5, 1, 7]`.
+      4. `f [5, 1, 7] = (5 - 1) + f [7] = 4 + f [7]`.
+      5. `f [7]` matches `[x]`, giving `7`.
+      6. Total: `7 + 4 + 7 = 18`, option **A**.
+      7. B forgets the final `f [7]` (7 + 4). C is only the middle pair. D is wrong because the `[x]` equation covers the leftover single element, so every list length is handled.
+
+  - id: q070
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "What does GHCi print for `zipWith (*) [1, 2, 3] [4, 5, 6, 7]`?"
+    lang: haskell
+    options:
+      - "`[4,10,18]`"
+      - "`[4,10,18,7]`"
+      - "`[(1,4),(2,5),(3,6)]`"
+      - "A run-time error, because the lists have different lengths"
+    answer: A
+    solution: |
+      1. `zipWith f xs ys` applies `f` to the elements in matching positions: `1 * 4`, `2 * 5`, `3 * 6`.
+      2. It stops when the shorter list runs out, so the extra `7` is ignored.
+      3. Result `[4,10,18]`, option **A**.
+      4. B keeps the unmatched element, which `zipWith` never does. C is `zip`, which pairs elements instead of combining them. D is wrong: stopping at the shorter list is the defined behaviour, like Python's `zip` and two-list `map`.
+
+  - id: q071
+    lesson: 4
+    level: advanced
+    type: single
+    q: "Given the definition below, what does `take 5 xs` evaluate to?"
+    lang: haskell
+    code: |
+      xs :: [Integer]
+      xs = 1 : map (* 2) xs
+    options:
+      - "`[2,4,8,16,32]`"
+      - "`[1,2,3,4,5]`"
+      - "`[1,2,4,8,16]`"
+      - "It never finishes, because `xs` is defined in terms of itself"
+    answer: C
+    solution: |
+      1. Laziness lets a list be defined in terms of itself, like the lesson's `fibs`, as long as each element depends only on earlier ones.
+      2. The first element is `1`. The rest of `xs` is `map (* 2) xs`: each element is double the element before it.
+      3. So `xs = 1 : 2 : 4 : 8 : 16 : ...`, and `take 5 xs` is `[1,2,4,8,16]`, option **C**.
+      4. A forgets that the list starts with the literal `1`. B treats it as counting up. D ignores laziness: to produce the second element, `map` needs only the first, which is already there.
+
+  - id: q072
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "Which statements about lazy evaluation in Haskell are true? Select all that apply."
+    options:
+      - "`take 3 (map (* 2) [1 ..])` evaluates to `[2,4,6]`"
+      - "`length [1 ..]` never finishes"
+      - "`head (filter (> 100) [1 ..])` evaluates to `101`"
+      - "`foldl (+) 0 [1 ..]` eventually gives a result, because `foldl` is lazy"
+      - "A long chain of postponed computations (thunks) can use a lot of memory"
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: `take 3` asks for three elements, so `map` doubles only 1, 2 and 3.
+      2. B is true: to count the elements, `length` must reach the end of the list, and there is none.
+      3. C is true: `head` needs only the first element that passes the filter. The filter checks 1, 2, ..., 101 and stops there.
+      4. D is false: `foldl` cannot return until it has walked the whole list, so on an infinite list it never finishes. Laziness only makes things worse here: it builds a growing chain of unevaluated additions.
+      5. E is true: this is the cost of laziness the lesson mentions, and the reason for the strict `foldl'`.
+      6. So the answer is **A, B, C and E**.
+
+  - id: q073
+    lesson: 4
+    level: advanced
+    type: single
+    q: "Given `describe :: Int -> String` and `putStrLn :: String -> IO ()`, what is the type of `putStrLn . describe`?"
+    lang: haskell
+    options:
+      - "`IO ()`"
+      - "`Int -> String`"
+      - "`String -> IO Int`"
+      - "`Int -> IO ()`"
+    answer: D
+    solution: |
+      1. Composition `f . g` runs `g` first, so its input type is `g`'s input and its output type is `f`'s output.
+      2. Here `g = describe` takes an `Int` and gives a `String`, and `f = putStrLn` takes that `String` and gives an `IO ()`.
+      3. So `putStrLn . describe :: Int -> IO ()`, option **D**: a function that, given a number, returns an action that prints its description. The lesson's `mapM_ (putStrLn . describe) [1, 5, 10]` uses exactly this.
+      4. A is the type of an action already applied to an argument, not of the function. B is `describe` alone, which cannot print. C reverses the roles of the types.
+
+  - id: q074
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "Given `shift :: Int -> Char -> Char` and `encode :: Int -> String -> String`, which expressions can be used as a function of type `String -> String`? Select all that apply."
+    lang: haskell
+    options:
+      - "`encode 3`"
+      - "`map (shift 3)`"
+      - "`encode`"
+      - "`reverse`"
+      - "`shift 3`"
+    answer: [A, B, D]
+    solution: |
+      1. Every Haskell function is curried: `Int -> String -> String` means `Int -> (String -> String)`.
+      2. A: giving `encode` its `Int` leaves `String -> String`. Yes.
+      3. B: `shift 3 :: Char -> Char`, and `map` of a `Char -> Char` function has type `[Char] -> [Char]`, which is `String -> String`. Yes (this is how the lesson defines `encode k = map (shift k)`).
+      4. C: `encode` on its own still needs the `Int` first; its type is `Int -> String -> String`. No.
+      5. D: `reverse :: [a] -> [a]` is polymorphic, so it can be used at `a = Char`, i.e. as `String -> String`. Yes.
+      6. E: `shift 3 :: Char -> Char` works on one character, not a whole string. No.
+      7. So the answer is **A, B and D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Algebraic data types and pattern matching
+  # ------------------------------------------------------------------
+  - id: q075
+    lesson: 5
+    level: basic
+    type: single
+    q: "In the declaration `data Shape = Circle Double | Rect Double Double`, which name is the **type**?"
+    lang: haskell
+    options:
+      - "`Shape`"
+      - "`Circle`"
+      - "`Rect`"
+      - "`Double`, because it appears most often"
+    answer: A
+    solution: |
+      1. In `data T = C1 ... | C2 ...`, the name after `data` is the new **type**, and the names after `=` and `|` are its **constructors**.
+      2. So `Shape` is the type, option **A**, and `Circle` and `Rect` build values of type `Shape`.
+      3. B and C are constructors. Writing `area :: Circle -> Double` is the lesson's first common mistake: `Circle` is not a type.
+      4. D: `Double` is an existing type used for the constructors' fields; it is not what this declaration defines.
+
+  - id: q076
+    lesson: 5
+    level: basic
+    type: multi
+    q: "`Colour` has 3 values (`Red`, `Amber`, `Green`) and `Bool` has 2. Which of these types have **exactly 6** values? Select all that apply."
+    lang: haskell
+    options:
+      - "`(Bool, Colour)`"
+      - "`data T = A Bool | B Colour`"
+      - "`data U = C Colour | D Colour`"
+      - "`Maybe Colour`"
+      - "`Either Colour Colour`"
+    answer: [A, C, E]
+    solution: |
+      1. Products multiply and sums add: that is why these are called algebraic data types.
+      2. A: a pair has one value per combination, $2 \times 3 = 6$. Yes.
+      3. B: either a `Bool` or a `Colour`, $2 + 3 = 5$. No.
+      4. C: two alternatives each holding a `Colour`, $3 + 3 = 6$. Yes.
+      5. D: `Maybe Colour` is `Nothing` or `Just` a colour, $1 + 3 = 4$. No.
+      6. E: `Left` a colour or `Right` a colour, $3 + 3 = 6$. Yes.
+      7. So the answer is **A, C and E**.
+
+  - id: q077
+    lesson: 5
+    level: basic
+    type: single
+    q: "With `safeHead :: [a] -> Maybe a` defined as in the lesson, what is `safeHead []`?"
+    lang: haskell
+    options:
+      - "`Just []`"
+      - "`Nothing`"
+      - "A run-time error, like `head []`"
+      - "`Just Nothing`"
+    answer: B
+    solution: |
+      1. The lesson defines `safeHead [] = Nothing` and `safeHead (x : _) = Just x`.
+      2. The empty list matches the first equation, so the result is `Nothing`, option **B**.
+      3. A wraps the whole list, but `safeHead` returns the first **element**, and there is none.
+      4. C is the behaviour of the unsafe `head`, which is exactly what `safeHead` avoids by putting the missing case in its type.
+      5. D nests two `Maybe`s; the result type is `Maybe a`, one layer only.
+
+  - id: q078
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which statements about `Maybe` and `Either` are true? Select all that apply."
+    options:
+      - "By convention, `Left` carries the error and `Right` carries the result"
+      - "`Right 3` is a value of type `Either String Int`"
+      - "`lookup \"cy\" table + 1` is a type error, because `lookup` returns a `Maybe`"
+      - "A `Maybe Int` can be used anywhere an `Int` is expected"
+      - "`safeDiv 7 0` from the lesson stops the program with an exception"
+    answer: [A, B, C]
+    solution: |
+      1. A is true: `Right` is the "right" answer.
+      2. B is true: `Either String Int` is `Left` a `String` or `Right` an `Int`, and `3` is an `Int`.
+      3. C is true: `lookup` returns `Maybe Int`, and you cannot add 1 to a `Maybe Int`. The type checker makes you handle the missing case first.
+      4. D is false: that is exactly the point of `Maybe`. Absence has a different type, unlike a null reference.
+      5. E is false: `safeDiv 7 0` returns the **value** `Left "division by zero"`; nothing is thrown.
+      6. So the answer is **A, B and C**.
+
+  - id: q079
+    lesson: 5
+    level: basic
+    type: multi
+    q: "With `data Shape = Circle Double | Rect Double Double | Triangle Double Double Double`, which expressions have type `Shape`? Select all that apply."
+    lang: haskell
+    options:
+      - "`Circle 1.5`"
+      - "`Rect 2 3`"
+      - "`Rect 2`"
+      - "`head (map Circle [1, 2])`"
+      - "`Shape 1`"
+    answer: [A, B, D]
+    solution: |
+      1. A constructor is an ordinary function: `Circle :: Double -> Shape`, `Rect :: Double -> Double -> Shape`.
+      2. A: `Circle` given its one field. Type `Shape`.
+      3. B: `Rect` given both fields (the literals become `Double`s). Type `Shape`.
+      4. C: `Rect` given only one field is a partially applied constructor, of type `Double -> Shape`, not a `Shape`.
+      5. D: `map Circle [1, 2]` is a `[Shape]`, and its `head` is a `Shape`. (The lesson maps constructors like this.)
+      6. E: `Shape` is the type, not a constructor, so it cannot be applied to a value.
+      7. So the answer is **A, B and D**.
+
+  - id: q080
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which of these patterns match the list `[5]`? Select all that apply."
+    lang: haskell
+    options:
+      - "`[]`"
+      - "`[x]`"
+      - "`(x : xs)`"
+      - "`(x : y : rest)`"
+      - "`_`"
+    answer: [B, C, E]
+    solution: |
+      1. `[5]` is `5 : []`: one element followed by the empty list.
+      2. A: `[]` matches only the empty list. No.
+      3. B: `[x]` matches exactly one element, binding `x = 5`. Yes.
+      4. C: `(x : xs)` matches any non-empty list, binding `x = 5` and `xs = []`. Yes.
+      5. D: `(x : y : rest)` needs at least two elements. No.
+      6. E: the wildcard matches anything. Yes.
+      7. So the answer is **B, C and E**.
+
+  - id: q081
+    lesson: 5
+    level: basic
+    type: single
+    q: "After these GHCi lines, what does the last one print?"
+    lang: haskell
+    code: |
+      -- in a file loaded into GHCi:
+      data Person = Person { name :: String, age :: Int } deriving Show
+
+      ghci> let ada = Person { name = "Ada", age = 36 }
+      ghci> let older = ada { age = 37 }
+      ghci> age ada
+    options:
+      - "`36`"
+      - "`37`"
+      - "An error, because records cannot be changed"
+      - "`Person {name = \"Ada\", age = 37}`"
+    answer: A
+    solution: |
+      1. `ada { age = 37 }` is a **record update**: it builds a new record with `age` changed, like `dataclasses.replace`. The new record is named `older`.
+      2. Nothing in Haskell can change `ada`, so `ada` still has `age = 36`.
+      3. `age` is the field's extractor function, so `age ada` is `36`, option **A**.
+      4. B confuses `ada` with `older`. C is wrong: record update syntax is allowed precisely because it makes a copy. D is the whole of `older`, not a field of `ada`.
+
+  - id: q082
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "With the lesson's `tidy` below, what is `tidy (Mul (Neg (Neg (Lit 3))) (Lit 0))`?"
+    lang: haskell
+    code: |
+      tidy :: Expr -> Expr
+      tidy (Neg (Neg e))   = e
+      tidy (Add e (Lit 0)) = e
+      tidy (Mul _ (Lit 0)) = Lit 0
+      tidy e               = e
+    options:
+      - "`Lit 0`"
+      - "`Lit 3`"
+      - "`Mul (Lit 3) (Lit 0)`"
+      - "`Neg (Neg (Lit 3))`"
+    answer: A
+    solution: |
+      1. Equations are tried top to bottom, and each pattern looks only at the **outermost** constructors it names.
+      2. Equation 1 needs the value to be `Neg (Neg e)`. The value is a `Mul`, so no match.
+      3. Equation 2 needs an `Add`. No match.
+      4. Equation 3 needs `Mul` with anything as the first field and `Lit 0` as the second. That matches, so the result is `Lit 0`, option **A**.
+      5. B and C assume `tidy` also simplifies the inner `Neg (Neg (Lit 3))`, but `tidy` is not recursive: it never looks inside the `_`. D returns the first field, which no equation does.
+
+  - id: q083
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "What is `g 0`?"
+    lang: haskell
+    code: |
+      g :: Int -> String
+      g _ = "other"
+      g 0 = "zero"
+    options:
+      - "`\"zero\"`"
+      - "`\"other\"`"
+      - "It does not compile, because two equations match `0`"
+      - "A run-time error: \"Non-exhaustive patterns\""
+    answer: B
+    solution: |
+      1. Equations are tried top to bottom, and the **first** whose pattern matches wins.
+      2. The wildcard `_` in the first equation matches every value, including `0`, so `g 0 = "other"`, option **B**.
+      3. A would need the specific equation to come first: the lesson's rule is "specific patterns before general ones".
+      4. C is wrong: overlapping equations are allowed; GHC only warns that the second equation is redundant.
+      5. D is wrong: the wildcard makes the function exhaustive, so no input is unmatched.
+
+  - id: q084
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "What does this Python code print?"
+    code: |
+      GREEN = "green"
+
+      def is_green(colour):
+          match colour:
+              case GREEN:
+                  return True
+          return False
+
+      print(is_green("green"), is_green("red"), GREEN)
+    options:
+      - "`True True green`"
+      - "`True False green`"
+      - "`True True red`"
+      - "A `SyntaxError`"
+    answer: A
+    solution: |
+      1. In a `case`, a **bare name** is a capture pattern: it matches anything and binds the value to that name. Only dotted names and literals are compared with `==`.
+      2. So `case GREEN:` matches every colour. `is_green("green")` and `is_green("red")` both return `True`.
+      3. The capture binds a **local** variable `GREEN` inside the function; the global `GREEN` is untouched and still `"green"`.
+      4. Output `True True green`, option **A**: the lesson's capture-pattern trap.
+      5. B is what the author intended, which would need `case "green":`. C assumes the capture changed the global. D is wrong: Python only rejects a capture pattern that is followed by another `case`; a lone one runs silently.
+
+  - id: q085
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: "Using the lesson's binary search tree (`insert`, `member`, `toList`, and `fromList = foldl (\\t x -> insert x t) Leaf`), which statements are true? Select all that apply."
+    options:
+      - "`toList (fromList [4, 2, 6, 2, 5])` is `[2,4,5,6]`"
+      - "`insert` rebuilds only the nodes on the path to the new value and shares every other subtree with the old tree"
+      - "`fromList [2, 1, 3]` is `Node (Node Leaf 1 Leaf) 2 (Node Leaf 3 Leaf)`"
+      - "`fromList [1, 2, 3]` puts `2` at the root, giving a balanced tree"
+      - "`member 5 Leaf` is `True`"
+    answer: [A, B, C]
+    solution: |
+      1. A: inserting 4, 2, 6, 2, 5 gives a tree holding 2, 4, 5, 6 (the second 2 is already there, so `insert` returns the tree unchanged). The in-order traversal is sorted: `[2,4,5,6]`. True.
+      2. B: true, the lesson's structural sharing. Its Python check showed `t.right is t2.right`.
+      3. C: `foldl` inserts 2 first (the root), then 1 goes left and 3 goes right. True; it is the lesson's GHCi example.
+      4. D: false. `foldl` inserts 1 first, so 1 is the root; 2 goes to its right and 3 to the right of 2. The tree is a chain leaning right, not balanced.
+      5. E: false. `member _ Leaf = False`: an empty tree contains nothing.
+      6. So the answer is **A, B and C**.
+
+  - id: q086
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "With the lesson's `Expr` type and `render`, what is `render (Add (Lit 2) (Mul (Lit 3) (Neg (Lit 4))))`?"
+    lang: haskell
+    code: |
+      render :: Expr -> String
+      render (Lit n)   = show n
+      render (Add a b) = "(" ++ render a ++ " + " ++ render b ++ ")"
+      render (Mul a b) = "(" ++ render a ++ " * " ++ render b ++ ")"
+      render (Neg a)   = "-" ++ render a
+    options:
+      - "`\"((2 + 3) * -4)\"`"
+      - "`\"2 + 3 * -4\"`"
+      - "`\"-10\"`"
+      - "`\"(2 + (3 * -4))\"`"
+    answer: D
+    solution: |
+      1. `render` follows the tree's shape, adding brackets around every `Add` and `Mul`.
+      2. Innermost: `render (Neg (Lit 4)) = "-" ++ "4" = "-4"`.
+      3. `render (Mul (Lit 3) (Neg (Lit 4))) = "(3 * -4)"`.
+      4. `render (Add (Lit 2) ...) = "(2 + (3 * -4))"`, option **D**.
+      5. A is the rendering of the lesson's different tree `Mul (Add ...) (Neg ...)`: here the root is `Add`, not `Mul`. B leaves out the brackets that `render` always adds. C is the result of `eval`, not `render`.
+
+  - id: q087
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "What does this Python code print?"
+    code: |
+      def area(shape):
+          match shape:
+              case ("circle", r):
+                  return 3 * r * r
+              case ("rect", w, h):
+                  return w * h
+
+      print(area(("rect", 2, 5)), area(("square", 4)))
+    options:
+      - "`10 16`"
+      - "`10`, then an error saying that no case matched"
+      - "`10 None`"
+      - "`10 0`"
+    answer: C
+    solution: |
+      1. `("rect", 2, 5)`: the first pattern needs two items starting with `"circle"`, so it fails. The second needs three items starting with `"rect"`: it matches with `w = 2`, `h = 5`, giving `10`.
+      2. `("square", 4)`: the first pattern needs `"circle"` as the first item, so it fails. The second needs three items, so it fails.
+      3. When no case matches, Python's `match` does **nothing**, and the function falls off its end, returning `None`.
+      4. Output `10 None`, option **C**. This is why the lesson ends every model with `case _: raise TypeError(...)`.
+      5. A assumes Python knows how to compute a square's area. B describes Haskell's run-time "Non-exhaustive patterns", which Python does not have. D invents a default of 0.
+
+  - id: q088
+    lesson: 5
+    level: advanced
+    type: single
+    q: "With `Colour` having 3 values, how many values does `data V = X | Y (Maybe Bool) | Z Bool Colour` have?"
+    lang: haskell
+    options:
+      - "`10`"
+      - "`9`"
+      - "`18`"
+      - "`8`"
+    answer: A
+    solution: |
+      1. Count each alternative, then add (a sum type adds).
+      2. `X` has no fields: 1 value.
+      3. `Y (Maybe Bool)`: `Maybe Bool` is `Nothing`, `Just False` or `Just True`, so 3 values.
+      4. `Z Bool Colour` is a product: $2 \times 3 = 6$ values.
+      5. Total $1 + 3 + 6 = 10$, option **A**.
+      6. B counts `Maybe Bool` as 2, forgetting `Nothing` ($1 + 2 + 6$). C multiplies the alternatives ($1 \times 3 \times 6$). D makes two mistakes: it counts `Maybe Bool` as 2 and adds the fields of `Z` ($2 + 3$) instead of multiplying them ($1 + 2 + 5$).
+
+  - id: q089
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "An order is pending, shipped (with a tracking number) or cancelled (with a reason). Which designs make a cancelled order with a tracking number **impossible to represent**? Select all that apply."
+    options:
+      - "Haskell: `data OrderStatus = Pending | Shipped String | Cancelled String`"
+      - "Python: a dictionary with a `\"status\"` string and optional `\"tracking\"` and `\"reason\"` keys"
+      - "Python: three frozen dataclasses `Pending()`, `Shipped(tracking)` and `Cancelled(reason)`, and an order holds exactly one of them"
+      - "Python: one frozen dataclass `Order(status: str, tracking: str | None, reason: str | None)`"
+      - "Python: an `Enum` with `PENDING`, `SHIPPED`, `CANCELLED`, plus an optional `tracking` field on the order"
+    answer: [A, C]
+    solution: |
+      1. "Make illegal states unrepresentable" means each case carries **only** the fields that make sense for it.
+      2. A: a `Cancelled` value has a reason and nothing else; there is no slot for a tracking number. Impossible to represent.
+      3. B: the hook's original design. Nothing stops a `"cancelled"` dictionary from having a `"tracking"` key.
+      4. C: the Python model of A. `Cancelled` has only a `reason` field. Impossible to represent (Python cannot stop someone storing a different kind of object in the order, but no `Cancelled` can hold a tracking number).
+      5. D: freezing the record stops later changes, but `Order("cancelled", "TRK1", None)` is still allowed at creation. Possible to represent.
+      6. E: the status is now one of three values, but the separate `tracking` field can still be filled for a cancelled order. Possible to represent.
+      7. So the answer is **A and C**.
+
+  - id: q090
+    lesson: 5
+    level: advanced
+    type: single
+    q: "Using the lesson's Python model of `Maybe`, what does this print?"
+    code: |
+      from dataclasses import dataclass
+
+      @dataclass(frozen=True)
+      class Just:
+          value: object
+
+      @dataclass(frozen=True)
+      class Nothing:
+          pass
+
+      print(Just(Nothing()) == Nothing(), Just(0) == Just(0), Nothing() == Nothing())
+    options:
+      - "`True True True`"
+      - "`False True False`"
+      - "`False True True`"
+      - "`False False True`"
+    answer: C
+    solution: |
+      1. Dataclasses generate `==`, which is true only when both objects have the same class and equal fields.
+      2. `Just(Nothing()) == Nothing()`: different classes (`Just` versus `Nothing`), so `False`. A value that is present but holds "nothing" is still different from absence: the lesson uses a real `Nothing` class rather than `None` to keep exactly this distinction.
+      3. `Just(0) == Just(0)`: same class, equal fields, so `True`. (A falsy value such as `0` does not matter.)
+      4. `Nothing() == Nothing()`: same class, no fields, so `True`, even though they are two separate objects.
+      5. Output `False True True`, option **C**.
+      6. A says a wrapped `Nothing` equals `Nothing`. B compares `Nothing()` objects by identity, but dataclass `==` compares fields. D wrongly thinks `0` inside makes `Just(0)` unequal.
+
+  - id: q091
+    lesson: 5
+    level: advanced
+    type: single
+    q: "With the lesson's `foldTree`, what is `foldTree (\\l _ r -> 1 + max l r) 0 t` for the tree below?"
+    lang: haskell
+    code: |
+      foldTree :: (b -> a -> b -> b) -> b -> Tree a -> b
+      foldTree _ z Leaf         = z
+      foldTree f z (Node l v r) = f (foldTree f z l) v (foldTree f z r)
+
+      t :: Tree Int
+      t = Node (Node Leaf 1 Leaf) 2 (Node Leaf 3 (Node Leaf 4 Leaf))
+    options:
+      - "`3`"
+      - "`4`"
+      - "`2`"
+      - "`10`"
+    answer: A
+    solution: |
+      1. The fold replaces each `Leaf` by `0` and each `Node` by `1 + max l r`: it computes the **height**.
+      2. `Node Leaf 1 Leaf`: `1 + max 0 0 = 1`.
+      3. `Node Leaf 4 Leaf`: 1. Then `Node Leaf 3 (Node Leaf 4 Leaf)`: `1 + max 0 1 = 2`.
+      4. Root `Node (...1...) 2 (...3...)`: `1 + max 1 2 = 3`. The answer is **A**.
+      5. B counts the nodes (`size`), which is 4. C, 2, follows only the root's left branch ($1 + 1$) instead of taking the larger side. D is the sum of the values, $1 + 2 + 3 + 4$.
+
+  - id: q092
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "With `data Shape = Circle Double | Rect Double Double | Square Double`, which definitions make GHC with `-Wall` report a **non-exhaustive** pattern match? Select all that apply."
+    lang: haskell
+    options:
+      - "`area (Circle r) = pi * r * r` and `area (Rect w h) = w * h`, and nothing else"
+      - "`area (Circle r) = pi * r * r` and `area _ = 0`"
+      - "`isRound (Circle _) = True` and `isRound _ = False`"
+      - "`perimeter s = case s of { Circle r -> 2 * pi * r; Rect w h -> 2 * (w + h) }`"
+    answer: [A, D]
+    solution: |
+      1. Exhaustiveness checking asks: is there any value of the type that no equation or `case` alternative matches?
+      2. A: `Square 2` matches neither equation. GHC warns that `Square _` is not matched.
+      3. B: the wildcard `_` matches every remaining shape. Exhaustive.
+      4. C: likewise exhaustive, thanks to `isRound _`.
+      5. D: `case` expressions are checked too, and `Square _` is missing. GHC warns.
+      6. So the answer is **A and D**. A wildcard silences the warning, which is convenient but also means a newly added constructor is not flagged: a trade-off worth knowing.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Type classes, functors and monads
+  # ------------------------------------------------------------------
+  - id: q093
+    lesson: 6
+    level: basic
+    type: single
+    q: "How should you read the type `(==) :: Eq a => a -> a -> Bool`?"
+    lang: haskell
+    options:
+      - "For any type `a` that is an instance of the class `Eq`, `==` takes two values of type `a` and returns a `Bool`"
+      - "`==` takes a value of type `Eq`, then two values of type `a`, and returns a `Bool`"
+      - "`==` works for every type `a` whatever, including functions"
+      - "`==` returns either an `a` or a `Bool`"
+    answer: A
+    solution: |
+      1. The part before `=>` is a **constraint**: it limits `a` to types that belong to the class `Eq`.
+      2. The part after it is the ordinary type: two arguments of type `a`, result `Bool`. So the answer is **A**.
+      3. B reads the constraint as an extra argument. (Under the hood the compiler does pass a dictionary, but you never write or supply it.)
+      4. C ignores the constraint: functions are not instances of `Eq`, so `(\x -> x) == (\x -> x)` is rejected.
+      5. D misreads the arrows: the result is always a `Bool`.
+
+  - id: q094
+    lesson: 6
+    level: basic
+    type: single
+    q: "What does GHCi print for `fmap (+ 1) (Just 3)`?"
+    lang: haskell
+    options:
+      - "`4`"
+      - "`Just 3`"
+      - "`Just 4`"
+      - "A type error, because `(+ 1)` expects a number, not a `Maybe`"
+    answer: C
+    solution: |
+      1. The `Functor Maybe` instance is `fmap f (Just x) = Just (f x)` and `fmap _ Nothing = Nothing`.
+      2. So `fmap (+ 1) (Just 3) = Just (3 + 1) = Just 4`, option **C**.
+      3. A forgets that `fmap` keeps the structure: the result is still a `Maybe`.
+      4. B ignores the function.
+      5. D misses the point of `fmap`: it applies a plain function **inside** the structure.
+
+  - id: q095
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which of these types are instances of `Eq`, so that `==` works on them? Select all that apply."
+    lang: haskell
+    options:
+      - "`Int`"
+      - "`Char`"
+      - "`[Int]`"
+      - "`Int -> Int`"
+      - "`(Bool, Char)`"
+    answer: [A, B, C, E]
+    solution: |
+      1. The lesson's table says `Eq` covers almost everything except functions.
+      2. A and B: basic types, instances of `Eq`.
+      3. C: lists are instances when their elements are, and `Int` is; `[1, 2] == [1, 2]` is `True`.
+      4. D: functions are **not** instances: there is no general way to test two functions for equality, so GHC reports "No instance for (Eq ...)".
+      5. E: tuples are instances when their components are.
+      6. So the answer is **A, B, C and E**.
+
+  - id: q096
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which Haskell expressions evaluate to `\"abc\"`? Select all that apply."
+    lang: haskell
+    options:
+      - "`mconcat [\"ab\", \"c\", \"\"]`"
+      - "`\"ab\" <> \"c\"`"
+      - "`\"a\" <> mempty <> \"bc\"`"
+      - "`mempty :: String`"
+      - "`concat [\"a\", \"bc\"]`"
+    answer: [A, B, C, E]
+    solution: |
+      1. For lists (and so strings), `<>` is `++` and `mempty` is `[]`, which is `""` for a `String`.
+      2. A: `mconcat` combines all the items with `<>`: `"ab" ++ "c" ++ ""` is `"abc"`. Yes.
+      3. B: `"ab" ++ "c"` is `"abc"`. Yes.
+      4. C: `mempty` is the identity, so it changes nothing: `"a" ++ "" ++ "bc"` is `"abc"`. Yes.
+      5. D: `mempty` on its own is the empty string `""`. No.
+      6. E: `concat` joins a list of lists: `"abc"`. Yes.
+      7. So the answer is **A, B, C and E**.
+
+  - id: q097
+    lesson: 6
+    level: basic
+    type: single
+    q: "What does `return x` do in a Haskell do-block?"
+    lang: haskell
+    options:
+      - "It ends the function immediately and gives back `x`, as in Python"
+      - "It wraps the plain value `x` in the monad; any lines after it in the do-block still run"
+      - "It prints `x`"
+      - "It removes `x` from the monad, turning a `Maybe Int` into an `Int`"
+    answer: B
+    solution: |
+      1. In the `Monad` class, `return :: a -> m a` is an ordinary function (the same as `pure`) that wraps a value. For `Maybe`, `return 5` is `Just 5`.
+      2. It does not jump anywhere, so later lines of a do-block still run. The answer is **B**, and the lesson lists treating `return` as a jump as a common mistake.
+      3. A describes Python's `return`. C confuses it with `print`. D describes the opposite direction; getting a value out of a monad is done with `<-` (or `>>=`).
+
+  - id: q098
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which Haskell expressions evaluate to `Just 6`? Select all that apply."
+    lang: haskell
+    options:
+      - "`fmap (* 2) (Just 3)`"
+      - "`Just 3 >>= \\x -> Just (x * 2)`"
+      - "`fmap (* 2) Nothing`"
+      - "`(* 2) <$> Just 3`"
+      - "`fmap Just (Just 6)`"
+    answer: [A, B, D]
+    solution: |
+      1. A: `fmap` applies `(* 2)` inside the `Just`: `Just 6`. Yes.
+      2. B: bind passes 3 to the step, which returns `Just 6`. Yes.
+      3. C: `fmap` leaves `Nothing` alone, so the result is `Nothing`. No.
+      4. D: `<$>` is an operator spelling of `fmap`, so this is A again. Yes.
+      5. E: mapping the constructor `Just` over `Just 6` adds a layer: `Just (Just 6)`. No.
+      6. So the answer is **A, B and D**.
+
+  - id: q099
+    lesson: 6
+    level: basic
+    type: single
+    q: "What is `Left \"oops\" >>= \\x -> Right (x + 1)` in the `Either String` monad?"
+    lang: haskell
+    options:
+      - "`Right 1`"
+      - "`Left \"oops1\"`"
+      - "A run-time error, because `\"oops\" + 1` is not a number"
+      - "`Left \"oops\"`"
+    answer: D
+    solution: |
+      1. The `Either e` monad is defined by `Left err >>= _ = Left err` and `Right x >>= next = next x`.
+      2. The value is a `Left`, so the next step is **never called** and the error passes through unchanged: `Left "oops"`, option **D**.
+      3. A invents a starting value of 0. B applies the step to the error. C assumes the step runs, but it does not, so `x + 1` is never evaluated.
+
+  - id: q100
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "What does GHCi print for `[1, 2, 3] >>= \\x -> [x, -x]`?"
+    lang: haskell
+    options:
+      - "`[[1,-1],[2,-2],[3,-3]]`"
+      - "`[1,-1,2,-2,3,-3]`"
+      - "`[1,2,3,-1,-2,-3]`"
+      - "`[-1,-2,-3]`"
+    answer: B
+    solution: |
+      1. In the list monad, `xs >>= f` is `concat (map f xs)`: run the step on every element and join the results in order.
+      2. `map f [1, 2, 3]` is `[[1,-1],[2,-2],[3,-3]]`.
+      3. `concat` joins them: `[1,-1,2,-2,3,-3]`, option **B**.
+      4. A is `fmap` (or `map`), which keeps the inner lists. C groups all the originals first, which is not how the results are ordered. D keeps only the second item of each result.
+
+  - id: q101
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: "Which expressions are exactly what `do { x <- m; y <- n; return (x + y) }` translates to, for every monad? Select all that apply."
+    lang: haskell
+    options:
+      - "`m >>= \\x -> n >>= \\y -> return (x + y)`"
+      - "`m >>= (\\x -> (n >>= (\\y -> return (x + y))))`"
+      - "`n >>= \\y -> m >>= \\x -> return (x + y)`"
+      - "`m >> n >> return (x + y)`"
+    answer: [A, B]
+    solution: |
+      1. The rule `do { x <- m; rest }` becomes `m >>= \x -> do { rest }`. Applying it twice gives `m >>= \x -> (n >>= \y -> return (x + y))`.
+      2. A is that translation written without brackets: a lambda extends as far right as it can.
+      3. B is the same expression with every bracket written out. Correct.
+      4. C runs `n` before `m`. For `Maybe` the final value happens to agree, but for `IO` the actions would happen in the other order, and for `Either` a different error could be reported. Not the same for every monad.
+      5. D uses `>>`, which throws away the results, so `x` and `y` are not in scope: a compile error.
+      6. So the answer is **A and B**.
+
+  - id: q102
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "What does GHCi print for the last line?"
+    lang: haskell
+    code: |
+      -- in a file loaded into GHCi:
+      data Size = Small | Medium | Large deriving (Show, Eq, Ord)
+
+      ghci> (maximum [Medium, Small, Large, Small], compare Small Medium)
+    options:
+      - "`(Large,LT)`"
+      - "`(Large,GT)`"
+      - "`(Small,LT)`"
+      - "`(Medium,LT)`"
+    answer: A
+    solution: |
+      1. A derived `Ord` orders constructors in the order they are listed: `Small < Medium < Large`.
+      2. `maximum [Medium, Small, Large, Small]` is `Large`.
+      3. `compare Small Medium` is `LT`, because `Small` comes first.
+      4. GHCi shows the pair as `(Large,LT)`, option **A**.
+      5. B gets the comparison backwards. C takes the minimum. D treats the first list element as the largest, or sorts alphabetically by name (`Large` < `Medium` < `Small`), which deriving does not do.
+
+  - id: q103
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: "Which Haskell expressions evaluate to `Just 5`? Select all that apply."
+    lang: haskell
+    options:
+      - "`return 5 :: Maybe Int`"
+      - "`Just 5 >>= return`"
+      - "`Just 2 >>= \\x -> Just (x + 3)`"
+      - "`Just 5 >>= \\x -> if x > 9 then Just x else Nothing`"
+      - "`Nothing >>= \\x -> Just 5`"
+    answer: [A, B, C]
+    solution: |
+      1. A: `return` for `Maybe` wraps the value: `Just 5`. Yes.
+      2. B: the right identity law says `m >>= return` equals `m`, so it is `Just 5`. Yes.
+      3. C: bind passes 2 to the step, which returns `Just (2 + 3) = Just 5`. Yes.
+      4. D: the step runs with `x = 5`, but `5 > 9` is false, so it returns `Nothing`. No.
+      5. E: binding on `Nothing` skips the step entirely: `Nothing`. No, even though the step would have produced `Just 5`.
+      6. So the answer is **A, B and C**.
+
+  - id: q104
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "What does GHCi print for `(mapM half [2, 4, 6], mapM half [2, 3, 6])`?"
+    lang: haskell
+    code: |
+      half :: Int -> Maybe Int
+      half x = if even x then Just (x `div` 2) else Nothing
+    options:
+      - "`([Just 1,Just 2,Just 3],[Just 1,Nothing,Just 3])`"
+      - "`(Just [1,2,3],Just [1,3])`"
+      - "`(Just [1,2,3],Just [1,0,3])`"
+      - "`(Just [1,2,3],Nothing)`"
+    answer: D
+    solution: |
+      1. `mapM f xs` applies a step that may fail to every element and collects the results inside the monad, failing as a whole if any step fails.
+      2. `mapM half [2, 4, 6]`: every step succeeds with 1, 2, 3, so the result is `Just [1,2,3]`.
+      3. `mapM half [2, 3, 6]`: `half 3` is `Nothing`, so the whole result is `Nothing`, exactly like the lesson's `mapM readMaybe ["1", "two", "3"]`.
+      4. The pair prints as `(Just [1,2,3],Nothing)`, option **D**.
+      5. A is `map half`, which does not combine the results. B silently drops the failure. C invents a default of 0 for it.
+
+  - id: q105
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "This Python models a type class instance as a dictionary of operations. What does it print?"
+    code: |
+      eq_nocase = {"eq": lambda a, b: a.lower() == b.lower()}
+
+      def elem(eq, x, xs):
+          return any(eq["eq"](x, y) for y in xs)
+
+      def nub(eq, xs):
+          out = []
+          for x in xs:
+              if not elem(eq, x, out):
+                  out.append(x)
+          return out
+
+      print(nub(eq_nocase, ["Tea", "TEA", "tea", "Coffee", "coffee"]))
+    options:
+      - "`['tea', 'coffee']`"
+      - "`['Tea', 'TEA', 'tea', 'Coffee', 'coffee']`"
+      - "`['Tea', 'Coffee']`"
+      - "`['coffee', 'tea']`"
+    answer: C
+    solution: |
+      1. `nub` keeps the first occurrence of each value, using whatever equality the `eq` dictionary supplies. Here two strings are "equal" if they match ignoring case.
+      2. `"Tea"`: `out` is empty, so keep it. `out = ["Tea"]`.
+      3. `"TEA"` and `"tea"`: each equals `"Tea"` ignoring case, so both are skipped.
+      4. `"Coffee"`: not equal to `"Tea"`, keep it. `"coffee"`: equals `"Coffee"`, skip.
+      5. Result `['Tea', 'Coffee']`, option **C**: the first spelling of each is kept unchanged.
+      6. A lower-cases the kept items, which `nub` never does. B is what ordinary case-sensitive equality would give. D keeps the last occurrences in a different order.
+
+  - id: q106
+    lesson: 6
+    level: advanced
+    type: single
+    q: "What does GHCi print for `fmap (\\x -> if x > 0 then Just x else Nothing) (Just (-2))`?"
+    lang: haskell
+    options:
+      - "`Nothing`"
+      - "`Just Nothing`"
+      - "`Just (-2)`"
+      - "A type error"
+    answer: B
+    solution: |
+      1. `fmap f (Just x)` is `Just (f x)`: it always keeps the outer `Just`.
+      2. Here `f (-2)` tests `-2 > 0`, which is false, so `f (-2) = Nothing`.
+      3. The result is `Just Nothing`, option **B**: a `Maybe (Maybe Int)`. This is the lesson's warning that `fmap` with a step that can fail adds a layer instead of removing one.
+      4. A is what `>>=` would give: `Just (-2) >>= f` is `f (-2) = Nothing`.
+      5. C ignores the function. D is wrong: the function has type `Int -> Maybe Int`, which is a perfectly good argument for `fmap`; it simply produces a nested type.
+
+  - id: q107
+    lesson: 6
+    level: advanced
+    type: multi
+    q: "Which statements about `IO` in Haskell are true? Select all that apply."
+    lang: haskell
+    options:
+      - "Evaluating the expression `putStrLn \"hi\"` without running it prints nothing; the value only describes an action"
+      - "Inside a do-block, `name <- getLine` gets the `String` out of the `IO String`, and this is allowed only inside another `IO` action"
+      - "`let a = putStrLn \"x\" in a >> a` is an action that prints `x` twice when it is run"
+      - "`x <- length xs` is fine inside an `IO` do-block, because `length` is pure"
+      - "A value of type `IO String` holds a string that has already been read from the keyboard"
+    answer: [A, B, C]
+    solution: |
+      1. A is true: `IO` values are descriptions of actions, and only the runtime runs one (the action called `main`, or one typed at the GHCi prompt).
+      2. B is true: that is how the type system keeps pure functions free of input and output.
+      3. C is true: `a` names the description "print x". `a >> a` is a new description that runs it, then runs it again. Actions are values, so naming one and using it twice is fine.
+      4. D is false: `<-` needs an action, and `length xs` is a plain `Int`. Write `let x = length xs`.
+      5. E is false: `getLine :: IO String` describes reading a line; nothing has been read until it is run. The lesson warns against thinking of every monad as a container.
+      6. So the answer is **A, B and C**.
+
+  - id: q108
+    lesson: 6
+    level: advanced
+    type: single
+    q: "This Python models `IO` actions as descriptions. What does it print?"
+    code: |
+      class IO:
+          def __init__(self, action):
+              self._action = action
+          def run(self):
+              return self._action()
+          def bind(self, next_step):
+              return IO(lambda: next_step(self.run()).run())
+          def then(self, other):
+              return self.bind(lambda _: other)
+
+      log = []
+
+      def put(s):
+          return IO(lambda: log.append(s))
+
+      a = put("A")
+      b = put("B")
+      program = b.then(a).then(b)
+      log.append("built")
+      program.run()
+      print(log)
+    options:
+      - "`['B', 'A', 'B', 'built']`"
+      - "`['built', 'A', 'B']`"
+      - "`['built', 'B', 'A']`"
+      - "`['built', 'B', 'A', 'B']`"
+    answer: D
+    solution: |
+      1. `put("A")` and `put("B")` only **build** `IO` objects; nothing is appended yet.
+      2. `b.then(a).then(b)` builds a bigger description, "B, then A, then B". Still nothing runs, so `log` is empty.
+      3. `log.append("built")` runs directly: `log = ['built']`.
+      4. `program.run()` runs the description in order: append `"B"`, then `"A"`, then `"B"` again (the same description `b` can run twice, because it is a value).
+      5. Output `['built', 'B', 'A', 'B']`, option **D**.
+      6. A assumes building runs the actions. B forgets the first `b` and C forgets the last one, as if an action could be used only once.
+
+  - id: q109
+    lesson: 6
+    level: advanced
+    type: single
+    q: "With the `Either` version of the evaluator below, what is `eval (Add (Div (Lit 1) (Lit 0)) (Div (Lit 2) (Lit 0)))`?"
+    lang: haskell
+    code: |
+      data Expr = Lit Int | Add Expr Expr | Div Expr Expr
+
+      safeDiv :: Int -> Int -> Either String Int
+      safeDiv x 0 = Left ("divide " ++ show x ++ " by zero")
+      safeDiv x y = Right (x `div` y)
+
+      eval :: Expr -> Either String Int
+      eval (Lit n)   = return n
+      eval (Add a b) = do
+        x <- eval a
+        y <- eval b
+        return (x + y)
+      eval (Div a b) = do
+        x <- eval a
+        y <- eval b
+        safeDiv x y
+    options:
+      - "`Left \"divide 2 by zero\"`"
+      - "`Left \"divide 1 by zero\"`"
+      - "`Nothing`"
+      - "`Right 0`"
+    answer: B
+    solution: |
+      1. The `Add` do-block first runs `x <- eval a`, where `a` is `Div (Lit 1) (Lit 0)`.
+      2. Inside that, `eval (Lit 1) = Right 1` and `eval (Lit 0) = Right 0`, so the last line is `safeDiv 1 0 = Left "divide 1 by zero"`.
+      3. In the `Either` monad, `Left err >>= _ = Left err`: the rest of the `Add` block, including `eval b`, is skipped. The result is `Left "divide 1 by zero"`, option **B**.
+      4. A reports the second division, which is never evaluated: the first `Left` stops the chain.
+      5. C belongs to the `Maybe` version; this `eval` returns an `Either`. D pretends the errors are zeros.
+
+  - id: q110
+    lesson: 6
+    level: advanced
+    type: multi
+    q: "Which statements about type classes and functors are true? Select all that apply."
+    options:
+      - "`length :: [a] -> Int` is an example of parametric polymorphism: one implementation that works the same way for every type"
+      - "`show` is an example of ad hoc polymorphism: one name with a separate implementation for each type"
+      - "In `class Functor f`, the `f` stands for an ordinary type such as `Int` or `Bool`"
+      - "The compiler passes the right instance to a constrained function as a hidden argument, a record of the class's functions called a dictionary"
+      - "GHC checks the functor and monad laws for every instance you write"
+    answer: [A, B, D]
+    solution: |
+      1. A is true: `length` never looks at the elements, so one definition serves every element type.
+      2. B is true: `show` for `Bool` and `show` for `Int` are different code, chosen by the type checker from the instances.
+      3. C is false: `f` is a **type constructor** still waiting for its element type, such as `Maybe`, `[]`, `Tree` or `Either String`. `fmap :: (a -> b) -> f a -> f b` applies `f` to `a` and `b`.
+      4. D is true: this is dictionary passing, which the lesson makes explicit in Python with `eq_int` and `eq_nocase`.
+      5. E is false: laws are promises the compiler cannot check; you test them on examples, as the lesson's Python does.
+      6. So the answer is **A, B and D**.
