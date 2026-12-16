@@ -1,0 +1,2445 @@
+module: data-260
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: The relational model
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      A research group keeps its chemical inventory in one shared CSV file. Which of these problems does the lesson say a database management system (DBMS) helps with? Select all that apply.
+    options:
+      - 'Two people save the file at the same time and one person''s changes silently vanish'
+      - 'A power cut halfway through saving leaves a half-written file'
+      - 'Every new question, such as "expired bottles in room 3", needs a new program'
+      - 'CSV files cannot store numbers, only text'
+      - 'A file can never hold more than a few hundred rows'
+    answer: [A, B, C]
+    solution: |
+      1. A is a concurrency problem: with plain files the last save wins. A DBMS manages concurrent users, so it is true.
+      2. B is a crash problem: a DBMS keeps data safe across crashes (lesson 7 shows how), so it is true.
+      3. C is a querying problem: a DBMS answers questions written in a query language, so you do not write a new program for each one. True.
+      4. D is false: a CSV file stores numbers perfectly well as text digits; type is not the problem the lesson describes.
+      5. E is false: files can be huge. The lesson says files are "often enough" for a few hundred rows and one person, not that they cannot hold more.
+      6. So the answer is **A, B, C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What does Codd's idea of **data independence** mean?
+    options:
+      - 'Each table is stored in its own independent file on disk'
+      - 'Tables never refer to each other, so each can be used on its own'
+      - 'You describe what the data is and what you want, never how it is laid out or searched, so storage and indexes can change without breaking queries'
+      - 'Users can change the data without asking the database administrator'
+    answer: C
+    solution: |
+      1. The lesson defines data independence as describing *what* the data is and *what* you want, never *how* it is stored on disk or *how* to search it.
+      2. Because queries say nothing about storage, the DBMS may reorganise files or add indexes and the queries keep working.
+      3. A is wrong: data independence says nothing about one file per table; how tables are stored is exactly what you are freed from caring about.
+      4. B is wrong: tables refer to each other all the time through foreign keys.
+      5. D is wrong: it is about who may change data (permissions), not about separating queries from storage.
+      6. So the answer is **C**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In the relation `Book(isbn, title, year, publisher_id)`, what is `(1001, 'Dune', 1965, 1)`?
+    options:
+      - 'A tuple'
+      - 'An attribute'
+      - 'A domain'
+      - 'The relation schema'
+    answer: A
+    solution: |
+      1. A **tuple** is one row: one value for each attribute. `(1001, 'Dune', 1965, 1)` gives one value for each of the four attributes, so it is a tuple.
+      2. B is wrong: an attribute is a named column, such as `title`.
+      3. C is wrong: a domain is the set of values an attribute may take, such as "whole numbers" for `year`.
+      4. D is wrong: the relation schema is the name with its attributes, `Book(isbn, title, year, publisher_id)`, not a row of data.
+      5. So the answer is **A**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Formally a relation is a **set** of tuples. Which consequences follow from the word "set"? Select all that apply.
+    options:
+      - 'There is no first, second or third row: rows have no order'
+      - 'The same tuple cannot appear twice'
+      - 'Every attribute must hold text'
+      - 'The attributes must be listed in alphabetical order'
+    answer: [A, B]
+    solution: |
+      1. A is true: a set has no order, so the tuples are not first, second or third; any order you see is just how they are displayed.
+      2. B is true: a set cannot contain the same element twice, so a relation has no duplicate rows.
+      3. C is false: each attribute has its own domain (numbers, text, dates); "set" says nothing about types.
+      4. D is false: being a set of tuples says nothing about how the attributes are named or ordered.
+      5. So the answer is **A, B**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In SQL, what does `NULL` in a `price` column mean?
+    options:
+      - 'The price is 0'
+      - 'The price is the empty string `''''`'
+      - 'The price is the text `NULL`'
+      - 'There is no value here: the price is missing or unknown'
+    answer: D
+    solution: |
+      1. The lesson says NULL marks a missing or unknown value: "no value here".
+      2. A is wrong: 0 is a value (a free book); NULL is the absence of a value.
+      3. B is wrong: the empty string is also a value, of type text.
+      4. C is wrong: the four-letter text `'NULL'` is an ordinary string, unrelated to the missing marker.
+      5. So the answer is **D**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      In `Book(isbn, title, year, publisher_id)`, every book has a different `isbn`, but two books may share a title, a year or a publisher. Which attribute sets are **superkeys**? Select all that apply.
+    options:
+      - '`{isbn}`'
+      - '`{isbn, title}`'
+      - '`{isbn, year, publisher_id}`'
+      - '`{title, year}`'
+    answer: [A, B, C]
+    solution: |
+      1. A superkey is a set of attributes on which no two different tuples can agree.
+      2. A is a superkey: `isbn` alone is different for every book.
+      3. B is a superkey: adding attributes to a superkey keeps it a superkey, so `{isbn, title}` is still unique. (It is not *minimal*, so it is not a candidate key, but the question asks about superkeys.)
+      4. C is a superkey for the same reason: it contains `isbn`.
+      5. D is not: two different books can have the same title and the same year (two editions of a novel, say), so they would agree on `{title, year}`.
+      6. So the answer is **A, B, C**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Using the lesson's `is_superkey` function on this instance, which calls print `True`? Select all that apply.
+    code: |
+      def is_superkey(rows, attrs):
+          seen = set()
+          for row in rows:
+              k = tuple(row[a] for a in attrs)
+              if k in seen:
+                  return False
+              seen.add(k)
+          return True
+
+      visits = [
+          {"patient": "P1", "doctor": "Okafor",    "day": "Mon"},
+          {"patient": "P2", "doctor": "Okafor",    "day": "Tue"},
+          {"patient": "P1", "doctor": "Lindqvist", "day": "Tue"},
+      ]
+    options:
+      - '`is_superkey(visits, ["patient"])`'
+      - '`is_superkey(visits, ["day"])`'
+      - '`is_superkey(visits, ["patient", "day"])`'
+      - '`is_superkey(visits, ["doctor", "day"])`'
+      - '`is_superkey(visits, ["doctor"])`'
+    answer: [C, D]
+    solution: |
+      1. The function builds the tuple of the chosen attributes for each row and returns `False` as soon as a tuple repeats.
+      2. A, `["patient"]`: keys `("P1",)`, `("P2",)`, then `("P1",)` again on row 3, so `False`.
+      3. B, `["day"]`: `("Mon",)`, `("Tue",)`, then `("Tue",)` again on row 3, so `False`.
+      4. C, `["patient", "day"]`: `("P1","Mon")`, `("P2","Tue")`, `("P1","Tue")`, all different, so `True`.
+      5. D, `["doctor", "day"]`: `("Okafor","Mon")`, `("Okafor","Tue")`, `("Lindqvist","Tue")`, all different, so `True`.
+      6. E, `["doctor"]`: `("Okafor",)` appears on rows 1 and 2, so `False`.
+      7. Remember the lesson's warning: passing on one instance only fails to *disprove* a key; whether `{doctor, day}` is really a key depends on the requirements.
+      8. So the answer is **C, D**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      A concert venue records `Seat(seat_id, hall, row_no, number)`. Each seat has a printed barcode `seat_id`, and within the venue no two seats share the same `(hall, row_no, number)`. Each hall has many rows and every hall has a row 1 with a seat 1. Which are **candidate keys**? Select all that apply.
+    options:
+      - '`{seat_id}`'
+      - '`{hall, row_no, number}`'
+      - '`{seat_id, hall}`'
+      - '`{row_no, number}`'
+    answer: [A, B]
+    solution: |
+      1. A candidate key is a *minimal* superkey: unique, and no attribute can be removed.
+      2. A: barcodes are unique by design, and a single attribute is automatically minimal. Candidate key.
+      3. B: the requirements say `(hall, row_no, number)` is unique. Is it minimal? Drop `hall`: row 1 seat 1 exists in every hall, so not unique. Drop `row_no` or `number`: a hall has many rows and many seats per row, so not unique. Minimal, so a candidate key.
+      4. C is a superkey (it contains `seat_id`) but not minimal: removing `hall` leaves `{seat_id}`, still unique.
+      5. D is not even a superkey: row 1 seat 1 exists in every hall.
+      6. So the answer is **A, B**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A members table has 40 rows, and no two members currently share a name. A colleague says "so `name` is a key". What is the best reply?
+    options:
+      - 'Correct: the data shows the names are unique'
+      - 'Not necessarily: keys come from what the data means, and the next member could share a name; data can only disprove a key'
+      - 'Correct, but only once the table has at least 100 rows'
+      - 'Wrong: text columns can never be keys'
+    answer: B
+    solution: |
+      1. The lesson says a key is a statement about **every possible instance**, not only today's rows.
+      2. Two people can share a name, so the next member to join could break the "key". Looking at the data can only *disprove* a key, by finding two rows that clash.
+      3. A is wrong because it decides a key from today's data, the exact mistake in the lesson's Common mistakes box.
+      4. C is wrong: no number of rows turns an observation into a guarantee.
+      5. D is wrong: text columns can be keys; an email or an ISBN stored as text is a fine key.
+      6. So the answer is **B**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `project` (projection with duplicates removed), what does `len(project(publisher + publisher, ["city"]))` return?
+    code: |
+      publisher = [
+          {"publisher_id": 1, "name": "Chilton",       "city": "Philadelphia"},
+          {"publisher_id": 2, "name": "Allen & Unwin", "city": "London"},
+          {"publisher_id": 3, "name": "Bantam",        "city": "New York"},
+          {"publisher_id": 4, "name": "Faber",         "city": "London"},
+      ]
+    options:
+      - '8'
+      - '4'
+      - '3'
+      - '2'
+    answer: C
+    solution: |
+      1. `publisher + publisher` is a Python list of 8 dictionaries: every publisher appears twice.
+      2. `project(..., ["city"])` keeps only the `city` of each row: Philadelphia, London, New York, London, then the same four again.
+      3. `dedupe` then removes repeated rows, keeping the first of each: Philadelphia, London, New York. That is 3 rows.
+      4. A (8) forgets that projection removes duplicates (it is what SQL gives without `DISTINCT`).
+      5. B (4) removes the doubled list but keeps the two London rows; London appears for two different publishers, but after projection those rows are identical and one is removed.
+      6. D (2) has no basis: there are three different cities.
+      7. So the answer is **C**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      With `Book(isbn, title, year, publisher_id)` and `Publisher(publisher_id, name, city)`, which relational algebra expressions correctly give the titles of books published by Chilton? Select all that apply.
+    options:
+      - '$\pi_{title}(\sigma_{name=\text{Chilton}}(Book \bowtie Publisher))$'
+      - '$\pi_{title}(Book \bowtie \sigma_{name=\text{Chilton}}(Publisher))$'
+      - '$\pi_{title}(\sigma_{name=\text{Chilton}}(Book))$'
+      - '$\sigma_{name=\text{Chilton}}(\pi_{title}(Book \bowtie Publisher))$'
+    answer: [A, B]
+    solution: |
+      1. A is the lesson's expression: join books with their publishers, keep the Chilton rows, keep the titles. Correct.
+      2. B selects Chilton from `Publisher` *before* the join. Only Chilton's row remains, so the join pairs each book with Chilton only when the `publisher_id`s match. Same answer, and the lesson notes it does far less work. Correct.
+      3. C is wrong: `Book` has no `name` attribute, so the selection condition cannot be evaluated on it.
+      4. D is wrong: after $\pi_{title}$ only the `title` attribute is left, so the selection on `name` refers to an attribute that no longer exists. Order matters: select first, project last.
+      5. So the answer is **A, B**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `natural_join` (pairs that agree on every shared attribute name, duplicates removed), how many tuples does `natural_join(loan, book)` return?
+    code: |
+      loan = [{"member_id": 1, "isbn": 1002}, {"member_id": 2, "isbn": 1001},
+              {"member_id": 3, "isbn": 1002}, {"member_id": 3, "isbn": 1003}]
+      book = [{"isbn": 1001, "title": "Dune"}, {"isbn": 1002, "title": "The Hobbit"},
+              {"isbn": 1004, "title": "Emma"}]
+    options:
+      - '3'
+      - '4'
+      - '2'
+      - '12'
+    answer: A
+    solution: |
+      1. The only shared attribute name is `isbn`, so a loan and a book pair up when their `isbn`s are equal.
+      2. Loan `(1, 1002)` matches *The Hobbit*: 1 tuple.
+      3. Loan `(2, 1001)` matches *Dune*: 1 tuple.
+      4. Loan `(3, 1002)` matches *The Hobbit*: 1 tuple (different `member_id`, so not a duplicate).
+      5. Loan `(3, 1003)` matches nothing: there is no book 1003 in `book`. Book 1004 matches no loan.
+      6. Total: 3 tuples.
+      7. B (4) assumes every loan finds a book; a natural join drops unmatched tuples. C (2) wrongly treats the two Hobbit loans as duplicates. D (12) is the product $4 \times 3$, which ignores the join condition.
+      8. So the answer is **A**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's `natural_join`, what is `len(natural_join(R, S))`?
+    code: |
+      def natural_join(R, S):
+          out = []
+          for r in R:
+              for s in S:
+                  common = r.keys() & s.keys()
+                  if all(r[a] == s[a] for a in common):
+                      out.append({**r, **s})
+          return dedupe(out)
+
+      R = [{"a": 1}, {"a": 2}, {"a": 3}]
+      S = [{"b": "x"}, {"b": "y"}, {"b": "z"}, {"b": "w"}]
+    options:
+      - '0, because the relations have no attribute in common'
+      - '3, one tuple for each tuple of `R`'
+      - '4, one tuple for each tuple of `S`'
+      - '12'
+    answer: D
+    solution: |
+      1. For every pair `(r, s)`, `common = r.keys() & s.keys()` is the empty set, because `R` only has `a` and `S` only has `b`.
+      2. `all(...)` over an empty collection is `True` in Python, so *every* pair passes the test.
+      3. So the result holds all $3 \times 4 = 12$ pairs, such as `{"a": 1, "b": "x"}`, all different, and `dedupe` removes nothing.
+      4. This matches the theory: a natural join of relations with no shared attributes is their Cartesian product.
+      5. A is the natural guess but wrong: "no shared attribute" means no condition to fail, not no matches. B and C would need each tuple to match exactly one partner.
+      6. So the answer is **D**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      With `Book(isbn, title, year, publisher_id)` and `Publisher(publisher_id, name, city)`, and every book's `publisher_id` present in `Publisher`, which expressions give the `publisher_id`s of publishers with **no** books? Select all that apply.
+    options:
+      - '$\pi_{publisher\_id}(Publisher) - \pi_{publisher\_id}(Book)$'
+      - '$\pi_{publisher\_id}(Book) - \pi_{publisher\_id}(Publisher)$'
+      - '$Publisher - Book$'
+      - '$\pi_{publisher\_id}(Publisher) - \pi_{publisher\_id}(Publisher \bowtie Book)$'
+    answer: [A, D]
+    solution: |
+      1. "X with no Y" is a difference: all publishers minus the publishers that appear with some book.
+      2. A is the lesson's expression: all publisher ids, minus the ids that occur in `Book`. Correct.
+      3. B is backwards: it gives publisher ids used by books but missing from `Publisher`. With referential integrity that is empty.
+      4. C is not allowed: difference needs union-compatible relations with the same attributes, and `Publisher` and `Book` have different attributes.
+      5. D: `Publisher ⋈ Book` pairs each book with its publisher (they share `publisher_id`), so projecting `publisher_id` gives exactly the publishers that have at least one book. Subtracting from all publishers leaves those with none. Correct.
+      6. So the answer is **A, D**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      The lesson's library schema has been created and filled (books 1001 to 1004, publishers 1 to 3) with `PRAGMA foreign_keys = ON`. Which `INSERT` succeeds?
+    code: |
+      CREATE TABLE book (
+          isbn         INTEGER PRIMARY KEY,
+          title        TEXT    NOT NULL,
+          year         INTEGER CHECK (year BETWEEN 1450 AND 2100),
+          publisher_id INTEGER REFERENCES publisher(publisher_id)
+      );
+    lang: sql
+    options:
+      - "`INSERT INTO book VALUES (1005, 'Dune Messiah', 1969, 99);`"
+      - "`INSERT INTO book VALUES (1007, 'Anonymous pamphlet', NULL, NULL);`"
+      - "`INSERT INTO book VALUES (1008, 'Psalter', 1400, 1);`"
+      - "`INSERT INTO book VALUES (1006, NULL, 2001, 1);`"
+    answer: B
+    solution: |
+      1. A fails: publisher 99 does not exist, so the foreign key check refuses it ("FOREIGN KEY constraint failed").
+      2. B succeeds. `year` is NULL, so the `CHECK` condition `NULL BETWEEN 1450 AND 2100` is UNKNOWN, and a `CHECK` rejects a row only when its condition is **false**. `publisher_id` is NULL, and referential integrity allows a NULL foreign key ("or be NULL"). The title is given, and 1007 is a new isbn.
+      3. C fails: 1400 is outside 1450 to 2100, so the `CHECK` is false ("CHECK constraint failed").
+      4. D fails: `title` is `NOT NULL` ("NOT NULL constraint failed").
+      5. Running all four in SQLite confirms that only B is stored.
+      6. So the answer is **B**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about SQLite and SQL tables are true? Select all that apply.
+    options:
+      - 'SQLite ignores `REFERENCES` constraints unless `PRAGMA foreign_keys = ON` has been run on the connection'
+      - '`SELECT city FROM publisher` can return the same city more than once, because SQL results are bags, not sets'
+      - 'A `UNIQUE` column may hold NULL in more than one row'
+      - 'A `CHECK` constraint rejects a row whose condition evaluates to UNKNOWN'
+      - 'In an ordinary (non-`STRICT`) SQLite table, inserting the text `''nineteen''` into an `INTEGER` column always raises a type error'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: for backwards compatibility SQLite only checks foreign keys after `PRAGMA foreign_keys = ON`, once per connection.
+      2. B is true: the lesson's aside says SQL tables and results are bags (multisets); you ask for set behaviour with `SELECT DISTINCT`.
+      3. C is true: the constraint table says `UNIQUE` means "no two rows share this value (NULLs excepted)". SQLite accepts two rows with NULL in a `UNIQUE` column.
+      4. D is false: a `CHECK` must be "true (or unknown)"; only a false condition rejects the row.
+      5. E is false: with type affinity SQLite stores the value as text when it cannot convert it; only a `STRICT` table (or a `CHECK`) refuses it.
+      6. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: SQL basics: SELECT, WHERE, ORDER BY
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Which condition correctly finds the fantasy books in standard SQL?
+    options:
+      - '`WHERE genre == "Fantasy"`'
+      - '`WHERE genre = "Fantasy"`'
+      - '`WHERE genre == ''Fantasy''`'
+      - '`WHERE genre = ''Fantasy''`'
+    answer: D
+    solution: |
+      1. SQL tests equality with a single `=`; it has no `==`. That rules out A and C.
+      2. Text values go in **single quotes**. In standard SQL, double quotes name a column or table, so B asks for a column called Fantasy. (SQLite falls back to text when no such column exists, which hides the bug.)
+      3. D uses `=` and single quotes.
+      4. So the answer is **D**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      In the lesson's catalogue, *Emma* has no price. How many rows does this query return?
+    code: |
+      SELECT title FROM books WHERE price = NULL;
+    lang: sql
+    options:
+      - '1, *Emma*'
+      - '0'
+      - '16, every book'
+      - 'An error, because `= NULL` is not valid SQL'
+    answer: B
+    solution: |
+      1. Any comparison with NULL gives UNKNOWN, even `NULL = NULL`.
+      2. So `price = NULL` is UNKNOWN for *Emma*, and also UNKNOWN for every book with a price.
+      3. `WHERE` keeps only rows whose condition is **true**, so no row is kept: 0 rows. (Running it in SQLite returns an empty result.)
+      4. A is what the author meant; the correct test is `price IS NULL`. C has no basis. D is wrong: the query is valid, it just never matches, which is why the bug is so easy to miss.
+      5. So the answer is **B**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which conditions mean exactly the same as `pages BETWEEN 300 AND 400` for every possible table? Select all that apply.
+    options:
+      - '`pages >= 300 AND pages <= 400`'
+      - '`pages > 300 AND pages < 400`'
+      - '`NOT (pages < 300 OR pages > 400)`'
+      - '`pages IN (300, 400)`'
+    answer: [A, C]
+    solution: |
+      1. `BETWEEN` includes both ends, so it means `pages >= 300 AND pages <= 400`. A is that definition.
+      2. B drops the ends: a book of exactly 300 or 400 pages would be missed. (On the lesson's catalogue it happens to give the same 7 rows, because no book has exactly 300 or 400 pages, but not on every table.)
+      3. C: by De Morgan's law, `NOT (p < 300 OR p > 400)` is `p >= 300 AND p <= 400`. For a NULL `pages`, both forms give UNKNOWN, so they agree there too.
+      4. D only matches the two values 300 and 400, not the numbers between.
+      5. So the answer is **A, C**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      In SQLite, which values make `title LIKE '_mma'` true? Select all that apply.
+    options:
+      - "`'Emma'`"
+      - "`'emma'`"
+      - "`'Gemma'`"
+      - "`'mma'`"
+    answer: [A, B]
+    solution: |
+      1. `_` matches exactly one character, so the pattern means "one character, then `mma`": four characters in all.
+      2. A, `'Emma'`: `E` then `mma`. True.
+      3. B, `'emma'`: also one character then `mma`. True. (SQLite's `LIKE` ignores the case of English letters anyway.)
+      4. C, `'Gemma'`, has five characters; `_` cannot match the two characters `Ge`. False.
+      5. D, `'mma'`, has only three characters; `_` must match exactly one, not zero. False.
+      6. SQLite returns 1, 1, 0, 0 for the four tests.
+      7. So the answer is **A, B**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      In SQLite, what does `SELECT 412 / 30;` return?
+    lang: sql
+    options:
+      - '`13.733333333333333`'
+      - '`14`'
+      - '`13`'
+      - '`13.7`'
+    answer: C
+    solution: |
+      1. Both operands are integers, so SQLite performs integer division and throws the remainder away.
+      2. $412 = 13 \times 30 + 22$, so the result is 13.
+      3. A is what `412 / 30.0` gives; one decimal operand is needed for a decimal answer.
+      4. B rounds instead of truncating; integer division does not round.
+      5. D is a rounded decimal that SQLite never produces here.
+      6. So the answer is **C**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      The lesson gives the logical order in which a query is evaluated. Which statements follow from it? Select all that apply.
+    options:
+      - '`WHERE` is evaluated before `SELECT` computes the output columns'
+      - 'A column alias made with `AS` in `SELECT` can be used in `ORDER BY`'
+      - '`LIMIT` and `OFFSET` are applied after sorting'
+      - 'A `SELECT` alias can be used in `WHERE` in every SQL database'
+    answer: [A, B, C]
+    solution: |
+      1. The logical order is `FROM`, `WHERE`, `SELECT`, `ORDER BY`, `LIMIT`/`OFFSET`.
+      2. A is true: `WHERE` is step 2, `SELECT` step 3.
+      3. B is true: `ORDER BY` (step 4) comes after `SELECT` (step 3), so the alias exists by then.
+      4. C is true: `LIMIT` is the last step, so it cuts the already sorted rows.
+      5. D is false: the alias does not exist yet when `WHERE` runs. SQLite is lenient and accepts it, but PostgreSQL refuses, so it is not portable.
+      6. So the answer is **A, B, C**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      The catalogue has 16 books: 6 science fiction, 9 with another genre, and *Silent Spring*, whose genre is NULL. How many rows does this query return?
+    code: |
+      SELECT title FROM books WHERE genre <> 'Science fiction';
+    lang: sql
+    options:
+      - '10'
+      - '9'
+      - '16'
+      - '6'
+    answer: B
+    solution: |
+      1. For the 6 science fiction books, `genre <> 'Science fiction'` is false: dropped.
+      2. For the 9 books with another genre, it is true: kept.
+      3. For *Silent Spring*, `NULL <> 'Science fiction'` is UNKNOWN, and `WHERE` keeps only true rows: dropped.
+      4. So 9 rows, which SQLite confirms.
+      5. A (10) is the number you *expect*, the trap the lesson describes. C counts every row; D counts the science fiction books instead.
+      6. So the answer is **B**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Someone forgets the parentheses in the lesson's query. On the 16-book catalogue (Le Guin wrote *The Left Hand of Darkness* 8.99, *A Wizard of Earthsea* 6.99 fantasy, *The Dispossessed* 9.25), how many rows does this return?
+    code: |
+      SELECT title FROM books
+      WHERE author = 'Ursula K. Le Guin' AND genre = 'Fantasy' OR price < 9;
+    lang: sql
+    options:
+      - '2'
+      - '1'
+      - '7'
+      - '3'
+    answer: C
+    solution: |
+      1. `AND` binds more tightly than `OR`, so the condition is `(Le Guin AND Fantasy) OR price < 9`.
+      2. The first part matches only *A Wizard of Earthsea*.
+      3. The second part matches every book under 9, by any author: *The Hobbit* 8.50, *Neuromancer* 7.99, *The Left Hand of Darkness* 8.99, *Pride and Prejudice* 5.50, *Foundation* 7.50, *A Wizard of Earthsea* 6.99, *Middlemarch* 7.00. (*Emma*'s NULL price gives UNKNOWN, so it is not kept.)
+      4. The union is those 7 books (*Earthsea* is in both parts), and SQLite returns 7 rows.
+      5. A (2) is the answer *with* the parentheses: Le Guin's fantasy or cheap books. B counts only the first part. D has no basis.
+      6. So the answer is **C**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What is the first row returned by this query on the catalogue, in SQLite? (*Emma*'s price is NULL; the cheapest priced book is *Pride and Prejudice* at 5.50.)
+    code: |
+      SELECT title, price FROM books ORDER BY price LIMIT 2;
+    lang: sql
+    options:
+      - '*Pride and Prejudice*, 5.50'
+      - '*Emma*, NULL'
+      - '*Cosmos*, 13.00'
+      - '*A Wizard of Earthsea*, 6.99'
+    answer: B
+    solution: |
+      1. `ORDER BY price` sorts ascending by default.
+      2. In SQLite, NULL counts as **smaller** than every value, so it comes first in ascending order.
+      3. So the rows are *Emma* (NULL), then *Pride and Prejudice* (5.50), and `LIMIT 2` keeps those two; the first is *Emma*.
+      4. A would be first in PostgreSQL, which puts NULLs last in ascending order, or with `NULLS LAST`.
+      5. C is the most expensive book, first only with `DESC`. D is the third row, cut off by `LIMIT 2`.
+      6. So the answer is **B**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      The lesson labels books with this `CASE`. Which books get the label `'medium'`? Select all that apply.
+    code: |
+      CASE
+          WHEN pages < 300 THEN 'short'
+          WHEN pages < 500 THEN 'medium'
+          ELSE 'long'
+      END
+    lang: sql
+    options:
+      - '*Dune*, 412 pages'
+      - '*Middlemarch*, 880 pages'
+      - '*Cosmos*, 365 pages'
+      - '*Foundation*, 255 pages'
+      - '*The Hobbit*, 310 pages'
+    answer: [A, C, E]
+    solution: |
+      1. The first `WHEN` whose condition is true wins, so "medium" means not under 300 but under 500: $300 \le pages < 500$.
+      2. A, 412: not under 300, under 500, so medium.
+      3. B, 880: neither `WHEN` is true, so `ELSE`: long.
+      4. C, 365: medium.
+      5. D, 255: the first `WHEN` is already true, so short. The second `WHEN` is never looked at.
+      6. E, 310: medium.
+      7. So the answer is **A, C, E**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Under SQL's three-valued logic, which expressions evaluate to UNKNOWN (shown as NULL by SQLite)? Select all that apply.
+    options:
+      - '`NULL = NULL`'
+      - '`FALSE AND NULL`'
+      - '`TRUE OR NULL`'
+      - '`NOT NULL`, meaning NOT applied to an unknown value'
+      - '`NULL IS NULL`'
+    answer: [A, D]
+    solution: |
+      1. Read UNKNOWN as "could be either".
+      2. A: any comparison with NULL is UNKNOWN, even with another NULL.
+      3. B: `FALSE AND x` is false whatever `x` is, so FALSE.
+      4. C: `TRUE OR x` is true whatever `x` is, so TRUE.
+      5. D: the negation of "could be either" is still "could be either": UNKNOWN.
+      6. E: `IS NULL` is always true or false, never unknown; here TRUE.
+      7. SQLite's `SELECT NULL = NULL, 0 AND NULL, 1 OR NULL, NOT NULL, NULL IS NULL` returns `NULL, 0, 1, NULL, 1`.
+      8. So the answer is **A, D**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      How many rows do `unsafe` and `safe` contain?
+    code: |
+      import sqlite3
+      conn = sqlite3.connect(":memory:")
+      conn.execute("CREATE TABLE users (name TEXT, secret TEXT)")
+      conn.executemany("INSERT INTO users VALUES (?, ?)",
+                       [("amina", "rose"), ("sam", "tulip"), ("lena", "daisy")])
+      name = "x' OR 'a'='a"
+      unsafe = conn.execute(f"SELECT secret FROM users WHERE name = '{name}'").fetchall()
+      safe = conn.execute("SELECT secret FROM users WHERE name = ?", (name,)).fetchall()
+      print(len(unsafe), len(safe))
+    options:
+      - '`0 0`'
+      - '`3 3`'
+      - '`0 3`'
+      - '`3 0`'
+    answer: D
+    solution: |
+      1. The f-string pastes the input into the SQL, giving `SELECT secret FROM users WHERE name = 'x' OR 'a'='a'`.
+      2. The quote in the input closed the string early. The condition is now `name = 'x' OR 'a' = 'a'`, and `'a' = 'a'` is true for every row, so `unsafe` holds all 3 secrets.
+      3. With the `?` placeholder, the whole input is one value. No user is called `x' OR 'a'='a`, so `safe` is empty: 0 rows.
+      4. The program prints `3 0`.
+      5. A assumes the injection fails; B assumes the placeholder is also fooled; C has the two the wrong way round.
+      6. So the answer is **D**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A web page shows books 10 at a time with `ORDER BY price DESC LIMIT 10 OFFSET 0`, then `OFFSET 10`, and so on. Several books cost exactly 9.99. What can go wrong, and what is the lesson's fix?
+    options:
+      - 'Nothing: `ORDER BY` always returns tied rows in the order they were inserted'
+      - 'Books tied on price may come back in a different order on each query, so one may appear on two pages and another on none; add a unique last sort key such as `ORDER BY price DESC, id`'
+      - 'The query fails with an error when two rows tie; add `DISTINCT`'
+      - '`OFFSET` skips NULL prices; add `NULLS LAST`'
+    answer: B
+    solution: |
+      1. With ties, `ORDER BY price DESC` does not say which of the tied books comes first, so the database may order them differently on two separate queries.
+      2. Then page 1 and page 2 might both show one tied book and neither show another.
+      3. A unique last sort key, such as `id`, makes the order **deterministic**, so every query agrees on where each book belongs.
+      4. A is wrong: without an explicit key there is no guaranteed order among ties (a relation has no row order).
+      5. C is wrong: ties are not an error, and `DISTINCT` removes duplicate rows, which is a different problem.
+      6. D is wrong: `OFFSET` counts rows regardless of NULLs; `NULLS LAST` only moves NULLs and does not break ties.
+      7. So the answer is **B**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      On the catalogue (6 science fiction books, 9 others with a genre, 1 with genre NULL), how many rows does this count?
+    code: |
+      SELECT COUNT(*) FROM books
+      WHERE genre NOT IN ('Science fiction', NULL);
+    lang: sql
+    options:
+      - '0'
+      - '9'
+      - '10'
+      - '15'
+    answer: A
+    solution: |
+      1. `genre NOT IN ('Science fiction', NULL)` means `genre <> 'Science fiction' AND genre <> NULL`.
+      2. `genre <> NULL` is UNKNOWN for every row.
+      3. For science fiction books the first part is FALSE, and `FALSE AND UNKNOWN` is FALSE: dropped.
+      4. For the other books the first part is TRUE (or UNKNOWN for *Silent Spring*), and `TRUE AND UNKNOWN` is UNKNOWN: dropped, since `WHERE` keeps only TRUE.
+      5. No row passes: SQLite returns 0.
+      6. B (9) is what `NOT IN ('Science fiction')` without the NULL gives. C (10) would need NULL genres kept. D has no basis.
+      7. So the answer is **A**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which conditions return exactly the 10 books that are not science fiction, **including** *Silent Spring*, whose genre is NULL? Select all that apply.
+    options:
+      - "`WHERE genre <> 'Science fiction' OR genre IS NULL`"
+      - "`WHERE genre IS NOT 'Science fiction'` (SQLite)"
+      - "`WHERE NOT (genre = 'Science fiction')`"
+      - "`WHERE COALESCE(genre, '') <> 'Science fiction'`"
+    answer: [A, B, D]
+    solution: |
+      1. A: for *Silent Spring* the first part is UNKNOWN and `genre IS NULL` is TRUE, and `UNKNOWN OR TRUE` is TRUE. 10 rows. Correct.
+      2. B: in SQLite `IS NOT` compares values treating NULL as an ordinary value, so NULL "is not" science fiction: TRUE. 10 rows. Correct.
+      3. C: `genre = 'Science fiction'` is UNKNOWN for NULL, and `NOT UNKNOWN` is still UNKNOWN, so *Silent Spring* is dropped: 9 rows. Wrong.
+      4. D: `COALESCE` turns NULL into `''`, and `'' <> 'Science fiction'` is TRUE. 10 rows. Correct.
+      5. Running the four counts in SQLite gives 10, 10, 9 and 10.
+      6. So the answer is **A, B, D**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      The catalogue's genres are Science fiction, Fantasy, Science, Classic and one NULL. How many rows does this query return?
+    code: |
+      SELECT DISTINCT genre FROM books WHERE genre <> 'Classic';
+    lang: sql
+    options:
+      - '5'
+      - '4'
+      - '2'
+      - '3'
+    answer: D
+    solution: |
+      1. Logical order: `FROM`, then `WHERE`, then `SELECT DISTINCT`.
+      2. `WHERE genre <> 'Classic'` drops the classics, and also drops *Silent Spring*, because `NULL <> 'Classic'` is UNKNOWN.
+      3. The remaining genres are Science fiction, Fantasy and Science. `DISTINCT` keeps one row for each: 3 rows.
+      4. A (5) is `SELECT DISTINCT genre` with no `WHERE`: four genres plus the NULL row. B (4) removes Classic but wrongly keeps NULL. C has no basis.
+      5. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Joins
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      The library has 6 authors and 9 books. How many rows does `SELECT a.name, b.title FROM authors AS a CROSS JOIN books AS b` return?
+    options:
+      - '9'
+      - '15'
+      - '54'
+      - '6'
+    answer: C
+    solution: |
+      1. `CROSS JOIN` is the Cartesian product: every row of `authors` paired with every row of `books`.
+      2. That is $6 \times 9 = 54$ rows, nearly all of them nonsense pairs such as Jane Austen with *Dune*.
+      3. A (9) is what the *inner* join on `author_id` gives, one row per book. B adds instead of multiplying. D counts only the authors.
+      4. So the answer is **C**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Conceptually, what is the inner join `R JOIN S ON cond`?
+    options:
+      - 'The rows of `R` that have no partner in `S`'
+      - 'The Cartesian product $R \times S$ followed by a selection: $\sigma_{cond}(R \times S)$'
+      - 'The union of the rows of `R` and `S`'
+      - 'Every row of `R`, with NULLs where `S` has no match'
+    answer: B
+    solution: |
+      1. An inner join returns the pairs of rows, one from each table, for which the condition is true.
+      2. That is the product (all pairs) filtered by the condition: $\sigma_{cond}(R \times S)$. Databases do not compute it that way, but that is its definition.
+      3. A describes an anti-join. C describes a union, which stacks rows rather than pairing them. D describes a left outer join.
+      4. So the answer is **B**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Why does the lesson use table aliases such as `authors AS a`? Select all that apply.
+    options:
+      - 'They save typing'
+      - 'They say which table a column comes from when both tables have a column with the same name, such as `author_id`'
+      - 'A self join needs two different names for the two copies of the same table'
+      - 'They make the database run the join faster'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: `a.name` is shorter than `authors.name`.
+      2. B is true: `author_id` exists in both `authors` and `books`, so an unqualified `author_id` is ambiguous; `a.author_id` or `b.author_id` resolves it.
+      3. C is true: in `members AS m LEFT JOIN members AS r`, the aliases are the only way to tell the two copies apart.
+      4. D is false: an alias is just a name in the query text; the planner chooses the same algorithm with or without it.
+      5. So the answer is **A, B, C**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      You want every author, including authors with no books in the library, shown with their book titles (or NULL). Which `FROM` clause does that?
+    options:
+      - '`FROM books AS b LEFT JOIN authors AS a ON b.author_id = a.author_id`'
+      - '`FROM authors AS a JOIN books AS b ON b.author_id = a.author_id`'
+      - '`FROM authors AS a CROSS JOIN books AS b`'
+      - '`FROM authors AS a LEFT JOIN books AS b ON b.author_id = a.author_id`'
+    answer: D
+    solution: |
+      1. A left join keeps every row of the **left** table, padding unmatched rows with NULLs. The table you want to keep, `authors`, must come first.
+      2. D does exactly that: Adichie appears once, with `title` NULL.
+      3. A keeps every *book* instead; authors without books are still lost.
+      4. B is an inner join: an author without books matches nothing and disappears.
+      5. C pairs every author with every book, giving nonsense pairs.
+      6. So the answer is **D**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What makes this subquery **correlated**?
+    code: |
+      SELECT b.title FROM books AS b
+      WHERE EXISTS (SELECT 1 FROM loans AS l
+                    WHERE l.book_id = b.book_id AND l.returned IS NULL);
+    lang: sql
+    options:
+      - 'It uses `EXISTS` rather than `IN`'
+      - 'It selects the constant `1` instead of a column'
+      - 'It refers to `b`, a table of the outer query, so it is re-evaluated for each book'
+      - 'It is written inside parentheses'
+    answer: C
+    solution: |
+      1. A correlated subquery refers to a table of the *outer* query. Here `b.book_id` comes from the outer `books AS b`.
+      2. So, conceptually, the subquery is evaluated again for each book, with that book's id.
+      3. A is wrong: `EXISTS` subqueries can be uncorrelated, and `IN` subqueries can be correlated.
+      4. B is wrong: `SELECT 1` is a convention, since `EXISTS` only checks whether a row exists.
+      5. D is wrong: every subquery is in parentheses.
+      6. So the answer is **C**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which are standard ways to write an **anti-join**, such as "authors with no books"? Select all that apply.
+    options:
+      - '`authors LEFT JOIN books ON ...`, then `WHERE b.book_id IS NULL`'
+      - '`WHERE NOT EXISTS (SELECT 1 FROM books AS b WHERE b.author_id = a.author_id)`'
+      - '`authors JOIN books ON ...`, then `WHERE b.book_id IS NULL`'
+      - '`WHERE EXISTS (SELECT 1 FROM books AS b WHERE b.author_id = a.author_id)`'
+    answer: [A, B]
+    solution: |
+      1. A is the left-join anti-join: unmatched authors are padded with NULLs, and testing the right table's primary key for NULL keeps exactly those.
+      2. B is the `NOT EXISTS` anti-join, the lesson's clearest form.
+      3. C is wrong: an inner join has already dropped the unmatched authors, and a matched row has a real `book_id`, so it returns nothing.
+      4. D is the opposite: authors who *do* have books (a semi-join).
+      5. So the answer is **A, B**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      In the library database, Amina has 3 loans, Sam 2, Lena 4, Omar 2 and Priya none (11 loans in all). How many rows does this return?
+    code: |
+      SELECT m.name, l.loan_id
+      FROM members AS m LEFT JOIN loans AS l ON l.member_id = m.member_id;
+    lang: sql
+    options:
+      - '11'
+      - '12'
+      - '5'
+      - '55'
+    answer: B
+    solution: |
+      1. Each loan matches exactly one member, giving the 11 rows of the inner join.
+      2. A left join adds every member with no match, padded with NULLs: Priya, once.
+      3. Total $11 + 1 = 12$ rows, which SQLite confirms.
+      4. A (11) is the inner join, which loses Priya. C counts members. D is the product $5 \times 11$, ignoring the `ON` condition.
+      5. So the answer is **B**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Five loans in the library have been returned: Amina's loans of books 1 and 2, Sam's of book 1, Lena's of book 3 and Omar's of book 5. Priya has no loans. How many rows does this return?
+    code: |
+      SELECT m.name, l.book_id
+      FROM members AS m LEFT JOIN loans AS l ON l.member_id = m.member_id
+      WHERE l.returned IS NOT NULL;
+    lang: sql
+    options:
+      - '6'
+      - '7'
+      - '4'
+      - '5'
+    answer: D
+    solution: |
+      1. The left join runs first: every loan with its member, plus Priya padded with NULLs.
+      2. Then `WHERE l.returned IS NOT NULL` keeps only the 5 returned loans. Priya's padded row has `returned` NULL, so it is thrown away, along with every loan still out.
+      3. Result: Amina twice, Sam, Lena and Omar: 5 rows. SQLite confirms it.
+      4. A (6) is what you get by moving the condition into `ON` (`... ON l.member_id = m.member_id AND l.returned IS NOT NULL`): every member kept, Priya with NULL. That is the lesson's point: a `WHERE` condition on the right table turns the left join back into an inner join.
+      5. B (7) would need extra rows that neither version produces. C (4) counts the members with a returned loan instead of the rows; Amina has two.
+      6. So the answer is **D**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Amina (member 1) has borrowed *Dune*, *The Left Hand of Darkness* and *A Wizard of Earthsea*, each once. Which queries return exactly those three titles? Select all that apply.
+    options:
+      - '`SELECT title FROM books WHERE book_id IN (SELECT book_id FROM loans WHERE member_id = 1)`'
+      - '`SELECT title FROM books WHERE book_id = (SELECT book_id FROM loans WHERE member_id = 1)`'
+      - '`SELECT b.title FROM books AS b WHERE EXISTS (SELECT 1 FROM loans AS l WHERE l.book_id = b.book_id AND l.member_id = 1)`'
+      - '`SELECT b.title FROM books AS b JOIN loans AS l ON l.book_id = b.book_id WHERE l.member_id = 1`'
+    answer: [A, C, D]
+    solution: |
+      1. A tests each book's id for membership in the list of ids Amina borrowed (1, 2, 3). Three titles. Correct.
+      2. B uses `=` with a subquery that returns three rows. A scalar subquery must give one value; SQLite silently uses the first row, so the query returns only *Dune* (other databases raise an error). Wrong.
+      3. C is a correlated `EXISTS`: a book is kept when some loan of it belongs to member 1. Three titles. Correct.
+      4. D joins each of Amina's loans to its book: one row per loan, and she has three loans of three different books. Three titles. Correct here, though if she had borrowed *Dune* twice the join would list it twice, while A and C would not.
+      5. Running the four queries in SQLite gives 3, 1, 3 and 3 rows.
+      6. So the answer is **A, C, D**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      In the library, Le Guin has 3 books, Herbert 2, Austen 2, and Hawking and Asimov 1 each. How many rows does this self join return (note `<>`, not `<`)?
+    code: |
+      SELECT b1.title, b2.title AS same_author_as
+      FROM books AS b1
+      JOIN books AS b2 ON b1.author_id = b2.author_id AND b1.book_id <> b2.book_id;
+    lang: sql
+    options:
+      - '10'
+      - '5'
+      - '9'
+      - '19'
+    answer: A
+    solution: |
+      1. For an author with $k$ books, the pairs of *different* books in order number $k(k-1)$, because each pair is listed both as (A, B) and as (B, A).
+      2. Le Guin: $3 \times 2 = 6$. Herbert: $2 \times 1 = 2$. Austen: $2$. Hawking and Asimov: $0$.
+      3. Total $6 + 2 + 2 = 10$ rows, which SQLite confirms.
+      4. B (5) is the lesson's version with `b1.book_id < b2.book_id`, which lists each pair once. C (9) is the number of books, as if each book had exactly one partner. D (19) is what you get with no `<>` condition at all: it adds the 9 rows that pair each book with itself ($9 + 4 + 4 + 1 + 1 = 19$).
+      5. So the answer is **A**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      In `members`, Amina and Priya have `referred_by` NULL, Sam and Lena were referred by Amina, and Omar by Sam. Which names appear in the `member` column of this **inner** self join? Select all that apply.
+    code: |
+      SELECT m.name AS member, r.name AS referred_by
+      FROM members AS m
+      JOIN members AS r ON r.member_id = m.referred_by;
+    lang: sql
+    options:
+      - 'Amina'
+      - 'Sam'
+      - 'Lena'
+      - 'Omar'
+      - 'Priya'
+    answer: [B, C, D]
+    solution: |
+      1. Each row `m` is matched with the member `r` whose id equals `m.referred_by`.
+      2. Sam (referred_by 1) matches Amina; Lena (1) matches Amina; Omar (2) matches Sam. These three appear.
+      3. Amina and Priya have `referred_by` NULL. `r.member_id = NULL` is UNKNOWN, so they match nobody, and an inner join drops them. (The lesson uses a `LEFT JOIN` to keep them with a NULL referrer.)
+      4. SQLite returns the rows (Sam, Amina), (Lena, Amina), (Omar, Sam).
+      5. So the answer is **B, C, D**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `hash_join`, what does this print?
+    code: |
+      def hash_join(R, S, rkey, skey):
+          table = {}
+          for s in S:
+              table.setdefault(s[skey], []).append(s)
+          out, probes = [], 0
+          for r in R:
+              probes += 1
+              for s in table.get(r[rkey], []):
+                  out.append({**r, **s})
+          return out, probes + len(S)
+
+      books = [{"book_id": 1}, {"book_id": 2}, {"book_id": 3}]
+      loans = [{"loan_id": 10, "book_id": 1}, {"loan_id": 11, "book_id": 1},
+               {"loan_id": 12, "book_id": 3}, {"loan_id": 13, "book_id": 4}]
+      out, work = hash_join(loans, books, "book_id", "book_id")
+      print(len(out), work)
+    options:
+      - '`4 7`'
+      - '`3 12`'
+      - '`3 7`'
+      - '`3 4`'
+    answer: C
+    solution: |
+      1. Build phase: `table = {1: [book 1], 2: [book 2], 3: [book 3]}`, one entry per book (3 steps).
+      2. Probe loan 10 (book 1): finds book 1, `out` has 1 row, `probes = 1`.
+      3. Probe loan 11 (book 1): finds book 1, 2 rows, `probes = 2`.
+      4. Probe loan 12 (book 3): finds book 3, 3 rows, `probes = 3`.
+      5. Probe loan 13 (book 4): `table.get(4, [])` is empty, still 3 rows, `probes = 4`.
+      6. `work = probes + len(S) = 4 + 3 = 7`. The program prints `3 7`.
+      7. A assumes loan 13 found a book. B (12) is the nested-loop count $4 \times 3$. D forgets the build steps.
+      8. So the answer is **C**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      You want the members who have never referred anyone. In `members`, Amina referred Sam and Lena, Sam referred Omar, and Amina's and Priya's own `referred_by` values are NULL. What does this query return?
+    code: |
+      SELECT name FROM members
+      WHERE member_id NOT IN (SELECT referred_by FROM members);
+    lang: sql
+    options:
+      - 'Lena, Omar and Priya'
+      - 'Amina and Sam'
+      - 'Priya only'
+      - 'No rows at all'
+    answer: D
+    solution: |
+      1. The subquery returns the `referred_by` column: NULL, 1, 1, 2, NULL. It contains NULL.
+      2. For Lena (id 3), `3 NOT IN (NULL, 1, 1, 2, NULL)` means `3 <> NULL AND 3 <> 1 AND ...`. The `3 <> NULL` parts are UNKNOWN, so the whole test is UNKNOWN (at best), never TRUE.
+      3. For Amina (1) and Sam (2), one comparison is FALSE, so the test is FALSE.
+      4. No row is TRUE, so the query returns nothing. SQLite confirms: 0 rows.
+      5. A is the intended answer, which `NOT EXISTS (SELECT 1 FROM members AS r WHERE r.referred_by = m.member_id)` does return. B lists the members who *did* refer someone. C has no basis.
+      6. So the answer is **D**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      `authors(author_id, name, country)` and `books(book_id, title, author_id, year, genre)`. Which statements about `authors NATURAL JOIN books` are true? Select all that apply.
+    options:
+      - 'It joins on `author_id`, the only column name the two tables share, and returns 9 rows'
+      - 'If someone later adds a `name` column to `books`, the same query also demands that the author''s name equal the book''s name, and returns nothing'
+      - 'It keeps authors without books, like a left join'
+      - '`authors JOIN books USING (author_id)` joins on `author_id` only, so it does not change meaning when unrelated columns are added'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: `NATURAL JOIN` joins on every shared column name, and only `author_id` is shared. Each of the 9 books has one author, so 9 rows (SQLite returns 9).
+      2. B is true: this is the lesson's warning. After the new column, both `author_id` and `name` are shared, and no book is named after its author.
+      3. C is false: a natural join is an inner join; Adichie, who has no books, is dropped.
+      4. D is true: `USING (author_id)` names the join column explicitly, so a new shared column does not join the tables on it.
+      5. So the answer is **A, B, D**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Taking today as 10 December 2026, the loans still out are: Amina's loan 3 (due 2026-12-03), Sam's loan 5 (due 2026-12-11), Lena's loans 6 (due 2026-11-22), 7 (due 2026-11-26) and 9 (due 2026-12-06), and Omar's loan 10 (due 2026-12-19). How many rows does this return?
+    code: |
+      SELECT m.name, l.loan_id
+      FROM loans AS l JOIN members AS m ON m.member_id = l.member_id
+      WHERE l.returned IS NULL AND l.due_date < '2026-12-10';
+    lang: sql
+    options:
+      - '2'
+      - '3'
+      - '4'
+      - '6'
+    answer: C
+    solution: |
+      1. The `WHERE` keeps loans that are out *and* due before 2026-12-10. ISO dates compare correctly as text.
+      2. Loan 3 (12-03): overdue. Loan 5 (12-11): not yet due. Loan 6 (11-22): overdue. Loan 7 (11-26): overdue. Loan 9 (12-06): overdue. Loan 10 (12-19): not yet due.
+      3. Four loans, each joined to exactly one member: 4 rows (Amina 3, Lena 6, Lena 7, Lena 9). SQLite confirms.
+      4. A (2) counts the different members, but the query returns one row per loan, not per member. B (3) counts only Lena's loans. D (6) counts every loan still out, ignoring the due date.
+      5. So the answer is **C**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about how databases compute joins are true? Select all that apply.
+    options:
+      - 'A hash join builds a hash table on the join column of one input and probes it with the other, in about $|R| + |S|$ steps, but works only for equality conditions'
+      - 'A sort-merge join is very cheap when both inputs are already sorted on the join column, for example by an index'
+      - 'A nested-loop join can be fast when an index on the inner table''s join column lets each lookup jump straight to the matches'
+      - 'SQLite computes every join by building the full Cartesian product and then filtering it'
+      - 'You choose the join algorithm in SQL by writing `HASH JOIN` or `MERGE JOIN` instead of `JOIN`'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: build a dictionary keyed on the join column, then one lookup per row of the other table. A dictionary finds equal keys only, so it cannot do `<` or `BETWEEN` conditions.
+      2. B is true: the sorting costs $|R|\log|R| + |S|\log|S|$, and with sorted inputs only the cheap merge remains.
+      3. C is true: without an index a nested loop costs $|R| \times |S|$ comparisons, but an index turns each inner scan into a short search.
+      4. D is false: SQLite uses nested loops with indexes, building a temporary automatic index when none exists. Building the product would be hopeless for big tables.
+      5. E is false: the query planner picks the algorithm from table sizes and available indexes; you never choose it in the query.
+      6. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Aggregation and grouping
+  # ------------------------------------------------------------------
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      The lesson's `books` table has 11 rows, and only *Emma* has a NULL price. What does `SELECT COUNT(*), COUNT(price) FROM books;` return?
+    lang: sql
+    options:
+      - '`11, 11`'
+      - '`10, 10`'
+      - '`10, 11`'
+      - '`11, 10`'
+    answer: D
+    solution: |
+      1. `COUNT(*)` counts rows, whatever they contain: 11.
+      2. `COUNT(price)` counts the non-NULL values in `price`: 11 rows minus *Emma*, so 10.
+      3. SQLite returns `11, 10`.
+      4. A treats `COUNT(price)` like `COUNT(*)`. B skips *Emma* in `COUNT(*)` too. C swaps the two.
+      5. So the answer is **D**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      No book has more than 1,000 pages. What does `SELECT SUM(pages) FROM books WHERE pages > 1000;` return?
+    lang: sql
+    options:
+      - '`0`'
+      - '`NULL`'
+      - '`0.0`'
+      - 'No rows at all'
+    answer: B
+    solution: |
+      1. `WHERE` leaves no rows, so `SUM` gets empty input.
+      2. The lesson's table: the sum of no rows is **NULL**, not 0. SQLite returns NULL.
+      3. A is what `COALESCE(SUM(pages), 0)` gives. C is what SQLite's `TOTAL(pages)` gives.
+      4. D is wrong: an aggregate without `GROUP BY` always returns exactly one row, even over no input (`COUNT(*)` on that row would be 0).
+      5. So the answer is **B**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which of these aggregates **ignore** NULL values in the column? Select all that apply.
+    options:
+      - '`COUNT(*)`'
+      - '`COUNT(price)`'
+      - '`AVG(price)`'
+      - '`MAX(price)`'
+    answer: [B, C, D]
+    solution: |
+      1. A does not ignore NULLs: `COUNT(*)` counts rows, not values, so a row full of NULLs still counts.
+      2. B ignores them: it counts non-NULL values only.
+      3. C ignores them: the average is over the known prices only, not "total over all rows".
+      4. D ignores them: `MIN` and `MAX` skip NULLs.
+      5. So the answer is **B, C, D**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      In a query with `GROUP BY author`, which conditions must go in `HAVING` rather than `WHERE`? Select all that apply.
+    options:
+      - '`COUNT(*) > 1`'
+      - '`AVG(pages) > 300`'
+      - '`pages > 250`'
+      - "`author = 'Jane Austen'`"
+    answer: [A, B]
+    solution: |
+      1. `WHERE` filters single rows before grouping; `HAVING` filters whole groups after aggregating.
+      2. A and B use aggregates, which only exist once the groups are formed, so they must go in `HAVING`. `WHERE COUNT(*) > 1` is an error ("misuse of aggregate").
+      3. C is about single rows, so it belongs in `WHERE`, where it also throws rows away before the expensive grouping.
+      4. D is about a single row's column. It could be written in `HAVING` too because `author` is the grouping column, but it does not *have* to be, and `WHERE` is better.
+      5. So the answer is **A, B**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Following the lesson's golden rule of grouping, which items may appear in the `SELECT` list of a query that ends `GROUP BY genre`? Select all that apply.
+    options:
+      - '`genre`'
+      - '`COUNT(*)`'
+      - '`MAX(title)`'
+      - '`title`'
+    answer: [A, B, C]
+    solution: |
+      1. After `GROUP BY`, each output row stands for a whole group, so every selected item must be a grouping column or an aggregate.
+      2. A is the grouping column: allowed.
+      3. B is an aggregate: allowed.
+      4. C is an aggregate too (the alphabetically last title in the group): allowed.
+      5. D asks for *the* title of a group that may hold four titles. The standard and PostgreSQL reject it; SQLite quietly picks a title from some row, which is almost never what you meant.
+      6. So the answer is **A, B, C**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Two books have genre NULL. How does `GROUP BY genre` treat them?
+    options:
+      - 'Each forms its own group, because `NULL = NULL` is not true'
+      - 'They are left out of the result'
+      - 'They form one group together'
+      - 'The query fails with an error'
+    answer: C
+    solution: |
+      1. The lesson notes that all NULL genres form **one group**, even though `NULL = NULL` is not true: grouping treats NULLs as alike.
+      2. A applies the comparison rule of `WHERE`, which grouping does not use.
+      3. B describes what `WHERE genre <> ...` might do, not `GROUP BY`.
+      4. D is wrong: grouping by a column with NULLs is perfectly valid.
+      5. So the answer is **C**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      The lesson's 11 books have genres: Science fiction 4, Fantasy 2, Classic 2, Science 2, and one NULL (*Silent Spring*). Which genres appear in the output? Select all that apply.
+    code: |
+      SELECT genre, COUNT(*) FROM books
+      GROUP BY genre
+      HAVING COUNT(*) >= 2;
+    lang: sql
+    options:
+      - 'Science fiction'
+      - 'Fantasy'
+      - 'Classic'
+      - 'The NULL genre'
+    answer: [A, B, C]
+    solution: |
+      1. `GROUP BY genre` makes five groups: the four genres and one NULL group.
+      2. `HAVING COUNT(*) >= 2` keeps groups with at least two rows: Science fiction (4), Fantasy (2), Classic (2) and Science (2).
+      3. The NULL group has only *Silent Spring*, 1 row, so it is dropped.
+      4. SQLite returns Classic 2, Fantasy 2, Science 2, Science fiction 4.
+      5. So the answer is **A, B, C**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A table `t(x)` holds the values 6, NULL, 3, 3. What is `AVG(x)`?
+    options:
+      - '`3.0`'
+      - '`4.0`'
+      - '`NULL`'
+      - '`3.75`'
+    answer: B
+    solution: |
+      1. `AVG` ignores NULLs, so it averages 6, 3 and 3.
+      2. Sum $= 12$, count of non-NULL values $= 3$, so the average is $12 / 3 = 4.0$. SQLite returns 4.0.
+      3. A divides by `COUNT(*) = 4`, treating NULL as 0. C would need all values to be NULL. D has no basis.
+      4. So the answer is **B**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Priya has no loans. What does this query show for Priya?
+    code: |
+      SELECT m.name, COUNT(*) AS loans
+      FROM members AS m
+      LEFT JOIN loans AS l ON l.member_id = m.member_id
+      GROUP BY m.member_id, m.name;
+    lang: sql
+    options:
+      - '0'
+      - 'NULL'
+      - '1'
+      - 'Priya does not appear'
+    answer: C
+    solution: |
+      1. The left join keeps Priya as one row padded with NULLs in the loan columns.
+      2. `COUNT(*)` counts **rows**, and that padded row is a row, so Priya's group counts 1.
+      3. SQLite shows Priya with 1. The fix is `COUNT(l.loan_id)`, which ignores the NULL and gives 0.
+      4. A is the right *meaning*, but not what this query computes. B: `COUNT` never returns NULL. D would be true with an inner join.
+      5. So the answer is **C**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Le Guin's books have 304, 183 and 387 pages; Austen's 432 and 474; every other author has one book. Which queries return the authors with **at least two books of more than 350 pages**? Select all that apply.
+    options:
+      - '`SELECT author FROM books WHERE pages > 350 GROUP BY author HAVING COUNT(*) >= 2`'
+      - '`SELECT author FROM (SELECT author, COUNT(*) AS n FROM books WHERE pages > 350 GROUP BY author) WHERE n >= 2`'
+      - '`SELECT author FROM books WHERE pages > 350 AND COUNT(*) >= 2 GROUP BY author`'
+      - '`SELECT author FROM books GROUP BY author HAVING COUNT(*) >= 2`'
+    answer: [A, B]
+    solution: |
+      1. The right answer is Austen only: both her books are over 350 pages, while only one of Le Guin's (387) is.
+      2. A filters rows with `WHERE`, groups, then filters groups with `HAVING`: Austen. Correct.
+      3. B does the same with a derived table: the inner query counts long books per author, the outer `WHERE` filters on that count. Austen. Correct.
+      4. C fails: an aggregate in `WHERE` is an error ("misuse of aggregate: COUNT()").
+      5. D forgets the page filter and returns Austen and Le Guin.
+      6. So the answer is **A, B**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Lena made 5 loans and 3 reviews. What does this query show in Lena's `loans` column?
+    code: |
+      SELECT m.name, COUNT(l.loan_id) AS loans, COUNT(r.review_id) AS reviews
+      FROM members AS m
+      LEFT JOIN loans   AS l ON l.member_id = m.member_id
+      LEFT JOIN reviews AS r ON r.member_id = m.member_id
+      GROUP BY m.member_id, m.name;
+    lang: sql
+    options:
+      - '5'
+      - '8'
+      - '3'
+      - '15'
+    answer: D
+    solution: |
+      1. Both joins hang off the member. Each of Lena's 5 loan rows is paired with each of her 3 review rows.
+      2. So the joined table has $5 \times 3 = 15$ rows for Lena, each with a non-NULL `loan_id`, and `COUNT(l.loan_id)` sees 15. This is **fan-out**.
+      3. SQLite shows Lena with 15 loans and 15 reviews.
+      4. A is the true number of loans, which the query fails to compute. B adds instead of multiplying. C is her number of reviews.
+      5. So the answer is **D**.
+
+  - id: q060
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A table `t(v)` holds 3, 1, 1, 0. What values does `RANK() OVER (ORDER BY v DESC)` give, listed from the highest `v` to the lowest?
+    options:
+      - '1, 2, 3, 4'
+      - '1, 2, 2, 3'
+      - '1, 2, 2, 4'
+      - '1, 1, 2, 3'
+    answer: C
+    solution: |
+      1. Sorted descending: 3, 1, 1, 0.
+      2. `RANK()` gives tied rows the same rank and then skips: 3 is rank 1, both 1s are rank 2, and 0 is rank 4, because three rows come before it.
+      3. SQLite returns 1, 2, 2, 4.
+      4. A is `ROW_NUMBER()`, which numbers tied rows differently. B is "dense" ranking with no gap, which `RANK()` does not do. D ties the wrong rows.
+      5. So the answer is **C**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which queries give the **correct** number of loans and of reviews for every member (Amina 4 and 2, Sam 3 and 2, Lena 5 and 3, Omar 2 and 1, Priya 0 and 0)? Select all that apply.
+    options:
+      - 'Join `members` to `(SELECT member_id, COUNT(*) AS n FROM loans GROUP BY member_id)` and to the same subquery on `reviews`, both with `LEFT JOIN`, and show `COALESCE(n, 0)`'
+      - 'Left join `members` to both `loans` and `reviews`, group by member, and use `COUNT(DISTINCT l.loan_id)` and `COUNT(DISTINCT r.review_id)`'
+      - 'Left join `members` to both `loans` and `reviews`, group by member, and use `COUNT(l.loan_id)` and `COUNT(r.review_id)`'
+      - 'For each member, two scalar subqueries: `(SELECT COUNT(*) FROM loans AS l WHERE l.member_id = m.member_id)` and the same on `reviews`'
+    answer: [A, B, D]
+    solution: |
+      1. A is the lesson's fix: aggregate each child table first, so each join is one-to-one and nothing multiplies. Correct.
+      2. B still builds the multiplied rows (Lena has 15), but `DISTINCT` counts each loan id and review id once. Correct for counts, though the lesson notes it cannot repair a `SUM` and wastes work.
+      3. C is the fan-out query: Amina shows 8 and 8, Lena 15 and 15. Wrong.
+      4. D counts each child table separately for each member, with no join at all, so nothing multiplies; a member with no loans gets `COUNT(*) = 0`. Correct.
+      5. Running all four in SQLite: A, B and D give (4, 2), (3, 2), (5, 3), (2, 1), (0, 0); C does not.
+      6. So the answer is **A, B, D**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Loans per book: Science fiction: *Dune* 4, *The Left Hand of Darkness* 2, *The Dispossessed* 1, *Foundation* 1. Fantasy: *The Hobbit* 2, *A Wizard of Earthsea* 1. Classic: *Pride and Prejudice* 1, *Emma* 0. Science: *A Brief History of Time* 1, *Cosmos* 1. Genre NULL: *Silent Spring* 0. How many rows does the lesson's top-per-genre query return?
+    code: |
+      WITH per_book AS (
+          SELECT b.book_id, b.title, b.genre, COUNT(l.loan_id) AS loans
+          FROM books AS b LEFT JOIN loans AS l ON l.book_id = b.book_id
+          GROUP BY b.book_id, b.title, b.genre
+      )
+      SELECT genre, title, loans
+      FROM per_book AS p
+      WHERE loans = (SELECT MAX(loans) FROM per_book AS q WHERE q.genre = p.genre);
+    lang: sql
+    options:
+      - '4'
+      - '5'
+      - '6'
+      - '11'
+    answer: B
+    solution: |
+      1. For each book, the correlated subquery finds the highest loan count in the book's genre; the book is kept if it equals that maximum.
+      2. Science fiction: max 4, *Dune*. Fantasy: max 2, *The Hobbit*. Classic: max 1, *Pride and Prejudice*. Science: max 1, and both books have 1, so both are kept (a tie).
+      3. *Silent Spring*: `q.genre = p.genre` is `NULL = NULL`, UNKNOWN, so the subquery finds no rows and `MAX` gives NULL; `0 = NULL` is UNKNOWN, so it is dropped.
+      4. Total $1 + 1 + 1 + 2 = 5$ rows. SQLite confirms.
+      5. A forgets the Science tie. C also counts *Silent Spring* as its own group. D counts every book.
+      6. So the answer is **B**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      The loans table has 4 loans in 2026-09, 5 in 2026-10 and 5 in 2026-11. What is `running_total` on the `2026-10` row?
+    code: |
+      SELECT substr(loan_date, 1, 7) AS month, COUNT(*) AS loans,
+             SUM(COUNT(*)) OVER (ORDER BY substr(loan_date, 1, 7)) AS running_total
+      FROM loans
+      GROUP BY month;
+    lang: sql
+    options:
+      - '5'
+      - '14'
+      - '4'
+      - '9'
+    answer: D
+    solution: |
+      1. `GROUP BY month` runs first, giving one row per month with `COUNT(*)`: 4, 5, 5.
+      2. The window function is then computed over those grouped rows. `SUM(...) OVER (ORDER BY month)` adds up the counts of all months up to and including the current one.
+      3. For 2026-10: $4 + 5 = 9$. SQLite returns (2026-09, 4, 4), (2026-10, 5, 9), (2026-11, 5, 14).
+      4. A is that month's own count. B is the total of all months, which is the running total only on the last row. C is the previous month's running total.
+      5. So the answer is **D**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      The two classics are *Pride and Prejudice* (432 pages) and *Emma* (474 pages). In SQLite, what title appears on the Classic row of this query?
+    code: |
+      SELECT genre, title, MAX(pages) FROM books GROUP BY genre;
+    lang: sql
+    options:
+      - '*Emma*, because with a single `MAX()` SQLite takes bare columns from the row holding the maximum'
+      - '*Pride and Prejudice*, because SQLite takes bare columns from the first row of each group'
+      - 'NULL, because `title` is neither grouped nor aggregated'
+      - 'The query is rejected in SQLite, as it is in PostgreSQL'
+    answer: A
+    solution: |
+      1. `title` is a bare column: neither grouped nor aggregated, which breaks the golden rule.
+      2. SQLite makes one exception: if the query uses exactly one `MIN()` or `MAX()`, bare columns come from the row that holds the minimum or maximum.
+      3. The maximum page count among the classics is 474, held by *Emma*, so the row is (Classic, Emma, 474). SQLite confirms.
+      4. B describes no SQLite rule; in general the bare value comes from an arbitrary row, but here the `MAX` rule applies. C is wrong: SQLite fills in a real title. D is wrong for SQLite, though true for PostgreSQL, which is why the lesson calls this handy but not portable.
+      5. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Schema design and normalisation
+  # ------------------------------------------------------------------
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A book can have several authors and an author can write several books. How should this relationship be stored?
+    options:
+      - 'An `author_id` column in `book`'
+      - 'A junction table `book_author(book_id, author_id)` whose primary key is both columns'
+      - 'A `book_ids` column in `author` holding a comma-separated list'
+      - 'Columns `author1`, `author2` and `author3` in `book`'
+    answer: B
+    solution: |
+      1. This is a many-to-many (M:N) relationship, and the lesson's rule is that it needs its own **junction table**, one row per link.
+      2. A allows only one author per book.
+      3. C breaks first normal form (a list in a cell) and cannot be searched, counted or constrained properly.
+      4. D is a repeating group: the fourth author has nowhere to go, and "books by X" needs three conditions.
+      5. So the answer is **B**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      One publisher publishes many books; each book has one publisher. Where does the foreign key go?
+    options:
+      - 'A `publisher_id` column in `book`'
+      - 'A `book_id` column in `publisher`'
+      - 'A junction table `publishes(publisher_id, book_id)` is required'
+      - 'In both tables, each referring to the other'
+    answer: A
+    solution: |
+      1. For a one-to-many (1:N) relationship the foreign key goes on the **many** side: each book records its one publisher.
+      2. B would need a list of book ids per publisher, the mistake in the lesson's Common mistakes box.
+      3. C is the pattern for many-to-many; it would work but adds a table for no reason and loses the rule "one publisher per book".
+      4. D stores the same fact twice, inviting the two copies to disagree.
+      5. So the answer is **A**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      The library is stored as one wide `loan_sheet(member_id, member_name, member_email, book_id, title, author, loan_date)` with key `(member_id, book_id, loan_date)`. Which anomalies does it suffer from? Select all that apply.
+    options:
+      - 'Update anomaly: changing a member''s email must be done in many rows, and missing one leaves two emails'
+      - 'Insertion anomaly: a new member who has borrowed nothing cannot be stored'
+      - 'Deletion anomaly: deleting the only loan of a book makes the database forget the book and its author'
+      - 'Join anomaly: the table cannot be used in a join'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the email is repeated in every loan row of that member; the lesson's demo leaves member 1 with two emails.
+      2. B is true: every row needs a `book_id` and `loan_date`, which are part of the primary key.
+      3. C is true: the lesson's example is deleting Sam's *Foundation* loan, after which the library forgets that it owns *Foundation*.
+      4. D is not an anomaly the lesson describes; a wide table can be joined like any other.
+      5. So the answer is **A, B, C**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      When does the functional dependency $X \to Y$ hold in a relation?
+    options:
+      - 'When any two tuples that agree on $X$ must also agree on $Y$'
+      - 'When any two tuples that agree on $Y$ must also agree on $X$'
+      - 'When $X$ and $Y$ have no attributes in common'
+      - 'When $X$ is a foreign key that refers to $Y$'
+    answer: A
+    solution: |
+      1. The definition: "any two tuples that agree on $X$ must also agree on $Y$". For each value of $X$ there is only one possible value of $Y$.
+      2. B is the reverse dependency $Y \to X$, a different statement: `book_id → title` holds but `title → book_id` does not.
+      3. C has nothing to do with dependencies; trivial dependencies like $AB \to A$ even share attributes.
+      4. D confuses dependencies with foreign keys.
+      5. So the answer is **A**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which designs break **first normal form** (1NF)? Select all that apply.
+    options:
+      - 'A `phones` column holding `"555-1234, 555-9876"`'
+      - 'Columns `phone1`, `phone2`, `phone3` in `member`'
+      - 'A `price` column that is NULL for one book'
+      - 'A `loan_date` column stored as ISO text such as `2026-11-02`'
+    answer: [A, B]
+    solution: |
+      1. 1NF requires every value to be atomic and no repeating groups.
+      2. A puts a list in one cell: not atomic. Breaks 1NF.
+      3. B is a repeating group of the same kind of fact: breaks 1NF, and a fourth phone has nowhere to go.
+      4. C is fine: NULL marks a missing value, not a list.
+      5. D is fine: one date, stored as one text value.
+      6. So the answer is **A, B**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which of these are among **Armstrong's axioms**, as given in the lesson? Select all that apply.
+    options:
+      - 'Reflexivity: if $Y \subseteq X$ then $X \to Y$'
+      - 'Augmentation: if $X \to Y$ then $XZ \to YZ$'
+      - 'Transitivity: if $X \to Y$ and $Y \to Z$ then $X \to Z$'
+      - 'Symmetry: if $X \to Y$ then $Y \to X$'
+    answer: [A, B, C]
+    solution: |
+      1. The lesson lists exactly three axioms: reflexivity, augmentation and transitivity. A, B and C state them correctly.
+      2. D is not an axiom and is false in general: `book_id → title` holds, but two books can share a title, so `title → book_id` does not.
+      3. So the answer is **A, B, C**.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      $R(A, B, C, D, E)$ has the dependencies $A \to C$, $BC \to D$, $D \to E$. What is the closure $\{B, C\}^+$?
+    options:
+      - '$\{B, C\}$'
+      - '$\{B, C, D\}$'
+      - '$\{A, B, C, D, E\}$'
+      - '$\{B, C, D, E\}$'
+    answer: D
+    solution: |
+      1. Start with $\{B, C\}$.
+      2. $A \to C$: its left side $A$ is not in the set, so it does not fire.
+      3. $BC \to D$: $B$ and $C$ are in the set, so add $D$: $\{B, C, D\}$.
+      4. $D \to E$: $D$ is now in the set, so add $E$: $\{B, C, D, E\}$.
+      5. Another pass adds nothing ($A$ is never on a right side, so nothing can add it). The lesson's `closure` function gives `BCDE`.
+      6. A stops before applying any dependency. B forgets to repeat after adding $D$. C wrongly adds $A$.
+      7. So the answer is **D**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      $R(A, B, C, D)$ has the dependencies $A \to B$ and $B \to C$. What is its only candidate key?
+    options:
+      - '$\{A\}$'
+      - '$\{A, D\}$'
+      - '$\{B, D\}$'
+      - '$\{A, B, D\}$'
+    answer: B
+    solution: |
+      1. Shortcut from the lesson: an attribute that never appears on the right side of any dependency must be in every key. $A$ and $D$ never appear on a right side.
+      2. $\{A, D\}^+$: $A \to B$ adds $B$, $B \to C$ adds $C$, giving $ABCD$, everything. So $AD$ is a superkey, and since every key needs both $A$ and $D$, it is minimal: the only candidate key.
+      3. A fails: $A^+ = ABC$, missing $D$.
+      4. C fails: $BD^+ = BCD$, missing $A$.
+      5. D is a superkey but not minimal: $B$ can be removed.
+      6. So the answer is **B**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      `Enrolment(student_id, course_id, student_name, grade)` has key `(student_id, course_id)` and the dependencies `student_id → student_name` and `student_id, course_id → grade`. Values are atomic. Which statements are true? Select all that apply.
+    options:
+      - 'It is in 1NF'
+      - 'It is not in 2NF, because `student_name` depends on only part of the key'
+      - 'It is in BCNF'
+      - '`grade` depends on the whole key, which 2NF allows'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: every value is atomic and there are no repeating groups.
+      2. B is true: `student_id` is part of the key, and `student_name` (non-prime) depends on it alone. Every enrolment repeats the student's name.
+      3. C is false: BCNF needs every non-trivial dependency's left side to be a superkey, and `student_id` is not. A schema that is not 2NF cannot be BCNF.
+      4. D is true: `grade` depends on "the whole key", which is exactly what 2NF wants.
+      5. So the answer is **A, B, D**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      `Student(student_id, dept, dept_head)` has `student_id → dept` and `dept → dept_head`, and its key is `student_id`. What is the highest normal form it satisfies?
+    options:
+      - '1NF only'
+      - '2NF'
+      - '3NF'
+      - 'BCNF'
+    answer: B
+    solution: |
+      1. 2NF: the key is a single attribute, so nothing can depend on *part* of it. It is in 2NF.
+      2. 3NF: `dept → dept_head` is non-trivial, `dept` is not a superkey, and `dept_head` is not prime. That breaks 3NF (a transitive dependency: every student in a department repeats its head).
+      3. So it is 2NF but not 3NF, and therefore not BCNF either.
+      4. A is too low: there is no partial dependency. C and D ignore the transitive dependency.
+      5. So the answer is **B**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      $R(A, B, C)$ has the single dependency $A \to B$. Which split is **lossless**?
+    options:
+      - '$R_1(A, B)$ and $R_2(B, C)$'
+      - '$R_1(A, B)$ and $R_2(A, C)$'
+      - '$R_1(A, C)$ and $R_2(B, C)$'
+      - '$R_1(A)$ and $R_2(B, C)$'
+    answer: B
+    solution: |
+      1. The test: the shared attributes $R_1 \cap R_2$ must be a superkey of $R_1$ or of $R_2$.
+      2. A: shared $\{B\}$, and $B^+ = B$ covers neither $AB$ nor $BC$. Lossy.
+      3. B: shared $\{A\}$, and $A^+ = AB \supseteq R_1$. Lossless.
+      4. C: shared $\{C\}$, and $C^+ = C$. Lossy.
+      5. D: nothing is shared, so the join is a product that pairs every $A$ with every $(B, C)$. Lossy.
+      6. So the answer is **B**.
+
+  - id: q076
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      This splits loans into (member, date) and (book, date), then joins them back on `date`. How many rows does `joined` have, and how many of them are spurious (not in `loans`)?
+    code: |
+      loans = [
+          {"member": "Amina", "book": "Dune",       "date": "2026-11-02"},
+          {"member": "Sam",   "book": "Foundation", "date": "2026-11-02"},
+          {"member": "Lena",  "book": "Emma",       "date": "2026-11-05"},
+      ]
+      part1 = [{"member": r["member"], "date": r["date"]} for r in loans]
+      part2 = [{"book": r["book"], "date": r["date"]} for r in loans]
+      joined = [{**a, **b} for a in part1 for b in part2 if a["date"] == b["date"]]
+      print(len(joined), sum(1 for r in joined if r not in loans))
+    options:
+      - '`3 0`'
+      - '`9 6`'
+      - '`4 1`'
+      - '`5 2`'
+    answer: D
+    solution: |
+      1. On 2026-11-02, `part1` has Amina and Sam and `part2` has *Dune* and *Foundation*: $2 \times 2 = 4$ rows.
+      2. Of those, Amina–*Dune* and Sam–*Foundation* are real; Amina–*Foundation* and Sam–*Dune* are spurious.
+      3. On 2026-11-05 only Lena and *Emma*: 1 row, real.
+      4. Total 5 rows, 2 spurious. The program prints `5 2`.
+      5. A assumes the split is lossless; the shared attribute `date` is not a key of either part. B (9 rows) ignores the join condition. C counts only one wrong pairing on 2026-11-02.
+      6. So the answer is **D**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      `Lecture(room, time, course)`: at a given time a room holds one course, so `{room, time} → course`; and each course always meets in the same room, so `course → room`. Which normal form does it reach?
+    options:
+      - 'BCNF'
+      - 'Not even 2NF'
+      - '3NF but not BCNF'
+      - '2NF but not 3NF'
+    answer: C
+    solution: |
+      1. Candidate keys: $\{room, time\}$ determines everything. $\{course, time\}^+$: `course → room` adds room, so it is a key too. Neither has a smaller key inside it.
+      2. Prime attributes (in some key): room, time and course, so all three.
+      3. BCNF: `course → room` is non-trivial and `course` is not a superkey. Violated.
+      4. 3NF: for `course → room`, the right side `room` is prime, so 3NF allows it. `{room, time} → course` has a superkey on the left. So 3NF holds.
+      5. This is the same shape as the lesson's tutoring example. The redundancy is real: a course's room is repeated at every time it meets.
+      6. A ignores the violation; B and D are ruled out because there are no non-prime attributes to cause 2NF or 3NF violations.
+      7. So the answer is **C**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      $R(A, B, C, D)$ has the dependencies $AB \to C$ and $C \to A$. Which are candidate keys? Select all that apply.
+    options:
+      - '$\{A, B, D\}$'
+      - '$\{B, C, D\}$'
+      - '$\{B, D\}$'
+      - '$\{A, B, C, D\}$'
+    answer: [A, B]
+    solution: |
+      1. $B$ and $D$ never appear on a right side, so they are in every key. But $BD^+ = BD$, not everything, so C is not a key.
+      2. Try adding $A$: $ABD^+$: $AB \to C$ adds $C$, giving $ABCD$. A superkey; removing $A$ gives $BD$ (not a key), and $B$ and $D$ are required, so it is minimal. A is a candidate key.
+      3. Try adding $C$: $BCD^+$: $C \to A$ adds $A$, giving $ABCD$. A superkey, and minimal by the same argument. B is a candidate key.
+      4. D is a superkey but not minimal: it contains both $ABD$ and $BCD$.
+      5. Checking every subset with the lesson's `closure` function gives exactly `ABD` and `BCD`.
+      6. So the answer is **A, B**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      $R(A, B, C, D)$ has the dependencies $A \to B$ and $C \to D$, so its only key is $AC$. What does BCNF decomposition give?
+    options:
+      - '$(A, B)$, $(C, D)$, $(A, C)$'
+      - '$(A, B)$ and $(C, D)$'
+      - '$(A, B, C)$ and $(C, D)$'
+      - '$(A, B, C, D)$: it is already in BCNF'
+    answer: A
+    solution: |
+      1. $A^+ = AB \ne ABCD$, so $A \to B$ violates BCNF. Split into $(A, B)$ and $R - B = (A, C, D)$. The shared attribute $A$ is a key of $(A, B)$: lossless.
+      2. In $(A, C, D)$: $C^+ = CD$, not all of $ACD$, so $C \to D$ violates. Split into $(C, D)$ and $(A, C)$.
+      3. $(A, B)$ has key $A$, $(C, D)$ key $C$, and $(A, C)$ key $AC$ with no other dependency: all BCNF. The lesson's `bcnf` function returns `AB`, `AC`, `CD`.
+      4. B is lossy: the two parts share nothing, so joining them pairs every $A$ with every $C$; the table recording which $A$ goes with which $C$ is missing.
+      5. C still contains the violation $A \to B$ in $(A, B, C)$, whose key is $AC$.
+      6. D ignores both violations.
+      7. So the answer is **A**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which design practices does the lesson recommend or describe correctly? Select all that apply.
+    options:
+      - 'With a surrogate key such as `member_id`, also declare `UNIQUE` on the natural key such as `email`'
+      - '`ON DELETE CASCADE` deletes the child rows when their parent row is deleted'
+      - 'Copying a book''s price into each loan row records what was true at the time, so it is not redundancy'
+      - 'Denormalising, such as storing a `loan_count` on `book`, is never acceptable'
+      - '`ON DELETE SET NULL` deletes the child rows together with the parent'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: without `UNIQUE` on the natural key, the same email could be registered twice once the surrogate takes over as the key.
+      2. B is true: for example, deleting a member deletes their reservations.
+      3. C is true: the lesson's Common mistakes box says a loan's price or a sale's address records what was true then, a different fact from the book's current price.
+      4. D is false: the lesson allows denormalising on purpose, when a need has been measured and the copy is kept in step automatically.
+      5. E is false: `SET NULL` keeps the child row and forgets the link by setting its foreign key to NULL.
+      6. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Indexes
+  # ------------------------------------------------------------------
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Why do database people measure the cost of a query in **page reads** rather than in comparisons?
+    options:
+      - 'Reading a page from disk is far slower than anything the processor does with the rows in it'
+      - 'Comparisons cannot be counted in SQL'
+      - 'Every page holds exactly one row'
+      - 'Pages are read only once, when the database starts'
+    answer: A
+    solution: |
+      1. Tables are stored on disk in fixed-size pages, and reading a page from disk costs far more than the comparisons made on the rows inside it, so page reads dominate the running time.
+      2. B is wrong: comparisons can be counted (lesson 3 counted them); they are just not the expensive part.
+      3. C is wrong: a 4 KB page holds about 40 rows of 100 bytes.
+      4. D is wrong: pages are read whenever a query needs them and they are not already in the buffer pool.
+      5. So the answer is **A**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A table has 1,000,000 rows of about 100 bytes, stored 40 rows to a 4 KB page. How many page reads does a **full table scan** cost?
+    options:
+      - '20 (one per level of a tree)'
+      - '1,000,000'
+      - '25,000'
+      - '40'
+    answer: C
+    solution: |
+      1. A full table scan reads every page, because the matching row could be anywhere.
+      2. Number of pages: $1{,}000{,}000 / 40 = 25{,}000$.
+      3. A is the order of a binary search ($\lceil \log_2 25{,}000 \rceil = 15$) or a tree lookup, not a scan. B counts rows, not pages. D is the number of rows per page.
+      4. So the answer is **C**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about a **B+ tree** are true? Select all that apply.
+    options:
+      - 'The leaves hold the keys in sorted order and are linked left to right'
+      - 'Internal nodes hold only separator keys and pointers to children'
+      - 'All leaves are at the same depth, so every lookup costs the same'
+      - 'Each node holds exactly two keys, as in a binary search tree'
+      - 'The leaves hold the keys in the order they were inserted'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: sorted, linked leaves are what make range scans cheap.
+      2. B is true: a separator says "smaller keys to the left, keys at least as large to the right".
+      3. C is true: the tree is balanced, and it only grows taller when the root splits.
+      4. D is false: a node is a whole page holding hundreds of keys, which is why the tree is short and wide.
+      5. E is false: leaves are kept in key order, whatever the insertion order.
+      6. So the answer is **A, B, C**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Why can a B+ tree answer `WHERE ts BETWEEN 5000 AND 6000` efficiently, while a hash table cannot?
+    options:
+      - 'The B+ tree finds 5000, then walks right along the sorted, linked leaves until a key passes 6000; a hash table scatters keys randomly'
+      - 'A hash table cannot store integers'
+      - 'A B+ tree stores every key twice'
+      - 'Hash tables are only used for text columns'
+    answer: A
+    solution: |
+      1. In a B+ tree the keys between 5000 and 6000 sit next to each other in sorted leaves, so after one descent the range is a single walk along the linked leaves.
+      2. A hash table puts keys in positions decided by their hash, so neighbouring values are scattered and the only way to find a range is to look at everything.
+      3. B and D are false: hash tables store any hashable value. C is false and would not help ranges anyway.
+      4. So the answer is **A**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      `EXPLAIN QUERY PLAN` for a query shows `SCAN readings`. What does that mean?
+    options:
+      - 'SQLite searched an index on `readings`'
+      - 'The query returned no rows'
+      - 'SQLite will sort the rows with a temporary B-tree'
+      - 'SQLite reads the whole `readings` table: a full table scan'
+    answer: D
+    solution: |
+      1. In the lesson's plans, `SCAN readings` means a full table scan; after an index is created the plan changes to `SEARCH readings USING INDEX ...`.
+      2. A describes `SEARCH ... USING INDEX`. B is wrong: `EXPLAIN QUERY PLAN` does not run the query at all. C describes `USE TEMP B-TREE FOR ORDER BY`.
+      3. So the answer is **D**.
+
+  - id: q086
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      In SQLite, which of these get an index **automatically**, without `CREATE INDEX`? Select all that apply.
+    options:
+      - 'A column declared `UNIQUE`'
+      - 'A composite primary key such as `PRIMARY KEY (member_id, book_id)`'
+      - 'A foreign key column declared with `REFERENCES`'
+      - 'Every column used in a `WHERE` clause'
+    answer: [A, B]
+    solution: |
+      1. A is true: checking uniqueness needs a fast lookup, so every `UNIQUE` constraint creates an index.
+      2. B is true: every kind of primary key other than `INTEGER PRIMARY KEY` creates an index for the same reason. (An `INTEGER PRIMARY KEY` is the rowid, the key of the table's own B+ tree.)
+      3. C is false: the lesson stresses that foreign key columns are **not** indexed automatically in SQLite or PostgreSQL, so indexing them is usually your first job.
+      4. D is false: indexes are created only by constraints or by you.
+      5. So the answer is **A, B**.
+
+  - id: q087
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which are real costs of adding an index to a table? Select all that apply.
+    options:
+      - 'It takes space: it is another B+ tree, often a large fraction of the table''s size'
+      - 'Every `INSERT` must also update the index'
+      - 'Every `UPDATE` of an indexed column must also update the index'
+      - 'Lookups by the indexed column become slower'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: each index is a whole extra B+ tree.
+      2. B is true: a new row must be added to every index on the table; ten indexes mean eleven B+ tree updates per insert.
+      3. C is true: changing an indexed value moves its entry in the index. (`DELETE` costs index work too.)
+      4. D is false: lookups by the indexed column are what the index makes *faster*.
+      5. So the answer is **A, B, C**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A B+ tree has fan-out 200. What is the smallest height that can index 10,000,000 keys?
+    options:
+      - '4'
+      - '3'
+      - '5'
+      - '24'
+    answer: A
+    solution: |
+      1. A tree of height $h$ with fan-out $f$ reaches $f^h$ keys, so we need the smallest $h$ with $200^h \ge 10^7$.
+      2. $200^3 = 8{,}000{,}000$, which is less than $10{,}000{,}000$: not enough.
+      3. $200^4 = 1.6 \times 10^9 \ge 10^7$: enough. So $h = 4$, matching $\lceil \log_{200} 10^7 \rceil = \lceil 3.04 \rceil = 4$.
+      4. B (3) falls just short. C is one too many. D (24) is $\lceil \log_2 10^7 \rceil$, the height of a binary tree.
+      5. So the answer is **A**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      `readings` has an index on `(sensor, ts)` and no other index. Which conditions let SQLite **search** that index rather than scan the table? Select all that apply.
+    options:
+      - '`WHERE sensor = 7`'
+      - '`WHERE sensor = 7 AND ts > 5000`'
+      - '`WHERE ts = 5000`'
+      - '`WHERE sensor = 7 AND value > 3`'
+      - '`WHERE sensor + 0 = 7`'
+    answer: [A, B, D]
+    solution: |
+      1. The index is sorted by `sensor`, then by `ts`, so it helps any condition that fixes a leftmost prefix of its columns.
+      2. A fixes `sensor`: the plan is `SEARCH readings USING INDEX idx_sensor_ts (sensor=?)`.
+      3. B fixes `sensor` and gives a range on the next column: `(sensor=? AND ts>?)`, the best case.
+      4. C fixes only `ts`, which is not a leftmost prefix, like looking for everyone called Amina in a phone book sorted by surname: `SCAN readings`.
+      5. D fixes `sensor`; `value` is not in the index, so it is checked on each row found: `SEARCH ... (sensor=?)`.
+      6. E puts arithmetic on the column, so the index's order no longer matches the condition: `SCAN readings`.
+      7. So the answer is **A, B, D**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A dashboard runs `SELECT ts, value FROM readings WHERE sensor = 12 AND ts >= 90000 ORDER BY ts`. Which single index serves it best?
+    options:
+      - '`(ts, sensor, value)`'
+      - '`(sensor, ts, value)`'
+      - '`(value, sensor, ts)`'
+      - '`(sensor, value, ts)`'
+    answer: B
+    solution: |
+      1. `sensor` is tested with equality, so it goes first.
+      2. `ts` has a range *and* is the sort key, so it goes second: within one sensor the entries are sorted by `ts`, so the range is one contiguous slice and the rows come out already in order, with no sorting step.
+      3. `value` is only output; adding it last makes the index **covering**, so the table is never touched.
+      4. A puts the range column first, so the equality on `sensor` cannot narrow the search to one slice.
+      5. C starts with a column the query does not filter on, so the index cannot be searched at all.
+      6. D puts `value` between them, so within a sensor the entries are ordered by `value`, not `ts`: the range is scattered and a sort is needed.
+      7. So the answer is **B**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Use the lesson's cost model: 1,000,000 rows, 40 rows per page, a scan costs one read per page, and following an index costs 3 reads to descend plus one read per matching row. At which selectivity is the **full scan** cheaper than the index?
+    options:
+      - '0.05'
+      - '0.01'
+      - '0.001'
+      - '0.0001'
+    answer: A
+    solution: |
+      1. Scan cost: $1{,}000{,}000 / 40 = 25{,}000$ reads, whatever the selectivity.
+      2. Index cost: $3 + s \times 1{,}000{,}000$.
+      3. At 0.05: $3 + 50{,}000 = 50{,}003 > 25{,}000$, so the scan is cheaper.
+      4. At 0.01: $10{,}003$; at 0.001: $1{,}003$; at 0.0001: $103$. All below 25,000, so the index wins.
+      5. The break-even is about 1 row in 40 (0.025), the number of rows per page. The lesson's `costs` function gives the same numbers.
+      6. So the answer is **A**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      `users` has an ordinary index on `email` (no other index), with emails like `User7@Example.org`. In SQLite, which conditions **cannot** use that index, so the plan is `SCAN users`? Select all that apply.
+    options:
+      - "`WHERE lower(email) = 'user7@example.org'`"
+      - "`WHERE email LIKE '%@Example.org'`"
+      - "`WHERE email LIKE 'User7%'`"
+      - "`WHERE email = 'User7@Example.org'`"
+      - "`WHERE email GLOB 'User7*'`"
+    answer: [A, B, C]
+    solution: |
+      1. A applies a function to the column. The index is sorted by `email`, not by `lower(email)`: scan. (The fix is an index on the expression `lower(email)`.)
+      2. B has a leading wildcard, so the match could be anywhere in the sort order: scan.
+      3. C looks like a prefix search, but SQLite's `LIKE` ignores case while the index is case-sensitive, so it cannot use the index: scan.
+      4. D is plain equality on the column: `SEARCH users USING INDEX idx_email (email=?)`.
+      5. E: `GLOB` is case-sensitive, so a prefix pattern becomes a range on the index: `SEARCH ... (email>? AND email<?)`.
+      6. `EXPLAIN QUERY PLAN` in SQLite confirms all five plans.
+      7. So the answer is **A, B, C**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's buffer-pool simulator, how many hits does `run("LRU", 4, list(range(5)) * 4)` return? (The pool holds 4 pages; a table of 5 pages is scanned 4 times, 20 page accesses in all.)
+    code: |
+      from collections import OrderedDict
+
+      def run(policy, capacity, accesses):
+          pool, hits = OrderedDict(), 0
+          for page in accesses:
+              if page in pool:
+                  hits += 1
+                  pool.move_to_end(page)
+              else:
+                  if len(pool) >= capacity:
+                      if policy == "LRU":
+                          pool.popitem(last=False)
+                      else:
+                          pool.popitem(last=True)
+                  pool[page] = True
+          return hits
+    options:
+      - '0'
+      - '15'
+      - '16'
+      - '12'
+    answer: A
+    solution: |
+      1. First pass: pages 0, 1, 2, 3 are misses and fill the pool. Page 4 is a miss; LRU evicts page 0, the least recently used. Pool: 1, 2, 3, 4.
+      2. Second pass starts with page 0: a miss, and LRU evicts page 1, which is exactly the next page needed. Page 1: miss, evicts 2. And so on.
+      3. Every access evicts the page that will be needed soonest, so every access is a miss: 0 hits. This is **sequential flooding**.
+      4. B (15) is what a pool of 5 pages would give: 5 misses on the first pass, then 15 hits. C assumes only the first 4 accesses miss. D (12) is what the MRU policy gives here, `run("MRU", 4, ...)`, which is why the lesson shows MRU doing better on repeated scans.
+      5. So the answer is **A**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      After creating an index on `readings(sensor, ts, value)`, which existing index has become redundant?
+    options:
+      - 'An index on `(ts)`'
+      - 'An index on `(value)`'
+      - 'An index on `(sensor, ts)`'
+      - 'An index on `(ts, sensor)`'
+    answer: C
+    solution: |
+      1. An index serves every query that a leftmost prefix of its columns serves. `(sensor, ts)` is a leftmost prefix of `(sensor, ts, value)`, so every query that used it can use the new index.
+      2. So `(sensor, ts)` only costs space and slows every insert; the lesson suggests dropping it.
+      3. A, B and D are not leftmost prefixes of `(sensor, ts, value)`: a query on `ts` alone, on `value` alone, or one that needs order by `ts` first, cannot use the new index the same way.
+      4. So the answer is **C**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      In the lesson's B+ tree, which nodes does a search for key **85** visit?
+    code: |2
+                               [ 40 | 80 ]                    root (internal)
+                     /              |              \
+            [ 10 | 25 ]        [ 50 | 65 ]        [ 90 ]      internal
+            /   |    \          /   |   \          /   \
+       [3 7]→[10 18]→[25 31]→[40 44]→[50 61]→[65 72]→[80 85]→[90 97]   leaves, linked
+    lang: text
+    options:
+      - 'The root, then `[ 90 ]`, then the leaf `[80 85]`'
+      - 'The root, then `[ 50 | 65 ]`, then the leaf `[65 72]`'
+      - 'The root, then `[ 90 ]`, then the leaf `[90 97]`'
+      - 'Every leaf from `[3 7]` to `[80 85]`, following the links'
+    answer: A
+    solution: |
+      1. At the root, separators 40 and 80: 85 is at least 80, so take the right child, `[ 90 ]`.
+      2. At `[ 90 ]`: 85 is smaller than 90, so take the left child, the leaf `[80 85]`.
+      3. The leaf contains 85. Three nodes, three page reads.
+      4. B takes the middle child at the root, which is for keys from 40 up to (not including) 80. C takes the right child at `[ 90 ]`, which is for keys of at least 90. D walks the leaves like a scan; links are for ranges, not for finding one key.
+      5. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Transactions
+  # ------------------------------------------------------------------
+  - id: q096
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Inside a transaction you run `UPDATE accounts SET balance = 0;` by mistake. What does `ROLLBACK` do?
+    options:
+      - 'Undoes every change made since `BEGIN`, so all balances return to their earlier values'
+      - 'Undoes only the last statement'
+      - 'Commits the transaction and then reverses it with new updates'
+      - 'Nothing, because the update has already been written'
+    answer: A
+    solution: |
+      1. `ROLLBACK` cancels the transaction, undoing **everything** since `BEGIN`. In the lesson the total goes from 0 back to 150.
+      2. B describes rolling back to a savepoint set just before the last statement, not a plain `ROLLBACK`.
+      3. C is wrong: a rollback never commits.
+      4. D is wrong: until `COMMIT`, the changes are not permanent; inside the transaction you see them, but they can still be undone.
+      5. So the answer is **A**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      According to the lesson, which ACID properties are **entirely the database's job**? Select all that apply.
+    options:
+      - 'Atomicity'
+      - 'Consistency'
+      - 'Isolation'
+      - 'Durability'
+    answer: [A, C, D]
+    solution: |
+      1. The lesson says consistency is partly the database's job (enforcing declared constraints) and partly yours: a transfer that subtracts 30 and adds 40 satisfies every constraint and is still wrong.
+      2. The other three are entirely the database's job: atomicity and durability with a log, isolation with locks or versions.
+      3. So the answer is **A, C, D**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      What does **autocommit** mode mean?
+    options:
+      - 'The database commits all open transactions once a minute'
+      - 'A transaction is committed automatically when the connection closes'
+      - 'Changes are never committed until you type `COMMIT`'
+      - 'Each statement is its own transaction, committed as soon as it finishes'
+    answer: D
+    solution: |
+      1. Without `BEGIN`, SQLite (like most databases) treats every statement as its own little transaction and commits it as soon as it finishes. That is why the earlier lessons never needed `BEGIN`.
+      2. A invents a timer. B confuses autocommit with what happens to an open transaction at close (it is rolled back, not committed). C describes the opposite of autocommit.
+      3. So the answer is **D**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      In the write-ahead log, what does each change record contain? Select all that apply.
+    options:
+      - 'Which transaction made the change'
+      - 'Which item was changed'
+      - 'The old value, used to undo the change'
+      - 'The new value, used to redo the change'
+      - 'A full copy of every data page in the database'
+    answer: [A, B, C, D]
+    solution: |
+      1. The lesson: each log record says which transaction changed which item, with the old value (for undoing) and the new value (for redoing). The recovery code's records are `("write", tx, key, old, new)`.
+      2. A, B, C and D are those four parts.
+      3. E is false: the log only records changes, which is why appending to it is cheap. (SQLite's rollback journal copies the original *changed* pages, not every page.)
+      4. So the answer is **A, B, C, D**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      At what moment is a transaction committed, under the write-ahead log's commit rule?
+    options:
+      - 'When its commit record reaches the disk; only then does `COMMIT` return'
+      - 'When all its changed data pages have been written to disk'
+      - 'When the `COMMIT` statement is typed'
+      - 'When the next checkpoint runs'
+    answer: A
+    solution: |
+      1. The commit rule: a transaction is committed when its **commit record** is on disk (forced there with `fsync`), and only then does `COMMIT` return.
+      2. B is wrong: data pages can be written lazily later; recovery will redo committed changes that never reached them.
+      3. C is wrong: typing the statement does not make it durable; a crash before the commit record is on disk means the transaction did not commit.
+      4. D is wrong: nothing waits for a later event; durability is promised as soon as `COMMIT` returns.
+      5. So the answer is **A**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      According to the SQL standard's table of isolation levels, which anomalies are still possible at `READ COMMITTED`? Select all that apply.
+    options:
+      - 'Dirty read'
+      - 'Non-repeatable read'
+      - 'Phantom'
+    answer: [B, C]
+    solution: |
+      1. `READ COMMITTED` prevents dirty reads: you only ever read committed data. So A is not possible.
+      2. B is possible: another transaction can change and commit an item between your two reads of it.
+      3. C is possible: another transaction can insert and commit rows that your repeated query then finds.
+      4. Only `REPEATABLE READ` rules out non-repeatable reads, and only `SERIALIZABLE` rules out phantoms.
+      5. So the answer is **B, C**.
+
+  - id: q102
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      How does a database that uses locking detect a **deadlock**?
+    options:
+      - 'It notices that a transaction has run for more than one minute'
+      - 'It finds a cycle in the precedence graph of the committed transactions'
+      - 'It keeps a waits-for graph and looks for a cycle, then aborts one transaction as the victim'
+      - 'It checks whether two transactions read the same item'
+    answer: C
+    solution: |
+      1. The lesson: an edge $T_i \to T_j$ means $T_i$ waits for a lock that $T_j$ holds. A cycle means nobody in it can ever proceed, so the database aborts one victim, whose program must retry.
+      2. A describes a timeout, a cruder method the lesson does not describe; a long transaction is not necessarily deadlocked.
+      3. B confuses deadlock with serializability: the precedence graph tests whether a schedule is conflict serializable.
+      4. D is wrong: two reads never conflict, and shared locks are compatible.
+      5. So the answer is **C**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `recover` (undo uncommitted writes backwards, then redo committed writes forwards), what does this return?
+    code: |
+      log = [
+          ("write", "T1", "x", 5, 8),
+          ("write", "T2", "y", 1, 2),
+          ("commit", "T2"),
+          ("write", "T1", "y", 2, 9),     # crash before T1 commits
+      ]
+      disk = {"x": 8, "y": 9}
+      print(recover(disk, log))
+    options:
+      - "`{'x': 5, 'y': 2}`"
+      - "`{'x': 8, 'y': 9}`"
+      - "`{'x': 5, 'y': 1}`"
+      - "`{'x': 8, 'y': 2}`"
+    answer: A
+    solution: |
+      1. `committed = {"T2"}`: only T2 has a commit record.
+      2. Undo pass, backwards over the log: `("write", "T1", "y", 2, 9)` is uncommitted, so `y = 2`. `("write", "T1", "x", 5, 8)` is uncommitted, so `x = 5`. T2's write is skipped.
+      3. Redo pass, forwards: `("write", "T2", "y", 1, 2)` is committed, so `y = 2`.
+      4. Result `{'x': 5, 'y': 2}`: T1 fully undone, T2 fully applied.
+      5. B is the disk state with T1's uncommitted changes left in. C also undoes T2, which committed. D redoes T2 but forgets to undo T1's change to `x`.
+      6. So the answer is **A**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      Which pairs of operations **conflict**? Select all that apply.
+    options:
+      - '$R_1(x)$ and $W_2(x)$'
+      - '$R_1(x)$ and $R_2(x)$'
+      - '$W_1(x)$ and $W_2(y)$'
+      - '$W_1(x)$ and $R_2(x)$'
+      - '$R_1(x)$ and $W_1(x)$'
+    answer: [A, D]
+    solution: |
+      1. Two operations conflict when they belong to **different** transactions, touch the **same** item, and **at least one is a write**.
+      2. A: transactions 1 and 2, item $x$, one write. Conflict.
+      3. B: two reads never conflict.
+      4. C: different items, $x$ and $y$. No conflict.
+      5. D: transactions 1 and 2, item $x$, one write. Conflict.
+      6. E: same transaction. No conflict.
+      7. So the answer is **A, D**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Test the schedule $R_2(x)\;W_1(x)\;R_3(y)\;W_2(y)\;W_3(z)$ for conflict serializability. What is the result?
+    options:
+      - 'Not serializable: the precedence graph has a cycle'
+      - 'Serializable, equivalent to the serial order $T_3, T_2, T_1$'
+      - 'Serializable, equivalent to the serial order $T_1, T_2, T_3$'
+      - 'Serializable, equivalent to the serial order $T_2, T_1, T_3$'
+    answer: B
+    solution: |
+      1. Item $x$: $R_2(x)$ before $W_1(x)$, edge $T_2 \to T_1$.
+      2. Item $y$: $R_3(y)$ before $W_2(y)$, edge $T_3 \to T_2$.
+      3. Item $z$: only $W_3(z)$ touches it, so no edge.
+      4. The graph $T_3 \to T_2 \to T_1$ has no cycle, so the schedule is conflict serializable, and its only topological order is $T_3, T_2, T_1$. The lesson's `networkx` check gives the same.
+      5. A is wrong: there is no cycle. C reverses both edges. D puts $T_3$ after $T_2$, against the edge $T_3 \to T_2$.
+      6. So the answer is **B**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Lena's balance (account 3) is 0. What is it after this runs?
+    code: |
+      BEGIN;
+      UPDATE accounts SET balance = balance + 5 WHERE id = 3;
+      SAVEPOINT before_bonus;
+      UPDATE accounts SET balance = balance + 1000 WHERE id = 3;
+      ROLLBACK TO before_bonus;
+      UPDATE accounts SET balance = balance + 20 WHERE id = 3;
+      COMMIT;
+    lang: sql
+    options:
+      - '25'
+      - '5'
+      - '1025'
+      - '0'
+    answer: A
+    solution: |
+      1. `+ 5`: balance 5.
+      2. `SAVEPOINT before_bonus` marks this point.
+      3. `+ 1000`: balance 1005.
+      4. `ROLLBACK TO before_bonus` undoes only the work after the savepoint: back to 5. The transaction stays open.
+      5. `+ 20`: balance 25. `COMMIT` makes it permanent. SQLite shows 25.
+      6. B forgets the `+ 20`. C forgets the rollback. D treats `ROLLBACK TO` as rolling back the whole transaction.
+      7. So the answer is **A**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's `transfer` (credit first, then debit; `CHECK (balance >= 0)`; roll back on `IntegrityError`), what does the last line print?
+    code: |
+      conn.execute("INSERT INTO accounts VALUES (1, 100), (2, 50)")
+
+      def transfer(src, dst, amount):
+          conn.execute("BEGIN")
+          try:
+              conn.execute("UPDATE accounts SET balance = balance + ? WHERE id = ?", (amount, dst))
+              conn.execute("UPDATE accounts SET balance = balance - ? WHERE id = ?", (amount, src))
+              conn.execute("COMMIT")
+          except sqlite3.IntegrityError:
+              conn.execute("ROLLBACK")
+
+      transfer(1, 2, 60)
+      transfer(2, 1, 200)
+      transfer(1, 2, 40)
+      print(conn.execute("SELECT * FROM accounts").fetchall())
+    options:
+      - '`[(1, 240), (2, 0)]`'
+      - '`[(1, 40), (2, 110)]`'
+      - '`[(1, 200), (2, 0)]`'
+      - '`[(1, 0), (2, 150)]`'
+    answer: D
+    solution: |
+      1. `transfer(1, 2, 60)`: credit account 2 to 110, debit account 1 to 40, commit. Balances 40 and 110.
+      2. `transfer(2, 1, 200)`: credit account 1 to 240, then debit account 2 to $110 - 200 = -90$. The `CHECK` fails, `IntegrityError` is raised, and `ROLLBACK` undoes the credit too: back to 40 and 110.
+      3. `transfer(1, 2, 40)`: credit account 2 to 150, debit account 1 to 0, which satisfies `balance >= 0`, commit.
+      4. Final `[(1, 0), (2, 150)]`; the total is still 150. Running the code confirms it.
+      5. A keeps the failed transfer's credit, as if there were no transaction. B stops after the first transfer. C has no basis.
+      6. So the answer is **D**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which anomalies does **snapshot isolation** prevent? Select all that apply.
+    options:
+      - 'Dirty reads'
+      - 'Non-repeatable reads'
+      - 'Lost updates'
+      - 'Write skew'
+    answer: [A, B, C]
+    solution: |
+      1. Under snapshot isolation each transaction reads the committed data as of its start.
+      2. A: uncommitted data is never in a snapshot, so no dirty reads.
+      3. B: reading the same item twice reads the same snapshot, so the value cannot change.
+      4. C: two transactions that write the same row cannot both commit (first committer wins), so one update cannot silently overwrite the other.
+      5. D is *not* prevented: in the on-call doctors example, two transactions read overlapping data and write *different* rows, so first-committer-wins does not fire, and together they break the rule. PostgreSQL's serializable snapshot isolation adds checks for this.
+      6. So the answer is **A, B, C**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which statements about locking and deadlock are true? Select all that apply.
+    options:
+      - 'If every transaction locks accounts in one global order, such as increasing account number, two transfers cannot deadlock each other'
+      - 'A transaction aborted as a deadlock victim should be retried by its program'
+      - 'Strict 2PL holds every lock until commit or rollback, which also prevents dirty reads'
+      - 'Under two-phase locking, deadlock is impossible'
+      - 'Under MVCC, readers must wait for writers to finish'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: a deadlock needs someone to hold one lock while waiting for another in the opposite order, and a global order makes that impossible. In the lesson's example both transfers then ask for A first.
+      2. B is true: deadlock victims and serialization failures are normal events, and the right response is to run the transaction again.
+      3. C is true: since no other transaction can read an item until the writer commits or rolls back, nobody reads uncommitted data.
+      4. D is false: 2PL guarantees conflict serializability, but locking is exactly what creates deadlocks, as the two opposite transfers show.
+      5. E is false: MVCC's point is that readers read a snapshot, so readers never block writers and writers never block readers.
+      6. So the answer is **A, B, C**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's generator model of two deposits, what is `db["x"]` at the end?
+    code: |
+      def deposit(db, amount, name):
+          balance = db["x"]          # read
+          yield f"{name} read x = {balance}"
+          db["x"] = balance + amount # write, based on the stale read
+          yield f"{name} wrote x = {db['x']}"
+
+      def run(schedule, txs):
+          for name in schedule:
+              print("  ", next(txs[name]))
+
+      db = {"x": 100}
+      run(["T2", "T1", "T2", "T1"],
+          {"T1": deposit(db, 10, "T1"), "T2": deposit(db, 20, "T2")})
+      print(db["x"])
+    options:
+      - '110'
+      - '120'
+      - '130'
+      - '100'
+    answer: A
+    solution: |
+      1. Step 1 runs T2 to its first `yield`: T2 reads `balance = 100`.
+      2. Step 2 runs T1: T1 reads `balance = 100`.
+      3. Step 3 resumes T2: `db["x"] = 100 + 20 = 120`.
+      4. Step 4 resumes T1: `db["x"] = 100 + 10 = 110`, overwriting T2's write. The program prints 110.
+      5. This is a **lost update**: $R_2(x)\,R_1(x)\,W_2(x)\,W_1(x)$; T2's deposit of 20 vanished.
+      6. B is the result if T1's write were the one lost (T1 writing first). C is the correct serial result, $100 + 10 + 20$. D assumes neither write happens.
+      7. So the answer is **A**.
