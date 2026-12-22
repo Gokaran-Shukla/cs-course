@@ -176,7 +176,7 @@ When the items of a list are themselves pairs (or triples), a `for` loop can unp
 one as it goes. This is what you've been doing with `enumerate` since lesson 1:
 
 ```python run
-cities = [("Turaif", 22.3), ("Dublin", 53.3), ("Kanpur", 26.4)]
+cities = [("Turaif", 31.7), ("Dublin", 53.3), ("Kanpur", 26.4)]
 for name, lat in cities:
     print(name, "is at latitude", lat)
 
