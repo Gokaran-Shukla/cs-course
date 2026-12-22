@@ -39,6 +39,9 @@ ERRORS: list[str] = []
 WARNINGS: list[str] = []
 
 
+COURSE_URL = "https://gokaran-shukla.github.io/cs-course/"
+
+
 def err(msg: str) -> None:
     ERRORS.append(msg)
 
@@ -830,6 +833,7 @@ def build(out: Path, check_only: bool = False):
 <p class="eyebrow"><a href="{root}tracks/{m['track']}.html">{tracks[m['track']]['icon']} {esc(tracks[m['track']]['name'])}</a> · {level_badge(m['level'])}</p>
 <h1>{esc(m['title'])}</h1>
 <p class="lead">{md_inline(m['summary'])}</p>
+<p class="course-site small">Course website: <a href="{COURSE_URL}">{COURSE_URL}</a></p>
 <div class="cta-row">{start}{quiz_html}</div>
 <div class="progressbar" data-module-progress="{m['id']}" data-total="{len(m['lessons'])}"><div></div></div>
 </header>

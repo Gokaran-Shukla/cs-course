@@ -90,14 +90,22 @@ import random
 rng = random.Random(0)
 xs = [rng.uniform(-1, 1) * 10 ** rng.randint(-8, 8) for _ in range(10_000)]
 
-forward = sum(xs)
-backward = sum(reversed(xs))
-by_size = sum(sorted(xs, key=abs))
+def naive_sum(values):
+    """Add left to right, rounding after every addition, as a plain C or Fortran loop does.
+    (Python 3.12 and later make the built-in sum() compensate for rounding, so we write the loop.)"""
+    total = 0.0
+    for v in values:
+        total += v
+    return total
+
+forward = naive_sum(xs)
+backward = naive_sum(reversed(xs))
+by_size = naive_sum(sorted(xs, key=abs))
 
 def chunked(values, threads):
     """Sum the way a parallel reduction does: one partial sum per thread."""
     size = math.ceil(len(values) / threads)
-    return sum(sum(values[i:i + size]) for i in range(0, len(values), size))
+    return naive_sum(naive_sum(values[i:i + size]) for i in range(0, len(values), size))
 
 print(f"left to right : {forward!r}")
 print(f"right to left : {backward!r}")
@@ -510,8 +518,9 @@ for seed in range(5):
 ```
 
 :::hint
-The built-in `sum` rounds after every addition, so its result depends on the order. The standard
-library has a function that returns the correctly rounded sum.
+A plain `+=` loop rounds after every addition, so its result depends on the order (the built-in
+`sum` only compensates for this on Python 3.12 and later). The standard library has a function
+that returns the correctly rounded sum on every version.
 :::
 
 :::solution
@@ -523,8 +532,9 @@ def stable_mean(xs):
 ```
 `math.fsum` keeps track of the rounding error of every partial sum and returns the exactly
 rounded value of the true sum. A correctly rounded result is unique, so it cannot depend on the
-order of the terms. On `[1e16, 1.0, -1e16]`, plain `sum` loses the `1.0` (it is below the spacing
-of floats near $10^{16}$) and returns a mean of `0.0`.
+order of the terms. On `[1e16, 1.0, -1e16]`, a plain `+=` loop loses the `1.0` (it is below the
+spacing of floats near $10^{16}$) and returns a mean of `0.0`. The built-in `sum` gets this case
+right on Python 3.12 and later, but you should not rely on that in numerical code.
 :::
 :::
 

@@ -1,9 +1,9 @@
 # Computer Science: From First Program to Research
 
+Course website: https://gokaran-shukla.github.io/cs-course/
+
 A free, complete computer science course, from your first program to research level, as a
 website and an installable app (PWA) that works offline.
-
-**Course website: https://gokaran-shukla.github.io/cs-course/**
 
 - 6 levels, 17 tracks, 81 modules, about 480 lessons (being written in stages)
 - Runnable Python, JavaScript and SQL in every lesson, right in the browser
