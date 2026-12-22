@@ -1,0 +1,2129 @@
+module: ai-402
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Why science is different
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      The period $T$ of a pendulum might depend on its length $L$, the gravitational acceleration $g$, the release angle $\theta_0$ and the mass $m$ of the bob. The base dimensions are mass, length and time, and the dimension matrix of $(T, L, g, \theta_0, m)$ has rank 3. How many independent dimensionless groups describe the law?
+    options:
+      - '3'
+      - '5'
+      - '2'
+      - '1'
+    answer: C
+    solution: |
+      1. The Buckingham pi theorem: a relation among $n$ variables whose dimension matrix has rank $k$ can be written in terms of $n - k$ dimensionless groups.
+      2. Here $n = 5$ variables and the rank is $k = 3$, so there are $5 - 3 = 2$ groups.
+      3. They can be chosen as $T\sqrt{g/L}$ and $\theta_0$ (already dimensionless). The mass is the only variable that carries the mass dimension, so it cannot appear in any dimensionless group: the period cannot depend on $m$.
+      4. So the law is $T\sqrt{g/L} = f(\theta_0)$, exactly the form used in the lesson's pendulum example.
+      5. A is the rank, not the number of groups. B is the number of variables, ignoring dimensional homogeneity altogether. D forgets that $\theta_0$ is itself a dimensionless group.
+      6. The answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      For sphere drag, the variables are ordered $(F, \rho, v, D_s, \mu)$ and the dimension matrix (rows M, L, T) is
+      $$D = \begin{pmatrix} 1 & 1 & 0 & 0 & 1 \\ 1 & -3 & 1 & 1 & -1 \\ -2 & 0 & -1 & 0 & -1 \end{pmatrix}.$$
+      Which exponent vector $\mathbf a$ gives a dimensionless product $F^{a_1}\rho^{a_2}v^{a_3}D_s^{a_4}\mu^{a_5}$?
+    options:
+      - '$(1, -1, -2, -1, 0)$'
+      - '$(0, 1, 1, 1, -1)$'
+      - '$(1, 0, -2, -2, 0)$'
+      - '$(0, 1, 1, 0, -1)$'
+    answer: B
+    solution: |
+      1. A product of powers is dimensionless exactly when $D\mathbf a = \mathbf 0$: the dimensions of the product are the exponent-weighted sum of the columns.
+      2. Option B, $(0, 1, 1, 1, -1)$: mass row $1 - 1 = 0$; length row $-3 + 1 + 1 + 1 = 0$; time row $-1 + 1 = 0$. So $D\mathbf a = (0, 0, 0)$. This is the Reynolds number $\rho v D_s/\mu$.
+      3. Option A gives $D\mathbf a = (0, 1, 0)$: one leftover power of length (it is $F/(\rho v^2 D_s)$, which has units of length; the drag coefficient needs $D_s^{-2}$).
+      4. Option C gives $(1, -3, 0)$: the dimensions of a density, because $\rho$ was left out.
+      5. Option D gives $(0, -1, 0)$: an inverse length, because the diameter was left out of the Reynolds number.
+      6. The answer is **B**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements describe typical ways in which a scientific machine-learning problem differs from a mainstream benchmark such as image classification? Select all that apply.
+    options:
+      - 'The goal is often to extrapolate to something new, such as a new chemical family'
+      - 'Labels are few and expensive, each an experiment or a long simulation'
+      - 'The data where the model will be used are always drawn from the same distribution as the test set'
+      - 'Labels carry systematic error from the method that produced them, not only random noise'
+      - 'Much structure is known exactly in advance: units, symmetries, conservation laws, limits'
+    answer: [A, B, D, E]
+    solution: |
+      1. B is true: the lesson's table lists "tens to thousands of labels, each an experiment or a CPU-day" for science against millions of cheap labels for benchmarks.
+      2. D is true: a DFT formation energy has a functional-dependent systematic error, often correlated across similar compounds, on top of any noise.
+      3. E is true: units, symmetries, conservation laws and limits are known facts that can be built into inputs, architecture or loss.
+      4. A is true: scientific goals are usually discovery, so the model is used outside the training distribution.
+      5. C is false, and it is precisely the benchmark assumption that science breaks: a model screening a new family is used on a different distribution from a random test split. That is why the evaluation must mimic the intended use.
+      6. The answer is **A, B, D and E**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A group wants to know how well its model would have worked if it had been used to predict materials that were discovered *after* the training data were collected. Which split answers that question most directly?
+    options:
+      - 'A random 80/20 split of all compounds'
+      - 'A scaffold split by ring scaffold'
+      - 'A split with the highest property values in the test set'
+      - 'A time split by date of discovery or publication'
+    answer: D
+    solution: |
+      1. The question is about prospective use: train on what was known up to some date, test on what came later.
+      2. The lesson's table calls the time split "prospective use, the honest test of a discovery model". That is **D**.
+      3. A random split (A) mixes old and new compounds and leaks information through near-duplicates, so it measures interpolation among relatives.
+      4. A scaffold split (B) measures transfer to new molecular chemotypes, a different question (and one about molecules, not discovery dates).
+      5. A property-extrapolation split (C) asks whether the model can find the best candidates, which is also a different question.
+      6. The answer is **D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      The lesson lists four main places to put physical knowledge into a model. Which of the following are among them? Select all that apply.
+    options:
+      - 'The loss, for example penalising the residual of a differential equation'
+      - 'The learning-rate schedule of the optimiser'
+      - 'The architecture, for example building symmetry into the network or deriving forces from an energy'
+      - 'A hybrid model that keeps a physical model and learns only what it gets wrong'
+      - 'The inputs, for example dimensionless or invariant features'
+    answer: [A, C, D, E]
+    solution: |
+      1. The four places named in the lesson are inputs, architecture, loss and hybrids.
+      2. E (inputs) is covered by dimensional analysis in lesson 1 and descriptors in lesson 4.
+      3. C (architecture) is lessons 2 to 4: equivariant layers, message passing, forces as gradients.
+      4. A (loss) is the physics-informed loss of lesson 7.
+      5. D (hybrids) is delta-learning, and learned solution operators.
+      6. B is not a place to put physics: a learning-rate schedule is an optimisation detail and carries no physical knowledge.
+      7. The answer is **A, C, D and E**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A learning curve follows $\varepsilon(N) \approx aN^{-0.5}$. By what factor must the number of training labels grow to cut the error by a factor of 10?
+    options:
+      - '10'
+      - '100'
+      - '$\sqrt{10} \approx 3.2$'
+      - '1,000'
+    answer: B
+    solution: |
+      1. The error scales as $N^{-0.5}$, so $\varepsilon(N_2)/\varepsilon(N_1) = (N_2/N_1)^{-0.5}$.
+      2. We want this ratio to be $1/10$: $(N_2/N_1)^{0.5} = 10$, so $N_2/N_1 = 10^2 = 100$.
+      3. A would be right only for an exponent $b = 1$. C inverts the relation (it is the factor that *reduces* the error when the data grow by 10). D would correspond to $b = 1/3$.
+      4. This is the lesson's sobering point: with exponent 0.5, each halving of the error costs four times the data, and a tenfold improvement costs a hundredfold more data.
+      5. The answer is **B**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In delta-learning, a model $\hat\Delta$ is trained on the differences $y_{\text{hi}}(x) - y_{\text{lo}}(x)$ between an expensive and a cheap method. What does the model predict for the expensive property at a new point $x$?
+    options:
+      - '$\hat\Delta(x)$'
+      - '$y_{\text{hi}}(x) - \hat\Delta(x)$'
+      - '$y_{\text{lo}}(x) + \hat\Delta(x)$'
+      - '$y_{\text{lo}}(x)\,\hat\Delta(x)$'
+    answer: C
+    solution: |
+      1. The model learns the correction $\Delta(x) = y_{\text{hi}}(x) - y_{\text{lo}}(x)$.
+      2. Rearranging, $y_{\text{hi}}(x) = y_{\text{lo}}(x) + \Delta(x)$, so the prediction is $y_{\text{lo}}(x) + \hat\Delta(x)$: the cheap method carries the hard part and the model adds a smooth correction.
+      3. This means the cheap method must be run at every point where you predict.
+      4. A is only the correction, not the property. B needs $y_{\text{hi}}(x)$, which is exactly what we do not have at a new point. D multiplies instead of adding; that would be a different (multiplicative) correction model, not the one defined.
+      5. The answer is **C**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A dimensional pendulum model $T = \sqrt{L/g}\,f(\theta_0)$ was fitted on Earth data and found $f(\theta_0) \approx 2\pi$ for small angles. What does it predict for a 0.6 m pendulum on the Moon ($g = 1.62\ \mathrm{m\,s^{-2}}$) released at a small angle, and what would a generic polynomial in $(L, \theta_0)$ trained only at $g = 9.81$ predict?
+    options:
+      - 'Dimensional model 3.82 s; the generic model predicts about 1.55 s, the Earth value'
+      - 'Both predict about 1.55 s'
+      - 'Dimensional model 1.55 s; the generic model predicts 3.82 s'
+      - 'Dimensional model 9.42 s; the generic model cannot be evaluated'
+    answer: A
+    solution: |
+      1. Dimensional model: $T = 2\pi\sqrt{0.6/1.62} = 2\pi \times 0.6086 \approx 3.82$ s.
+      2. The generic polynomial has inputs $L$ and $\theta_0$ only; $g$ never varied in training, so it cannot know how $g$ enters. It returns the Earth period $2\pi\sqrt{0.6/9.81} \approx 1.55$ s, as the lesson's example showed ("the same period on the Moon as on Earth").
+      3. B is wrong because the dimensional model does use $g$ through $\sqrt{L/g}$. C swaps the two models. D has no derivation from these numbers, and the generic model can be evaluated; it is just wrong.
+      4. The answer is **A**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      A 3-nearest-neighbour model on clustered materials data gives MAE 0.03 with random 5-fold cross-validation, MAE 0.21 when whole chemical families are held out, and predicting the mean gives MAE 0.30. Which conclusions are justified? Select all that apply.
+    options:
+      - 'The gap is caused by leakage: under the random split each test compound has siblings in training'
+      - 'The model is useless for new families, because 0.21 is worse than predicting the mean'
+      - 'The random split measures how well the model fills in families it has already sampled'
+      - 'For compounds from new families, 0.21 is the relevant estimate of the error'
+      - 'The random-split result must come from a bug in the code'
+    answer: [A, C, D]
+    solution: |
+      1. C is true: with random folds most siblings of a test compound sit in training, so the question answered is interpolation within sampled families.
+      2. D is true: holding out whole families mimics predicting a family the model has never seen.
+      3. A is true: information about the test compounds reaches the model through their near-duplicates; that is leakage, and it explains a sevenfold gap.
+      4. B is false: 0.21 is *better* than the predict-the-mean baseline of 0.30, so the model still adds something, though far less than the random split suggests.
+      5. E is false: the lesson stresses that the random split is not wrong, it answers a different question; nothing points to a bug.
+      6. The answer is **A, C and D**.
+
+  - id: q010
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A learning curve has test error 0.08 at $N = 100$ labels and 0.04 at $N = 400$. Assuming a power law $\varepsilon = aN^{-b}$, about how many labels are needed for an error of 0.01?
+    options:
+      - '1,600'
+      - '3,200'
+      - '800'
+      - '6,400'
+    answer: D
+    solution: |
+      1. Find $b$ from the two points: $0.08/0.04 = (400/100)^b$, so $2 = 4^b$ and $b = 0.5$.
+      2. Find $a$: $a = 0.08 \times 100^{0.5} = 0.8$.
+      3. Solve $0.8N^{-0.5} = 0.01$: $N^{0.5} = 80$, so $N = 6400$.
+      4. Check: each fourfold increase in data halves the error: 400 gives 0.04, 1600 gives 0.02, 6400 gives 0.01.
+      5. A stops one halving early (error 0.02). B and C assume the error falls linearly with $N$ in some way (doubling or halving the data), which ignores the fitted exponent.
+      6. The answer is **D**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      A DFT method differs from experiment by about 0.1 eV on formation energies. A model trained on DFT labels reaches a test MAE of 0.01 eV against DFT. Which statements are justified? Select all that apply.
+    options:
+      - 'The model is ten times more accurate than the DFT method relative to nature'
+      - 'The model reproduces DFT to about 0.01 eV'
+      - 'Its error against experiment is still expected to be around 0.1 eV'
+      - 'If the labels had random noise of 0.05 eV, a test error of 0.01 eV would suggest leakage or fitting quirks of the method'
+    answer: [B, C, D]
+    solution: |
+      1. B is true: the test compares the model with DFT labels, so it measures agreement with DFT.
+      2. C is true: the model learns DFT, systematic error included, so its error against experiment cannot be much better than DFT's own 0.1 eV.
+      3. A is false: a model cannot be more accurate than its labels in any meaningful sense; the lesson's common mistakes say to report "matching DFT, not nature".
+      4. D is true: a test error far below the noise in the labels cannot be genuine prediction of noisy targets; the lesson says it means "you are fitting the quirks of one method, and probably that your split leaks".
+      5. The answer is **B, C and D**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which practices keep the reported test error of a scientific model honest? Select all that apply.
+    options:
+      - 'Pick the architecture with the lowest test error among the twenty you tried'
+      - 'Assign groups to folds so that the split mimics how the model will be used'
+      - 'Compare against baselines such as predict-the-mean, a linear model and the cheap physics model'
+      - 'Keep a final test set locked away and evaluate it once at the end'
+      - 'Choose hyperparameters and architectures with a separate validation set or nested cross-validation'
+    answer: [B, C, D, E]
+    solution: |
+      1. D is true: each look at the test error leaks a little information into your choices.
+      2. E is true: model selection belongs on validation data, never on the test set.
+      3. C is true: an error means little without baselines; in materials ML, simple baselines are often hard to beat.
+      4. B is true: group, cluster, scaffold or time splits answer the question you actually care about.
+      5. A is false: choosing among twenty models by test error turns the test set into a validation set, and the selected error is optimistically biased.
+      6. The answer is **B, C, D and E**.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A model of the dimensionless drag law $F/(\rho v^2 D_s^2) = \phi(\mathrm{Re})$ was trained on experiments in water covering $100 \le \mathrm{Re} \le 1000$. You now want the drag on a 1 cm sphere moving at 1 m/s in air ($\rho = 1.2\ \mathrm{kg\,m^{-3}}$, $\mu = 1.8\times10^{-5}\ \mathrm{Pa\,s}$). What can you say?
+    options:
+      - '$\mathrm{Re} \approx 6.7\times10^{5}$, far outside the training range'
+      - 'The model cannot be used, because it was trained in a different fluid'
+      - '$\mathrm{Re} \approx 667$, inside the training range, so the model applies despite the change of fluid'
+      - '$\mathrm{Re} \approx 0.0015$, far below the training range'
+    answer: C
+    solution: |
+      1. Compute $\mathrm{Re} = \rho vD_s/\mu = 1.2 \times 1 \times 0.01 / (1.8\times10^{-5}) \approx 667$.
+      2. That lies inside $[100, 1000]$, the range the model saw.
+      3. Because the model is written in dimensionless form, the fluid matters only through $\mathrm{Re}$: it transfers from water to air as long as $\mathrm{Re}$ stays in range. That is **C**.
+      4. A plugs in the diameter as 10 (its value in millimetres) instead of 0.01 m, which inflates $\mathrm{Re}$ by a factor of 1,000. D inverts the ratio ($\mu/(\rho v D_s)$). B ignores the whole point of non-dimensionalising.
+      5. The answer is **C**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      The speed $c$ of deep-water waves may depend on the wavelength $\lambda$, the gravitational acceleration $g$ and the water density $\rho$. Using dimensional analysis alone, what happens to $c$ when the wavelength is multiplied by 4?
+    options:
+      - '$c$ is multiplied by 4'
+      - '$c$ is multiplied by 2'
+      - '$c$ is multiplied by 16'
+      - 'It cannot be decided without knowing how $c$ depends on $\rho$'
+    answer: B
+    solution: |
+      1. Dimensions (M, L, T): $c$ is $(0, 1, -1)$, $\lambda$ is $(0, 1, 0)$, $g$ is $(0, 1, -2)$, $\rho$ is $(1, -3, 0)$.
+      2. The dimension matrix has rank 3, so there are $4 - 3 = 1$ dimensionless group; the null space is spanned by exponents $(-2, 1, 1, 0)$, i.e. $g\lambda/c^2$.
+      3. Density is the only variable with a mass dimension, so it cannot appear in any group: D is wrong, the dependence on $\rho$ is fixed (there is none).
+      4. One group means it must be a constant: $c = C\sqrt{g\lambda}$. Multiplying $\lambda$ by 4 multiplies $c$ by $\sqrt4 = 2$.
+      5. A assumes $c \propto \lambda$, and C assumes $c \propto \lambda^2$; neither is dimensionally consistent with only $g$ available to supply the time dimension.
+      6. The answer is **B**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Two learning curves are measured for the same expensive target: direct learning follows $\varepsilon = 2.0\,N^{-0.6}$ and delta-learning on top of a cheap method follows $\varepsilon = 0.25\,N^{-0.6}$. The target accuracy is $\varepsilon = 0.05$. Which statements are correct? Select all that apply.
+    options:
+      - 'Direct learning needs about 470 expensive labels'
+      - 'The saving in expensive labels is a factor of 8, the ratio of the prefactors'
+      - 'The saving in expensive labels is a factor of $8^{1/0.6} \approx 32$'
+      - 'Delta-learning needs the cheap method evaluated at every point where it predicts'
+      - 'Delta-learning reaches the target with about 15 expensive labels'
+    answer: [A, C, D, E]
+    solution: |
+      1. Solve $aN^{-b} = 0.05$: $N = (a/0.05)^{1/b}$.
+      2. Delta: $N = (0.25/0.05)^{1/0.6} = 5^{1.667} \approx 14.6$, so about 15 labels. E is true.
+      3. Direct: $N = (2.0/0.05)^{1/0.6} = 40^{1.667} \approx 468$, about 470. A is true.
+      4. The ratio of label counts is $(2.0/0.25)^{1/0.6} = 8^{1.667} = 32$. C is true and B is false: lowering the prefactor $a$ by 8 shifts the curve down on log-log axes, but because the slope is only 0.6, a factor 8 in error is worth a factor 32 in data.
+      5. D is true: the prediction is $y_{\text{lo}}(x) + \hat\Delta(x)$, so the cheap method runs at every query.
+      6. The answer is **A, C, D and E**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A screening model will be used to pick the top 1% of 10,000 candidate compounds for expensive follow-up. On random 5-fold cross-validation it scores $R^2 = 0.9$. Which additional evaluation best tells you whether it can actually find the best candidates?
+    options:
+      - 'Repeat random cross-validation with 10 folds instead of 5'
+      - 'Train on compounds with lower property values and test on the top few percent'
+      - 'Report the training-set $R^2$ alongside the test $R^2$'
+      - 'Add a fixed random seed so that the result is reproducible'
+    answer: B
+    solution: |
+      1. The use is to find the extreme tail of the distribution. A high $R^2$ can come from fitting the bulk of ordinary compounds while badly underpredicting the rare high values.
+      2. A property-extrapolation split (train on low values, test on the top few percent) directly measures "whether the model can find the *best* candidates", as the lesson's table says. That is **B**.
+      3. A changes the number of folds but not the question asked: it still measures interpolation within the bulk.
+      4. C tells you about overfitting, not about the tail.
+      5. D makes the number reproducible, not relevant.
+      6. The answer is **B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Symmetry and equivariant networks
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A function $f$ maps inputs in $X$ to outputs in $Y$, and a group $G$ acts on them through representations $\rho_X$ and $\rho_Y$. Which equation says that $f$ is **equivariant**?
+    options:
+      - '$f(\rho_X(g)\,x) = f(x)$ for all $g$, $x$'
+      - '$f(\rho_X(g)\,x) = \rho_Y(g)\,f(x)$ for all $g$, $x$'
+      - '$\rho_Y(g)\,f(x) = f(x)$ for all $g$, $x$'
+      - '$f(\rho_X(g)\,x) = \rho_Y(g)^{-1} f(x)$ for one particular $g$'
+    answer: B
+    solution: |
+      1. Equivariance means transforming the input transforms the output in the corresponding way: $f(\rho_X(g)x) = \rho_Y(g)f(x)$ for every group element and every input. That is **B**.
+      2. A is invariance, the special case where $\rho_Y$ is trivial (energies).
+      3. C says the output never changes under the output action, which is a statement about the output space, not about $f$ respecting a symmetry.
+      4. D has the inverse on the wrong side and holds only for one element; a symmetry must hold for all $g$ in the group.
+      5. The answer is **B**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which of these quantities of an isolated, electrically neutral molecule are invariant under all rotations and translations ($SE(3)$)? Select all that apply.
+    options:
+      - 'The magnitude of the electric dipole moment'
+      - 'The force vector on atom 1'
+      - 'The total energy'
+      - 'The multiset of all interatomic distances'
+      - 'The electric dipole moment vector'
+    answer: [A, C, D]
+    solution: |
+      1. C: energy is a scalar of an isolated system, so it is unchanged by any rotation or translation.
+      2. A: the dipole of a neutral molecule is translation-invariant (charges sum to zero) and rotates as a vector, so its length is unchanged by rotations.
+      3. D: distances depend only on relative positions and are preserved by rotations and translations.
+      4. B and E are vectors: under a rotation $R$ they become $R\mathbf F$ and $R\boldsymbol\mu$. They are equivariant, not invariant.
+      5. The answer is **A, C and D**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Which strategy for obtaining a symmetric model maps each input to a standard pose (centre of mass at the origin, principal axes along $x, y, z$, identical atoms sorted), and suffers from discontinuities when two principal moments of inertia become equal?
+    options:
+      - 'Data augmentation'
+      - 'Invariant features'
+      - 'Equivariant architectures'
+      - 'Canonicalisation'
+    answer: D
+    solution: |
+      1. Mapping every input to a standard frame before the model sees it is **canonicalisation**.
+      2. Its weakness: when principal moments coincide or an axis flips sign, the canonical frame jumps discontinuously and the model inherits the jump. That is **D**.
+      3. A trains on transformed copies and learns the symmetry approximately; it involves no standard pose. B feeds only invariant quantities (distances, angles). C carries vectors and tensors through equivariant layers. None of them chooses a frame.
+      4. The answer is **D**.
+
+  - id: q020
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      The group-averaging (Reynolds) operator symmetrises a model $f$ over a finite group $G$. Which statements are true? Select all that apply.
+    options:
+      - 'Over the 48 operations of a cubic point group it costs 48 evaluations of $f$ per prediction'
+      - 'Over the continuous rotation group $SO(3)$ it gives exact equivariance with a finite sum of a few rotations'
+      - 'For an equivariant output, each term must be transformed back with $\rho_Y(g)^{-1}$'
+      - 'For invariance, it averages $f$ over all transformed copies of the input'
+    answer: [A, C, D]
+    solution: |
+      1. The operator is $\bar f(x) = \frac{1}{|G|}\sum_g \rho_Y(g)^{-1} f(\rho_X(g)x)$.
+      2. D is true: with trivial $\rho_Y$ this is the plain average over the orbit of $x$.
+      3. A is true: the sum has $|G| = 48$ terms, so the cost is 48 model evaluations.
+      4. C is true: without the $\rho_Y(g)^{-1}$ factor, rotated vector outputs would be averaged in different frames.
+      5. B is false: for a continuous group the sum becomes an integral that can only be approximated; a finite set of rotations gives exactness only for those rotations. Augmentation during training is the approximate version.
+      6. The answer is **A, C and D**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What is the dimension of the irreducible representation of $SO(3)$ with $\ell = 2$, the one carried by a symmetric traceless rank-2 tensor?
+    options:
+      - '9'
+      - '6'
+      - '5'
+      - '3'
+    answer: C
+    solution: |
+      1. The irrep with label $\ell$ has dimension $2\ell + 1$.
+      2. For $\ell = 2$: $2 \times 2 + 1 = 5$. A symmetric $3\times3$ tensor has 6 components; removing the trace leaves 5.
+      3. A is all nine components of a general $3\times3$ tensor, which splits into $0 \oplus 1 \oplus 2$ ($1 + 3 + 5$). B is the symmetric tensor before removing the trace (which is the $\ell = 0$ part). D is the vector irrep, $\ell = 1$.
+      4. The answer is **C**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which quantities are **axial** vectors (pseudovectors), unchanged by the inversion $\mathbf r \to -\mathbf r$? Select all that apply.
+    options:
+      - 'A magnetic moment'
+      - 'An electric dipole moment'
+      - 'Angular momentum'
+      - 'The cross product of two position vectors'
+      - 'The force on an atom'
+    answer: [A, C, D]
+    solution: |
+      1. Under inversion, polar vectors (positions, velocities, forces, electric dipoles) change sign.
+      2. A cross product of two polar vectors does not: $(-\mathbf u)\times(-\mathbf v) = \mathbf u\times\mathbf v$. So D is axial.
+      3. Angular momentum $\mathbf r\times\mathbf p$ is such a cross product, so C is axial; magnetic moments are proportional to angular momenta, so A is axial too. Equivariant libraries label these `1e`.
+      4. B and E are polar vectors (`1o`): an electric dipole and a force flip sign under inversion.
+      5. The answer is **A, C and D**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      The E(n)-equivariant graph network builds per-atom vectors as $\mathbf v_i = \sum_{j \ne i}\phi(r_{ij}, h_i, h_j)\,(\mathbf r_i - \mathbf r_j)$, where $\phi$ and the features $h$ are invariant. How does $\mathbf v_i$ behave under a rotation $R$ and a translation $\mathbf t$ of all atoms?
+    options:
+      - 'It becomes $R\mathbf v_i$ and is unchanged by the translation'
+      - 'It is unchanged by both'
+      - 'It becomes $R\mathbf v_i + \mathbf t$'
+      - 'It becomes $R^\top\mathbf v_i$ and is shifted by $\mathbf t$'
+    answer: A
+    solution: |
+      1. Under $\mathbf r_i \to R\mathbf r_i + \mathbf t$, the difference becomes $R\mathbf r_i + \mathbf t - R\mathbf r_j - \mathbf t = R(\mathbf r_i - \mathbf r_j)$: the translation cancels.
+      2. The weights $\phi$ depend only on invariants, so they do not change.
+      3. Therefore $\mathbf v_i \to \sum_j \phi\,R(\mathbf r_i - \mathbf r_j) = R\mathbf v_i$: rotation-equivariant and translation-invariant. That is **A**, the same form as the force of a pair potential.
+      4. B would hold for a scalar, not a vector. C treats $\mathbf v_i$ as a position, but differences remove the translation. D rotates the wrong way and keeps a translation that cancelled.
+      5. The answer is **A**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A permutation-equivariant layer on scalar features is $h_i' = A h_i + B\sum_j h_j + c$ with $A = 2$, $B = 1$, $c = 0$. For input $(h_1, h_2, h_3) = (1, 2, 3)$ it outputs $(8, 10, 12)$. What does it output for the reordered input $(3, 1, 2)$?
+    options:
+      - '$(8, 10, 12)$'
+      - '$(12, 8, 10)$'
+      - '$(10, 12, 8)$'
+      - '$(12, 10, 8)$'
+    answer: B
+    solution: |
+      1. The sum is unchanged by reordering: $\sum_j h_j = 3 + 1 + 2 = 6$.
+      2. Each output is $2h_i + 6$: for $h = 3$ we get 12, for $h = 1$ we get 8, for $h = 2$ we get 10.
+      3. So the output is $(12, 8, 10)$: the original outputs permuted in exactly the same way as the inputs. That is permutation equivariance, **B**.
+      4. A would be invariance (the per-element outputs did not follow their elements). C and D are other orderings that do not match the input permutation.
+      5. The answer is **B**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Into which irreducible representations does the tensor product of an $\ell_1 = 2$ feature and an $\ell_2 = 1$ feature decompose?
+    options:
+      - '$\ell = 3$ only'
+      - '$\ell = 0, 1, 2$'
+      - '$\ell = 1, 2, 3$'
+      - '$\ell = 2$ only, since the larger label wins'
+    answer: C
+    solution: |
+      1. The Clebsch-Gordan rule: $\ell_1 \otimes \ell_2 = |\ell_1 - \ell_2| \oplus \dots \oplus (\ell_1 + \ell_2)$.
+      2. Here $|2 - 1| = 1$ up to $2 + 1 = 3$: $\ell = 1, 2, 3$.
+      3. Check dimensions: $5 \times 3 = 15 = 3 + 5 + 7$.
+      4. A keeps only the top irrep (dimension 7, too few). B is the decomposition of $1 \otimes 1$ (dimension 9, too few). D invents a rule with no basis.
+      5. The answer is **C**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      An exactly equivariant model is given an input that is itself perfectly symmetric under some group element (for example a perfect crystal with an inversion centre). Which statements follow from Curie's principle? Select all that apply.
+    options:
+      - 'The model cannot predict a nonzero force on an atom sitting on the inversion centre'
+      - 'The output has at least the symmetry of the input'
+      - 'Practical codes add a tiny random perturbation when symmetry breaking is needed'
+      - 'The model cannot, on its own, decide which way a perfectly symmetric structure should distort'
+      - 'The output may have lower symmetry than the input if the network is deep enough'
+    answer: [A, B, C, D]
+    solution: |
+      1. If $\rho_X(g)x = x$, equivariance gives $f(x) = f(\rho_X(g)x) = \rho_Y(g)f(x)$: the output is fixed by $g$ too. B is true.
+      2. A is true: a force is a polar vector, inversion sends it to $-\mathbf F$, and $\mathbf F = -\mathbf F$ forces it to zero.
+      3. D is true: any distortion direction would break the symmetry, which an equivariant map cannot do by itself.
+      4. C is true: the lesson notes that practical codes add a tiny random perturbation.
+      5. E is false: equivariance composes, so a deep stack of equivariant layers is still equivariant and still obeys the principle.
+      6. The answer is **A, B, C and D**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Take $\mathbf u = (1, 0, 0)$ and $\mathbf v = (0, 1, 0)$ and split $T = \mathbf u\mathbf v^\top$ into its $\ell = 0$, $\ell = 1$ and $\ell = 2$ parts, with the $\ell = 1$ part written as the axial vector $(A_{zy}, A_{xz}, A_{yx})$ of $A = (T - T^\top)/2$. What are the $\ell = 0$ scalar and the $\ell = 1$ vector?
+    options:
+      - 'Scalar $1/3$, vector $(0, 0, 1/2)$'
+      - 'Scalar $0$, vector $(0, 0, 1)$'
+      - 'Scalar $0$, vector $(0, 0, 0)$'
+      - 'Scalar $0$, vector $(0, 0, -1/2)$'
+    answer: D
+    solution: |
+      1. $T = \mathbf u\mathbf v^\top$ has a single nonzero entry, $T_{xy} = 1$.
+      2. The $\ell = 0$ part is $\operatorname{tr}T/3 = \mathbf u\cdot\mathbf v/3 = 0$, because the vectors are orthogonal.
+      3. $A = (T - T^\top)/2$ has $A_{xy} = 1/2$ and $A_{yx} = -1/2$; all other entries are zero. So $(A_{zy}, A_{xz}, A_{yx}) = (0, 0, -1/2)$.
+      4. Check with the lesson's identity: the axial vector equals $(\mathbf v\times\mathbf u)/2 = ((0,1,0)\times(1,0,0))/2 = (0, 0, -1)/2$. Agreed.
+      5. The remaining $\ell = 2$ part is the symmetric traceless matrix with $1/2$ in the $xy$ and $yx$ slots.
+      6. A uses a nonzero trace and the wrong sign. B forgets the factor $1/2$. C would require $T$ to be symmetric. The answer is **D**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Kernel ridge regression costs about $N^3$ in its linear algebra. You augment a training set of $N$ molecules with 12 rotated copies of each, giving $12N$ training points. By roughly what factor does the linear-algebra cost grow?
+    options:
+      - '12'
+      - '144'
+      - '1,728'
+      - '36'
+    answer: C
+    solution: |
+      1. The cost scales as the cube of the number of training points: $(12N)^3 = 12^3 N^3$.
+      2. $12^3 = 1728$.
+      3. The lesson's example made the same point with 16 copies: $16^3 \approx 4000$ times the linear algebra, and the symmetry is still exact only for the angles used.
+      4. A assumes linear cost, B quadratic cost, D has no basis.
+      5. The answer is **C**.
+
+  - id: q029
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      You want to test numerically whether a force model is rotation-equivariant. Which statements are correct? Select all that apply.
+    options:
+      - 'Drawing three Euler angles uniformly does not give uniformly distributed rotations'
+      - 'The check compares $F(PR^\top)$ with $F(P)R^\top$ when the rows of $P$ are atom positions'
+      - 'A single rotation by 90 degrees about the $z$-axis is enough to establish equivariance'
+      - 'A random orthogonal matrix with determinant $-1$ tests a reflection, not a proper rotation'
+      - 'Use many random rotations, for example from `Rotation.random`, and report the largest violation'
+    answer: [A, B, D, E]
+    solution: |
+      1. E is true: special angles or a single seed can hide violations; the lesson recommends many random group elements and the worst case.
+      2. D is true: $\det = -1$ means the matrix includes a reflection.
+      3. A is true: uniform Euler angles over-sample some orientations; use `Rotation.random` or QR with the sign fix.
+      4. B is true: rotating every atom row is $PR^\top$, and an equivariant force output must equal the rotated forces $F(P)R^\top$.
+      5. C is false: a 90-degree rotation is a member of a small finite subgroup, and a model can be symmetric under it while failing for general rotations.
+      6. The answer is **A, B, D and E**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A force model $f$ is already exactly rotation-equivariant. Someone "symmetrises" it over the four rotations by $0, 90, 180, 270$ degrees about the $z$-axis by averaging $f(R_g x)$ over $g$ **without** rotating the outputs back. If $f(x) = (F_x, F_y, F_z)$, what does the naive average return?
+    options:
+      - '$(F_x, F_y, F_z)$, unchanged'
+      - '$(0, 0, F_z)$'
+      - '$(0, 0, 0)$'
+      - '$(F_x, F_y, 0)$'
+    answer: B
+    solution: |
+      1. Because $f$ is equivariant, $f(R_g x) = R_g f(x)$. The naive average is $\frac14\sum_g R_g f(x) = \big(\frac14\sum_g R_g\big) f(x)$.
+      2. For rotations about $z$ by $\theta = 0, \pi/2, \pi, 3\pi/2$, the in-plane block sums to $\sum\cos\theta = 0$ and $\sum\sin\theta = 0$, while the $zz$ entry is 1 each time. So $\frac14\sum_g R_g = \mathrm{diag}(0, 0, 1)$.
+      3. The naive average is therefore $(0, 0, F_z)$: the in-plane force is wiped out. That is **B**.
+      4. A is what the correct operator (with $R_g^{-1}$ applied to each term) returns. C is what happens when averaging over *all* rotations, the case mentioned in the lesson's common mistakes; here the $z$-component survives because every element fixes the $z$-axis. D keeps the wrong components.
+      5. The answer is **B**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Two enantiomers of a chiral molecule are to be distinguished. Which statements are correct? Select all that apply.
+    options:
+      - 'The signed volume $(\mathbf r_{ij}\times\mathbf r_{ik})\cdot\mathbf r_{il}$ changes sign under a reflection'
+      - 'For the total energy, a distance-only model is physically correct, since enantiomers have equal energies'
+      - 'Adding the signed volume as a feature makes the model $SE(3)$-invariant but no longer $O(3)$-invariant'
+      - 'A model built only from interatomic distances is invariant under reflections and gives both the same output'
+      - 'The signed volume changes when the molecule is rotated'
+    answer: [A, B, C, D]
+    solution: |
+      1. D is true: mirror images have identical distance lists, so any function of distances is $O(3)$-invariant and cannot separate them.
+      2. A is true: a reflection reverses the orientation of the triple product, so it flips sign.
+      3. C is true: the feature is unchanged by rotations and translations ($SE(3)$) but not by reflections, so the model is no longer $O(3)$-invariant, which is what lets it separate enantiomers.
+      4. B is true: enantiomers have equal energies, so for energies the blindness is harmless; it is fatal only for properties that differ, such as optical rotation.
+      5. E is false: the triple product of relative vectors is a rotation invariant (a determinant, unchanged by any rotation with $\det R = 1$).
+      6. The answer is **A, B, C and D**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A linear map on periodic signals of length 4 commutes with every cyclic shift, so it is a circulant matrix. Its first column is $\mathbf c = (2, 1, 0, 1)$. What are its eigenvalues?
+    options:
+      - '$4, 2, 0, 2$'
+      - '$2, 1, 0, 1$'
+      - '$4, 4, 4, 4$'
+      - '$1, 1, 1, 1$'
+    answer: A
+    solution: |
+      1. Circulant matrices are diagonal in the Fourier basis: the eigenvalues are the discrete Fourier transform of the first column, $\lambda_k = \sum_n c_n e^{-2\pi i kn/4}$.
+      2. $k = 0$: $2 + 1 + 0 + 1 = 4$.
+      3. $k = 1$: $2 + 1\cdot(-i) + 0 + 1\cdot(i) = 2$.
+      4. $k = 2$: $2 - 1 + 0 - 1 = 0$.
+      5. $k = 3$: $2 + i + 0 - i = 2$. (Checked with `numpy.fft.fft([2, 1, 0, 1])` and with a direct eigenvalue solver.)
+      6. So the eigenvalues are $4, 2, 0, 2$: **A**. This is why a translation-equivariant linear layer is a convolution, a multiplication mode by mode in Fourier space, the idea behind the Fourier neural operator.
+      7. B lists the matrix entries, not its eigenvalues. C and D would describe multiples of the identity, which is circulant but not this matrix.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Graph neural networks for molecules and materials
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      The cosine cutoff is $f_c(r) = \tfrac12\big(\cos(\pi r/r_c) + 1\big)$ for $r < r_c$. What is its value at $r = r_c/2$?
+    options:
+      - '0'
+      - '1'
+      - '0.707'
+      - '0.5'
+    answer: D
+    solution: |
+      1. Substitute $r = r_c/2$: $\cos(\pi/2) = 0$.
+      2. $f_c = \tfrac12(0 + 1) = 0.5$.
+      3. A is the value at $r = r_c$; B is the value at $r = 0$; C is $\cos(\pi/4)$, which would be the cosine at $r = r_c/4$ without the rest of the formula.
+      4. The answer is **D**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A message-passing network has 3 interaction layers and a cutoff of 6 Å. What is the radius of the receptive field of each atom's final features?
+    options:
+      - '6 Å'
+      - '18 Å'
+      - '12 Å'
+      - '36 Å'
+    answer: B
+    solution: |
+      1. Each layer passes information one cutoff radius further.
+      2. After $L = 3$ layers, $h_i$ depends on atoms within $L r_c = 3 \times 6 = 18$ Å.
+      3. A is the one-layer value. C is two layers. D multiplies instead of adding (it squares the cutoff).
+      4. The answer is **B**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      How are graphs for molecules and materials usually built in modern graph neural networks? Select all that apply.
+    options:
+      - 'Nodes are atoms, with a learned embedding of the element as initial features'
+      - 'Edges are the chemical bonds of the molecule, read from a bonding table'
+      - 'Distances on edges are expanded in a radial basis, such as Gaussians on a grid of centres'
+      - 'Edges join atoms closer than a cutoff radius, typically 4 to 6 Å'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: each element gets a row of an embedding table, like a word embedding.
+      2. D is true: a distance cutoff defines the edges.
+      3. C is true: a raw distance is a poor network input, so it is expanded in Gaussians (SchNet) or Bessel functions (DimeNet) and multiplied by a smooth cutoff.
+      4. B is false: most modern models do not use chemical bonds, because bonding is ambiguous in metals, transition states and solids; the cutoff lets the network learn what matters.
+      5. The answer is **A, C and D**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      You train a graph network to predict the band gap of crystals, an intensive property. Which readout over the final node features is appropriate?
+    options:
+      - 'A mean over atoms'
+      - 'A sum over atoms'
+      - 'The features of the first atom in the file'
+      - 'A concatenation of all node features in input order'
+    answer: A
+    solution: |
+      1. An intensive property does not grow with system size: doubling the cell should leave the band gap unchanged.
+      2. A mean over atoms is permutation-invariant and intensive: **A**.
+      3. B, a sum, is extensive; it is right for total energies but would double the predicted gap of a doubled cell.
+      4. C depends on the atom ordering, so it breaks permutation invariance. D is also order-dependent and has a size that varies with the number of atoms.
+      5. The answer is **A**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Which formula describes the message of SchNet's continuous-filter convolution?
+    options:
+      - '$\mathbf m_i = \sum_j \sigma(W_f\mathbf z_{ij} + b_f)\odot g(W_s\mathbf z_{ij} + b_s)$'
+      - '$\mathbf m_i = \max_j h_j$'
+      - '$\mathbf m_i = \sum_j W(r_{ij})\odot h_j$, with $W(r) = \mathrm{MLP}(\mathbf e(r))\,f_c(r)$'
+      - '$\mathbf m_i = \sum_j h_j\,(\mathbf r_i - \mathbf r_j)$'
+    answer: C
+    solution: |
+      1. SchNet multiplies each neighbour's features elementwise by a filter generated from the distance, passed through a network and damped by the cutoff: **C**.
+      2. This generalises a CNN, whose filters are indexed by discrete grid offsets, to atoms at arbitrary positions.
+      3. A is the gated message of CGCNN. B is a max aggregation without any distance dependence. D produces vectors, the EGNN-style construction, not SchNet's scalar filters.
+      4. The answer is **C**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      In face-centred cubic copper with cubic lattice constant $a = 3.615$ Å, how many nearest neighbours does each atom have, and at what distance?
+    options:
+      - '8 at 3.131 Å'
+      - '12 at 2.556 Å'
+      - '6 at 1.808 Å'
+      - '12 at 3.615 Å'
+    answer: B
+    solution: |
+      1. The lesson's neighbour-list example found 12 nearest neighbours at $a/\sqrt2$ for fcc.
+      2. $3.615/\sqrt2 = 2.556$ Å. That is **B**, and it is the same distance as the parameter $r_0 = 2.556$ Å in the copper-like potential of lesson 4.
+      3. A is the bcc answer (8 at $a\sqrt3/2 = 3.131$ Å). C is 6 at $a/2$, the rock-salt nearest-neighbour count and distance. D is the second-neighbour distance $a$ in fcc, and there are 6 of those, not 12.
+      4. The answer is **B**.
+
+  - id: q039
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which descriptions of standard datasets for atomistic machine learning are correct? Select all that apply.
+    options:
+      - 'QM9: about 134,000 small organic molecules with DFT properties'
+      - 'MD17: molecular-dynamics trajectories of small molecules, with forces'
+      - 'QM9: a database of periodic inorganic crystals'
+      - 'Matbench: a benchmark suite of materials property tasks with fixed splits'
+      - 'OC20: adsorbates on catalyst surfaces, from the Open Catalyst project'
+    answer: [A, B, D, E]
+    solution: |
+      1. A, B, D and E match the lesson's descriptions exactly.
+      2. C is false: QM9 holds small organic molecules; periodic inorganic crystals are found in the Materials Project and OQMD databases.
+      3. The answer is **A, B, D and E**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A simple cubic cell has lattice constant 3 Å and the cutoff is 5 Å. Using the rule $n_{\max} = \lceil r_c/w\rceil$ with $w$ the spacing between opposite faces, how many lattice shifts $(n_1, n_2, n_3)$ must the neighbour search loop over?
+    options:
+      - '27'
+      - '343'
+      - '125'
+      - '8'
+    answer: C
+    solution: |
+      1. For a cubic cell the face spacing is $w = a = 3$ Å.
+      2. $n_{\max} = \lceil 5/3\rceil = 2$ in each direction, so each index runs over $-2, \dots, 2$: 5 values.
+      3. The number of shifts is $5^3 = 125$.
+      4. A searches only $-1, 0, 1$ (27 shifts), the common bug the lesson warns about: it would miss neighbours between 3 and 5 Å along the axes. B uses $n_{\max} = 3$, which is safe but wasteful. D counts only non-negative shifts $0, 1$.
+      5. The answer is **C**.
+
+  - id: q041
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Run Weisfeiler-Leman colour refinement (1-WL) on the path graph a–b–c–d, starting with every node the same colour. Each round relabels a node by its own colour and the multiset of its neighbours' colours. How many colour classes are there when the refinement stops?
+    options:
+      - '1'
+      - '2'
+      - '3'
+      - '4'
+    answer: B
+    solution: |
+      1. Round 0: all four nodes have colour 0.
+      2. Round 1: a and d see one neighbour of colour 0; b and c see two. So the classes are {a, d} and {b, c}: 2 colours.
+      3. Round 2: a and d each see one neighbour from {b, c}; b and c each see one neighbour from {a, d} and one from {b, c}. The partition does not change, so the refinement stops with **2** classes.
+      4. (Checked by running the refinement in Python: final colours `[0, 1, 1, 0]`.)
+      5. A would mean no structure is detected at all; that happens for regular graphs such as a hexagon or two triangles, not for a path. C and D would require distinguishing b from c (or a from d), but the path's mirror symmetry makes them equivalent, so no message-passing network on connectivity alone can tell them apart either.
+      6. The answer is **B**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      A message-passing network uses edge features computed only from interatomic distances, shared message and update functions, sum aggregation over neighbours and a summed energy readout. Which properties does it have? Select all that apply.
+    options:
+      - 'With two layers it captures Coulomb interactions between ions at any separation'
+      - 'Its layers are permutation-equivariant and its readout is permutation-invariant'
+      - 'Its predicted energy is invariant to rotations and translations'
+      - 'Its energy is extensive: two far-apart copies of a system get twice the energy'
+    answer: [B, C, D]
+    solution: |
+      1. B is true: shared weights and sums over neighbours mean that relabelling atoms just relabels the features, and the final sum erases the order.
+      2. C is true: every quantity is built from distances, which rotations and translations preserve.
+      3. D is true: the energy is a sum of local terms; far-apart copies do not interact, so the energy doubles.
+      4. A is false: after $L$ layers the receptive field is $L r_c$, so atoms farther apart than $2r_c$ never interact. Long-range electrostatics needs an explicit term, such as learned charges fed into an Ewald sum.
+      5. The answer is **B, C and D**.
+
+  - id: q043
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      In a residual message-passing layer with one feature per node, node $j$ sent messages to nodes 1 and 2 through filters $W_{1j} = 0.5$ and $W_{2j} = 2$. Backpropagation has delivered $\bar h'_j = \partial\mathcal L/\partial h_j^{(t+1)} = 1.0$, and the message gradients $\bar m_1 = 0.2$ and $\bar m_2 = -0.1$. What is $\bar h_j = \partial\mathcal L/\partial h_j^{(t)}$?
+    options:
+      - '$-0.1$'
+      - '$1.1$'
+      - '$0.9$'
+      - '$1.0$'
+    answer: C
+    solution: |
+      1. Step 4 of the lesson's backward pass: $\bar h_j = \bar h'_j + \sum_i W_{ij}\odot\bar m_i$. The first term is the residual path, the sum runs over every node that $j$ sent a message to.
+      2. Residual path: $1.0$.
+      3. Messages: $0.5 \times 0.2 + 2 \times (-0.1) = 0.1 - 0.2 = -0.1$.
+      4. Total: $1.0 - 0.1 = 0.9$.
+      5. A drops the residual path. B adds the magnitudes and ignores the negative sign of $\bar m_2$. D ignores the messages, as if $j$ had sent none.
+      6. The answer is **C**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A composition baseline assigns an energy per atom to each element. From two structures, $\mathrm{A}_2$ with energy $-6$ and $\mathrm{B}_2$ with energy $-10$, you fit $e_{\mathrm A}$ and $e_{\mathrm B}$ exactly. The structure AB has energy $-8.2$. What target does the network then learn for AB?
+    options:
+      - '$-8.2$'
+      - '$-0.2$'
+      - '$+0.2$'
+      - '$-4.1$'
+    answer: B
+    solution: |
+      1. From $2e_{\mathrm A} = -6$ and $2e_{\mathrm B} = -10$: $e_{\mathrm A} = -3$ and $e_{\mathrm B} = -5$.
+      2. The baseline for AB is $e_{\mathrm A} + e_{\mathrm B} = -8$.
+      3. The network learns the remainder: $-8.2 - (-8) = -0.2$, the structure-dependent part of the energy.
+      4. A is the raw total, which the baseline is designed to remove. C has the sign of the subtraction reversed. D is the energy per atom of AB, which is a different normalisation, not the residual.
+      5. Subtracting the baseline removes large per-element offsets that scale with size, and makes training far better conditioned. The answer is **B**.
+
+  - id: q045
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about SchNet and CGCNN are correct? Select all that apply.
+    options:
+      - 'CGCNN was among the first models to predict formation energies and band gaps of crystals directly from structure'
+      - 'Both are special cases of the message-passing framework'
+      - 'CGCNN builds its message from the concatenation $[h_i, h_j, \mathbf e_{ij}]$, with a sigmoid gate times a softplus'
+      - 'SchNet requires a list of chemical bonds as its edges'
+      - 'SchNet generates its filters from the distance with a small network and multiplies them by a smooth cutoff'
+    answer: [A, B, C, E]
+    solution: |
+      1. C is CGCNN's gated message $\sum_j \sigma(W_f\mathbf z_{ij} + b_f)\odot g(W_s\mathbf z_{ij} + b_s)$ with $\mathbf z_{ij} = [h_i, h_j, \mathbf e_{ij}]$.
+      2. E is SchNet's continuous filter $W(r) = \mathrm{MLP}(\mathbf e(r))f_c(r)$.
+      3. A is stated in the lesson.
+      4. B is true: both compute messages from node and edge features, sum them over neighbours and update nodes with shared functions.
+      5. D is false: SchNet uses all atoms within a distance cutoff, not chemical bonds.
+      6. The answer is **A, B, C and E**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A body-centred cubic metal (cubic lattice constant $a$) is described by its one-atom primitive cell. With a cutoff of $0.9a$ the crystal graph has 8 edges per atom. How many edges does the single node have with a cutoff of $1.05a$?
+    options:
+      - '8'
+      - '9'
+      - '6'
+      - '14'
+    answer: D
+    solution: |
+      1. In bcc the first shell has 8 atoms at $a\sqrt3/2 \approx 0.866a$, and the second shell has 6 atoms at $a$ (the cube-edge neighbours).
+      2. A cutoff of $1.05a$ includes both shells: $8 + 6 = 14$ edges.
+      3. All 14 edges join the single atom to periodic images of itself, each with a different lattice shift: the crystal graph is a multigraph with self-edges.
+      4. (Checked by running the lesson's `neighbour_list` code: 8 edges at 0.866 and 6 at 1.0.)
+      5. A forgets the second shell. B adds a self-edge with zero shift, which is excluded. C counts only the second shell.
+      6. The answer is **D**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the limitations of message passing and the responses to them are correct? Select all that apply.
+    options:
+      - 'Repeated averaging can make node features increasingly similar (over-smoothing)'
+      - 'DimeNet includes the angle between consecutive edges in its messages'
+      - 'Information from many distant atoms must squeeze through a few intermediate nodes (over-squashing)'
+      - 'MACE builds many-body features within a single layer, so two layers suffice for state-of-the-art accuracy'
+      - 'Making the network deeper lifts the Weisfeiler-Leman limit for graphs without geometry'
+    answer: [A, B, C, D]
+    solution: |
+      1. A and C are the two problems of depth named in the lesson; residual connections, normalisation and modest depth are the remedies.
+      2. B is true: DimeNet sends messages along edges and uses bond angles.
+      3. D is true: MACE uses tensor-product messages with many-body features in each layer.
+      4. E is false: the 1-WL bound comes from the aggregation scheme. Graphs that 1-WL cannot separate get identical outputs whatever the depth; geometry, angles or higher-order messages are what help.
+      5. The answer is **A, B, C and D**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which cutoff functions have both value **and** slope equal to zero at $r = r_c$, so that energies and forces stay continuous as atoms cross the cutoff sphere? Select all that apply.
+    options:
+      - 'A step: 1 for $r < r_c$, 0 beyond'
+      - '$1 - r/r_c$'
+      - '$\tfrac12\big(\cos(\pi r/r_c) + 1\big)$'
+      - '$(1 - r/r_c)^2$'
+      - '$e^{-r/r_c}$'
+    answer: [C, D]
+    solution: |
+      1. Check the value and the derivative at $r = r_c$ for each.
+      2. A (step): the value jumps from 1 to 0, so energies jump and forces contain a spike. Wrong.
+      3. B: value $0$, but slope $-1/r_c \ne 0$, so the force jumps as an atom crosses. Wrong.
+      4. C: value $\tfrac12(\cos\pi + 1) = 0$; slope $-\tfrac{\pi}{2r_c}\sin\pi = 0$. Right.
+      5. D: value $0$; slope $-\tfrac{2}{r_c}(1 - r/r_c) = 0$ at $r_c$. Right.
+      6. E: value $e^{-1} \approx 0.37 \ne 0$, so the energy jumps when the edge is dropped. Wrong.
+      7. (Values and slopes were checked numerically.) The answer is **C and D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Machine-learned interatomic potentials
+  # ------------------------------------------------------------------
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      An MLIP models the potential energy surface $E(\mathbf r_1, \dots, \mathbf r_N)$. How is the force on atom $i$ obtained?
+    options:
+      - '$\mathbf F_i = -\partial E/\partial\mathbf r_i$'
+      - '$\mathbf F_i = +\partial E/\partial\mathbf r_i$'
+      - '$\mathbf F_i = E/\lvert\mathbf r_i\rvert$'
+      - 'By a separate network trained only on forces, unrelated to the energy'
+    answer: A
+    solution: |
+      1. Force is minus the gradient of the potential energy: atoms are pushed downhill. That is **A**.
+      2. B has the wrong sign: it would push atoms uphill and make MD unstable.
+      3. C has no physical meaning: the force depends on how the energy changes, not on its value divided by a distance.
+      4. D describes a direct-force model; its forces need not be the gradient of any energy, so it is not conservative and MD with it can drift. The lesson derives forces from energies.
+      5. The answer is **A**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which requirements on a machine-learned interatomic potential come straight from physics, according to the lesson? Select all that apply.
+    options:
+      - 'A fixed number of atoms, equal to the size of the training cells'
+      - 'Smoothness, so that forces, phonons and elastic constants exist and are continuous'
+      - 'Locality and extensivity, achieved by a sum of atomic energies within a cutoff'
+      - 'Invariance under rotations, translations, reflections and permutations of like atoms'
+      - 'Energy conservation, achieved by computing forces as the exact gradient of the model energy'
+    answer: [B, C, D, E]
+    solution: |
+      1. The lesson's table lists invariance, smoothness, energy conservation, locality and extensivity: B, C, D and E.
+      2. A is the opposite of what is wanted: the atomic-energy sum lets a model trained on small cells be applied to systems of any size.
+      3. The answer is **B, C, D and E**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      One DFT calculation of a 32-atom cell returns its energy and the forces on all atoms. How many scalar training labels does it provide when you fit energies and forces?
+    options:
+      - '33'
+      - '96'
+      - '97'
+      - '32'
+    answer: C
+    solution: |
+      1. One total energy: 1 label.
+      2. Forces: 3 Cartesian components for each of 32 atoms, $3 \times 32 = 96$ labels.
+      3. Total $1 + 96 = 97$.
+      4. A counts one force per atom instead of three components. B forgets the energy. D counts atoms, not labels.
+      5. Forces are rich data: that is why fitting them is usually the biggest improvement in data efficiency. The answer is **C**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A Behler-Parrinello potential writes $E = \sum_i E_{Z_i}(\mathcal N_i)$. What do the DFT training data provide?
+    options:
+      - 'The atomic energy $E_{Z_i}$ of every atom'
+      - 'Only total energies (and forces); the split into atomic energies is learned'
+      - 'The descriptor values $\mathcal N_i$ of every environment'
+      - 'The element-specific network weights'
+    answer: B
+    solution: |
+      1. DFT gives the total energy of the whole structure (and its derivatives, the forces), never a decomposition into atoms.
+      2. The model learns whatever split into atomic energies explains the totals best. That is **B**.
+      3. A is the common misconception the lesson's quick check also corrects. C: descriptors are computed from positions by the featurisation code, not by DFT. D: weights are what training finds.
+      4. The answer is **B**.
+
+  - id: q053
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about atomic-environment descriptors are correct? Select all that apply.
+    options:
+      - 'The atomic cluster expansion is a complete, body-ordered basis, and a model linear in it is already highly accurate'
+      - 'Radial $G^2$ functions depend on the bond angles at the central atom'
+      - 'Radial $G^2$ functions cannot tell a bent molecule from a linear one with the same bond lengths'
+      - 'SOAP smears neighbours into Gaussians, expands the density in radial functions times spherical harmonics, and forms rotation-invariant power-spectrum combinations'
+      - 'In the angular function $G^4$, $\lambda = \pm1$ selects angles near 0 or near $\pi$ and $\zeta$ sets the angular resolution'
+    answer: [A, C, D, E]
+    solution: |
+      1. C is true: the lesson's water example gave identical radial parts for bent and linear molecules with the same bond lengths; only the angular part differed.
+      2. E is true: $(1 + \lambda\cos\theta)^\zeta$ peaks at $\theta = 0$ for $\lambda = 1$ and at $\theta = \pi$ for $\lambda = -1$; larger $\zeta$ sharpens it.
+      3. D describes SOAP and A describes ACE, as in the lesson.
+      4. B is false: $G^2 = \sum_j e^{-\eta(r_{ij} - r_s)^2}f_c(r_{ij})$ depends only on distances from the central atom.
+      5. The answer is **A, C, D and E**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Besides the test error on held-out snapshots, which checks belong in a physicist's validation of a potential against the reference method? Select all that apply.
+    options:
+      - 'Phonon dispersion from finite displacements, with the acoustic sum rule checked'
+      - 'The training-set error, reported as the expected accuracy in use'
+      - 'Defect and surface energies, and migration barriers'
+      - 'The equation of state: lattice constant and bulk modulus'
+      - 'Stability and energy conservation in long molecular-dynamics runs'
+    answer: [A, C, D, E]
+    solution: |
+      1. A, C, D and E are rows of the lesson's validation table: each probes configurations (compression, second derivatives, under-coordination, the whole sampled PES at temperature) that random snapshots may not.
+      2. B is not a validation: the training error is optimistic and says nothing about configurations outside the training data.
+      3. The answer is **A, C, D and E**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Atom $i$ has two neighbours, at $r = 1$ Å and $r = 2$ Å. Compute the radial symmetry function $G_i^2 = \sum_j e^{-\eta(r_{ij} - r_s)^2}f_c(r_{ij})$ with $\eta = 1\ \text{Å}^{-2}$, $r_s = 1$ Å and the cosine cutoff with $r_c = 4$ Å.
+    options:
+      - '1.368'
+      - '1.037'
+      - '0.854'
+      - '0.684'
+    answer: B
+    solution: |
+      1. Cutoff values: $f_c(1) = \tfrac12(\cos(\pi/4) + 1) = 0.8536$; $f_c(2) = \tfrac12(\cos(\pi/2) + 1) = 0.5$.
+      2. Gaussian factors: $e^{-(1 - 1)^2} = 1$; $e^{-(2 - 1)^2} = e^{-1} = 0.3679$.
+      3. $G^2 = 1 \times 0.8536 + 0.3679 \times 0.5 = 0.8536 + 0.1839 = 1.037$ (checked in Python: 1.0375).
+      4. A forgets the cutoff function ($1 + 0.3679$). C keeps only the first neighbour. D halves A, as if $f_c = 0.5$ for both neighbours.
+      5. The answer is **B**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A one-atom-per-cell chain has force constants $\Phi_{00} = 2$, $\Phi_{0,\pm1} = -1$ (all others zero), in units where the mass is $M = 1$. Using $D(k) = \frac1M\sum_n\Phi_{0n}e^{ikna}$ and $\omega = \sqrt{D}$, what is the frequency at the zone boundary $k = \pi/a$?
+    options:
+      - '0'
+      - '$\sqrt2$'
+      - '4'
+      - '2'
+    answer: D
+    solution: |
+      1. $D(k) = \Phi_{00} + \Phi_{01}e^{ika} + \Phi_{0,-1}e^{-ika} = 2 - 2\cos(ka)$.
+      2. At $k = \pi/a$: $\cos\pi = -1$, so $D = 2 + 2 = 4$.
+      3. $\omega = \sqrt4 = 2$.
+      4. Check the acoustic sum rule: $\sum_n\Phi_{0n} = 2 - 1 - 1 = 0$, so $D(0) = 0$ and $\omega(0) = 0$, as it must be.
+      5. A is the frequency at $k = 0$. B is $\sqrt{D}$ at the wrong $k$ ($ka = \pi/2$ gives $D = 2$). C is $D$ itself, forgetting the square root.
+      6. The answer is **D**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Which sequence is one step of the velocity Verlet integrator used for molecular dynamics?
+    options:
+      - 'Update positions with the old velocities; recompute forces; set velocities from the new forces'
+      - 'Half-step velocities with the old forces; full-step positions; recompute forces; half-step velocities with the new forces'
+      - 'Full-step velocities with the old forces; full-step positions with the old velocities'
+      - 'Recompute forces; full-step positions; full-step velocities with the same forces'
+    answer: B
+    solution: |
+      1. The lesson's scheme: $\mathbf v \leftarrow \mathbf v + \frac{\Delta t}{2M}\mathbf F$, then $\mathbf r \leftarrow \mathbf r + \Delta t\,\mathbf v$, then $\mathbf F \leftarrow \mathbf F(\mathbf r)$, then $\mathbf v \leftarrow \mathbf v + \frac{\Delta t}{2M}\mathbf F$. That is **B**.
+      2. This splitting is time-reversible and symplectic, so with a conservative potential the energy fluctuates but does not drift.
+      3. A and C are variants of the explicit Euler method, which is not symplectic and makes the energy drift. D uses only one force per step for both updates, also losing the symmetric half-steps.
+      4. The answer is **B**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      You fit a potential to energies and forces with a weighted least-squares loss. Which statements are correct? Select all that apply.
+    options:
+      - 'Energies should be normalised per atom so that large cells do not dominate'
+      - 'Energy and force terms can always be given weight 1, since the loss is dimensionless anyway'
+      - 'The weights carry units and should reflect the expected accuracy, for example 1 meV/atom for energies and 0.05 eV/Å for forces'
+      - 'A model with 153 parameters fitted to 40 energies only is under-determined, and adding forces can fix that'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: total energies grow with size.
+      2. C is true: the two terms have different units (eV/atom and eV/Å), so the weights encode how accurately you expect, or need, each to be fitted, or equivalently the label noise.
+      3. D is true: the lesson's model metal had 153 parameters, only 40 energies, and became essentially exact once 320 force components were added.
+      4. B is false: energy and force residuals have different units, so unit weights make the balance depend arbitrarily on the units chosen.
+      5. The answer is **A, C and D**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A perfect 108-atom copper cell has energy $E(N) = -379.728$ eV (that is, $-3.516$ eV/atom). Removing one atom and relaxing gives $E(N - 1) = -374.962$ eV. What is the vacancy formation energy $E_f = E(N - 1) - \frac{N - 1}{N}E(N)$?
+    options:
+      - '1.25 eV'
+      - '4.766 eV'
+      - '$-1.25$ eV'
+      - '3.516 eV'
+    answer: A
+    solution: |
+      1. $\frac{N - 1}{N}E(N) = \frac{107}{108}\times(-379.728) = 107 \times (-3.516) = -376.212$ eV: the energy of 107 atoms in the perfect crystal.
+      2. $E_f = -374.962 - (-376.212) = 1.25$ eV (checked in Python).
+      3. B is $E(N - 1) - E(N)$, which counts the cohesive energy of the removed atom as well as the cost of the defect. C has the sign of the subtraction reversed. D is the cohesive energy per atom.
+      4. The answer is **A**, matching the reference value in the project's summary table.
+
+  - id: q060
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about universal (foundation) interatomic potentials are correct? Select all that apply.
+    options:
+      - 'Models such as M3GNet, CHGNet and MACE-MP-0 were trained on relaxation trajectories from the Materials Project'
+      - 'Fine-tuning one on a few hundred DFT calculations of your own system is often a fast route to a production potential'
+      - 'They inherit the systematic errors of their training functional, usually PBE'
+      - 'Because they cover most of the periodic table, they need no validation for a new material'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C are statements from the lesson's final section. PBE typically overestimates lattice constants and underestimates phonon frequencies, and a universal model learns those biases.
+      2. D is false: the lesson says to "validate them as carefully as any other model"; broad coverage does not guarantee accuracy for your configurations.
+      3. The answer is **A, B and C**.
+
+  - id: q061
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A potential's molecular-dynamics run in the microcanonical ensemble shows the total energy drifting steadily upwards. Which explanation is **least** likely?
+    options:
+      - 'The forces are predicted directly and are not the gradient of any energy'
+      - 'The time step is too large for the stiffest vibration'
+      - 'The trajectory has wandered into a region where the potential was never trained'
+      - 'The potential is conservative and the velocity Verlet integrator is symplectic, as intended'
+    answer: D
+    solution: |
+      1. The lesson lists three causes of drift or atoms flying apart: non-conservative forces (A), a time step too large for the stiffest vibration (B), and the trajectory leaving the training region (C), the most common failure of MLIPs.
+      2. D describes the situation in which the energy fluctuates but does *not* drift; if it were true, drift would not be expected, so it is the least likely explanation.
+      3. The answer is **D**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      A copper chain (mass $M = 63.546$ u) has only nearest-neighbour springs of stiffness $k_s = 2.0\ \mathrm{eV/Å^2}$, so $\Phi_{00} = 2k_s$ and $\Phi_{0,\pm1} = -k_s$. With $D$ in $\mathrm{eV\,Å^{-2}\,u^{-1}}$, the frequency in THz is $f = 15.633\sqrt{D}$. What is the frequency at the zone boundary?
+    options:
+      - '2.77 THz'
+      - '0.355 THz'
+      - '5.55 THz'
+      - '3.92 THz'
+    answer: C
+    solution: |
+      1. $D(k) = \frac{1}{M}\big(2k_s - 2k_s\cos ka\big)$. At $k = \pi/a$: $D = 4k_s/M = 8/63.546 = 0.1259$.
+      2. $f = 15.633\sqrt{0.1259} = 15.633 \times 0.3548 = 5.55$ THz (checked in Python: 5.547).
+      3. A uses $D = k_s/M$, and D uses $D = 2k_s/M$ (the value at $ka = \pi/2$); both miss the factor $2 - 2\cos\pi = 4$.
+      4. B is $\sqrt{D}$ without the unit conversion to THz.
+      5. The answer is **C**. It is the same order as the copper phonons in the project's table, which is a useful sanity check.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      In the lesson's validation of the model-metal potential (trained for lattice spacings 1.85 to 2.35 Å) with a five-member bootstrap committee, which observations were made? Select all that apply.
+    options:
+      - 'Extrapolation degraded gradually just outside the range, then catastrophically further out'
+      - 'The committee spread rose by orders of magnitude where the errors rose'
+      - 'At 1.6 Å and 2.8 Å the errors jumped to hundreds of meV/atom'
+      - 'A small test error on random snapshots guaranteed accuracy under strong compression'
+      - 'Inside the training range the equation-of-state error was a fraction of a meV/atom'
+    answer: [A, B, C, E]
+    solution: |
+      1. A, B, C and E are the findings of the lesson's equation-of-state check: tiny errors inside, gradual degradation just outside (1.8 Å held, 2.5 Å was off by more than 10 meV/atom), catastrophic failure far outside, and a committee spread that rose with the error.
+      2. D is false, and it is the main warning of the example: a potential with a superb test error was badly wrong at 1.6 Å, the kind of compressed configuration a shock or a high-pressure simulation visits.
+      3. The answer is **A, B, C and E**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Finite displacements with a potential give a chain's force constants $\Phi_{00} = 2.0$ and $\Phi_{0,\pm1} = -0.9$ (units with $M = 1$). What is $\omega(k = 0)$, and what does it indicate?
+    options:
+      - '$\omega(0) = 0$, as required for an acoustic branch'
+      - '$\omega(0) = 0.2$; the mass must be wrong'
+      - '$\omega(0) \approx 0.45$; the acoustic sum rule is violated, for example because the forces are not translation-invariant'
+      - '$\omega(0) \approx 0.45$; this is normal, because acoustic branches start at a finite frequency'
+    answer: C
+    solution: |
+      1. At $k = 0$, $D(0) = \sum_n\Phi_{0n} = 2.0 - 0.9 - 0.9 = 0.2$, so $\omega(0) = \sqrt{0.2} \approx 0.447$.
+      2. Translating the whole crystal costs no energy, so the force constants must sum to zero and $\omega(0) = 0$. A nonzero value means the acoustic sum rule is violated: forces that do not sum to zero, a model that is not translation-invariant, numerical noise or a too-large displacement. That is **C**.
+      3. A ignores the computed value. B confuses $D(0)$ with $\omega(0)$ and blames the mass, but a wrong mass only rescales frequencies and cannot make $\omega(0)$ nonzero. D is false: acoustic branches start at zero.
+      4. The answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Surrogates with uncertainty
+  # ------------------------------------------------------------------
+  - id: q065
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      For a surrogate of an expensive simulation or experiment, which of these are sources of **aleatoric** uncertainty? Select all that apply.
+    options:
+      - 'The model''s ignorance far from any training point'
+      - 'The scatter between nominally identical experiments'
+      - 'Instrument noise in a measurement'
+      - 'The statistical error of a Monte Carlo simulation'
+    answer: [B, C, D]
+    solution: |
+      1. Aleatoric uncertainty is randomness in the data themselves; more data do not reduce it, they only measure it better.
+      2. B, C and D are all noise in individual observations, so they are aleatoric.
+      3. A is epistemic: it comes from finite data, shrinks near training points and grows far from them. It is the part that tells you where to sample next.
+      4. The answer is **B, C and D**.
+
+  - id: q066
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Four ensemble members predict means $1.0, 1.2, 0.8, 1.0$ at a point, and each estimates a noise variance of $0.04$. Using the law of total variance (with the population variance of the means), what is the predictive standard deviation?
+    options:
+      - '0.245'
+      - '0.141'
+      - '0.200'
+      - '0.258'
+    answer: A
+    solution: |
+      1. Epistemic part: the variance of the member means. Their mean is 1.0; deviations are $0, 0.2, -0.2, 0$; variance $= (0 + 0.04 + 0.04 + 0)/4 = 0.02$.
+      2. Aleatoric part: the average noise variance, $0.04$.
+      3. Total variance $= 0.02 + 0.04 = 0.06$, so the standard deviation is $\sqrt{0.06} = 0.245$ (checked in Python).
+      4. B is $\sqrt{0.02}$, the member spread alone, the common mistake of treating ensemble disagreement as the whole uncertainty. C is $\sqrt{0.04}$, the noise alone. D uses the sample variance with $n - 1 = 3$ in the denominator ($0.08/3 = 0.0267$, total $0.0667$, square root $0.258$), not the population variance the question specifies.
+      5. The answer is **A**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A surrogate makes Gaussian predictions and is perfectly calibrated. On held-out data, what fraction of points should fall inside $\mu \pm \sigma$, and what should the mean of $z^2 = ((y - \mu)/\sigma)^2$ be?
+    options:
+      - '95% and 1'
+      - '68.3% and 0'
+      - '68.3% and 1'
+      - '50% and 1'
+    answer: C
+    solution: |
+      1. For a calibrated Gaussian predictor the z-scores are standard normal.
+      2. A standard normal variable lies within $\pm1$ with probability 68.3%.
+      3. Its second moment is $\mathbb E[z^2] = 1$.
+      4. A gives the coverage of $\pm1.96\sigma$. B has the right coverage but the mean of $z$, not of $z^2$. D is the coverage of about $\pm0.674\sigma$.
+      5. The answer is **C**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about evaluating uncertainty are correct? Select all that apply.
+    options:
+      - 'The negative log-likelihood rewards both calibration and sharpness'
+      - 'A model that predicts the global spread of the data everywhere can be calibrated but useless'
+      - 'The negative log-likelihood is a proper scoring rule, minimised in expectation only by the true predictive distribution'
+      - 'Calibration alone is enough to choose between two surrogates'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the NLL penalises large errors relative to $\sigma$ (miscalibration) and large $\sigma$ through $\log\sigma$ (lack of sharpness).
+      2. C is true, as stated in the lesson.
+      3. B is true: such a model has correct coverage on average but no resolution, so it tells you nothing about where it is accurate.
+      4. D is false, because of B: calibration must be combined with sharpness, which is why the NLL should be reported alongside error and coverage.
+      5. The answer is **A, B and C**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Split conformal prediction with $n = 99$ calibration points and $\alpha = 0.05$. Which order statistic of the calibration scores is used as $\hat q$?
+    options:
+      - 'The 94th smallest'
+      - 'The 99th smallest (the largest)'
+      - 'The 96th smallest'
+      - 'The 95th smallest'
+    answer: D
+    solution: |
+      1. The rule is $\hat q$ = the $\lceil (n + 1)(1 - \alpha)\rceil$-th smallest score.
+      2. $(99 + 1)(1 - 0.05) = 100 \times 0.95 = 95$, already a whole number, so $\hat q$ is the 95th smallest. That is **D**.
+      3. A drops the $+1$ correction and rounds down, $\lfloor n(1 - \alpha)\rfloor = \lfloor 94.05\rfloor = 94$, which under-covers. B is the most conservative choice and over-covers. C adds an extra position with no justification.
+      4. The answer is **D**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about ensembles as uncertainty estimators are correct? Select all that apply.
+    options:
+      - 'The spread of the member means already includes the noise in the data'
+      - 'Deep ensembles of networks trained with a Gaussian negative log-likelihood are among the best-calibrated methods in practice'
+      - 'Members can differ in random initialisation, in their bootstrap resample of the training data, or both'
+      - 'Monte Carlo dropout and the Laplace approximation are cheaper approximations that trade some quality for speed'
+    answer: [B, C, D]
+    solution: |
+      1. B, C and D are statements from the lesson.
+      2. A is false: disagreement between members is epistemic only. The noise variance must be added (for example the average of the members' predicted noise variances), or intervals are too narrow even where data are dense.
+      3. The answer is **B, C and D**.
+
+  - id: q071
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Split conformal prediction is run with $n = 19$ calibration points at $\alpha = 0.1$, the calibration and test points are exchangeable, and the scores have no ties. Between which bounds does the coverage probability lie?
+    options:
+      - 'Exactly 0.90'
+      - 'Between 0.90 and 0.95'
+      - 'Between 0.85 and 0.95'
+      - 'Between 0.90 and 1.00'
+    answer: B
+    solution: |
+      1. The guarantee is $1 - \alpha \le \Pr(\text{covered}) \le 1 - \alpha + 1/(n + 1)$.
+      2. Here $1 - \alpha = 0.90$ and $1/(n + 1) = 1/20 = 0.05$, so the coverage is between 0.90 and 0.95.
+      3. A ignores the finite-sample excess. C puts a lower bound below the guaranteed $1 - \alpha$. D gives only the trivial upper bound; with no ties the upper bound is tighter.
+      4. The answer is **B**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      On a calibration set, a surrogate's z-scores are $1.5, -0.5, 1.0, -2.0, 0.5$. Variance scaling multiplies every $\sigma$ by $s$ chosen to minimise the negative log-likelihood. What is $s$?
+    options:
+      - '1.55'
+      - '0.80'
+      - '1.10'
+      - '1.24'
+    answer: D
+    solution: |
+      1. Minimising the NLL over $s$ gives $s^2 = \overline{z^2}$, the mean squared z-score.
+      2. $\overline{z^2} = (2.25 + 0.25 + 1.00 + 4.00 + 0.25)/5 = 7.75/5 = 1.55$.
+      3. $s = \sqrt{1.55} = 1.245$ (checked in Python). The model was overconfident, so its intervals widen by about 24%.
+      4. A is $s^2$, forgetting the square root. B is $1/s$, scaling in the wrong direction. C is the mean of $|z|$, which is not what the NLL optimum gives.
+      5. The answer is **D**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A Gaussian prediction has $\mu = 0.8$ and $\sigma = 0.1$, and the observed value is $y = 1.0$. What is this point's negative log-likelihood, $\frac{(y - \mu)^2}{2\sigma^2} + \log\sigma + \frac12\log 2\pi$ (natural logarithms)?
+    options:
+      - '0.616'
+      - '2.000'
+      - '$-0.303$'
+      - '5.222'
+    answer: A
+    solution: |
+      1. The z-score is $(1.0 - 0.8)/0.1 = 2$, so the first term is $z^2/2 = 2$.
+      2. $\log\sigma = \log 0.1 = -2.3026$.
+      3. $\tfrac12\log 2\pi = 0.9189$.
+      4. Sum: $2 - 2.3026 + 0.9189 = 0.616$ (checked in Python).
+      5. B keeps only the squared-error term. C omits the constant $\tfrac12\log2\pi$. D flips the sign of $\log\sigma$, adding $+2.3026$: $2 + 2.3026 + 0.9189 = 5.222$.
+      6. The answer is **A**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      In the lesson's reactor example, a Gaussian process and a 20-member bootstrap ensemble were fitted to 60 noisy runs. Which findings were reported? Select all that apply.
+    options:
+      - 'Variance scaling on 40 calibration points helped the GP but overshot for the ensemble'
+      - 'Both surrogates had about the same mean absolute error'
+      - 'One global scale factor can repair a model that is overconfident in one region and underconfident in another'
+      - 'The GP was overconfident: its 95% intervals covered only about 80% of new experiments'
+      - 'The ensemble was underconfident: its 95% intervals covered about 97%'
+    answer: [A, B, D, E]
+    solution: |
+      1. A, B, D and E are the numbered findings of the example: equal accuracy (MAE about 0.038), opposite miscalibration, and recalibration that helped one model but slightly hurt the other because 40 points give a noisy $\overline{z^2}$.
+      2. C is false: the lesson's check says variance scaling "cannot fix the *shape* of the uncertainty"; a single factor cannot widen intervals in one region and shrink them in another.
+      3. The answer is **A, B, D and E**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      On held-out data a surrogate's 95% intervals contain 99.5% of the points and its mean squared z-score is 0.4. What is the diagnosis, and what scale factor would variance scaling apply to its $\sigma$?
+    options:
+      - 'Overconfident; multiply $\sigma$ by about 1.58'
+      - 'Underconfident; multiply $\sigma$ by about 0.63'
+      - 'Underconfident; multiply $\sigma$ by 0.4'
+      - 'Calibrated, because the coverage exceeds 95%'
+    answer: B
+    solution: |
+      1. Errors are smaller than predicted (mean $z^2 < 1$, coverage above nominal): the model is underconfident.
+      2. Variance scaling uses $s^2 = \overline{z^2} = 0.4$, so $s = \sqrt{0.4} \approx 0.632$: shrink every $\sigma$ by about 37%.
+      3. A has the direction backwards. C forgets the square root. D is wrong: over-coverage is miscalibration too, and it wastes sharpness.
+      4. The answer is **B**.
+
+  - id: q076
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Normalised split conformal prediction uses scores $s_i = |y_i - \mu(\mathbf x_i)|/\sigma(\mathbf x_i)$. The 11 calibration scores are
+      $$0.31,\ 0.12,\ 0.55,\ 0.08,\ 0.95,\ 0.40,\ 0.22,\ 0.70,\ 0.18,\ 0.47,\ 1.30,$$
+      and $\alpha = 0.2$. At a new point the model predicts $\sigma(\mathbf x) = 0.05$. What is the half-width of the conformal interval there?
+    options:
+      - '0.035'
+      - '0.0475'
+      - '0.065'
+      - '0.95'
+    answer: B
+    solution: |
+      1. Sort the scores: $0.08, 0.12, 0.18, 0.22, 0.31, 0.40, 0.47, 0.55, 0.70, 0.95, 1.30$.
+      2. The index is $\lceil (n + 1)(1 - \alpha)\rceil = \lceil 12 \times 0.8\rceil = \lceil 9.6\rceil = 10$, so $\hat q$ is the 10th smallest score, $0.95$.
+      3. With normalised scores the interval is $\mu \pm \hat q\,\sigma(\mathbf x)$, so the half-width is $0.95 \times 0.05 = 0.0475$.
+      4. A uses $\lceil n(1 - \alpha)\rceil = \lceil 8.8\rceil = 9$, the 9th score $0.70$, which drops the $+1$ correction and under-covers. C uses the largest score $1.30$. D forgets to multiply by $\sigma(\mathbf x)$, as if the scores were absolute residuals.
+      5. The answer is **B**.
+
+  - id: q077
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      In the lesson's conformal example, an ensemble trained and calibrated at $T \le 390$ K was tested in the hotter region $390 < T \le 420$ K. Which statements are correct? Select all that apply.
+    options:
+      - 'With normalised scores, coverage survived the shift because the ensemble''s standard deviation grew there'
+      - 'Normalised scores are guaranteed to survive any distribution shift'
+      - 'With absolute scores, coverage in the hotter region fell well below 90%'
+      - 'In the training region, any single calibration set gave coverage a few percent above or below 90%'
+    answer: [A, C, D]
+    solution: |
+      1. C is true: the absolute interval has the same width everywhere, but the error in the hotter region was about three times larger.
+      2. A is true: the ensemble noticed that it was extrapolating, with $\sigma$ almost three times larger, so $\hat q\,\sigma$ widened the intervals.
+      3. D is true: the guarantee is an average over calibration sets too, so individual sets scatter around it.
+      4. B is false: survival depended on the model's own uncertainty growing with its error, which nothing guarantees; a model can be confidently wrong in a new region. Under shift the formal guarantee is void.
+      5. The answer is **A, C and D**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Conformal intervals achieve 90% coverage on a test set made of two equally sized regions. In region A the coverage is 98%. What is the coverage in region B, and what does it illustrate?
+    options:
+      - '82%; the guarantee is marginal, not conditional on the region'
+      - '90%; conformal prediction guarantees 90% in every region'
+      - '98%; both regions must have the same coverage'
+      - '86%; the guarantee holds only within $1/(n + 1)$'
+    answer: A
+    solution: |
+      1. Marginal coverage is the average over the test set: $0.5 \times 0.98 + 0.5 \times c_B = 0.90$.
+      2. So $c_B = 2 \times 0.90 - 0.98 = 0.82$.
+      3. This is exactly the lesson's warning: "90% coverage on average can hide 60% coverage in the most interesting region". The guarantee is marginal, not conditional. That is **A**.
+      4. B and C claim conditional coverage, which conformal prediction does not provide. D has no derivation; the $1/(n + 1)$ term bounds the excess of the average coverage, not the coverage of a subregion.
+      5. The answer is **A**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about using a trusted surrogate for science are correct? Select all that apply.
+    options:
+      - 'The Kennedy-O''Hagan model writes $f_{\text{hi}}(\mathbf x) = \rho f_{\text{lo}}(\mathbf x) + \delta(\mathbf x)$, a Bayesian relative of delta-learning'
+      - 'Uncertainty propagation pushes samples of the uncertain inputs through the surrogate and reads off the output distribution'
+      - 'Adding the surrogate''s pointwise variance independently to every sample is exact even for averages over many correlated inputs'
+      - 'Drawing joint posterior samples of the surrogate function keeps correlated errors from being averaged away'
+      - 'Sobol indices split the output variance into contributions from each input and their interactions'
+    answer: [A, B, D, E]
+    solution: |
+      1. A, B, D and E are the uses described in the lesson's last section.
+      2. C is false: treating the surrogate's errors as independent at each sample averages them away, while in reality nearby inputs share the same error. That is why the lesson prefers joint posterior samples (D).
+      3. The answer is **A, B, D and E**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Variance scaling replaces each $\sigma_i$ by $s\sigma_i$ and chooses $s$ to minimise $\mathrm{NLL}(s) = \frac1n\sum_i\big[\frac{z_i^2}{2s^2} + \log(s\sigma_i)\big] + \text{const}$, where $z_i$ are the calibration z-scores. What is the optimal $s$?
+    options:
+      - '$s^2 = 1/\overline{z^2}$'
+      - '$s = \overline{|z|}$'
+      - '$s^2 = \overline{z^2}$'
+      - '$s = \operatorname{median}|z|/0.674$'
+    answer: C
+    solution: |
+      1. Differentiate: $\frac{d\,\mathrm{NLL}}{ds} = -\frac{\overline{z^2}}{s^3} + \frac1s$.
+      2. Set it to zero: $\frac{1}{s} = \frac{\overline{z^2}}{s^3}$, so $s^2 = \overline{z^2}$.
+      3. The second derivative there is positive, so it is a minimum. If the model is calibrated, $\overline{z^2} = 1$ and $s = 1$.
+      4. A inverts the result: it would shrink an overconfident model's intervals. B and D are robust scale estimates that are sensible in other contexts but are not the NLL optimum.
+      5. The answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Active learning and closed-loop discovery
+  # ------------------------------------------------------------------
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      In what order do the four steps of a closed discovery loop run?
+    options:
+      - 'Experiment, model, update, acquire'
+      - 'Acquire, model, experiment, update'
+      - 'Model, acquire, experiment, update'
+      - 'Model, experiment, acquire, update'
+    answer: C
+    solution: |
+      1. **Model**: fit a surrogate with uncertainty to all data so far.
+      2. **Acquire**: score candidates with an acquisition function built from the surrogate's mean and uncertainty, and pick the best (or a batch).
+      3. **Experiment**: measure or compute the chosen candidates, the expensive step.
+      4. **Update**: add the results and repeat. That order is **C**.
+      5. A runs the experiment before anything has chosen it. B acquires before a model exists to score candidates. D experiments before acquiring, so nothing decides what to measure.
+      6. The answer is **C**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which pairings of a campaign goal with an acquisition function match the lesson's table? Select all that apply.
+    options:
+      - 'Learn the function everywhere: uncertainty sampling or query by committee'
+      - 'Find every candidate above a threshold $t$: the straddle $1.96\sigma - |\mu - t|$ or the probability of exceeding $t$'
+      - 'Find the best candidate: expected improvement, upper confidence bound or Thompson sampling'
+      - 'Learn the function everywhere: greedy selection of the highest predicted value'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C are the three rows of the table: learning (A), optimising (C) and finding all above a threshold (B).
+      2. D is false: greedy selection concentrates samples near the predicted maximum and leaves other regions poorly learned; it is (a poor) optimisation strategy, not a learning one.
+      3. The answer is **A, B and C**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Using the upper confidence bound $\mathrm{UCB} = \mu + \beta\sigma$ with $\beta = 2$, which candidate is chosen?
+    options:
+      - '$\mu = 0.6$, $\sigma = 0.05$'
+      - '$\mu = 0.5$, $\sigma = 0.20$'
+      - '$\mu = 0.3$, $\sigma = 0.35$'
+      - '$\mu = 0.7$, $\sigma = 0.01$'
+    answer: C
+    solution: |
+      1. Compute each score: A $0.6 + 0.10 = 0.70$; B $0.5 + 0.40 = 0.90$; C $0.3 + 0.70 = 1.00$; D $0.7 + 0.02 = 0.72$.
+      2. The largest is C, with 1.00. With $\beta = 2$ the exploration term is heavily weighted, so the most uncertain candidate wins despite the lowest mean.
+      3. D has the highest mean and would be chosen by greedy selection, but UCB rewards uncertainty too.
+      4. The answer is **C**.
+
+  - id: q084
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Five candidates have values of two objectives, both to be maximised. Which of them are on the Pareto front? Select all that apply.
+    options:
+      - '$(0, 5)$'
+      - '$(2, 2)$'
+      - '$(3, 1)$'
+      - '$(2, 3)$'
+      - '$(1, 4)$'
+    answer: [A, C, D, E]
+    solution: |
+      1. A point is dominated if another is at least as good in every objective and strictly better in one.
+      2. $(2, 2)$ is dominated by $(2, 3)$: equal first objective, better second. So B is not on the front.
+      3. $(1, 4)$: only $(0, 5)$ has a larger second value, but it is worse in the first; nothing dominates it.
+      4. $(2, 3)$: $(3, 1)$ is better in the first objective only; $(1, 4)$ and $(0, 5)$ in the second only. Not dominated.
+      5. $(3, 1)$ has the largest first objective, and $(0, 5)$ the largest second, so neither can be dominated.
+      6. (Checked with the lesson's `pareto_mask` logic.) The answer is **A, C, D and E**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      During molecular dynamics, configurations arrive one at a time and the loop must decide, for each, whether it deserves an expensive DFT label. What kind of active learning is this?
+    options:
+      - 'Pool-based'
+      - 'Stream-based'
+      - 'Query synthesis'
+      - 'Batch kriging believer'
+    answer: B
+    solution: |
+      1. Candidates that arrive in sequence and must be accepted or rejected as they come form a **stream**: on-the-fly learning is stream-based active learning. That is **B**.
+      2. A, pool-based, chooses from a fixed finite list such as a database of compositions.
+      3. C, query synthesis, chooses any point of a continuous space, as in Bayesian optimisation.
+      4. D is a batch-selection strategy, not a kind of candidate source.
+      5. The answer is **B**.
+
+  - id: q086
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which lessons from self-driving laboratories are stated in the lesson? Select all that apply.
+    options:
+      - 'Humans should stay in the loop to set the search space and judge surprises'
+      - 'Safety limits, solubility and rare or toxic elements should be encoded as constraints'
+      - 'Failed syntheses and unconverged calculations are data and should be recorded and modelled'
+      - 'Instruments drift, so control experiments and models of batch effects are needed'
+      - 'Failed experiments should be removed so that the surrogate is trained on clean data only'
+    answer: [A, B, C, D]
+    solution: |
+      1. A, B, C and D are bullets from the section on closing the loop in the laboratory.
+      2. E is false: dropping failures hides where the feasible region ends, so the loop keeps proposing the same impossible candidates. A feasibility classifier is one way to use them.
+      3. The answer is **A, B, C and D**.
+
+  - id: q087
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Why should the stopping rule of a discovery campaign be decided before the campaign starts?
+    options:
+      - 'So that the decision to stop is not itself tuned to the results'
+      - 'Because acquisition functions cannot be computed without a stopping rule'
+      - 'Because the budget is always the only valid stopping rule'
+      - 'So that every campaign runs for exactly the same number of rounds'
+    answer: A
+    solution: |
+      1. The lesson says to "decide the rule *before* the campaign, so that the decision to stop is not itself tuned to the results". Stopping when results look good is a form of selection bias, like tuning on a test set. That is **A**.
+      2. B is false: acquisition functions need only the surrogate. C is false: the lesson lists several rules (maximum EI below a fraction of the range, no improvement for many rounds, error or uncertainty no longer decreasing). D confuses a fixed rule with a fixed length; a rule such as "stop when EI is small" can end at different rounds.
+      3. The answer is **A**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      For maximisation, a candidate has predictive mean $\mu = 1.2$ and standard deviation $\sigma = 0.2$, and the incumbent is $f^\star = 1.0$. Using $\mathrm{EI} = (\mu - f^\star)\Phi(z) + \sigma\varphi(z)$ with $z = (\mu - f^\star)/\sigma$, $\Phi(1) = 0.8413$ and $\varphi(1) = 0.2420$, what is its expected improvement?
+    options:
+      - '0.200'
+      - '0.217'
+      - '0.168'
+      - '0.048'
+    answer: B
+    solution: |
+      1. $z = (1.2 - 1.0)/0.2 = 1$.
+      2. Exploitation term: $0.2 \times 0.8413 = 0.1683$.
+      3. Exploration term: $0.2 \times 0.2420 = 0.0484$.
+      4. $\mathrm{EI} = 0.1683 + 0.0484 = 0.2167$ (checked with `scipy.stats.norm`).
+      5. A is the predicted improvement $\mu - f^\star$ alone. C keeps only the exploitation term, D only the exploration term.
+      6. The answer is **B**.
+
+  - id: q089
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Two objectives are maximised with reference point $(0, 0)$. The current front is $\{(1, 3), (2, 2), (3, 1)\}$. What is its hypervolume, and what does it become if the dominated point $(1.5, 1.5)$ is added?
+    options:
+      - '6, and still 6'
+      - '6, and then 8.25'
+      - '9, and still 9'
+      - '14, and then 16.25'
+    answer: A
+    solution: |
+      1. Sort by the first objective, best first, and add rectangles above the previous height (the lesson's `hypervolume_2d`).
+      2. $(3, 1)$: $3 \times (1 - 0) = 3$; height now 1.
+      3. $(2, 2)$: $2 \times (2 - 1) = 2$; height now 2.
+      4. $(1, 3)$: $1 \times (3 - 2) = 1$. Total $3 + 2 + 1 = 6$.
+      5. $(1.5, 1.5)$ is dominated by $(2, 2)$, so the region it dominates is already covered: the hypervolume stays 6.
+      6. C counts the full $3 \times 3$ box, as if $(3, 3)$ were on the front. D adds the three rectangles $3 + 4 + 3$ without removing their overlaps. B adds the dominated point's box as if it were new area.
+      7. The answer is **A**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the kriging believer batch strategy with a Gaussian-process surrogate are correct? Select all that apply.
+    options:
+      - 'After each pick it pretends the outcome equals the model''s mean prediction and updates the surrogate'
+      - 'Updating a GP with its own mean leaves the posterior mean unchanged and only shrinks the variance near the pick'
+      - 'It must wait for the real experiment on each pick before choosing the next member of the batch'
+      - 'Because uncertainty collapses near each pick, later picks spread to other promising regions'
+    answer: [A, B, D]
+    solution: |
+      1. A is the definition; the constant liar is the cousin that uses a fixed "lie" instead.
+      2. B is true, which is why the strategy is cheap with a GP.
+      3. D is the purpose: the lesson's run showed the top-8-by-EI batch crowding into one region and the kriging believer spreading out.
+      4. C is false: the whole point is to choose a full batch *before* any experiment runs, so the batch can be run in parallel.
+      5. The answer is **A, B and D**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      The goal is to find every candidate whose property exceeds $t = 1.0$, and the acquisition is the straddle $1.96\sigma - |\mu - t|$. Which candidate is chosen?
+    options:
+      - '$\mu = 1.0$, $\sigma = 0.1$'
+      - '$\mu = 1.5$, $\sigma = 0.1$'
+      - '$\mu = 0.8$, $\sigma = 0.3$'
+      - '$\mu = 0.2$, $\sigma = 0.2$'
+    answer: C
+    solution: |
+      1. Scores: A $0.196 - 0 = 0.196$; B $0.196 - 0.5 = -0.304$; C $0.588 - 0.2 = 0.388$; D $0.392 - 0.8 = -0.408$.
+      2. C is chosen: its interval straddles the threshold widely, so measuring it most reduces doubt about which side it lies on.
+      3. B is almost surely above the threshold and D almost surely below, so measuring either teaches little. A sits on the threshold but is already known precisely.
+      4. The answer is **C**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      The incumbent is $f^\star = 1.0$. Candidate P has $\mu = 0.9$, $\sigma = 0.3$; candidate Q has $\mu = 1.05$, $\sigma = 0.01$. Which does expected improvement prefer?
+    options:
+      - 'Q, because its mean is above the incumbent and P''s is below'
+      - 'Neither: EI is zero for P because its mean is below the incumbent'
+      - 'P, with EI about 0.076 against about 0.050 for Q'
+      - 'They tie, because both have EI equal to $\max(\mu - f^\star, 0)$'
+    answer: C
+    solution: |
+      1. For P: $z = (0.9 - 1.0)/0.3 = -0.333$; $\Phi(-0.333) = 0.369$, $\varphi(-0.333) = 0.377$. $\mathrm{EI} = -0.1 \times 0.369 + 0.3 \times 0.377 = -0.037 + 0.113 = 0.076$.
+      2. For Q: $z = 5$, so $\Phi \approx 1$ and $\varphi \approx 0$: $\mathrm{EI} \approx 0.05$.
+      3. EI prefers P: its large uncertainty gives a real chance of a big improvement, which outweighs Q's small but almost certain gain. This exploration is what lets EI escape the broad hill in the lesson's pool example, where greedy selection got stuck.
+      4. (Both values checked with `scipy.stats.norm`.)
+      5. A is greedy reasoning. B is false: EI is positive whenever $\sigma > 0$. D describes the improvement of a noiseless point, ignoring the uncertainty.
+      6. The answer is **C**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about on-the-fly learning of an interatomic potential with a committee are correct? Select all that apply.
+    options:
+      - 'The threshold on committee spread trades accuracy against the number of reference calls'
+      - 'In the lesson''s example, a few reference calls out of 3,000 steps cut the worst force error by more than a factor of ten'
+      - 'Reference calls tend to cluster early, when the trajectory first leaves the training region'
+      - 'Lowering the threshold reduces the number of reference calls'
+      - 'The threshold should be calibrated against true force errors on a few configurations before it is trusted'
+    answer: [A, B, C, E]
+    solution: |
+      1. C is true: the dataset grows quickly at first and then saturates as the potential learns the region the simulation samples.
+      2. A and E are true: the lesson's common mistakes warn against a threshold set blindly.
+      3. B is true: four reference calculations cut the worst force error from more than 1 eV/Å to about 0.1 eV/Å.
+      4. D is false: a lower threshold is exceeded more often, so it causes *more* reference calls (and a more accurate model).
+      5. The answer is **A, B, C and E**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A pool holds 1,500 candidates and its top 1% (15 candidates) is the target. A campaign measures 48 candidates in total, and 6 of them are in the top 1%. What is its top-1% recall, and how does it compare with picking 48 candidates at random?
+    options:
+      - 'Recall 0.125; random would give 0.032'
+      - 'Recall 6; random would give about 0.48'
+      - 'Recall 0.032; random would give 0.40'
+      - 'Recall 0.40; random would give 0.032 on average, so the campaign is 12.5 times better'
+    answer: D
+    solution: |
+      1. Top-$k$ recall is the fraction of the top-$k$ candidates that were measured: $6/15 = 0.40$.
+      2. Random selection of 48 from 1,500 measures each candidate with probability $48/1500 = 0.032$, so its expected recall is 0.032 (about $0.48$ of the 15 top candidates).
+      3. The ratio is $0.40/0.032 = 12.5$. That is **D**.
+      4. A divides by the 48 measurements ($6/48$), which is the hit rate, not the recall. B reports the count of top candidates rather than a fraction. C swaps the two numbers.
+      5. Always compare against repeated random campaigns or this expectation; one run is an anecdote. The answer is **D**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about multi-objective discovery are correct? Select all that apply.
+    options:
+      - 'The reference point should be worse than every candidate of interest'
+      - 'The hypervolume depends on the choice of reference point'
+      - 'Adding a dominated point to the front increases the hypervolume'
+      - 'ParEGO maximises a weighted combination of the objectives, with fresh random weights each round'
+      - 'Expected hypervolume improvement is the multi-objective analogue of expected improvement'
+    answer: [A, B, D, E]
+    solution: |
+      1. D and E are the two strategies named in the lesson.
+      2. B is true: the area dominated by the front is measured from the reference point, so moving it changes the value (comparisons should use one fixed reference point).
+      3. A is true: the lesson bounds the hypervolume by a reference point "worse than every candidate of interest".
+      4. C is false: a dominated point lies inside the region already dominated, so the hypervolume is unchanged.
+      5. The answer is **A, B, D and E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Physics-informed learning and neural operators
+  # ------------------------------------------------------------------
+  - id: q096
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A PINN solves a **forward** problem: the equation, its parameters and its boundary and initial conditions are all known. Which term of the general PINN loss is absent?
+    options:
+      - 'The residual at collocation points'
+      - 'The boundary-condition term'
+      - 'The initial-condition term'
+      - 'The measurement (data) term'
+    answer: D
+    solution: |
+      1. The general loss has a residual term, a boundary and initial condition term, and a data term.
+      2. In a forward problem there are no measurements: "the loss has no data term and the network is the solution". That is **D**.
+      3. A is essential, because it encodes the equation. B and C are needed to make the solution unique.
+      4. The answer is **D**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      For which kinds of problem does the lesson use the same physics-informed loss? Select all that apply.
+    options:
+      - 'Inverse problems, where unknown parameters are trained together with the network'
+      - 'Learning a solution operator for thousands of different initial conditions with a single PINN training run'
+      - 'Forward problems, with no data term'
+      - 'Data assimilation, where sparse measurements fill gaps in boundary or initial data'
+    answer: [A, C, D]
+    solution: |
+      1. A, C and D are the three uses listed in the lesson.
+      2. B is false: a PINN solves *one* problem. Learning the map from many inputs to their solutions is operator learning (DeepONet, FNO), trained on solver data.
+      3. The answer is **A, C and D**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A random-feature PINN fixes the hidden weights and learns only the output weights $\mathbf v$ of $u(t) = \sum_j v_j\tanh(w_jt + b_j)$. Why is training it for a **linear** ODE a single least-squares problem?
+    options:
+      - 'Because $\tanh$ is a linear function'
+      - 'Because every derivative of $u$, and hence every residual and boundary condition, is linear in $\mathbf v$'
+      - 'Because the collocation points are equally spaced'
+      - 'Because the ODE has a known exact solution'
+    answer: B
+    solution: |
+      1. $u$, $u'$ and $u''$ are each a fixed feature matrix times $\mathbf v$, since the hidden weights do not change.
+      2. A linear ODE combines them linearly, so each residual row is linear in $\mathbf v$; so are the boundary rows. Minimising the sum of squares of linear functions is linear least squares. That is **B**.
+      3. A is false: $\tanh$ is nonlinear in its input, but that input does not involve $\mathbf v$. C is irrelevant; random points work too. D is false: the method works without any exact solution (the exact one was used only to check it).
+      4. The answer is **B**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      What is $\frac{d}{dt}\tanh(wt + b)$?
+    options:
+      - '$w\,\big(1 - \tanh^2(wt + b)\big)$'
+      - '$1 - \tanh^2(wt + b)$'
+      - '$-2w^2\tanh(wt + b)\big(1 - \tanh^2(wt + b)\big)$'
+      - '$w\tanh(wt + b)$'
+    answer: A
+    solution: |
+      1. $\frac{d}{dx}\tanh x = 1 - \tanh^2 x$.
+      2. By the chain rule, the inner derivative of $wt + b$ is $w$: the result is $w(1 - \tanh^2(wt + b))$. That is **A**.
+      3. B forgets the inner derivative $w$. C is the *second* derivative, used for $u''$. D confuses $\tanh$ with an exponential.
+      4. The answer is **A**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which are known difficulties of training PINNs by gradient descent? Select all that apply.
+    options:
+      - 'Loss balancing: residual, boundary and data terms differ in units and scale'
+      - 'Causality: for long time intervals the optimiser may fit later times before earlier ones'
+      - 'Cost: a PINN for a forward problem is usually slower than a well-chosen classical solver'
+      - 'Spectral bias: networks learn low-frequency components first, so sharp fronts converge slowly'
+      - 'PINNs cannot represent derivatives of order higher than one'
+    answer: [A, B, C, D]
+    solution: |
+      1. A, B, C and D are the four named failure modes; remedies include hard constraints and adaptive weights (A), Fourier-feature inputs (D), and time windows or causal weighting (B).
+      2. E is false: automatic differentiation gives derivatives of any order; the lesson's oscillator and heat examples used second derivatives.
+      3. The answer is **A, B, C and D**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Hadamard called a problem well-posed if a solution exists, is unique, and depends continuously on the data. Which condition do inverse problems such as the backward heat equation usually fail?
+    options:
+      - 'Existence'
+      - 'Uniqueness'
+      - 'Continuous dependence on the data'
+      - 'Linearity'
+    answer: C
+    solution: |
+      1. Running diffusion backwards multiplies the noise in mode $k$ by $e^{+Dk^2\pi^2t}$, so tiny changes in the data cause huge changes in the solution: the dependence on the data is not continuous in any useful sense. That is **C**.
+      2. The lesson says inverse problems "usually fail the third condition". With exact data a backward solution can exist and be unique, so A and B are not the usual failure. D is not one of Hadamard's conditions, and the heat equation is linear anyway.
+      3. The answer is **C**.
+
+  - id: q102
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about DeepONet are correct? Select all that apply.
+    options:
+      - 'It learns from a single solution of one PDE instance, like a PINN'
+      - 'The output is an inner product of branch and trunk outputs, $\sum_k b_k\tau_k(y)$'
+      - 'A popular variant fixes the trunk to the principal components (POD modes) of the training outputs'
+      - 'The trunk network reads the query location $y$'
+      - 'The branch network reads the input function at a fixed set of sensor points'
+    answer: [B, C, D, E]
+    solution: |
+      1. B, D and E restate the DeepONet formula $\mathcal G(a)(y) \approx \sum_k b_k(a(s_1), \dots, a(s_m))\tau_k(y)$.
+      2. C is the POD-DeepONet used in the lesson's Burgers example.
+      3. A is false: DeepONet is an operator learner, trained on many input-output pairs computed with a classical solver.
+      4. The answer is **B, C, D and E**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      For the heat equation on $[0, 1]$ with $D = 0.1$, recovering the initial temperature from the state at $t = 1$ divides mode $\sin(k\pi x)$ by its decay factor $e^{-Dk^2\pi^2t}$. By roughly what factor is noise in mode $k = 3$ amplified?
+    options:
+      - 'About 2.5'
+      - 'About 19'
+      - 'About $5\times10^{10}$'
+      - 'About 7,200'
+    answer: D
+    solution: |
+      1. The amplification is $e^{+Dk^2\pi^2t} = e^{0.1 \times 9 \times \pi^2} = e^{8.883}$.
+      2. $e^{8.883} \approx 7206$ (checked in Python).
+      3. A drops the $\pi^2$: $e^{0.1 \times 9} = e^{0.9} \approx 2.5$. B uses $k$ instead of $k^2$: $e^{0.3\pi^2} \approx 19$. C is the factor for mode 5 quoted in the lesson ($e^{24.7}$).
+      4. So a millikelvin of noise in mode 3 becomes about 7 K. The answer is **D**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      In the sine basis, Tikhonov regularisation of the backward heat problem replaces the naive inverse $1/a_k$ by the filter $a_k/(a_k^2 + \lambda)$. For a mode with $a_k = 10^{-3}$ and $\lambda = 10^{-6}$, what is the filter factor, compared with the naive $1/a_k = 1000$?
+    options:
+      - '500'
+      - '1000'
+      - '$10^{-3}$'
+      - '0.5'
+    answer: A
+    solution: |
+      1. $a_k^2 = 10^{-6}$, so $a_k^2 + \lambda = 2\times10^{-6}$.
+      2. Filter: $10^{-3}/(2\times10^{-6}) = 500$, half the naive inverse.
+      3. In general the filter is close to $1/a_k$ when $a_k^2 \gg \lambda$ (modes that survived) and close to $a_k/\lambda$, which is small, when $a_k^2 \ll \lambda$ (modes drowned by noise). This mode sits exactly at the crossover $a_k^2 = \lambda$, so it is halved.
+      4. B is the unregularised inverse. C is $a_k$ itself (the forward factor). D is the ratio of the filter to the naive inverse, not the filter.
+      5. The answer is **A**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      In the lesson's miniature neural operator for Burgers' equation (POD compression of inputs and outputs, then a branch map between coefficients), which statements are correct? Select all that apply.
+    options:
+      - 'A linear branch was off by about a quarter, because it cannot represent the steepening of fronts by $uu_x$'
+      - 'Its accuracy is only expected for inputs like the training inputs; much larger amplitudes would steepen fronts beyond the data'
+      - 'Sixteen output POD modes represented the solutions almost perfectly, so the trunk was not the bottleneck'
+      - 'A nonlinear branch of random $\tanh$ features cut the error by about a factor of ten'
+      - 'Training it required no solver runs, only the equation'
+    answer: [A, B, C, D]
+    solution: |
+      1. A, C and D are the numbered findings of the example; B is from its check.
+      2. E is false: the training data were 500 solutions from a Runge-Kutta finite-difference solver. A neural operator needs many solver runs and pays off only when it is evaluated many more times than that.
+      3. The answer is **A, B, C and D**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      On a periodic domain of length 1, the heat equation multiplies Fourier mode $k$ by $e^{-D(2\pi k)^2t}$. A one-layer linear Fourier operator trained on solver data should learn this factor. With $D = 0.01$ and $t = 0.5$, what is it for $k = 2$?
+    options:
+      - '0.821'
+      - '0.206'
+      - '0.454'
+      - '0.673'
+    answer: C
+    solution: |
+      1. $(2\pi k)^2 = (4\pi)^2 = 157.9$.
+      2. Exponent: $-0.01 \times 157.9 \times 0.5 = -0.790$.
+      3. $e^{-0.790} = 0.454$ (checked in Python).
+      4. A is the factor for $k = 1$. B forgets the factor $t = 0.5$. D has no derivation from these numbers.
+      5. The lesson's learned multipliers matched these exact factors mode by mode. The answer is **C**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Tikhonov solutions of an inverse problem are computed for four values of $\lambda$. The expected norm of the noise is $3.5\times10^{-3}$, and the residual norms $\lVert A\hat{\mathbf m} - \mathbf d\rVert$ are:
+
+      | $\lambda$ | $10^{-8}$ | $10^{-6}$ | $10^{-4}$ | $10^{-2}$ |
+      |---|---|---|---|---|
+      | residual | $1.2\times10^{-3}$ | $2.9\times10^{-3}$ | $3.4\times10^{-3}$ | $4.1\times10^{-2}$ |
+
+      Which $\lambda$ does the discrepancy principle select?
+    options:
+      - '$10^{-8}$, because it has the smallest residual'
+      - '$10^{-6}$'
+      - '$10^{-4}$'
+      - '$10^{-2}$'
+    answer: C
+    solution: |
+      1. The discrepancy principle asks the residual to match the expected noise, not fall below it: choose the largest $\lambda$ whose residual is still within the noise level.
+      2. $10^{-4}$ gives $3.4\times10^{-3} \le 3.5\times10^{-3}$; $10^{-2}$ gives $4.1\times10^{-2}$, far above the noise, meaning real signal has been wiped out.
+      3. So the choice is $10^{-4}$: **C**.
+      4. A and B fit the data more closely than the noise allows, which means fitting noise; a residual below the noise level is a symptom, not a virtue. D over-regularises.
+      5. The answer is **C**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which pairings of a situation with the usually best tool agree with the lesson's table? Select all that apply.
+    options:
+      - 'Forward problem, simple geometry, one solve: a classical solver'
+      - 'Many solves of the same PDE family, for design or uncertainty propagation: a neural operator trained on solver outputs'
+      - 'Unknown field or parameters, no convenient solver: PINN-based inversion'
+      - 'Forward problem, simple geometry, one solve: a PINN, because it needs no mesh'
+      - 'A few unknown parameters with a cheap forward solver: classical fitting or Bayesian inference with MCMC'
+    answer: [A, B, C, E]
+    solution: |
+      1. A, B, C and E are rows of the table in the section "Choosing a tool".
+      2. D is false: for a well-posed forward problem on a simple domain, classical methods are faster, more accurate and come with error estimates; mesh-free convenience matters for awkward geometries, not simple ones.
+      3. The answer is **A, B, C and E**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      The lesson estimated a bar's diffusivity $D$ by variable projection over a random-feature PINN. Which statements are correct? Select all that apply.
+    options:
+      - 'The method needed a classical forward solver of the heat equation inside its loop'
+      - 'The curvature of the misfit profile at its minimum gives an approximate uncertainty on $D$'
+      - 'The total misfit then becomes a function of $D$ alone, minimised by a one-dimensional optimiser'
+      - 'For each trial $D$, the best output weights come from one linear least-squares solve'
+      - 'When an exact or cheap forward solution exists, a classical fit is simpler and is the honest comparison'
+    answer: [B, C, D, E]
+    solution: |
+      1. D is true: for fixed $D$ the residual rows $P_t - DP_{xx}$ are linear in the output weights, so they are found by least squares.
+      2. C is true: that is variable projection; the example used a bounded scalar minimiser.
+      3. B is true: the lesson calls this the Laplace approximation.
+      4. E is true: the example compared the PINN estimate with a classical fit of the exact solution and noted the classical fit is simpler when available.
+      5. A is false: the equation entered only as a penalty in the loss; no forward solver was used (that is the point of PINN inversion when no cheap solver exists).
+      6. The answer is **B, C, D and E**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      You want a PINN ansatz for the heat equation on $0 \le x \le 1$ that satisfies $u(0, t) = u(1, t) = 0$ **and** $u(x, 0) = \sin\pi x$ exactly, for any output $N(x, t)$ of the network, so that no boundary or initial terms are needed in the loss. Which ansatz does this?
+    options:
+      - '$u = \sin(\pi x) + t\,x(1 - x)\,N(x, t)$'
+      - '$u = x(1 - x)\,N(x, t)$'
+      - '$u = \sin(\pi x) + t\,N(x, t)$'
+      - '$u = \sin(\pi x)\,N(x, t)$'
+    answer: A
+    solution: |
+      1. Check A: at $t = 0$ the second term vanishes, so $u(x, 0) = \sin\pi x$. At $x = 0$ or $x = 1$, $\sin\pi x = 0$ and $x(1 - x) = 0$, so $u = 0$. Both hold for any $N$: a **hard constraint**, the remedy for loss balancing that the lesson mentions.
+      2. B satisfies the boundary conditions but not the initial condition: $u(x, 0) = x(1 - x)N(x, 0)$, which equals $\sin\pi x$ only for a particular $N$.
+      3. C satisfies the initial condition but at $x = 0$ gives $u = tN(0, t)$, which is zero only if the network happens to output zero there.
+      4. D satisfies the boundary conditions, but the initial condition holds only if $N(x, 0) = 1$.
+      5. The answer is **A**.

@@ -1,0 +1,2314 @@
+module: gfx-400
+questions:
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A camera has focal length $f = 500$ px, principal point $(c_x, c_y) = (320, 240)$ and zero skew. A point in the camera frame is at $(X, Y, Z) = (1.0, 0.5, 4.0)$ m. At which pixel $(u, v)$ does it appear?
+    options:
+      - '$(445, 302.5)$'
+      - '$(125, 62.5)$'
+      - '$(2320, 1240)$'
+      - '$(195, 177.5)$'
+    answer: A
+    solution: |
+      1. The pinhole model gives image-plane coordinates $x = fX/Z$ and $y = fY/Z$, and the intrinsic matrix then adds the principal point: $u = fX/Z + c_x$, $v = fY/Z + c_y$.
+      2. $fX/Z = 500 \times 1.0 / 4.0 = 125$, so $u = 125 + 320 = 445$.
+      3. $fY/Z = 500 \times 0.5 / 4.0 = 62.5$, so $v = 62.5 + 240 = 302.5$.
+      4. The pixel is $(445, 302.5)$: **A**. Because $y$ points down in the vision convention, a positive $Y$ lands *below* the principal point (larger row), which is what we got.
+      5. B is the projection measured from the optical axis: it forgets that the pixel grid starts at a corner, so $c_x, c_y$ must be added.
+      6. C multiplies by the depth instead of dividing ($500 \times 1 \times 4 + 320$): the perspective division by $Z$ is the heart of the model.
+      7. D subtracts the offsets ($320 - 125$, $240 - 62.5$), a sign error that mirrors the image about the principal point.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In the camera frame used throughout computer vision (OpenCV, COLMAP and most papers), which way do the axes point?
+    options:
+      - '$x$ right, $y$ up, $z$ backwards out of the camera'
+      - '$x$ right, $y$ down, $z$ forward along the optical axis into the scene'
+      - '$x$ down, $y$ right, $z$ forward'
+      - '$x$ right, $y$ down, $z$ backwards out of the camera'
+    answer: B
+    solution: |
+      1. The lesson fixes the vision convention: $x$ right, $y$ *down* (so $y$ grows with the pixel row), and $z$ forward along the optical axis into the scene.
+      2. That is option **B**.
+      3. A is the graphics (OpenGL, WebGL, gfx-300) convention: the camera looks down its $-z$ axis with $y$ up. The two frames differ by the rotation $\operatorname{diag}(1, -1, -1)$.
+      4. C swaps $x$ and $y$; that is the row-column order of an array index, not the camera frame.
+      5. D is not a right-handed frame ($x \times y$ must equal $z$; right $\times$ down points forward, not backwards), and with $z$ backwards every visible point would have negative depth.
+      6. So the answer is **B**. Mixing A and B is a classic bug: cameras that "look backwards" and upside-down images.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A lamp post 8 m from a camera appears 120 pixels tall. The camera moves straight towards it until it is 2 m away (the focal length is unchanged). How tall does it appear now?
+    options:
+      - '30 pixels'
+      - '240 pixels'
+      - '480 pixels'
+      - '1,920 pixels'
+    answer: C
+    solution: |
+      1. A face-on object of height $H$ at depth $Z$ has image height $h = fH/Z$: the size is inversely proportional to depth.
+      2. The depth goes from 8 m to 2 m, a factor of 4 smaller, so the image height grows by a factor of 4.
+      3. $120 \times 4 = 480$ pixels: **C**.
+      4. A divides by 4, as if moving closer made things smaller.
+      5. B only doubles the size; it would be right for a move from 8 m to 4 m.
+      6. D multiplies by $4^2 = 16$, as if height fell like $1/Z^2$. That is how *area* falls, not length.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which of these are intrinsic parameters, stored in the matrix $K$? Select all that apply.
+    options:
+      - 'The focal lengths in pixels, $f_x$ and $f_y$'
+      - 'The rotation $R$ from the world frame to the camera frame'
+      - 'The principal point $(c_x, c_y)$'
+      - 'The skew $s$'
+      - 'The camera centre $\mathbf{C}$ in world coordinates'
+    answer: [A, C, D]
+    solution: |
+      1. The lesson writes $K = \begin{pmatrix} f_x & s & c_x \\ 0 & f_y & c_y \\ 0 & 0 & 1 \end{pmatrix}$: five intrinsic numbers that describe the camera itself, independent of where it stands.
+      2. A, the focal lengths in pixels ($F$ in mm divided by the pixel pitch): intrinsic.
+      3. B, the rotation: an **extrinsic** parameter. It says how the camera is turned in the world, and it lives in $[R \mid \mathbf{t}]$, not in $K$.
+      4. C, the principal point, where the optical axis meets the sensor: intrinsic.
+      5. D, the skew, zero for modern sensors but still one of the five intrinsic parameters: intrinsic.
+      6. E, the camera centre $\mathbf{C} = -R^\top\mathbf{t}$: it is computed from the extrinsics, not stored in $K$.
+      7. So the answer is **A, C and D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      An image is 640 pixels wide and has a horizontal field of view of $90^\circ$. What is its focal length in pixels?
+    options:
+      - '640 px'
+      - 'About 452 px'
+      - '160 px'
+      - '320 px'
+    answer: D
+    solution: |
+      1. Half the image width seen from distance $f_x$ subtends half the field of view: $\tan(\theta/2) = (W/2)/f_x$, so $f_x = (W/2)/\tan(\theta/2)$.
+      2. $W/2 = 320$ and $\tan 45^\circ = 1$, so $f_x = 320$ px: **D**. (The lesson's exercise uses exactly this: a $90^\circ$ view has $f = W/2$.)
+      3. A uses the full width instead of half of it.
+      4. B divides by $\sin 45^\circ \approx 0.707$ instead of $\tan 45^\circ$: $320 / 0.707 \approx 452$. The right triangle has the focal length as its adjacent side, so it is the tangent.
+      5. C halves twice.
+      6. So the answer is **D**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A camera has extrinsics $R = I$ and $\mathbf{t} = (0, 0, 5)$, meaning $\mathbf{X}_c = R\mathbf{X}_w + \mathbf{t}$. Where is the camera centre in world coordinates?
+    options:
+      - '$(0, 0, 5)$'
+      - '$(0, 0, 0)$'
+      - '$(0, 0, -5)$'
+      - '$(5, 0, 0)$'
+    answer: C
+    solution: |
+      1. The camera centre is the world point that maps to the camera-frame origin: $R\mathbf{C} + \mathbf{t} = \mathbf{0}$, so $\mathbf{C} = -R^\top\mathbf{t}$.
+      2. With $R = I$: $\mathbf{C} = -\mathbf{t} = (0, 0, -5)$: **C**.
+      3. Check: the world origin then has camera coordinates $(0, 0, 5)$, five metres in front of the camera, which is consistent with a camera standing 5 m behind it.
+      4. A is the lesson's common mistake 3: $\mathbf{t}$ is *not* the camera position. It is where the world origin lands in the camera frame.
+      5. B would need $\mathbf{t} = \mathbf{0}$.
+      6. D mixes up the axes; nothing here involves $x$.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about how light becomes pixel values are true, according to the lesson? Select all that apply.
+    options:
+      - 'A JPEG pixel value is proportional to the light that reached the sensor'
+      - 'If a pixel collects $N$ photons on average, its signal-to-noise ratio from shot noise is $\sqrt{N}$'
+      - 'A Bayer mosaic has twice as many green filters as red or blue ones'
+      - 'Doubling the exposure doubles the signal-to-noise ratio'
+      - 'The $\cos^4\alpha$ fall-off makes image corners darker than the centre'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: the image signal processor applies white balance, a tone curve and the sRGB transfer function, so a JPEG value is *not* proportional to light. Methods that need linear light use raw files or undo the transfer function.
+      2. B is true: photon arrivals are a Poisson process, whose standard deviation is $\sqrt{N}$, so the SNR is $N/\sqrt{N} = \sqrt{N}$.
+      3. C is true: the Bayer pattern repeats a $2 \times 2$ block of one red, one blue and two green filters.
+      4. D is false: doubling $N$ multiplies $\sqrt{N}$ by $\sqrt{2} \approx 1.41$, not 2. The lesson's point is that ten times more light buys only about 3.2 times better SNR.
+      5. E is true: irradiance carries a factor $\cos^4\alpha$ for a point at angle $\alpha$ off the axis, the main cause of vignetting.
+      6. So the answer is **B, C and E**.
+
+  - id: q008
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      With the radial model $\mathbf{n}_d = \mathbf{n}(1 + k_1 r^2 + k_2 r^4)$, what produces barrel distortion, where straight lines near the edges bow outwards?
+    options:
+      - 'A positive $k_1$'
+      - 'A negative $k_1$'
+      - 'A non-zero skew $s$'
+      - 'Tangential distortion terms'
+    answer: B
+    solution: |
+      1. With $k_1 < 0$ the factor $1 + k_1 r^2$ is below 1 and shrinks as $r$ grows, so points far from the centre are pulled *inwards* more than points near it.
+      2. A straight line near the edge has its ends (large $r$) pulled in more than its middle, so its middle bulges outwards relative to them: barrel distortion. The lesson states it directly: negative $k_1$ gives barrel distortion. **B**.
+      3. A, a positive $k_1$, pushes distant points outwards and gives pincushion distortion.
+      4. C, skew, shears the pixel grid; it is not a lens effect and is zero on modern sensors.
+      5. D, tangential terms, model a lens that is not parallel to the sensor; they are not what makes the symmetric barrel shape.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A camera with $K = \begin{pmatrix} 800 & 0 & 320 \\ 0 & 800 & 240 \\ 0 & 0 & 1 \end{pmatrix}$ and $R = I$ looks at a floor covered in parallel lines with direction $\mathbf{d} = (1, 0, 1)$ in the camera frame. Where is their vanishing point?
+    options:
+      - '$(1120, 240)$'
+      - '$(320, 240)$'
+      - '$(800, 0)$'
+      - 'There is none: the lines are parallel to the image plane'
+    answer: A
+    solution: |
+      1. A line $\mathbf{A} + s\mathbf{d}$ projects, as $s \to \infty$, to $f\,d_x/d_z$ and $f\,d_y/d_z$ from the principal point, whatever its starting point $\mathbf{A}$. In matrix form the vanishing point is $K R\,\mathbf{d}$, dehomogenised.
+      2. $K\mathbf{d} = (800 \cdot 1 + 320 \cdot 1,\; 0 + 240 \cdot 1,\; 1) = (1120, 240, 1)$.
+      3. Divide by the third entry (1): the vanishing point is $(1120, 240)$: **A**. It lies 800 px to the right of the principal point, at the same height because $d_y = 0$.
+      4. B is the vanishing point of the optical-axis direction $(0, 0, 1)$, not of $(1, 0, 1)$.
+      5. C forgets to add the principal point: $f d_x / d_z = 800$ and $f d_y/d_z = 0$ are offsets from $(c_x, c_y)$.
+      6. D would need $d_z = 0$; here $d_z = 1$, so the lines recede and do meet in the image (just outside a 640-wide frame).
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about vanishing points are true? Select all that apply.
+    options:
+      - 'Translating the camera without rotating it does not move the vanishing point of a direction'
+      - 'Lines with directions $\mathbf{d}$ and $-\mathbf{d}$ share the same vanishing point'
+      - 'Lines parallel to the image plane meet at the principal point'
+      - 'The vanishing point of a direction depends on which line of that direction you pick'
+      - 'The vanishing point of direction $\mathbf{d}$ is $K R\,\mathbf{d}$, dehomogenised'
+    answer: [A, B, E]
+    solution: |
+      1. A direction is a point at infinity, $(\mathbf{d}, 0)$ in homogeneous coordinates. Then $P(\mathbf{d}, 0)^\top = K[R \mid \mathbf{t}](\mathbf{d}, 0)^\top = KR\mathbf{d}$: the translation is multiplied by 0.
+      2. A is true: $\mathbf{t}$ drops out, so moving the camera does not move vanishing points (why the Moon seems to follow your car).
+      3. B is true: $KR(-\mathbf{d}) = -KR\mathbf{d}$, and a homogeneous vector and its negative give the same pixel after division.
+      4. C is false: lines with $d_z = 0$ (in the camera frame) have no finite vanishing point; they stay parallel in the picture.
+      5. D is false: the limit $f d_x/d_z$ does not depend on the starting point $\mathbf{A}$, which is exactly why all parallel lines meet at one point.
+      6. E is true, by step 1.
+      7. So the answer is **A, B and E**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import numpy as np
+      K = np.array([[100.0, 0, 50], [0, 100.0, 40], [0, 0, 1]])
+      X = np.array([[0.5, -0.2, 2.0], [1.0, 0.0, 4.0]])
+      x = X @ K.T
+      print((x[:, :2] / x[:, 2:]).tolist())
+    lang: python
+    options:
+      - '`[[75.0, 30.0], [75.0, 40.0]]`'
+      - '`[[25.0, -10.0], [25.0, 0.0]]`'
+      - '`[[150.0, 60.0], [300.0, 160.0]]`'
+      - '`[[75.0, 50.0], [75.0, 40.0]]`'
+    answer: A
+    solution: |
+      1. `X @ K.T` applies $K$ to every row (point) at once: row $i$ becomes $K\mathbf{X}_i$.
+      2. First point $(0.5, -0.2, 2.0)$: $K\mathbf{X} = (100 \cdot 0.5 + 50 \cdot 2,\; 100 \cdot (-0.2) + 40 \cdot 2,\; 2) = (150, 60, 2)$.
+      3. Second point $(1.0, 0.0, 4.0)$: $K\mathbf{X} = (100 + 200,\; 0 + 160,\; 4) = (300, 160, 4)$.
+      4. `x[:, :2] / x[:, 2:]` divides the first two columns by the third (the slice `2:` keeps a column, so it broadcasts): $(150/2, 60/2) = (75, 30)$ and $(300/4, 160/4) = (75, 40)$.
+      5. The output is `[[75.0, 30.0], [75.0, 40.0]]`: **A**. Both points share a column because $X/Z = 0.25$ for each, so they lie on the same back-projected vertical plane.
+      6. B drops the principal point (it is $fX/Z$ and $fY/Z$ alone).
+      7. C skips the perspective division and prints the homogeneous vectors' first two entries: the lesson's common mistake 1.
+      8. D gets the sign of $v$ wrong for the first point ($40 + 10$ instead of $40 - 10$), as if $y$ pointed up.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A photo is 3000 pixels wide with a horizontal field of view of $60^\circ$ (square pixels). A person 1.8 m tall, standing upright and facing the camera, spans 300 pixels vertically. About how far away are they?
+    options:
+      - 'About 9.0 m'
+      - 'About 15.6 m'
+      - 'About 31.2 m'
+      - 'About 18.0 m'
+    answer: B
+    solution: |
+      1. Focal length from the field of view: $f = (W/2)/\tan(\theta/2) = 1500 / \tan 30^\circ = 1500 / 0.5774 \approx 2598$ px. Square pixels mean the same $f$ applies vertically.
+      2. Image height $h = fH/Z$, so $Z = fH/h = 2598 \times 1.8 / 300 \approx 15.6$ m: **B**.
+      3. A uses $f = W/2 = 1500$, which is only right for a $90^\circ$ field of view.
+      4. C uses $f = W/\tan 30^\circ$, forgetting to halve the width.
+      5. D uses $f = W = 3000$ px, a guess with no geometric basis.
+      6. Check: projecting $\pm 0.9$ m at depth 15.6 m gives $2598 \times 1.8 / 15.6 \approx 300$ px. As in the lesson's door example, the answer relies on the person being face-on; a tilted object looks shorter and its distance is overestimated.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      You calibrate a camera with the direct linear transform (DLT) from known 3D points and their measured pixels. Which statements are correct? Select all that apply.
+    options:
+      - 'You need at least 6 points, because each gives 2 equations and $P$ has 11 degrees of freedom'
+      - 'The 3D points must not all lie on one plane'
+      - 'Normalising both point sets (Hartley) makes the linear system much better conditioned'
+      - 'The solution is the right singular vector of $A$ for its largest singular value'
+      - 'Four points are enough if they are measured precisely'
+    answer: [A, B, C]
+    solution: |
+      1. A is correct: each correspondence gives two linear equations in the 12 entries of $P$, and $P$ has $12 - 1 = 11$ degrees of freedom (scale is arbitrary), so $\lceil 11/2 \rceil = 6$ points are needed.
+      2. B is correct: the lesson warns that coplanar points do not determine $P$ uniquely (a plane is only a 2D view of the camera; Zhang's method handles planes through homographies instead).
+      3. C is correct: without normalisation, pixel values near 1000 sit in the same matrix as the constant 1, and $A$ is badly conditioned (Hartley's observation).
+      4. D is wrong: we minimise $\lVert A\mathbf{p}\rVert$ with $\lVert\mathbf{p}\rVert = 1$, whose minimiser is the right singular vector for the *smallest* singular value (the last row of $V^\top$).
+      5. E is wrong: four points give only 8 equations for 11 unknowns, however precise they are.
+      6. So the answer is **A, B and C**.
+
+  - id: q014
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A grey wall gives each pixel 400 photons on average, and shot noise is the only noise. By what factor must you increase the light (exposure) to double the signal-to-noise ratio?
+    options:
+      - 'By 16, to 6,400 photons'
+      - 'By 2, to 800 photons'
+      - 'By $\sqrt{2}$, to about 566 photons'
+      - 'By 4, to 1,600 photons'
+    answer: D
+    solution: |
+      1. Shot noise is Poisson, so the SNR is $\sqrt{N}$. At $N = 400$ the SNR is 20.
+      2. Doubling the SNR to 40 needs $\sqrt{N} = 40$, so $N = 1600$: four times the light. **D**.
+      3. B assumes SNR is proportional to $N$; doubling the light only raises it to $\sqrt{800} \approx 28.3$.
+      4. C inverts the relationship: increasing the light by $\sqrt{2}$ raises the SNR by only $2^{1/4} \approx 1.19$.
+      5. A squares twice: 6,400 photons give an SNR of 80, four times the original.
+      6. This is why dark photos are noisy: they collect few photons, and buying SNR with light gets expensive quickly.
+
+  - id: q015
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Undistortion by fixed-point iteration: with $k_1 = -0.2$ and $k_2 = 0$, a distorted normalised point is $\mathbf{n}_d = (0.5, 0)$. Starting from $\mathbf{n} = \mathbf{n}_d$, what is the $x$-coordinate after one iteration of $\mathbf{n} \leftarrow \mathbf{n}_d / (1 + k_1 r(\mathbf{n})^2)$?
+    options:
+      - '0.4750'
+      - '0.5000'
+      - '0.5263'
+      - '0.5293'
+    answer: C
+    solution: |
+      1. Start: $\mathbf{n} = (0.5, 0)$, so $r^2 = 0.5^2 + 0^2 = 0.25$.
+      2. Correction factor: $1 + k_1 r^2 = 1 - 0.2 \times 0.25 = 0.95$.
+      3. Update: $n_x = 0.5 / 0.95 \approx 0.5263$: **C**. The undistorted point is further from the centre than the distorted one, as it must be for barrel distortion ($k_1 < 0$ pulls points inwards).
+      4. A multiplies by 0.95 instead of dividing: that *applies* the distortion a second time.
+      5. B is the starting guess, before any iteration.
+      6. D is the result after a *second* iteration: $r^2 = 0.5263^2 \approx 0.2770$, factor $1 - 0.0554 = 0.9446$, and $0.5/0.9446 \approx 0.5293$. The iteration converges because the factor changes only slowly with $\mathbf{n}$.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      You recover $K$, $R$ and $\mathbf{t}$ from an estimated projection matrix $P$ (known only up to an unknown, possibly negative, scale). Which steps or statements are correct? Select all that apply.
+    options:
+      - 'The left $3 \times 3$ block of $P$ equals $\lambda KR$, an upper-triangular matrix times a rotation, up to the scale $\lambda$'
+      - 'After RQ decomposition, a diagonal matrix $D$ of $\pm 1$ fixes the signs: $K \leftarrow KD$, $R \leftarrow DR$ makes the diagonal of $K$ positive'
+      - 'If $\det R = -1$ after that, the scale was negative, and you flip the signs of both $R$ and $\mathbf{t}$'
+      - '$\mathbf{t}$ is simply the last column of $P$'
+      - 'A QR decomposition of the left block (orthogonal times upper-triangular) gives $K$ and $R$ directly'
+    answer: [A, B, C]
+    solution: |
+      1. A is correct: $P = \lambda K[R \mid \mathbf{t}]$, so its left block is $\lambda KR$, which is exactly the form RQ decomposition produces.
+      2. B is correct: RQ is unique only up to the signs of the diagonal. Since $D^2 = I$, $KR = (KD)(DR)$, and choosing $D = \operatorname{diag}(\operatorname{sign}(K_{ii}))$ makes the diagonal of $K$ positive.
+      3. C is correct: with $\lambda < 0$, the orthogonal factor comes out as $-R$ (determinant $-1$) and the translation as $-\mathbf{t}$, so both are flipped (the lesson's `decompose` does exactly this).
+      4. D is wrong: the last column is $\lambda K\mathbf{t}$. You get $\mathbf{t}$ as $K'^{-1}\mathbf{p}_4$ with the unnormalised $K'$, before dividing $K$ by $K_{33}$.
+      5. E is wrong: QR factors a matrix as orthogonal *times* upper-triangular, the opposite order from $KR$. You need RQ.
+      6. So the answer is **A, B and C**.
+
+  - id: q017
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Two portraits frame the same face at the same size in the picture: one taken from 0.5 m with a wide-angle setting, one from 3 m after zooming in. Which statements are true? Select all that apply.
+    options:
+      - 'In the close-up, the nose looks larger relative to the ears'
+      - 'Zooming changes $f$ and scales the whole image uniformly'
+      - 'Moving the camera changes the depth of each point by the same amount, so the ratios of depths, and of image sizes, change'
+      - 'The two images are identical, because the face fills the frame equally in both'
+      - 'Zooming in changes the depth $Z$ of every point'
+    answer: [A, B, C]
+    solution: |
+      1. Image size is $fH/Z$. Zooming multiplies every image coordinate (measured from the principal point) by the same factor, so relative sizes stay the same: B is true.
+      2. Walking changes every $Z$ by the same *distance*, not the same *ratio*. At 0.5 m the nose (say 0.45 m away) and the ears (0.55 m) differ in depth by 20%; at 3 m (2.95 m against 3.05 m) by about 3%. So C is true.
+      3. Hence in the close-up the nose is magnified noticeably more than the ears: A is true (the lesson's example).
+      4. D is false: equal framing fixes the size of one feature, but the perspective, the relative sizes of near and far parts, differs.
+      5. E is false: zooming changes the focal length only; the camera and the face have not moved, so no depth changes.
+      6. So the answer is **A, B and C**.
+
+  - id: q018
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      Your checkerboard corners are measured with about 0.3 px of noise in each coordinate. The calibration converges with an RMS reprojection error of 2.5 px, and the largest errors are near the image corners. What is the most likely conclusion?
+    options:
+      - 'The calibration is excellent: 2.5 px is tiny compared with the image size'
+      - 'The model is wrong, most likely unmodelled lens distortion, so add distortion terms and photograph the board near the corners'
+      - 'This is expected: 0.3 px noise per coordinate gives an RMS distance of about $0.3 \times 8 = 2.4$ px'
+      - 'Reprojection error should be exactly zero for a correct model, so any non-zero value means a bug'
+    answer: B
+    solution: |
+      1. Noise of $s$ per coordinate gives an RMS *distance* of about $s\sqrt{2}$; here $0.3 \times 1.41 \approx 0.42$ px. That is what a correct model should reach.
+      2. 2.5 px is about six times larger, and the errors grow towards the corners, where radial distortion is strongest. The lesson's rule: an error much larger than the measurement noise means a wrong model, such as unmodelled distortion. **B**.
+      3. A judges the error against the image size; the right yardstick is the measurement noise.
+      4. C uses a wrong factor (8 instead of $\sqrt{2}$).
+      5. D forgets the noise: even a perfect model cannot reproduce noisy measurements exactly, so a non-zero error near the noise level is correct.
+      6. Common mistake 6 of the lesson: "trusting a calibration because it converged".
+
+  - id: q019
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A general projection matrix has 11 degrees of freedom. How many does it have if you know the pixels are square ($f_x = f_y$) and the skew is zero, with everything else unknown?
+    options:
+      - '11'
+      - '10'
+      - '9'
+      - '7'
+    answer: C
+    solution: |
+      1. The 11 degrees of freedom split into 5 intrinsic ($f_x, f_y, s, c_x, c_y$), 3 for rotation and 3 for translation.
+      2. Square pixels tie $f_y$ to $f_x$: one fewer. Zero skew fixes $s$: one fewer. The intrinsics now have 3 ($f, c_x, c_y$).
+      3. Total $3 + 3 + 3 = 9$: **C**.
+      4. A ignores both constraints.
+      5. B applies only one of them.
+      6. D would also assume the principal point is known ($f$ plus 6 extrinsic), which the question does not say.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Blurring with a $9 \times 9$ Gaussian kernel directly costs 81 multiplications per pixel. How many does the separable implementation need?
+    options:
+      - '81'
+      - '9'
+      - '18'
+      - '162'
+    answer: C
+    solution: |
+      1. A 2D Gaussian factors as $G_\sigma(x, y) = g_\sigma(x)\,g_\sigma(y)$, so the 2D blur is a 1D blur along rows followed by a 1D blur along columns.
+      2. Each 1D pass with a 9-tap kernel costs 9 multiplications per pixel; two passes cost $2 \times 9 = 18$: **C**.
+      3. A is the direct, non-separable cost, $k^2$.
+      4. B counts only one of the two passes.
+      5. D doubles the direct cost; separability *reduces* work from $k^2$ to $2k$.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      You blur an image with a Gaussian of $\sigma_1 = 3$ and then blur the result with $\sigma_2 = 4$. Which single Gaussian blur gives the same result?
+    options:
+      - '$\sigma = 7$'
+      - '$\sigma = 5$'
+      - '$\sigma = 12$'
+      - '$\sigma = 3.5$'
+    answer: B
+    solution: |
+      1. Gaussian blurs cascade: blurring with $\sigma_1$ then $\sigma_2$ equals one blur with $\sqrt{\sigma_1^2 + \sigma_2^2}$ (variances add).
+      2. $\sqrt{9 + 16} = \sqrt{25} = 5$: **B**.
+      3. A adds the standard deviations; it is the variances that add.
+      4. C multiplies them.
+      5. D averages them; a second blur can only make the image *more* blurred than the first, so the result must exceed 4.
+      6. This property lets a scale space be built incrementally, each level from the previous one.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      At a pixel, the structure tensor $M$ has eigenvalues $\lambda_1 = 40$ and $\lambda_2 = 35$ (both large compared with the noise level). What kind of region is it?
+    options:
+      - 'A flat region'
+      - 'A straight edge'
+      - 'The centre of a blob'
+      - 'A corner'
+    answer: D
+    solution: |
+      1. $E(\boldsymbol{\delta}) \approx \boldsymbol{\delta}^\top M\boldsymbol{\delta}$ measures how much the patch changes when shifted by $\boldsymbol{\delta}$; the eigenvalues give the change along the two principal directions.
+      2. Both eigenvalues are large, so every shift changes the patch: a corner. **D**.
+      3. A, flat, would have both eigenvalues small.
+      4. B, an edge, would have one large and one small eigenvalue (sliding along the edge changes nothing).
+      5. C: blobs are found by the scale-normalised Laplacian, not by the structure tensor; the centre of a smooth blob has small gradients and a small $M$.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which steps belong to the Canny edge detector as described in the lesson? Select all that apply.
+    options:
+      - 'Non-maximum suppression along the gradient direction'
+      - 'Finding zero crossings of the Laplacian'
+      - 'Hysteresis thresholding with a high and a low threshold'
+      - 'A Hough transform to find straight lines'
+      - 'Smoothing and differentiating with a derivative of Gaussian to get the gradient magnitude'
+    answer: [A, C, E]
+    solution: |
+      1. Canny starts from the gradient magnitude of a smoothed image; a derivative of Gaussian does the smoothing and differentiating in one filter: E.
+      2. Non-maximum suppression keeps a pixel only if its magnitude is at least that of its two neighbours along the gradient, thinning edges to one pixel: A.
+      3. Hysteresis keeps pixels above the high threshold plus connected pixels above the low one, so strong edges pull in their weaker continuations while isolated noise is dropped: C.
+      4. B is a different, older edge detector (Marr–Hildreth); Canny uses gradient maxima, not Laplacian zero crossings.
+      5. D is a later, separate step for finding lines among edge pixels; it is not part of Canny.
+      6. So the answer is **A, C and E**.
+
+  - id: q024
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      At a pixel on an edge, how is the image gradient $\nabla I$ oriented relative to the edge?
+    options:
+      - 'Parallel to the edge'
+      - 'Perpendicular to the edge, pointing towards the brighter side'
+      - 'At $45^\circ$ to the edge'
+      - 'It is zero on an edge'
+    answer: B
+    solution: |
+      1. The gradient points in the direction of fastest *increase* of brightness.
+      2. Brightness changes most when you cross the edge, and not at all when you walk along it. So the gradient is perpendicular to the edge, pointing to the bright side: **B**.
+      3. A is the direction of *no* change.
+      4. C has no basis; $45^\circ$ only appears when the edge itself is diagonal in the image grid.
+      5. D is backwards: the gradient magnitude is *largest* on an edge, which is why edges are found from it.
+
+  - id: q025
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A keypoint's nearest descriptor is at distance 0.40 and its second nearest at 0.60. With Lowe's ratio test at 0.8, what happens?
+    options:
+      - 'The match to the nearest neighbour is kept'
+      - 'The match is rejected as ambiguous'
+      - 'Both candidates are kept'
+      - 'The match is rejected because 0.40 is above a fixed distance limit'
+    answer: A
+    solution: |
+      1. The ratio test keeps a match only if $d_1 < 0.8\,d_2$.
+      2. $d_1 / d_2 = 0.40 / 0.60 \approx 0.667$, which is below 0.8, so the nearest neighbour is clearly better than the runner-up: the match is kept. **A**.
+      3. B would be the outcome if the two distances were close, for example 0.40 and 0.45 (ratio 0.89).
+      4. C: the test never keeps two partners for one keypoint.
+      5. D: the ratio test uses no absolute distance limit; it compares the two best candidates with each other.
+
+  - id: q026
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      How long is a standard SIFT descriptor?
+    options:
+      - '16 numbers'
+      - '64 numbers'
+      - '256 numbers'
+      - '128 numbers'
+    answer: D
+    solution: |
+      1. SIFT splits a $16 \times 16$ window around the keypoint into $4 \times 4 = 16$ cells.
+      2. Each cell gets an 8-bin histogram of gradient orientations, weighted by gradient magnitude.
+      3. $16 \times 8 = 128$ numbers: **D**. The vector is then normalised, clipped at 0.2 and renormalised.
+      4. A counts the cells but forgets the 8 orientation bins.
+      5. B would be 8 cells or 8 bins short (for example $4 \times 2 \times 8$).
+      6. C is a common size for *binary* descriptors measured in bits (ORB uses 256 bits), not SIFT.
+
+  - id: q027
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which properties of the Gaussian filter does the lesson highlight? Select all that apply.
+    options:
+      - 'It sharpens edges'
+      - 'It is separable: a 2D blur is a 1D blur along rows then along columns'
+      - 'Its weights sum to zero'
+      - 'Two blurs with the same $\sigma$ equal one blur with $\sigma\sqrt{2}$'
+      - 'In one dimension, increasing $\sigma$ never creates new extrema or zero crossings'
+    answer: [B, D, E]
+    solution: |
+      1. A is false: a Gaussian *smooths*, removing detail and softening edges.
+      2. B is true: $G_\sigma(x, y) = g_\sigma(x)g_\sigma(y)$.
+      3. C is false: a blur kernel's weights sum to 1, so a flat image stays flat. Weights summing to zero describe *derivative* filters (Sobel, derivative of Gaussian, the Laplacian).
+      4. D is true: variances add, so $\sqrt{\sigma^2 + \sigma^2} = \sigma\sqrt{2}$.
+      5. E is true: this "no new structure" property singles the Gaussian out among smoothing kernels and makes it the basis of scale space (in 2D the guarantee is weaker).
+      6. So the answer is **B, D and E**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      An image has independent pixel noise with standard deviation $s = 0.1$. After blurring with a 2D Gaussian of $\sigma = 2$, what is the noise standard deviation, using the lesson's formula?
+    options:
+      - 'About 0.0141'
+      - '0.05'
+      - 'About 0.0282'
+      - '0.025'
+    answer: A
+    solution: |
+      1. The output variance is $s^2$ times the sum of the squared kernel weights, which for a 2D Gaussian gives a standard deviation of $s / (2\sqrt{\pi}\,\sigma)$.
+      2. $2\sqrt{\pi} \times 2 = 4 \times 1.7725 = 7.090$, so the noise is $0.1 / 7.090 \approx 0.0141$: **A**. (The lesson's code confirms the formula: $\sigma = 2$ reduces unit noise to about 0.141.)
+      3. B divides by $\sigma$ only, $0.1/2$.
+      4. C forgets the factor 2 in $2\sqrt{\pi}$.
+      5. D divides by $\sigma^2$; the formula falls like $1/\sigma$ (the kernel's area grows like $\sigma^2$, and averaging $n$ samples reduces noise by $\sqrt{n}$).
+
+  - id: q029
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      The structure tensor at a pixel has eigenvalues $\lambda_1 = 10$ and $\lambda_2 = 8$. With $k = 0.05$, what is the Harris response $R = \det M - k(\operatorname{tr} M)^2$?
+    options:
+      - '80.0'
+      - '79.1'
+      - '63.8'
+      - '16.2'
+    answer: C
+    solution: |
+      1. The determinant is the product of the eigenvalues: $\det M = 10 \times 8 = 80$.
+      2. The trace is their sum: $\operatorname{tr} M = 18$, so $(\operatorname{tr} M)^2 = 324$.
+      3. $R = 80 - 0.05 \times 324 = 80 - 16.2 = 63.8$: **C**. It is clearly positive, as expected for a corner.
+      4. A forgets the trace term.
+      5. B forgets to square the trace ($80 - 0.05 \times 18 = 79.1$).
+      6. D is only the trace term, $k(\operatorname{tr}M)^2$.
+      7. For comparison, an edge with $\lambda = (10, 0.1)$ gives $1 - 0.05 \times 10.1^2 \approx -4.1$: negative, as the lesson's table predicts.
+
+  - id: q030
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      You search scale space for a bright disc of radius 10 pixels with the scale-normalised Laplacian of Gaussian $\sigma^2\nabla^2 G_\sigma$. At which $\sigma$ is the response at the disc's centre strongest?
+    options:
+      - '5.0'
+      - '10.0'
+      - '14.1'
+      - 'About 7.07'
+    answer: D
+    solution: |
+      1. The lesson states that for a disc of radius $r$ the normalised response at the centre is extreme at $\sigma^\ast = r/\sqrt{2}$.
+      2. $10 / 1.414 \approx 7.07$: **D**. The lesson's code confirms it numerically for radii 4, 8 and 16.
+      3. A uses $r/2$.
+      4. B assumes $\sigma^\ast = r$.
+      5. C uses $r\sqrt{2}$.
+      6. The useful consequence: the best scale doubles when the radius doubles, so the detector reports the same feature near or far.
+
+  - id: q031
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import numpy as np
+      from scipy import ndimage as ndi
+      img = np.tile(2.0 * np.arange(6), (6, 1))
+      Kx = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], float)
+      gx = ndi.correlate(img, Kx, mode="nearest")
+      gy = ndi.correlate(img, Kx.T, mode="nearest")
+      print(gx[2, 2], gy[2, 2], gx[2, 0])
+    lang: python
+    options:
+      - '`8.0 0.0 8.0`'
+      - '`16.0 0.0 8.0`'
+      - '`16.0 0.0 16.0`'
+      - '`-16.0 0.0 -8.0`'
+    answer: B
+    solution: |
+      1. `np.tile(2.0 * np.arange(6), (6, 1))` makes 6 identical rows `[0, 2, 4, 6, 8, 10]`: brightness rises by 2 per pixel to the right and is constant down each column.
+      2. At pixel (2, 2): correlation places the kernel as written. In each row the right column (value 6) minus the left column (value 2) gives 4; the rows are weighted 1, 2, 1, so `gx[2, 2]` $= 4 \times (1 + 2 + 1) = 16$.
+      3. `gy` uses the transposed kernel, which differences rows; every row is identical, so `gy[2, 2]` $= 0$.
+      4. At pixel (2, 0): `mode="nearest"` repeats the edge, so the column to the left of column 0 also holds 0. Right minus left is $2 - 0 = 2$ per row, times 4: `gx[2, 0]` $= 8$.
+      5. Output: `16.0 0.0 8.0`: **B**.
+      6. A treats the ramp as rising by 1 per pixel in the interior (the lesson's exercise ramp gives 8; this one rises by 2).
+      7. C ignores the border: replicating the edge halves the difference there.
+      8. D flips the sign, which is what *convolution* (kernel flipped) would give, not correlation.
+
+  - id: q032
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about optical flow and the aperture problem are true? Select all that apply.
+    options:
+      - 'The flow constraint $I_x u + I_y v + I_t = 0$ gives one equation per pixel for two unknowns'
+      - 'Through a small window on a straight edge, only the component of motion *along* the edge can be measured'
+      - 'Through a small window on a straight edge, only the component of motion along the gradient (the normal flow) can be measured'
+      - 'Using a larger time step between frames removes the aperture problem'
+      - 'On vertical stripes, the Lucas–Kanade matrix has a zero eigenvalue and the vertical part of the motion is invisible'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: brightness constancy plus a first-order Taylor expansion gives one scalar equation per pixel in the two unknowns $u, v$.
+      2. The equation reads $\nabla I \cdot (u, v) = -I_t$: it fixes only the projection of the motion onto the gradient, the **normal flow**. So C is true.
+      3. B is backwards: motion *along* an edge (perpendicular to the gradient) changes nothing in the window, so it is exactly the part that cannot be measured.
+      4. D is false: the problem is geometric (one direction carries no information), not about time; larger steps also break the Taylor expansion.
+      5. E is true: on vertical stripes all gradients are horizontal, $\sum I_y^2 = 0$, so $M$ has a zero eigenvalue; the lesson's experiment recovers only the horizontal 0.6 px of the true $(0.6, 0.5)$ motion.
+      6. So the answer is **A, C and E**.
+
+  - id: q033
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Over a Lucas–Kanade window you find $\sum I_x^2 = 4$, $\sum I_x I_y = 0$, $\sum I_y^2 = 2$, $\sum I_x I_t = -2$ and $\sum I_y I_t = 1$. What flow $(u, v)$ does Lucas–Kanade return?
+    options:
+      - '$(-0.5, 0.5)$'
+      - '$(1.0, -0.25)$'
+      - '$(0.5, -0.5)$'
+      - '$(8.0, -2.0)$'
+    answer: C
+    solution: |
+      1. Lucas–Kanade solves $M(u, v)^\top = -(\sum I_xI_t, \sum I_yI_t)^\top$ with $M = \begin{pmatrix} 4 & 0 \\ 0 & 2 \end{pmatrix}$.
+      2. Right-hand side: $-(-2, 1) = (2, -1)$.
+      3. $M$ is diagonal, so $u = 2/4 = 0.5$ and $v = -1/2 = -0.5$: **C**.
+      4. A forgets the minus sign on the right-hand side.
+      5. B divides each component by the wrong diagonal entry ($2/2$ and $-1/4$).
+      6. D multiplies by $M$ instead of solving with it ($M(2, -1)^\top = (8, -2)$).
+      7. $M$ has two clearly non-zero eigenvalues (4 and 2), so the window is corner-like and the answer is trustworthy.
+
+  - id: q034
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      A descriptor is the raw image patch, made zero-mean and unit-norm. To which changes between two images is it invariant? Select all that apply.
+    options:
+      - 'Adding a constant to every pixel (a brightness offset)'
+      - 'Multiplying every pixel by a positive factor (a contrast change)'
+      - 'Rotating the image by $30^\circ$'
+      - 'Halving the image size'
+      - 'Inverting the image ($I \mapsto 1 - I$)'
+    answer: [A, B]
+    solution: |
+      1. Subtracting the mean removes any constant offset: A is an invariance.
+      2. Dividing by the norm removes any positive scale factor: B is an invariance. Together they make matching equivalent to normalised cross-correlation (the lesson's matching example survives a contrast change of 0.7).
+      3. C is not: the patch is sampled on a fixed grid, so rotating the image rearranges its pixels. SIFT handles this by rotating each patch to its dominant gradient orientation.
+      4. D is not: a fixed-size patch covers a different amount of the scene after scaling; scale invariance needs a characteristic scale.
+      5. E is not: $1 - I$ after removing the mean becomes $-(I - \bar{I})$, so the normalised descriptor flips sign and is maximally far from the original.
+      6. So the answer is **A and B**.
+
+  - id: q035
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      You multiply every pixel of an image by 2 (a contrast change). By what factor does the Harris response $R = \det M - k(\operatorname{tr} M)^2$ change at every pixel?
+    options:
+      - 'It is unchanged'
+      - 'By 2'
+      - 'By 4'
+      - 'By 16'
+    answer: D
+    solution: |
+      1. Gradients are linear in the image: $I_x$ and $I_y$ double.
+      2. The structure tensor holds products of two gradients, so every entry of $M$ is multiplied by $2^2 = 4$.
+      3. $\det M$ is a product of two entries: it scales by $4^2 = 16$. $\operatorname{tr} M$ scales by 4, so $(\operatorname{tr} M)^2$ also scales by 16.
+      4. So $R$ scales by 16: **D**.
+      5. A would hold for a brightness *offset* (adding a constant), which leaves gradients untouched, not for a contrast change.
+      6. B and C stop too early in the chain (gradients, then tensor entries).
+      7. This is why the lesson recommends thresholds *relative* to the maximum response: the set of local maxima is unchanged, but a fixed absolute threshold would find many more corners in the high-contrast image.
+
+  - id: q036
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the ratio test and the mutual (cross) check are correct? Select all that apply.
+    options:
+      - 'The ratio test tends to reject a keypoint on one of ten identical windows of a building'
+      - 'The mutual check removes pairs where many keypoints in image 1 all choose the same keypoint in image 2'
+      - 'The ratio test guarantees that every kept match is correct'
+      - 'A keypoint that has left the field of view still has a nearest neighbour, and the ratio test often rejects it because its best and second-best distances are similar'
+      - 'After both filters, RANSAC is unnecessary'
+    answer: [A, B, D]
+    solution: |
+      1. A is correct: with a repeated pattern, several candidates are almost equally close, so $d_1/d_2$ is near 1 and the match is rejected as ambiguous.
+      2. B is correct: the mutual check keeps $(i, j)$ only if $i$ is also $j$'s nearest neighbour, so at most one of the many points pointing at $j$ survives.
+      3. C is wrong: the test only removes *ambiguous* matches; a confident wrong match passes. The lesson warns to expect 20 to 50 percent outliers even after it.
+      4. D is correct: a point with no true partner is about equally unlike every candidate, so its two best distances are similar and the ratio is near 1.
+      5. E is wrong: the remaining outliers are removed geometrically, with RANSAC (lesson 3).
+      6. So the answer is **A, B and D**.
+
+  - id: q037
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      When computing the structure tensor, why do you blur the products $I_x^2$, $I_y^2$ and $I_xI_y$ over the window, rather than blurring $I_x$ and $I_y$ first and then forming the products?
+    options:
+      - 'Blurring the products first is cheaper, with the same result'
+      - 'The products are not differentiable, so they must be smoothed'
+      - 'Both orders give the same $M$, because convolution is linear'
+      - 'Blurring $I_x$ first lets gradients of opposite sign in the window cancel, so a thin line or a corner could give a near-zero tensor'
+    answer: D
+    solution: |
+      1. The structure tensor sums $\nabla I\,\nabla I^\top$ over the window. Every term is positive semi-definite, so contributions can only add up.
+      2. If you averaged $I_x$ first, a thin bright line (gradient $+g$ on one side, $-g$ on the other) would average to about zero, and squaring zero gives zero: the structure would vanish. **D**. The lesson's exercise solution makes exactly this point.
+      3. A: the costs are similar, and more importantly the results differ.
+      4. B is false: products of smooth gradients are perfectly smooth; the blur is the window $w(\mathbf{x})$, not a fix for differentiability.
+      5. C is false: convolution is linear, but squaring is not, so the blur does not commute with the products ($\overline{I_x}^2 \neq \overline{I_x^2}$).
+
+  - id: q038
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      SIFT detects blobs with the difference of Gaussians $G_{k\sigma} * I - G_\sigma * I$ instead of the scale-normalised Laplacian. Why can it compare responses across scales fairly?
+    options:
+      - 'Because the difference of Gaussians equals the Laplacian of Gaussian exactly'
+      - 'Because it is a first-derivative filter like Sobel, which needs no normalisation'
+      - 'Because it approximates $(k - 1)\sigma^2\nabla^2 G_\sigma * I$: the $\sigma^2$ is already the scale normalisation, and $k - 1$ is the same constant at every scale'
+      - 'Because it approximates $\nabla^2 G_\sigma * I$ without the $\sigma^2$, and SIFT multiplies by $\sigma^2$ afterwards'
+    answer: C
+    solution: |
+      1. The lesson gives $G_{k\sigma} * I - G_\sigma * I \approx (k - 1)\sigma^2\nabla^2 G_\sigma * I$ (it comes from $\partial G/\partial\sigma = \sigma\nabla^2 G$).
+      2. The factor $\sigma^2$ is exactly Lindeberg's scale normalisation, and $k - 1$ does not depend on the scale, so DoG responses at different $\sigma$ are directly comparable: **C**. It is cheap because the blurred images are needed anyway.
+      3. A is false: it is an approximation, good when $k$ is close to 1.
+      4. B is false: DoG is a second-derivative ("Mexican hat") filter that responds to blobs.
+      5. D has it backwards: the normalisation comes built in; multiplying by $\sigma^2$ again would favour large scales.
+
+  - id: q039
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A feature moves 12 pixels between two frames. Single-step Lucas–Kanade is reliable only for motions below about 1 pixel. With a pyramid that halves the image at each level, how many halvings do you need before the motion at the coarsest level is below 1 pixel?
+    options:
+      - '2'
+      - '3'
+      - '4'
+      - '12'
+    answer: C
+    solution: |
+      1. Each halving halves the motion measured in pixels: after $k$ halvings it is $12/2^k$.
+      2. $k = 2$: 3 px; $k = 3$: 1.5 px, still above 1; $k = 4$: 0.75 px, below 1. So 4 halvings: **C**.
+      3. A and B stop while the motion is still too large for the Taylor expansion behind the flow constraint.
+      4. D confuses halving with dividing by one pixel per level; it would also shrink a normal image to nothing ($2^{12} = 4096$).
+      5. The pyramid estimate then flows down: the coarse flow, doubled, initialises the next finer level, where iteration (warping and solving again) refines it.
+
+  - id: q040
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      How many degrees of freedom does a homography have, and how many point matches are needed at minimum to determine it?
+    options:
+      - '9 degrees of freedom; 9 matches'
+      - '8 degrees of freedom; 4 matches'
+      - '8 degrees of freedom; 8 matches'
+      - '7 degrees of freedom; 7 matches'
+    answer: B
+    solution: |
+      1. A homography is a $3 \times 3$ matrix (9 entries) defined only up to scale, so it has $9 - 1 = 8$ degrees of freedom.
+      2. Each match gives two independent linear equations (from $\tilde{\mathbf{x}}_2 \times H\tilde{\mathbf{x}}_1 = \mathbf{0}$), so $8 / 2 = 4$ matches determine it: **B**. That is why RANSAC for a homography uses minimal samples of $s = 4$.
+      3. A forgets that the scale is arbitrary and that each match gives two equations.
+      4. C counts one equation per match, which is the situation of the fundamental matrix (one scalar epipolar equation per match), not the homography.
+      5. D describes the fundamental matrix's 7 degrees of freedom.
+
+  - id: q041
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      For which pairs of photos is one image an exact homography of the other? Select all that apply.
+    options:
+      - 'Two photos of a flat document, taken from different positions and angles'
+      - 'Two frames from a car driving down a street lined with buildings'
+      - 'A panorama shot by turning the camera on a tripod about its optical centre'
+      - 'Two photos from the same spot, before and after zooming in'
+      - 'Two photos taken while walking sideways past a forest'
+    answer: [A, C, D]
+    solution: |
+      1. The lesson gives two exact cases: a planar scene, $H = K_2(R + \mathbf{t}\mathbf{n}^\top/d)K_1^{-1}$, and a camera that only rotates about its centre, $H = K_2RK_1^{-1}$, whatever the scene.
+      2. A is a planar scene: exact.
+      3. C is a pure rotation: exact, which is why panoramas must be shot by turning, not walking.
+      4. D is the rotation case with $R = I$ and a changed focal length: $H = K_2K_1^{-1}$, exact for any scene.
+      5. B and E both translate the camera in front of a 3D scene. Near and far objects shift by different amounts (parallax), so no single warp aligns them; stitching them gives ghosting.
+      6. So the answer is **A, C and D**.
+
+  - id: q042
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Why does an ordinary least-squares fit fail when some of the feature matches are wrong?
+    options:
+      - 'Because least squares needs exactly the minimal number of points'
+      - 'Because least squares ignores matches that disagree with the model'
+      - 'Because least squares cannot be solved with an SVD'
+      - 'Because squared errors let a single gross outlier pull the fit arbitrarily far'
+    answer: D
+    solution: |
+      1. Least squares minimises the sum of *squared* residuals. A wrong match 300 px from the model contributes $300^2 = 90{,}000$, as much as 90,000 good matches with 1 px errors.
+      2. So the fit bends towards the outliers, and one gross outlier can pull it arbitrarily far: **D**. The lesson's poster example shows a least-squares homography tens of pixels off with 45 bad matches out of 120.
+      3. A is backwards: least squares uses *all* the points, more than the minimum; RANSAC is the method built on minimal samples.
+      4. C is false: the DLT solves exactly such a homogeneous least-squares problem with an SVD.
+      5. B describes RANSAC's inlier counting, the cure, not least squares, which weighs every match.
+
+  - id: q043
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      How many degrees of freedom does the essential matrix $E = [\mathbf{t}]_\times R$ have, and why?
+    options:
+      - '5: three for the rotation and two for the direction of $\mathbf{t}$, whose length cannot be known from images'
+      - '6: three for the rotation and three for the translation'
+      - '7: like the fundamental matrix'
+      - '8: nine entries minus the overall scale'
+    answer: A
+    solution: |
+      1. $E$ encodes the relative motion between two calibrated cameras: a rotation (3 parameters) and a translation (3).
+      2. But $E$ is defined only up to scale, and the scale of $\mathbf{t}$ cannot be seen in images: shrinking the world and the baseline together gives identical photos. Only the direction of $\mathbf{t}$ (2 parameters) remains.
+      3. Total $3 + 2 = 5$: **A**. This is why David Nistér's minimal solver needs five points.
+      4. B forgets the scale ambiguity.
+      5. C is the fundamental matrix, which also absorbs the unknown intrinsics.
+      6. D is a homography (and also ignores the constraint that $E$ has singular values $(\sigma, \sigma, 0)$).
+
+  - id: q044
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A rectified stereo rig has focal length $f = 1000$ px and baseline $B = 0.2$ m. A point has disparity $d = 40$ px. How far away is it?
+    options:
+      - '200 m'
+      - '8,000 m'
+      - '0.2 m'
+      - '5 m'
+    answer: D
+    solution: |
+      1. For a rectified pair, similar triangles give $d = fB/Z$, so $Z = fB/d$.
+      2. $Z = 1000 \times 0.2 / 40 = 200 / 40 = 5$ m: **D**.
+      3. B multiplies by $d$ instead of dividing ($1000 \times 0.2 \times 40$).
+      4. C is the baseline itself, unrelated to the disparity.
+      5. A forgets to divide by the disparity ($fB = 200$).
+      6. Sanity check: large disparity means near; zero disparity means infinitely far (the horizon).
+
+  - id: q045
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What is the epipole $\mathbf{e}_2$ in image 2?
+    options:
+      - 'The principal point of camera 2'
+      - 'The point where the optical axes of the two cameras cross'
+      - 'The image of camera 1''s centre in image 2, through which every epipolar line of image 2 passes'
+      - 'The vanishing point of the horizon'
+    answer: C
+    solution: |
+      1. Every epipolar plane contains both camera centres, so every epipolar line in image 2 contains the image of camera 1's centre.
+      2. That point is the epipole $\mathbf{e}_2$, also the null vector of $F^\top$ ($F^\top\mathbf{e}_2 = \mathbf{0}$): **C**.
+      3. A coincides with the epipole only by accident, for a camera moving straight along its own optical axis.
+      4. B is a 3D point, not an image point, and the axes need not cross at all.
+      5. D is unrelated to the two-camera geometry.
+
+  - id: q046
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about bundle adjustment are true? Select all that apply.
+    options:
+      - 'It minimises the total reprojection error over all camera parameters and all 3D points'
+      - 'It is a nonlinear least-squares problem, typically solved with Levenberg–Marquardt'
+      - 'Its Jacobian is dense, because every residual depends on every camera'
+      - 'The gauge (position, orientation and scale of the whole scene) must be fixed by hand'
+      - 'It is a linear problem solved by a single SVD'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: it adjusts the bundles of rays from each camera until they meet their points, minimising $\sum\lVert\pi(K_j, R_j, \mathbf{t}_j, \mathbf{X}_i) - \mathbf{x}_{ij}\rVert^2$.
+      2. B is true: the projection $\pi$ divides by depth and involves rotations, so the problem is nonlinear; Levenberg–Marquardt is the standard solver.
+      3. C is false: each residual depends on one camera and one point, so the Jacobian is very sparse; solvers exploit this with the Schur complement.
+      4. D is true: moving, rotating or scaling the whole scene changes no image, so one camera and the scale are fixed.
+      5. E is false: SVD solves the *linear* steps (DLT, eight-point, triangulation) that provide the starting point; bundle adjustment then refines them iteratively.
+      6. So the answer is **A, B and D**.
+
+  - id: q047
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      70% of your matches are inliers. How many RANSAC iterations does a homography ($s = 4$) need for a 99% chance of drawing at least one all-inlier sample?
+    options:
+      - '17'
+      - '5'
+      - '72'
+      - '4'
+    answer: A
+    solution: |
+      1. A sample of 4 is all-inlier with probability $w^s = 0.7^4 = 0.2401$.
+      2. $N = \lceil\log(1 - p)/\log(1 - w^s)\rceil = \lceil\log 0.01 / \log 0.7599\rceil = \lceil -4.605 / -0.2746\rceil = \lceil 16.77\rceil = 17$: **A**.
+      3. B is roughly $1/w^s$ ($1/0.24 \approx 4.2$, rounded up), the *expected* number of tries for one success, not the number that gives 99% confidence.
+      4. C is the answer for 50% inliers (the lesson's example): a lower outlier rate needs far fewer iterations.
+      5. D confuses the number of iterations with the sample size.
+
+  - id: q048
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A rectified stereo rig has $f = 700$ px and $B = 0.1$ m. Disparities are measured to within $\delta d = 0.5$ px. To first order, what is the depth uncertainty of a point at $Z = 10$ m?
+    options:
+      - 'About 0.71 m'
+      - 'About 0.071 m'
+      - 'About 0.35 m'
+      - 'About 1.43 m'
+    answer: A
+    solution: |
+      1. Differentiating $Z = fB/d$ gives $|dZ/dd| = fB/d^2 = Z^2/(fB)$, so $\delta Z \approx Z^2\,\delta d/(fB)$.
+      2. $\delta Z = 100 \times 0.5 / (700 \times 0.1) = 50 / 70 \approx 0.71$ m: **A**.
+      3. B uses $Z$ instead of $Z^2$: the error grows *quadratically* with depth, which is the whole point of the formula.
+      4. C turns the fraction upside down, $fB\,\delta d/Z^2 = 70 \times 0.5 / 100 = 0.35$; that would make distant points *more* precise, the opposite of the truth.
+      5. D uses a full pixel of disparity error instead of half a pixel.
+      6. At 5 m the same rig would be four times better (about 0.18 m), which is why long-range stereo needs wide baselines.
+
+  - id: q049
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      For a rectified stereo pair, the fundamental matrix is $F = \begin{pmatrix} 0 & 0 & 0 \\ 0 & 0 & -1 \\ 0 & 1 & 0 \end{pmatrix}$. What is the epipolar line in image 2 of the pixel $(100, 50)$ in image 1?
+    options:
+      - 'The column $u = 100$'
+      - 'The row $v = 50$'
+      - 'The row $v = -50$'
+      - 'The line through the origin with slope 1/2'
+    answer: B
+    solution: |
+      1. The epipolar line is $\mathbf{l}_2 = F\tilde{\mathbf{x}}_1$ with $\tilde{\mathbf{x}}_1 = (100, 50, 1)$.
+      2. Row by row: $0$; $0 \cdot 100 + 0 \cdot 50 + (-1) \cdot 1 = -1$; $0 \cdot 100 + 1 \cdot 50 + 0 = 50$. So $\mathbf{l}_2 = (0, -1, 50)$.
+      3. A line $(a, b, c)$ means $au + bv + c = 0$: $-v + 50 = 0$, i.e. $v = 50$. The match lies on the same row: **B**. That is the defining property of a rectified pair, which turns matching into a 1D search along rows.
+      4. A swaps the roles of rows and columns: the $u$ coordinate is what the search varies (disparity).
+      5. C gets the sign of $c$ wrong when solving $-v + 50 = 0$.
+      6. D treats $(100, 50)$ as a direction from the origin; epipolar lines of a rectified pair are horizontal, all meeting at an epipole at infinity.
+
+  - id: q050
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import numpy as np
+      t = np.array([0.0, 0.0, 2.0])
+      tx = np.array([[0, -t[2], t[1]], [t[2], 0, -t[0]], [-t[1], t[0], 0]])
+      E = tx @ np.eye(3)
+      print(np.round(np.linalg.svd(E, compute_uv=False), 6))
+    lang: python
+    options:
+      - '`[2. 2. 0.]`'
+      - '`[2. 0. 0.]`'
+      - '`[1. 1. 0.]`'
+      - '`[2. 2. 2.]`'
+    answer: A
+    solution: |
+      1. `tx` is the skew-symmetric matrix $[\mathbf{t}]_\times$ with $\mathbf{t} = (0, 0, 2)$: rows $(0, -2, 0)$, $(2, 0, 0)$, $(0, 0, 0)$.
+      2. `E = tx @ np.eye(3)` is $[\mathbf{t}]_\times R$ with $R = I$, so $E = [\mathbf{t}]_\times$.
+      3. This matrix maps $(x, y, z)$ to $(-2y, 2x, 0)$: it rotates the $xy$-plane by $90^\circ$ and scales it by 2, and it kills the $z$ direction (the direction of $\mathbf{t}$).
+      4. So its singular values are $2, 2, 0$, printed in decreasing order as `[2. 2. 0.]`: **A**. This is the lesson's property of an essential matrix: singular values $(\sigma, \sigma, 0)$ with $\sigma = \lVert\mathbf{t}\rVert$.
+      5. B would be a rank-1 matrix; $[\mathbf{t}]_\times$ has rank 2.
+      6. C is the normalised form $\operatorname{diag}(1, 1, 0)$ used *after* projecting an estimated $E$; this $E$ was not normalised, so $\sigma = 2$.
+      7. D would be a full-rank matrix; $[\mathbf{t}]_\times\mathbf{t} = \mathbf{t} \times \mathbf{t} = \mathbf{0}$, so one singular value must be zero.
+
+  - id: q051
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Which statements describe the normalised eight-point algorithm correctly? Select all that apply.
+    options:
+      - 'It needs at least four matches'
+      - 'Both point sets are normalised (centroid at the origin, mean distance $\sqrt{2}$) before building the linear system'
+      - 'Each match contributes one row, $\tilde{\mathbf{x}}_2 \otimes \tilde{\mathbf{x}}_1$, to the linear system'
+      - 'The result is denormalised with $F = T_2^{-1} F_n T_1$, as for a homography'
+      - 'After the SVD, rank 2 is enforced by setting the smallest singular value of $F_n$ to zero'
+    answer: [B, C, E]
+    solution: |
+      1. A is wrong: each match gives *one* scalar equation $\tilde{\mathbf{x}}_2^\top F\tilde{\mathbf{x}}_1 = 0$, so eight matches are needed to fix the 9 entries up to scale (hence the name).
+      2. B is right: Hartley normalisation; the unnormalised algorithm is notoriously unstable.
+      3. C is right: the constraint is linear in $F$, $(\tilde{\mathbf{x}}_2 \otimes \tilde{\mathbf{x}}_1)^\top\mathbf{f} = 0$ with $\mathbf{f}$ the rows of $F$ stacked.
+      4. D is wrong: in normalised coordinates $\hat{\mathbf{x}}_i = T_i\tilde{\mathbf{x}}_i$ the constraint is $\tilde{\mathbf{x}}_2^\top(T_2^\top F_n T_1)\tilde{\mathbf{x}}_1 = 0$, so $F = T_2^\top F_nT_1$. The transpose appears because $F$ acts on both sides, unlike a homography, which maps points to points.
+      5. E is right: zeroing the smallest singular value gives the closest rank-2 matrix in the Frobenius norm; without it the epipolar lines do not meet in an epipole.
+      6. So the answer is **B, C and E**.
+
+  - id: q052
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Decomposing an essential matrix gives four candidate poses: $R \in \{UWV^\top, UW^\top V^\top\}$ and $\mathbf{t} = \pm\mathbf{u}_3$. How do you choose the right one?
+    options:
+      - 'Pick the candidate whose rotation is closest to the identity'
+      - 'Triangulate the matches with each candidate and keep the one that puts the points in front of both cameras'
+      - 'All four are equally valid; the choice does not matter'
+      - 'Pick the candidate with the positive translation'
+    answer: B
+    solution: |
+      1. All four candidates satisfy the epipolar constraint equally well, because $E$ is only known up to sign and the decomposition has a twofold ambiguity in $R$.
+      2. Only one is physically possible: the one for which the reconstructed points lie in front of *both* cameras (positive depth). This is the **cheirality** test: **B**.
+      3. In the lesson's example exactly one candidate puts all 60 points in front of both cameras; the others put most of them behind one camera.
+      4. A is a heuristic that fails whenever the true rotation is large.
+      5. C is false: three of the four candidates describe impossible scenes (points behind a camera, or a camera turned around).
+      6. D has no meaning: the sign of $\mathbf{t}$ depends on the arbitrary sign of $E$.
+
+  - id: q053
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      A two-view (or monocular structure-from-motion) reconstruction is correct only up to an unknown scale. Which of these can fix the metric scale? Select all that apply.
+    options:
+      - 'An object of known size in the scene, such as a bank card'
+      - 'Taking more photos with the same camera'
+      - 'An accelerometer and gyroscope (visual-inertial odometry)'
+      - 'Running bundle adjustment to convergence'
+      - 'A second, calibrated camera at a known baseline'
+    answer: [A, C, E]
+    solution: |
+      1. Shrinking the whole world and every camera translation together gives identical photos, so images alone can never reveal the scale. Some *metric* information must come from outside.
+      2. A works: a known length in the reconstruction gives the conversion factor (the project uses a bank card, 85.60 mm).
+      3. C works: an inertial sensor measures accelerations in metres per second squared, which fixes the length of the camera's motion; phones do this.
+      4. E works: a known baseline between two calibrated cameras gives metric depth, as in $Z = fB/d$.
+      5. B does not: every extra photo has the same ambiguity.
+      6. D does not: bundle adjustment refines the reconstruction within the gauge; the scale is part of the gauge and must be fixed by hand.
+      7. So the answer is **A, C and E**.
+
+  - id: q054
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Adaptive RANSAC for a homography ($s = 4$, $p = 0.99$) updates $N$ from the best inlier ratio found so far. Early on the best model has 30% inliers; later one with 60% is found. How does the required $N$ change?
+    options:
+      - 'From 567 to 34'
+      - 'From 72 to 17'
+      - 'From 567 to 284'
+      - 'It does not change: $N$ is fixed before the loop starts'
+    answer: A
+    solution: |
+      1. $N(w) = \lceil\log(0.01)/\log(1 - w^4)\rceil$.
+      2. $w = 0.3$: $w^4 = 0.0081$, $\log(1 - 0.0081) = -0.008133$, so $N = \lceil 4.605/0.008133\rceil = \lceil 566.2\rceil = 567$.
+      3. $w = 0.6$: $w^4 = 0.1296$, $\log(0.8704) = -0.1388$, so $N = \lceil 33.2\rceil = 34$.
+      4. So the loop can stop after 34 iterations instead of 567: **A**.
+      5. B uses the values for $w = 0.5$ and $w = 0.7$.
+      6. C halves $N$ because $w$ doubled; but $N$ depends on $w^4$, so doubling $w$ makes clean samples 16 times likelier.
+      7. D describes non-adaptive RANSAC; the lesson's code updates `N` whenever a better model is found, because $w$ is unknown in advance.
+
+  - id: q055
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Consider the plane-induced homography $H = K_2\left(R + \mathbf{t}\mathbf{n}^\top/d\right)K_1^{-1}$ for the plane $\mathbf{n}^\top\mathbf{X} = d$ in camera 1's frame. Which statements are true? Select all that apply.
+    options:
+      - 'It also maps points that are off the plane correctly'
+      - 'As $d \to \infty$ it tends to $K_2RK_1^{-1}$: very distant points behave as if the camera only rotated'
+      - 'It always has rank 2'
+      - 'If $\mathbf{t} = \mathbf{0}$, it is the same for every plane'
+      - 'It depends on the plane''s normal and distance, so different planes in a scene induce different homographies'
+    answer: [B, D, E]
+    solution: |
+      1. A is false: the derivation used $\mathbf{n}^\top\mathbf{X}/d = 1$, true only on the plane. Off-plane points violate it, which is parallax.
+      2. B is true: the term $\mathbf{t}\mathbf{n}^\top/d$ vanishes as $d \to \infty$, leaving the rotation-only homography. (This is why distant scenery stitches well even when the camera moved a little.)
+      3. C is false: a homography is invertible ($3 \times 3$, full rank); rank 2 is the property of the fundamental matrix.
+      4. D is true: with $\mathbf{t} = \mathbf{0}$ the plane term disappears and $H = K_2RK_1^{-1}$ for any scene, the pure-rotation case.
+      5. E is true: $\mathbf{n}$ and $d$ appear in the formula; plane-sweep stereo in the project exploits exactly this by trying many $d$.
+      6. So the answer is **B, D and E**.
+
+  - id: q056
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A bundle adjustment has 10 cameras with known intrinsics (each pose: a rotation vector and a translation) and 1,000 3D points. After fixing the gauge, how many free parameters remain?
+    options:
+      - '3,060'
+      - '3,053'
+      - '3,054'
+      - '3,000'
+    answer: B
+    solution: |
+      1. Each camera has 6 pose parameters (3 rotation, 3 translation): $10 \times 6 = 60$.
+      2. Each point has 3 coordinates: $1000 \times 3 = 3000$. Total $3060$.
+      3. The gauge is a similarity transformation of the whole scene: 3 for translation, 3 for rotation and 1 for scale, 7 in all. Fixing it (for example fixing camera 1's pose and the length of one baseline, as in the lesson) removes 7.
+      4. $3060 - 7 = 3053$: **B**.
+      5. A forgets the gauge entirely; the problem would then have a 7-dimensional valley of equally good solutions.
+      6. C removes only the 6 degrees of freedom of a rigid motion and forgets the scale, which images cannot see either.
+      7. D counts only the points.
+
+  - id: q057
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about triangulation accuracy are true? Select all that apply.
+    options:
+      - 'Points far away compared with the baseline are triangulated poorly, because the two rays are nearly parallel'
+      - 'Linear triangulation minimises an algebraic error, not the reprojection error'
+      - 'For a rectified stereo pair, the depth error grows linearly with depth'
+      - 'Doubling the baseline halves the first-order depth error at a given depth'
+      - 'Multiplying one camera matrix $P$ by 3 changes the linearly triangulated point'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: with a small angle between the rays, a tiny pixel error slides the intersection far along them. The project advises dropping points with a triangulation angle below a degree or two.
+      2. B is true: the SVD solves $\tilde{\mathbf{x}} \times P\tilde{\mathbf{X}} = \mathbf{0}$ in the least-squares sense, an algebraic quantity; bundle adjustment then minimises the geometric (reprojection) error.
+      3. C is false: $\delta Z \approx Z^2\,\delta d/(fB)$ grows *quadratically*.
+      4. D is true: by the same formula, $\delta Z$ is proportional to $1/B$.
+      5. E is false: scaling $P$ scales two rows of the linear system, which does not change its null vector (the lesson's exercise tests exactly this with $3P_1$ and $-2P_2$).
+      6. So the answer is **A, B and D**.
+
+  - id: q058
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      You train a classifier to recognise dogs. Which of these are nuisance factors, changes it should learn to ignore? Select all that apply.
+    options:
+      - 'The viewpoint from which the dog is photographed'
+      - 'The lighting'
+      - 'The breed (a chihuahua and a great dane are both dogs)'
+      - 'Whether the animal is a dog or a fox'
+      - 'Background clutter'
+    answer: [A, B, C, E]
+    solution: |
+      1. Nuisance factors change the image but not the label. The lesson lists viewpoint, scale, illumination, deformation, occlusion, background clutter and variation within the class.
+      2. A, viewpoint: a nuisance.
+      3. B, lighting: a nuisance.
+      4. C, breed: variation within the class, a nuisance for the label "dog".
+      5. E, background clutter: a nuisance.
+      6. D is *not* a nuisance: it is exactly the difference the classifier must notice. A representation must be invariant to nuisances and discriminative for categories; ignoring D would make the classifier useless.
+      7. So the answer is **A, B, C and E**.
+
+  - id: q059
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Which statement about top-1 and top-5 accuracy is always true?
+    options:
+      - 'They are equal when there are more than five classes'
+      - 'Top-5 accuracy is exactly five times top-1 accuracy'
+      - 'Top-1 accuracy is at least as high as top-5 accuracy'
+      - 'Top-5 accuracy is at least as high as top-1 accuracy'
+    answer: D
+    solution: |
+      1. Top-1 counts an image as correct when the highest-scoring class is right; top-5 when the right class is among the five highest.
+      2. If the top class is right, it is certainly within the top five, so every top-1 success is also a top-5 success: top-5 $\ge$ top-1. **D**.
+      3. B: accuracies are fractions at most 1; there is no fixed multiple.
+      4. C reverses the inequality.
+      5. A is false: with many classes (ImageNet has 1,000) the two typically differ a lot; AlexNet's top-5 error was about 15% while its top-1 error was much higher.
+
+  - id: q060
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Which parts of a convolutional network give it (approximate) translation invariance by design?
+    options:
+      - 'The softmax at the output'
+      - 'Batch normalisation'
+      - 'Weight sharing makes convolution translation-equivariant, and global average pooling of the last feature maps turns that into approximate invariance'
+      - 'Convolution alone: its output does not change when the input shifts'
+    answer: C
+    solution: |
+      1. A convolution uses the same weights at every position, so shifting the input shifts the feature maps by the same amount: **equivariance**.
+      2. Global average pooling then averages each feature map over all positions, discarding *where* a pattern occurred, which gives approximate **invariance**. **C**.
+      3. A: the softmax turns scores into probabilities; it knows nothing about position.
+      4. B: batch normalisation standardises channels; it does not build in invariances.
+      5. D confuses equivariance with invariance: a convolution's output *moves* with the input.
+      6. Every other invariance (rotation, colour, scale, pose) must come from data, mostly through augmentation.
+
+  - id: q061
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What does a residual block compute?
+    options:
+      - '$\mathbf{y} = F(\mathbf{x})$, with a very deep $F$'
+      - '$\mathbf{y} = \mathbf{x} + F(\mathbf{x})$, so the block learns a correction to the identity'
+      - '$\mathbf{y} = \mathbf{x} \cdot F(\mathbf{x})$, elementwise'
+      - '$\mathbf{y} = F(\mathbf{x}) - \mathbf{x}$, the error of the previous layer'
+    answer: B
+    solution: |
+      1. Kaiming He and colleagues' residual block adds the input to the output of a few layers: $\mathbf{y} = \mathbf{x} + F(\mathbf{x})$: **B**.
+      2. Its Jacobian is $I + \partial F/\partial\mathbf{x}$, so gradients have an identity path back through every block, however deep the network.
+      3. A is a plain block; plain networks deeper than about 20 layers trained *worse* than shallower ones.
+      4. C is a gating (multiplicative) interaction, not a residual connection.
+      5. D reverses the roles: the "residual" is what $F$ learns, and it is added, not subtracted from the output.
+
+  - id: q062
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A vision transformer uses $32 \times 32$ patches on a $256 \times 256$ image. How many patch tokens does it produce (not counting the class token)?
+    options:
+      - '8'
+      - '64'
+      - '65'
+      - '256'
+    answer: B
+    solution: |
+      1. Each side holds $256 / 32 = 8$ patches.
+      2. The grid has $8 \times 8 = 64$ patches, one token each: **B**.
+      3. A counts only one side.
+      4. C includes the class token, which the question excludes.
+      5. D is the image side length in pixels, not a number of patches.
+      6. Attention cost grows with the square of the token count, so these 64 tokens give $64^2 = 4096$ attention scores per head per layer.
+
+  - id: q063
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which practices for transfer learning does the lesson recommend? Select all that apply.
+    options:
+      - 'For a linear probe, freeze the pretrained network and train only a new linear classifier on its features'
+      - 'Apply random crops and flips to the test images too, so they match training'
+      - 'When fine-tuning, use a small learning rate for the pretrained layers'
+      - 'Normalise images with the channel means and standard deviations used in pretraining'
+      - 'Keep the original 1,000-class output layer when fine-tuning for 37 classes'
+    answer: [A, C, D]
+    solution: |
+      1. A is recommended: the linear probe is fast and hard to overfit.
+      2. B is wrong: random augmentation belongs in the training transform only; test with a fixed resize and centre crop (common mistake 1).
+      3. C is recommended: the lesson's PyTorch code uses $10^{-4}$ for the pretrained body and $10^{-3}$ for the new head, so the good features are adjusted gently.
+      4. D is recommended: a network trained on normalised inputs sees garbage if the normalisation is skipped or different (common mistake 4).
+      5. E is wrong: the head must be replaced by a new layer with as many outputs as the new classes (`model.fc = nn.Linear(..., 37)`).
+      6. So the answer is **A, C and D**.
+
+  - id: q064
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      How does a CLIP model classify an image into classes it was never trained to label ("zero-shot")?
+    options:
+      - 'It fine-tunes on a few labelled images of each new class'
+      - 'It embeds a text prompt such as "a photo of a {class}" for every class, embeds the image, and picks the class whose prompt embedding is most similar'
+      - 'It generates a caption and searches it for the class name'
+      - 'It uses the nearest training image''s label'
+    answer: B
+    solution: |
+      1. CLIP trains an image encoder and a text encoder so that each image's embedding is close to its own caption's, in one shared space.
+      2. For zero-shot classification, embed one prompt per class, embed the image, and take the argmax of the cosine similarities: **B**. No training images of those classes are needed.
+      3. A is fine-tuning, the opposite of zero-shot.
+      4. C describes a captioning pipeline; CLIP has no text decoder.
+      5. D would need labelled training images of the new classes, which zero-shot avoids.
+
+  - id: q065
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Three $3 \times 3$ convolution layers are stacked: the first with stride 1, the second with stride 2, the third with stride 1. What is the receptive field of one output of the third layer, in input pixels (per side)?
+    options:
+      - '7'
+      - '9'
+      - '11'
+      - '5'
+    answer: B
+    solution: |
+      1. The lesson's rule: the receptive field grows by $k - 1$ per layer, multiplied by the product of the *earlier* strides (the "jump" between neighbouring outputs, measured in input pixels).
+      2. Start: 1 pixel, jump 1.
+      3. Layer 1 ($k = 3$, stride 1): $1 + 2 \times 1 = 3$; jump stays 1.
+      4. Layer 2 ($k = 3$, stride 2): $3 + 2 \times 1 = 5$; the jump becomes $1 \times 2 = 2$.
+      5. Layer 3 ($k = 3$, stride 1): $5 + 2 \times 2 = 9$: **B**.
+      6. A ignores the stride: three stride-1 layers give $7 \times 7$.
+      7. C applies the stride of layer 2 to its own growth as well ($1 + 2 + 4 + 4$).
+      8. D counts only two layers.
+
+  - id: q066
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A ViT uses $8 \times 8$ patches of RGB images and an embedding width $d = 384$. How many parameters does the patch embedding (a linear map from a flattened patch to $d$, with bias) have?
+    options:
+      - '73,728'
+      - '74,112'
+      - '24,960'
+      - 'About 4.7 million for a $64 \times 64$ image, because it depends on the number of patches'
+    answer: B
+    solution: |
+      1. A flattened patch has $P^2C = 8 \times 8 \times 3 = 192$ numbers.
+      2. The linear map is a $192 \times 384$ matrix, $73{,}728$ weights, plus a bias of length 384.
+      3. Total $73{,}728 + 384 = 74{,}112$: **B**.
+      4. A forgets the bias.
+      5. C forgets the three colour channels ($64 \times 384 + 384$).
+      6. D multiplies by the number of patches. The same weights are shared by every patch, so the embedding's size does not depend on the image size (only the number of tokens, and the compute, do).
+
+  - id: q067
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A batch has two image–text pairs. For image 1, the cosine similarities are $s_{11} = 1$ with its own caption and $s_{12} = 0$ with the other. With temperature $\tau = 0.5$, what is the InfoNCE loss $\ell_1 = -\log\frac{\exp(s_{11}/\tau)}{\sum_j \exp(s_{1j}/\tau)}$?
+    options:
+      - 'About 0.127'
+      - 'About 0.313'
+      - 'About 0.693'
+      - '2.0'
+    answer: A
+    solution: |
+      1. Divide by the temperature: $s_{11}/\tau = 2$, $s_{12}/\tau = 0$.
+      2. The softmax probability of the right partner is $e^2/(e^2 + e^0) = 1/(1 + e^{-2})$.
+      3. $\ell_1 = \log(1 + e^{-2}) = \log(1.1353) \approx 0.127$: **A**.
+      4. B uses $\tau = 1$: $\log(1 + e^{-1}) \approx 0.313$. A lower temperature sharpens the softmax, so the same similarities give a smaller loss.
+      5. C is $\log 2$, the loss of guessing uniformly between two candidates (equal similarities).
+      6. D is $s_{11}/\tau$ itself, not a loss.
+
+  - id: q068
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Every augmentation asserts an invariance. Which of these augmentations keep the label correct for their task? Select all that apply.
+    options:
+      - 'Horizontal flips, for classifying photos of cats and dogs'
+      - 'Rotations by $180^\circ$, for recognising handwritten digits'
+      - 'Colour jitter, for classifying shapes by their outline'
+      - 'Rotations by $180^\circ$, for classifying chest X-rays'
+      - 'Random crops that keep most of the object, for ImageNet classification'
+    answer: [A, C, E]
+    solution: |
+      1. A keeps the label: a mirrored cat is still a cat.
+      2. B changes it: a rotated "6" becomes a "9" (the lesson's example of an augmentation that changes the label).
+      3. C keeps it: colour does not affect an outline (the polarity example shows a stronger version, inverting brightness, working for shapes).
+      4. D produces an impossible image (the heart on the wrong side, the patient upside down); the lesson lists it as a label-breaking augmentation.
+      5. E keeps it: a crop showing most of the object has the same class, which teaches scale and position invariance.
+      6. So the answer is **A, C and E**.
+
+  - id: q069
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      What is the last line printed by this code?
+    code: |
+      import numpy as np
+      logits = np.array([[2.0, 1.0, 0.5, 3.0],
+                         [0.1, 0.4, 0.3, 0.2],
+                         [1.0, 2.0, 3.0, 4.0]])
+      labels = np.array([0, 2, 0])
+      top2 = np.argsort(-logits, axis=1)[:, :2]
+      print(top2.tolist())
+      print((top2 == labels[:, None]).any(axis=1).mean())
+    lang: python
+    options:
+      - '`0.3333333333333333`'
+      - '`0.6666666666666666`'
+      - '`1.0`'
+      - '`0.0`'
+    answer: B
+    solution: |
+      1. `np.argsort(-logits, axis=1)` sorts each row's indices by *decreasing* score; `[:, :2]` keeps the two best classes.
+      2. Row 0 `[2.0, 1.0, 0.5, 3.0]`: best index 3 (3.0), then 0 (2.0): `[3, 0]`.
+      3. Row 1 `[0.1, 0.4, 0.3, 0.2]`: best 1 (0.4), then 2 (0.3): `[1, 2]`.
+      4. Row 2 `[1.0, 2.0, 3.0, 4.0]`: best 3, then 2: `[3, 2]`. The first line printed is `[[3, 0], [1, 2], [3, 2]]`.
+      5. `labels[:, None]` is a column `[[0], [2], [0]]`; comparing broadcasts each label across its row's two predictions. Row 0: label 0 is in `[3, 0]`: hit. Row 1: label 2 is in `[1, 2]`: hit. Row 2: label 0 is not in `[3, 2]`: miss.
+      6. `.any(axis=1)` gives `[True, True, False]`, whose mean is $2/3$: the last line is `0.6666666666666666`: **B**. This is the top-2 accuracy.
+      7. A is what you get if you forget the minus sign: `np.argsort(logits)` sorts in *increasing* order, giving the two worst classes `[2, 1]`, `[0, 3]`, `[0, 1]`, and only row 2 then "hits", so $1/3$.
+      8. C would need row 2's label among its two best classes.
+      9. D is the top-1 accuracy here: no row has its label as the single best class (3 vs 0, 1 vs 2, 3 vs 0). Top-2 can only be higher, never lower.
+
+  - id: q070
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A ViT with fixed patch size processes a $224 \times 224$ image. You double the image side to $448 \times 448$. Roughly by what factor does the number of attention scores per head per layer grow?
+    options:
+      - '2'
+      - '4'
+      - '8'
+      - '16'
+    answer: D
+    solution: |
+      1. Doubling the side doubles the patches along each axis, so the number of tokens grows by $2 \times 2 = 4$ (196 to 784).
+      2. Self-attention compares every token with every other, so the score matrix has (tokens)$^2$ entries: it grows by $4^2 = 16$: **D**. The lesson's code prints $197^2 = 38{,}809$ against $785^2 = 616{,}225$.
+      3. A tracks the side length only.
+      4. B tracks the token count, which is what an MLP's cost would do, not attention's.
+      5. C has no derivation; the cost is quadratic in the token count, and the token count is quadratic in the side, so the growth is a fourth power of the side ratio.
+      6. This quadratic cost is why hierarchical designs such as the Swin transformer restrict attention to local windows.
+
+  - id: q071
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements compare vision transformers with convolutional networks correctly? Select all that apply.
+    options:
+      - 'A ViT''s number of parameters grows with the input resolution, because the patch embedding is applied to more patches'
+      - 'Every token can attend to every other from the first layer, so a ViT has a global receptive field at once'
+      - 'Without position embeddings, self-attention is permutation-equivariant: shuffling the patches shuffles the outputs the same way'
+      - 'A ViT lacks the convolution''s built-in locality and translation equivariance, so it needs more data or stronger augmentation to match a CNN'
+      - 'ViTs trained on ImageNet alone clearly beat ResNets of similar size'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: the patch embedding's weights are shared by all patches; only the learned position embeddings depend on the token count (and are interpolated for a new resolution).
+      2. B is true: attention connects all pairs of tokens in every layer, while a CNN's receptive field grows layer by layer.
+      3. C is true: attention treats the tokens as a set; the lesson's exercise tests exactly this property, and it is why position embeddings are needed.
+      4. D is true: this weaker inductive bias costs data.
+      5. E is false: the lesson says ViTs trained on ImageNet alone *underperformed* ResNets; they won after pretraining on hundreds of millions of images, or with heavy augmentation and distillation (DeiT).
+      6. So the answer is **B, C and D**.
+
+  - id: q072
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      In the lesson's NumPy experiment, a network trained only on bright shapes on dark backgrounds scored about 98% on bright test shapes but under 60% on dark shapes on bright backgrounds. What is the best explanation?
+    options:
+      - 'The network overfitted the 400 training images, so it fails on any new image'
+      - 'Its learned filters are oriented edge detectors tuned to dark-to-bright transitions; an inverted edge fires them on the wrong side, and nothing in training taught it to ignore polarity'
+      - 'Global average pooling throws away the brightness of the shapes'
+      - 'Dark shapes have less contrast, so they are harder to see'
+    answer: B
+    solution: |
+      1. A network learns the invariances present in its training data and no others. All training edges went from dark background to bright shape.
+      2. The learned $5 \times 5$ filters are oriented edge and corner detectors; with ReLU, a filter tuned to "dark to bright" responds weakly or on the wrong side when the edge is inverted. The confusion matrix shows a systematic failure (dark triangles called discs): **B**.
+      3. A is wrong: it scores about 98% on *new* bright images, so it generalises within the training distribution.
+      4. C is wrong: pooling averages feature responses over positions; the failure happens before pooling, in which features fire.
+      5. D is wrong: the dark test images are exact inversions, $1 - I$, with the same contrast.
+      6. The fix, training with randomly inverted copies, changed nothing in the architecture; it changed what the network was asked to ignore, and both tests reached about 99%.
+
+  - id: q073
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about residual connections are true? Select all that apply.
+    options:
+      - 'A residual block''s Jacobian is $I + \partial F/\partial\mathbf{x}$'
+      - 'They were introduced because very deep plain networks overfitted the training set'
+      - 'They let gradients reach early layers without decaying geometrically with depth'
+      - 'The identity path adds no trainable weights'
+      - 'They make the network linear'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: differentiating $\mathbf{y} = \mathbf{x} + F(\mathbf{x})$ gives $I + \partial F/\partial\mathbf{x}$.
+      2. B is false: deep plain networks trained *worse even on the training set*, an optimisation problem, not overfitting.
+      3. C is true: a product of factors $I + \partial F_l/\partial\mathbf{x}$ always contains the identity path, so the gradient need not shrink layer after layer. The lesson's experiment shows a 50-layer plain stack losing most of its gradient while the residual stack keeps it of order one.
+      4. D is true: the skip connection is a plain addition (projections are used only when shapes change).
+      5. E is false: $F$ contains nonlinearities, so the block is nonlinear.
+      6. So the answer is **A, C and D**.
+
+  - id: q074
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      A contrastive model is trained with InfoNCE on batches of 1,024 pairs. At the start of training its embeddings are unrelated to each other. Roughly what loss per anchor should you expect?
+    options:
+      - 'About 0.69'
+      - 'About 0'
+      - '1,024'
+      - 'About 6.93'
+    answer: D
+    solution: |
+      1. InfoNCE is a softmax cross-entropy over the $N$ candidates in the batch, with the anchor's own partner as the correct class.
+      2. With unrelated embeddings all similarities are about equal, so the softmax gives about $1/N$ to the right partner, and the loss is $-\log(1/N) = \log N$.
+      3. $\log 1024 = 10\log 2 \approx 6.93$: **D**. The lesson's code shows the same: unrelated partners give a loss of the order of $\log N$.
+      4. B is the loss of perfectly aligned pairs with a sharp softmax, the end of training, not the start.
+      5. C is $N$ itself, not its logarithm.
+      6. A is $\log 2$, the value for a batch of two.
+      7. Checking that the initial loss is close to $\log N$ is a useful sanity test of a contrastive training loop.
+
+  - id: q075
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which of these are real ways a recognition model's reported accuracy can mislead you? Select all that apply.
+    options:
+      - 'A "zero-shot" result is fine even if the test images were in the web-scale pretraining data'
+      - 'Evaluating without `model.eval()`, so batch normalisation uses batch statistics and predictions depend on the batch'
+      - 'Feeding a pretrained model images normalised with different channel statistics, or in a different colour order'
+      - 'Applying random crops at test time makes the score more honest'
+      - 'High accuracy that comes from shortcuts such as backgrounds, watermarks or scanner labels, which fail on data from another source'
+    answer: [B, C, E]
+    solution: |
+      1. A is wrong: the lesson's common mistake 6 says zero-shot results are only meaningful if the evaluation set was *not* in the training data; leaked images inflate the score.
+      2. B is a real problem: in training mode batch norm and dropout behave differently, giving noisy, batch-dependent predictions.
+      3. C is a real problem: the network then sees inputs unlike anything it was trained on.
+      4. D is wrong: random augmentation at test time adds noise to the evaluation; test with a fixed resize and centre crop (or deliberate, averaged test-time augmentation).
+      5. E is a real problem: **shortcut learning**, from medical classifiers keying on scanner labels to animal classifiers keying on snow; test on data from a different source and look at the confusion matrix.
+      6. So the answer is **B, C and E**.
+
+  - id: q076
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Which task labels every pixel with a class, without separating different objects of the same class?
+    options:
+      - 'Object detection'
+      - 'Instance segmentation'
+      - 'Semantic segmentation'
+      - 'Panoptic segmentation'
+    answer: C
+    solution: |
+      1. **Semantic segmentation** gives every pixel a class label (road, person, sky), but two touching people are one "person" region: **C**.
+      2. A, object detection, draws a box around each object; it does not label pixels.
+      3. B, instance segmentation, separates individual objects of the same class (person 1, person 2), typically only for countable "things".
+      4. D, panoptic segmentation, does both: every pixel has a label, and countable objects are also separated into instances.
+
+  - id: q077
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Box A is $(1, 1, 5, 4)$ and box B is $(3, 2, 7, 6)$, in $(x_1, y_1, x_2, y_2)$ form. What is their IoU?
+    options:
+      - '$1/6$'
+      - '$1/4$'
+      - '$1/3$'
+      - '$1/7$'
+    answer: A
+    solution: |
+      1. Intersection: $x$ from $\max(1, 3) = 3$ to $\min(5, 7) = 5$, width 2; $y$ from $\max(1, 2) = 2$ to $\min(4, 6) = 4$, height 2. Area 4.
+      2. Box A is $4 \times 3 = 12$; box B is $4 \times 4 = 16$.
+      3. Union $= 12 + 16 - 4 = 24$, so IoU $= 4/24 = 1/6$: **A**.
+      4. B divides by box B's area (16), not the union.
+      5. C divides by box A's area (12).
+      6. D divides by the sum of the areas (28) without subtracting the overlap, which counts the intersection twice.
+
+  - id: q078
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A predicted mask has IoU 0.5 with the true mask. What is its Dice coefficient?
+    options:
+      - '0.5'
+      - '0.75'
+      - '0.25'
+      - 'About 0.667'
+    answer: D
+    solution: |
+      1. Dice and IoU are linked by $D = 2J/(1 + J)$.
+      2. $D = 2 \times 0.5 / 1.5 = 1/1.5 \approx 0.667$: **D**.
+      3. A equates them; Dice is larger than IoU except at 0 and 1, because it counts the intersection twice in the numerator.
+      4. C squares the IoU, and B adds half of it again; neither follows from the definitions.
+      5. Check with sets: $|P \cap G| = 1$, $|P \cup G| = 2$ (IoU 0.5) means $|P| + |G| = 3$, so Dice $= 2/3$.
+
+  - id: q079
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Why does a detector need non-maximum suppression (NMS)?
+    options:
+      - 'Because one object fires many overlapping anchors or windows, and NMS keeps the best-scoring box while deleting the others that overlap it strongly'
+      - 'To remove all boxes whose score is below a threshold'
+      - 'To keep only the single best box in the image'
+      - 'To merge every pair of overlapping boxes into their average'
+    answer: A
+    solution: |
+      1. A detector scores many anchors or positions; around a real object, many neighbouring ones score highly, giving a cluster of near-duplicate boxes (about 90 for ten crosses in the lesson's example).
+      2. NMS sorts by score, keeps the best, deletes the boxes whose IoU with it exceeds a threshold, and repeats: **A**.
+      3. B is score thresholding, a separate step; it removes weak boxes but leaves the duplicates of strong objects.
+      4. C would make it impossible to detect more than one object per image.
+      5. D describes box voting, a variant; plain NMS deletes rather than averages.
+
+  - id: q080
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      After thresholding, a cell mask contains many isolated specks of noise a few pixels across. Which morphological operation removes them while keeping the large cells?
+    options:
+      - 'A closing (dilation then erosion)'
+      - 'A dilation alone'
+      - 'An opening (erosion then dilation)'
+      - 'A distance transform'
+    answer: C
+    solution: |
+      1. An erosion with a structuring element removes every foreground region smaller than the element; the specks vanish, and the large cells shrink.
+      2. The following dilation grows the surviving cells back to roughly their original shape; the specks, already gone, do not come back.
+      3. Erosion then dilation is an **opening**: **C**.
+      4. A, a closing, fills small *holes* and gaps; it would make specks slightly larger, not remove them.
+      5. B, a dilation alone, grows everything, specks included.
+      6. D, the distance transform, measures distances to the background; it is used to find seeds for splitting touching cells, not to clean noise.
+
+  - id: q081
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which of these are one-stage detectors, predicting classes and boxes for every anchor directly in one pass? Select all that apply.
+    options:
+      - 'YOLO'
+      - 'Faster R-CNN'
+      - 'SSD'
+      - 'RetinaNet'
+      - 'R-CNN'
+    answer: [A, C, D]
+    solution: |
+      1. The lesson splits the deep-learning detectors into two families.
+      2. One-stage: YOLO, SSD and RetinaNet predict classes and box offsets for every anchor in a single pass. So A, C and D.
+      3. B, Faster R-CNN, is two-stage: a region proposal network scores anchors to make proposals, and a second stage classifies and refines each proposal.
+      4. E, R-CNN, is the original two-stage detector: about 2,000 region proposals per image, each classified by a CNN.
+      5. So the answer is **A, C and D**. Because most anchors in a one-stage detector are background, RetinaNet introduced the focal loss.
+
+  - id: q082
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      In medical images, a tumour covers about 1% of the pixels. Which are sensible ways to measure or train a tumour segmenter? Select all that apply.
+    options:
+      - 'Pixel accuracy over the whole image'
+      - 'The IoU of the predicted and true tumour masks'
+      - 'The Dice coefficient of the tumour masks'
+      - 'A soft Dice loss during training'
+      - 'Plain per-pixel cross-entropy, because the many background pixels give it plenty of signal'
+    answer: [B, C, D]
+    solution: |
+      1. A is misleading: predicting "background" everywhere scores 99% pixel accuracy while finding no tumour at all (common mistake 6).
+      2. B is sensible: IoU $|P \cap G|/|P \cup G|$ of the tumour class ignores the easy background.
+      3. C is sensible: Dice $2|P \cap G|/(|P| + |G|)$ is the usual measure in medical imaging.
+      4. D is sensible: the lesson notes that soft Dice is used as a loss exactly when the foreground is a tiny fraction of the image.
+      5. E is the problem, not the fix: plain cross-entropy is dominated by the many easy background pixels.
+      6. So the answer is **B, C and D**.
+
+  - id: q083
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      For a candidate Otsu threshold, the dark class holds 30% of the pixels with mean 0.2, and the bright class holds the rest with mean 0.8. What is the between-class variance $\sigma_B^2 = \omega_0\omega_1(\mu_0 - \mu_1)^2$?
+    options:
+      - '0.108'
+      - '0.126'
+      - '0.0756'
+      - '0.252'
+    answer: C
+    solution: |
+      1. $\omega_0 = 0.3$, so $\omega_1 = 1 - 0.3 = 0.7$.
+      2. $(\mu_0 - \mu_1)^2 = (0.2 - 0.8)^2 = 0.36$.
+      3. $\sigma_B^2 = 0.3 \times 0.7 \times 0.36 = 0.21 \times 0.36 = 0.0756$: **C**.
+      4. A forgets $\omega_1$ ($0.3 \times 0.36$).
+      5. B forgets to square the difference of means ($0.21 \times 0.6$).
+      6. D forgets $\omega_0$ ($0.7 \times 0.36$).
+      7. Otsu computes this for every candidate threshold (in $O(1)$ each with cumulative sums) and picks the threshold with the *largest* value, which is the same as the smallest within-class variance.
+
+  - id: q084
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      An anchor has centre $(100, 50)$, width 40 and height 20. The ground-truth box has centre $(110, 45)$, width 80 and height 20. What are the regression targets $(t_x, t_y, t_w, t_h)$?
+    options:
+      - '$(10, -5, 40, 0)$'
+      - '$(0.25, -0.25, \log 2, 0)$'
+      - '$(0.25, -0.25, 2, 1)$'
+      - '$(0.125, -0.25, \log 2, 0)$'
+    answer: B
+    solution: |
+      1. The lesson's encoding: $t_x = (x - x_a)/w_a$, $t_y = (y - y_a)/h_a$, $t_w = \log(w/w_a)$, $t_h = \log(h/h_a)$.
+      2. $t_x = (110 - 100)/40 = 0.25$; $t_y = (45 - 50)/20 = -0.25$.
+      3. $t_w = \log(80/40) = \log 2 \approx 0.693$; $t_h = \log(20/20) = 0$.
+      4. So the targets are $(0.25, -0.25, \log 2, 0)$: **B**.
+      5. A uses raw differences in pixels; these are not scale-invariant (a 10 px shift means a lot for a small anchor and little for a large one).
+      6. C forgets the logarithm for the size terms; the log makes them roughly zero-mean and symmetric (doubling and halving become $\pm 0.693$).
+      7. D divides the $x$ offset by the ground-truth width (80) instead of the anchor's.
+
+  - id: q085
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import numpy as np
+
+      def iou(a, B):
+          x1, y1 = np.maximum(a[0], B[:, 0]), np.maximum(a[1], B[:, 1])
+          x2, y2 = np.minimum(a[2], B[:, 2]), np.minimum(a[3], B[:, 3])
+          inter = np.clip(x2 - x1, 0, None) * np.clip(y2 - y1, 0, None)
+          area = lambda b: (b[..., 2] - b[..., 0]) * (b[..., 3] - b[..., 1])
+          return inter / (area(a) + area(B) - inter)
+
+      def nms(boxes, scores, thr):
+          order, keep = np.argsort(-scores), []
+          while len(order):
+              i = order[0]
+              keep.append(int(i))
+              order = order[1:][iou(boxes[i], boxes[order[1:]]) < thr]
+          return keep
+
+      boxes = np.array([[0, 0, 10, 10], [2, 0, 12, 10], [5, 0, 15, 10], [30, 30, 40, 40]], float)
+      scores = np.array([0.6, 0.9, 0.8, 0.5])
+      print(nms(boxes, scores, 0.5))
+    lang: python
+    options:
+      - '`[1, 2, 3]`'
+      - '`[1, 0, 2, 3]`'
+      - '`[1, 3]`'
+      - '`[1, 0, 3]`'
+    answer: C
+    solution: |
+      1. `np.argsort(-scores)` orders the boxes by decreasing score: `order = [1, 2, 0, 3]` (0.9, 0.8, 0.6, 0.5).
+      2. First pass: keep box 1, `[2, 0, 12, 10]`. Compare it with boxes 2, 0, 3.
+      3. Box 2 `[5, 0, 15, 10]`: intersection $x$ from 5 to 12, width 7, height 10, area 70; union $100 + 100 - 70 = 130$; IoU $\approx 0.538$, not below 0.5, so it is removed.
+      4. Box 0 `[0, 0, 10, 10]`: intersection width 8 (2 to 10), area 80; union 120; IoU $\approx 0.667$: removed.
+      5. Box 3 `[30, 30, 40, 40]`: no overlap, IoU 0: it survives. `order = [3]`.
+      6. Second pass: keep box 3; nothing is left. Output `[1, 3]`: **C**.
+      7. A forgets that 0.538 is above the threshold (the code keeps only IoU strictly below 0.5).
+      8. B keeps everything, as if NMS only sorted the boxes.
+      9. D wrongly suppresses box 2 but keeps box 0, perhaps by comparing box 0 with box 2 (IoU $50/150 \approx 0.33$) instead of with the kept box 1. Greedy NMS compares every remaining box with the box just kept.
+
+  - id: q086
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      An image has 4 ground-truth objects. A detector's outputs, sorted by score, are: true positive, true positive, false positive, true positive. What is the all-point interpolated average precision?
+    options:
+      - '0.75'
+      - 'About 0.917'
+      - '0.6875'
+      - 'About 0.667'
+    answer: C
+    solution: |
+      1. After each detection: precision $1/1, 2/2, 2/3, 3/4$ = $1, 1, 0.667, 0.75$; recall $1/4, 2/4, 2/4, 3/4$ = $0.25, 0.5, 0.5, 0.75$.
+      2. Monotone envelope: replace each precision by the maximum precision at equal or higher recall. Scanning from the end: $0.75$; then $\max(0.667, 0.75) = 0.75$; then $1$; then $1$. Envelope: $1, 1, 0.75, 0.75$.
+      3. Area: sum of recall increments times envelope precision: $0.25 \times 1 + 0.25 \times 1 + 0 \times 0.75 + 0.25 \times 0.75 = 0.6875$: **C**.
+      4. A is the final recall, not the area. The missed fourth object leaves the strip from recall 0.75 to 1 uncovered.
+      5. B averages the precision at the three true positives, $(1 + 1 + 0.75)/3$, which ignores the missing object.
+      6. D uses the raw precision 0.667 for the last increment instead of 0.75; the third detection adds no recall, and the precision at recall 0.75 is $3/4$.
+
+  - id: q087
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the transposed convolution are true? Select all that apply.
+    options:
+      - 'If a strided convolution is the matrix $A$, the transposed convolution applies $A^\top$'
+      - 'With stride 2 and a kernel of length 3, it maps an input of length 5 to an output of length 11'
+      - 'With stride 2 and the kernel $[\tfrac12, 1, \tfrac12]$, it performs linear interpolation'
+      - 'It is the inverse of the strided convolution, so it recovers the original signal exactly'
+      - 'It can never produce checkerboard artefacts'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: it scatters each input value, weighted by the kernel, onto the output with stride $s$, which is exactly multiplication by $A^\top$; the lesson checks $\langle A\mathbf{x}, \mathbf{y}\rangle = \langle\mathbf{x}, A^\top\mathbf{y}\rangle$ numerically.
+      2. B is true: the last input value lands at position $s(n - 1) = 2 \times 4 = 8$ and its kernel covers 8, 9, 10, so the output has $(n - 1)s + k = 11$ samples (and a valid stride-2 convolution maps 11 back to 5).
+      3. C is true: the lesson's example reproduces the coarse values at every other position and puts the average of neighbours between them.
+      4. D is false: a strided convolution throws information away (11 numbers to 5), so it has no inverse; the transpose is not an inverse, which is why calling it "deconvolution" is misleading.
+      5. E is false: when the kernel size is not divisible by the stride, the scattered kernels overlap unevenly and produce checkerboard artefacts; many networks upsample by interpolation and then convolve instead.
+      6. So the answer is **A, B and C**.
+
+  - id: q088
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about dense prediction networks are true? Select all that apply.
+    options:
+      - 'The U-Net concatenates each decoder stage with the encoder features of the same resolution'
+      - 'Dilated (atrous) convolutions grow the receptive field without downsampling'
+      - 'A fully convolutional network keeps the classifier''s final fully connected layers, which output a single vector per image'
+      - 'Fully convolutional segmenters are trained with a per-pixel cross-entropy'
+      - 'Downsampling by 32 in the encoder has no cost, because context is all that matters for labels'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: U-Net's skip connections bring fine detail from early layers to the output, while context comes from deep ones.
+      2. B is true: spreading a kernel's taps apart enlarges what it sees with no loss of resolution, as in the DeepLab family.
+      3. C is false: an FCN *replaces* the fully connected layers by convolutions, so it outputs a map of class scores instead of one vector.
+      4. D is true: each pixel is a classification problem, and the losses are averaged.
+      5. E is false: downsampling gains context but loses the resolution that labels need; transposed convolutions, skip connections and dilation exist to address exactly this.
+      6. So the answer is **A, B and D**.
+
+  - id: q089
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about DETR-style set-prediction detectors are true? Select all that apply.
+    options:
+      - 'They still need non-maximum suppression to remove duplicates'
+      - 'During training, predictions are matched to ground-truth objects by a minimum-cost bipartite matching (the Hungarian algorithm)'
+      - 'The matching cost combines the predicted class probability, the L1 distance between boxes and a generalised IoU term'
+      - 'They score a fixed grid of anchor boxes, like Faster R-CNN'
+      - 'Predictions left unmatched are trained to output the "no object" class'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: each object has exactly one matched prediction; a near-duplicate is unmatched and trained to say "no object", so duplicates are trained away and NMS is unnecessary.
+      2. B is true: DETR finds the one-to-one assignment of lowest total cost with the Hungarian algorithm.
+      3. C is true: the lesson lists these three ingredients (its small example uses the class probability and an L1 box term).
+      4. D is false: DETR replaces anchors with a fixed number of learned **object queries** fed to a transformer decoder.
+      5. E is true: in the lesson's example, prediction 3 (a near-duplicate of the cat) and prediction 1 (a vague box) are trained towards "no object".
+      6. So the answer is **B, C and E**.
+
+  - id: q090
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      RetinaNet's focal loss is $-(1 - p_t)^\gamma\log p_t$, where $p_t$ is the predicted probability of the correct class. Which statements are true for $\gamma = 2$? Select all that apply.
+    options:
+      - 'An easy example with $p_t = 0.9$ gets a loss 100 times smaller than plain cross-entropy'
+      - 'A hard example with $p_t = 0.1$ keeps 81% of its cross-entropy loss'
+      - 'With $\gamma = 0$ the focal loss is ordinary cross-entropy'
+      - 'It increases the weight of the easy background anchors so they are not ignored'
+      - 'It was introduced for a two-stage detector, to filter region proposals'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: $(1 - 0.9)^2 = 0.01$, so the loss is $0.01 \times (-\log 0.9) \approx 0.01 \times 0.105 = 0.00105$ instead of 0.105.
+      2. B is true: $(1 - 0.1)^2 = 0.81$, so the loss is $0.81 \times 2.303 \approx 1.87$ instead of 2.30.
+      3. C is true: $(1 - p_t)^0 = 1$.
+      4. D is backwards: the factor *down-weights* the many easy negatives so that they do not swamp the few objects.
+      5. E is false: the focal loss was introduced in RetinaNet, a one-stage detector, precisely because one-stage detectors face the extreme imbalance of scoring every anchor.
+      6. So the answer is **A, B and C**.
+
+  - id: q091
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      An image has 3 ground-truth objects. In score order, a detector outputs: (1) a box with IoU 0.8 on object 1; (2) another box with IoU 0.7 on object 1; (3) a box with IoU 0.9 on object 2; (4) a box on empty background. With an IoU threshold of 0.5, what are the precision and recall after all four detections?
+    options:
+      - 'Precision 0.5, recall about 0.667'
+      - 'Precision 0.75, recall 1.0'
+      - 'Precision 0.5, recall 0.5'
+      - 'Precision about 0.667, recall about 0.667'
+    answer: A
+    solution: |
+      1. Detection 1 matches unclaimed object 1: true positive, object 1 claimed.
+      2. Detection 2 overlaps object 1 well, but object 1 is already claimed: a duplicate is a **false positive** (common mistake 3).
+      3. Detection 3 matches object 2: true positive.
+      4. Detection 4 matches nothing: false positive.
+      5. Two true positives out of four detections: precision $2/4 = 0.5$. Two of three objects found: recall $2/3 \approx 0.667$. **A**.
+      6. B counts the duplicate as a true positive; then recall would claim all 3 objects were found, though object 3 was never detected.
+      7. C divides the true positives by the number of detections for recall as well; recall's denominator is the number of ground-truth objects.
+      8. D drops the duplicate from the count entirely; it is a detection the user sees, so it counts against precision.
+
+  - id: q092
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about instance, panoptic and promptable segmentation are true? Select all that apply.
+    options:
+      - 'Mask R-CNN adds a small fully convolutional head that predicts a $28 \times 28$ mask for each detected box'
+      - 'RoIAlign samples features at exact fractional positions, because rounding can misalign masks by up to half a feature-map cell'
+      - 'In panoptic segmentation, countable things get instance masks and amorphous stuff gets semantic labels, so every pixel has exactly one label'
+      - 'The Segment Anything Model outputs a class label with every mask'
+      - 'To segment "the red mug on the left", SAM must first be trained on labelled mugs'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: that head turns Faster R-CNN into an instance segmenter.
+      2. B is true: on a feature map with stride 16, half a cell is 8 image pixels, a large error for a mask; RoIAlign removes the rounding.
+      3. C is true: that is Kirillov and colleagues' definition, handled in one design by models such as Mask2Former.
+      4. D is false: SAM has no notion of class; it returns a mask for whatever the prompt (a click, a box, a rough mask) indicates.
+      5. E is false: SAM segments objects of any category; paired with an open-vocabulary detector that turns text into boxes, it handles such requests without training on mugs.
+      6. So the answer is **A, B and C**.
+
+  - id: q093
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      You count round cells in a microscope image by Otsu thresholding, an opening and connected components. Which statements are true? Select all that apply.
+    options:
+      - 'Two touching cells merge into one connected component and are counted once'
+      - 'Otsu''s method chooses the threshold that minimises the between-class variance'
+      - 'Maxima of the distance transform sit near cell centres and can serve as seeds for splitting merged cells'
+      - 'Using 8-connectivity instead of 4-connectivity separates touching cells'
+      - 'A strong illumination gradient can defeat one global threshold; subtracting a heavily blurred copy or using a local threshold helps'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: in the lesson's example, connected components finds 16 objects for 18 cells, because two touching pairs merge.
+      2. B is false: Otsu *maximises* the between-class variance, which is the same as minimising the within-class variance.
+      3. C is true: each foreground pixel's distance to the background peaks at the cell's centre; seeds there, plus a watershed or nearest-seed assignment, find all 18 cells.
+      4. D is false: 8-connectivity links *more* pixels (diagonal neighbours too), so it merges at least as much as 4-connectivity.
+      5. E is true: the lesson's check paragraph gives exactly these remedies.
+      6. So the answer is **A, C and E**. A good habit from the lesson: check the areas, because a seed split that cuts one cell in two shows up as two half-sized areas.
+
+  - id: q094
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about 3D representations match the lesson's comparison? Select all that apply.
+    options:
+      - 'Meshes are easy to optimise even when the topology must change'
+      - 'A point cloud stores unordered 3D points but no surface or connectivity'
+      - 'A single depth map describes every side of an object'
+      - 'A voxel grid''s memory grows as $N^3$ with its resolution $N$'
+      - 'An implicit surface such as a signed distance function has its surface at $f = 0$ and must be extracted before display'
+    answer: [B, D, E]
+    solution: |
+      1. A is false: the table lists meshes as weak at exactly this, "topology fixed, hard to optimise".
+      2. B is true: point clouds (from lidar or SfM) are good for alignment but have no surface.
+      3. C is false: a depth map holds one depth per pixel of *one* view, so it only covers what that camera sees.
+      4. D is true: doubling the resolution multiplies the memory by 8.
+      5. E is true: implicit surfaces handle any topology but need a step such as marching cubes to become triangles.
+      6. So the answer is **B, D and E**.
+
+  - id: q095
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A depth camera has $f = 500$ px and principal point $(320, 240)$. The pixel $(420, 240)$ has depth $Z = 2$ m. Where is the corresponding 3D point in the camera frame?
+    options:
+      - '$(200, 0, 2)$'
+      - '$(0.1, 0, 2)$'
+      - '$(840, 480, 2)$'
+      - '$(0.4, 0, 2)$'
+    answer: D
+    solution: |
+      1. Back-projection: $\mathbf{X} = Z\,K^{-1}(u, v, 1)^\top$, which for zero skew is $X = Z(u - c_x)/f$, $Y = Z(v - c_y)/f$.
+      2. $X = 2 \times (420 - 320)/500 = 2 \times 0.2 = 0.4$ m; $Y = 2 \times 0/500 = 0$; $Z = 2$.
+      3. The point is $(0.4, 0, 2)$: **D**. Check: projecting it gives $500 \times 0.4/2 + 320 = 420$.
+      4. A forgets to divide by $f$ (it multiplies the pixel offset by the depth).
+      5. B divides by the depth instead of multiplying.
+      6. C multiplies the raw pixel coordinates by the depth, skipping $K^{-1}$ entirely.
+
+  - id: q096
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      In volume rendering, a ray segment has density $\sigma = 2$ and length $\delta = 0.5$. What is its opacity $\alpha = 1 - e^{-\sigma\delta}$?
+    options:
+      - '0.5'
+      - '1.0'
+      - 'About 0.368'
+      - 'About 0.632'
+    answer: D
+    solution: |
+      1. $\sigma\delta = 2 \times 0.5 = 1$, the segment's optical depth.
+      2. $\alpha = 1 - e^{-1} = 1 - 0.368 = 0.632$: **D**.
+      3. B uses $\alpha = \sigma\delta$, the first-order approximation, which can exceed 1 and is wrong here.
+      4. C is $e^{-1}$, the *transmittance* of the segment (the fraction of light that gets through), not its opacity.
+      5. A has no basis; it confuses the length with the opacity.
+
+  - id: q097
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about neural radiance fields (NeRF) are true? Select all that apply.
+    options:
+      - 'Training needs only photos with known camera poses, for example from structure from motion'
+      - 'Density depends only on position, while colour also depends on viewing direction'
+      - 'It samples points uniformly along each ray and never adapts where it samples'
+      - 'Training requires ground-truth depth maps'
+      - 'The loss compares volume-rendered pixel colours with the photos'
+    answer: [A, B, E]
+    solution: |
+      1. A is true: posed photos are all NeRF needs; consistency across many views forces density into the right places.
+      2. B is true: $F_\Theta(\mathbf{x}, \mathbf{d}) \mapsto (\sigma, \mathbf{c})$, with $\sigma$ from $\mathbf{x}$ only, so geometry is view-consistent while shiny surfaces can change colour with viewpoint.
+      3. C is false: hierarchical sampling uses a coarse pass to find where the weights $w_i$ are large and puts more samples there.
+      4. D is false: nothing tells the network where surfaces are; no depth supervision is needed.
+      5. E is true: minimise $\sum_{\mathbf{r}}\lVert\hat{C}(\mathbf{r}) - C(\mathbf{r})\rVert^2$ by gradient descent through the renderer.
+      6. So the answer is **A, B and E**.
+
+  - id: q098
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about the classical photogrammetry pipeline are true? Select all that apply.
+    options:
+      - 'Structure from motion gives every camera''s $K$, $R$, $\mathbf{t}$ and a sparse point cloud'
+      - 'Multi-view stereo computes a dense depth map for each image by matching along epipolar lines in several neighbouring views'
+      - 'Poisson surface reconstruction followed by marching cubes turns oriented points into triangles'
+      - 'Neural rendering replaces structure from motion, so radiance fields need no camera poses'
+      - 'Fusion back-projects the depth maps into one cloud, keeping points that several views agree on'
+    answer: [A, B, C, E]
+    solution: |
+      1. The lesson's pipeline is: structure from motion, multi-view stereo, fusion, surface reconstruction.
+      2. A is true: SfM (for example COLMAP) recovers the cameras and a sparse cloud.
+      3. B is true: MVS generalises lesson 3's block matching to several views.
+      4. C is true: Poisson reconstruction solves for an indicator function whose gradient matches the normals, and marching cubes extracts its level set as triangles.
+      5. E is true: fusion merges the depth maps and keeps consistent points.
+      6. D is false: neural rendering replaces stages 2 to 4; it still takes its cameras from SfM (only recent feed-forward networks such as DUSt3R are starting to replace stage 1).
+      7. So the answer is **A, B, C and E**.
+
+  - id: q099
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Why does 3D Gaussian splatting render in real time while the original NeRF does not? Select all that apply.
+    options:
+      - 'It evaluates no neural network per sample'
+      - 'It does no ray marching with hundreds of samples per pixel'
+      - 'It rasterises depth-sorted splats, which is what GPUs are good at'
+      - 'It skips alpha compositing altogether'
+      - 'It always uses fewer primitives than a NeRF has parameters'
+    answer: [A, B, C]
+    solution: |
+      1. NeRF renders each pixel by evaluating an MLP at hundreds of points along its ray, which is slow.
+      2. Splatting drops both the network (A) and the ray marching (B): each Gaussian is projected once, and its 2D footprint is drawn.
+      3. C is true: projected splats are sorted by depth per screen tile and rasterised, a GPU-friendly workload.
+      4. D is false: splatting keeps exactly NeRF's compositing formula, $\sum_i\mathbf{c}_i\alpha_i\prod_{j<i}(1 - \alpha_j)$, with Gaussians instead of ray samples.
+      5. E is false: scenes use up to millions of Gaussians and large files; speed comes from how they are drawn, not from having few of them.
+      6. So the answer is **A, B and C**.
+
+  - id: q100
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about iterative closest point (ICP) are true? Select all that apply.
+    options:
+      - 'It pairs each source point with its nearest target point, found quickly with a k-d tree'
+      - 'For the current pairs, it solves for the best rigid motion with the Kabsch algorithm'
+      - 'It converges to a local minimum, so it needs a rough initial alignment'
+      - 'It requires the correspondences between the two scans to be known in advance'
+      - 'The point-to-plane variant converges much faster on smooth surfaces'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: nearest neighbours are ICP's guess at the unknown correspondences.
+      2. B is true: given pairs, Kabsch gives the optimal rotation and translation in closed form; ICP alternates the two steps.
+      3. C is true: from a $90^\circ$ start, nearest neighbours point the wrong way and ICP can lock onto a wrong minimum; pipelines align coarsely with features first.
+      4. D is false: if the correspondences were known, one Kabsch step would suffice; ICP exists to work *without* them.
+      5. E is true: point-to-point ICP slides along smooth surfaces in many small steps; measuring distance along the target's normal fixes this.
+      6. So the answer is **A, B, C and E**.
+
+  - id: q101
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A ray has three samples at $t = 1, 2, 3$ with opacities $\alpha = 0.2, 0.5, 1.0$. What is its expected depth $\sum_i w_i t_i$, with $w_i = T_i\alpha_i$?
+    options:
+      - '2.0'
+      - '2.2'
+      - 'About 2.47'
+      - '3.0'
+    answer: B
+    solution: |
+      1. $T_1 = 1$, so $w_1 = 0.2$.
+      2. $T_2 = 1 - 0.2 = 0.8$, so $w_2 = 0.8 \times 0.5 = 0.4$.
+      3. $T_3 = 0.8 \times 0.5 = 0.4$, so $w_3 = 0.4 \times 1.0 = 0.4$. The weights sum to 1 because the last sample is opaque.
+      4. Expected depth $= 0.2 \times 1 + 0.4 \times 2 + 0.4 \times 3 = 0.2 + 0.8 + 1.2 = 2.2$: **B**.
+      5. A is the plain average of the sample positions, ignoring the weights.
+      6. C weights by $\alpha_i$ alone, $(0.2 + 1.0 + 3.0)/1.7$, ignoring occlusion by the samples in front.
+      7. D takes the first fully opaque sample; but 60% of the light was already absorbed or emitted in front of it.
+
+  - id: q102
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      NeRF's positional encoding with $L = 10$ is applied to a 3D position, and the raw coordinates are kept as well (`include_input=True` in the lesson's exercise). How many numbers does the encoded position have?
+    options:
+      - '23'
+      - '60'
+      - '63'
+      - '33'
+    answer: C
+    solution: |
+      1. Each of the $D = 3$ coordinates gets a sine and a cosine at each of $L = 10$ frequencies: $2 \times 10 = 20$ features per coordinate.
+      2. That is $3 \times 20 = 60$ features, plus the 3 raw coordinates: $63$: **C**.
+      3. A adds $2L$ to $D$ instead of multiplying ($3 + 20$).
+      4. B forgets the raw input that the question says is kept.
+      5. D counts only one function (sine or cosine) per frequency ($3 + 30$).
+
+  - id: q103
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the Kabsch algorithm and composing rigid motions are true? Select all that apply.
+    options:
+      - 'Both point sets are centred at their centroids before forming the $3 \times 3$ cross-covariance matrix'
+      - 'Kabsch needs no correspondences: it works on two unordered point clouds'
+      - 'Once $R$ is known, the translation is $\mathbf{t} = \bar{\mathbf{q}} - R\bar{\mathbf{p}}$'
+      - 'Applying $(R_1, \mathbf{t}_1)$ and then $(R_2, \mathbf{t}_2)$ gives the motion $(R_2R_1,\; R_2\mathbf{t}_1 + \mathbf{t}_2)$'
+      - 'The translation is found first, from the uncentred points, and the rotation afterwards'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: $C = \sum_i(\mathbf{p}_i - \bar{\mathbf{p}})(\mathbf{q}_i - \bar{\mathbf{q}})^\top$, then its SVD gives $R$.
+      2. B is false: Kabsch solves the problem *for given pairs*; ICP is the method that guesses the pairs.
+      3. C is true: with the rotation fixed, the best translation matches the centroids.
+      4. D is true: $R_2(R_1\mathbf{x} + \mathbf{t}_1) + \mathbf{t}_2 = R_2R_1\mathbf{x} + R_2\mathbf{t}_1 + \mathbf{t}_2$; ICP accumulates its motion this way.
+      5. E is false: centring removes the translation from the problem, so the rotation is found first; the translation follows from it.
+      6. So the answer is **A, C and D**.
+
+  - id: q104
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      What are the weights `w` and their sum printed by this code (to three decimals)?
+    code: |
+      import numpy as np
+      sigma = np.array([0.0, 2.0, 2.0])
+      delta = np.array([1.0, 0.5, 0.5])
+      alpha = 1 - np.exp(-sigma * delta)
+      T = np.concatenate([[1.0], np.cumprod(1 - alpha)[:-1]])
+      w = T * alpha
+      print(np.round(alpha, 3), np.round(T, 3), np.round(w, 3), round(w.sum(), 3))
+    lang: python
+    options:
+      - '`w = [0, 0.632, 0.632]`, sum 1.264'
+      - '`w = [0, 0.632, 0.368]`, sum 1.0'
+      - '`w = [0, 0.632, 0.233]`, sum 0.865'
+      - '`w = [0, 0.5, 0.25]`, sum 0.75'
+    answer: C
+    solution: |
+      1. `sigma * delta` is $(0, 1, 1)$, so `alpha` $= 1 - e^{-(0, 1, 1)} = (0, 0.632, 0.632)$.
+      2. `np.cumprod(1 - alpha)` is $(1, 0.368, 0.135)$; dropping the last entry and putting 1 in front gives `T` $= (1, 1, 0.368)$: the transmittance *before* each sample.
+      3. `w = T * alpha` $= (1 \times 0, 1 \times 0.632, 0.368 \times 0.632) = (0, 0.632, 0.233)$.
+      4. The sum is $0.865 = 1 - e^{-2}$, the total opacity of an optical depth of 2: **C**.
+      5. A ignores the transmittance (`w = alpha`), so the weights could exceed 1 in total.
+      6. B assumes the last sample takes all the remaining light; that is only true if it is opaque.
+      7. D uses $\alpha = \sigma\delta/2$, which is not the formula $1 - e^{-\sigma\delta}$.
+      8. The empty first sample gets zero weight and does not dim anything behind it, as empty space should.
+
+  - id: q105
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      You fit a sphere to points back-projected from one depth image, as in the lesson. Which statements are true? Select all that apply.
+    options:
+      - '$\lVert\mathbf{x}\rVert^2 = 2\mathbf{c}^\top\mathbf{x} + k$ is linear in the unknowns $\mathbf{c}$ and $k = r^2 - \lVert\mathbf{c}\rVert^2$'
+      - 'The radius is recovered as $r = \sqrt{k + \lVert\mathbf{c}\rVert^2}$'
+      - 'The fit needs points from all sides of the ball, so one depth image is not enough'
+      - 'The fit needs an iterative nonlinear optimiser'
+      - 'With outliers, the same linear fit can run inside RANSAC'
+    answer: [A, B, E]
+    solution: |
+      1. A is true: expanding $\lVert\mathbf{x} - \mathbf{c}\rVert^2 = r^2$ gives $\lVert\mathbf{x}\rVert^2 = 2\mathbf{c}^\top\mathbf{x} + (r^2 - \lVert\mathbf{c}\rVert^2)$, so each point gives one linear equation.
+      2. B is true: by the definition of $k$.
+      3. C is false: the lesson's example uses only the visible cap and finds the centre 25 cm *behind* the surface, to within a millimetre; the model supplies the hidden half.
+      4. D is false: one linear least-squares solve (`np.linalg.lstsq`) is enough.
+      5. E is true: the lesson says planes, spheres and cylinders fitted this way are used inside RANSAC when there are outliers.
+      6. So the answer is **A, B and E**.
+
+  - id: q106
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A 3D Gaussian sits on the optical axis at depth $z = 5$ m, with camera-frame covariance $\Sigma = \operatorname{diag}(0.04, 0.01, 1.0)$ (m$^2$), seen by a camera with $f_x = f_y = 500$ px and $R = I$. What is its projected 2D covariance $J\Sigma J^\top$ (in px$^2$)?
+    options:
+      - '$\operatorname{diag}(2000, 500)$'
+      - '$\operatorname{diag}(10400, 10100)$'
+      - '$\operatorname{diag}(400, 100)$'
+      - '$\operatorname{diag}(20, 10)$'
+    answer: C
+    solution: |
+      1. On the axis, $x = y = 0$, so the Jacobian is $J = \begin{pmatrix} f/z & 0 & 0 \\ 0 & f/z & 0 \end{pmatrix}$ with $f/z = 100$: its third column, which carries spread along the viewing direction, is zero.
+      2. $J\Sigma J^\top = \operatorname{diag}(100^2 \times 0.04,\; 100^2 \times 0.01) = \operatorname{diag}(400, 100)$: **C**. (Standard deviations of 20 and 10 px.)
+      3. A scales by $f^2/z$ instead of $f^2/z^2$.
+      4. B adds the depth variance as if it spread the footprint ($100^2 \times 1.0 = 10{,}000$ more on each axis); on the axis it does not, as the lesson's exercise notes.
+      5. D gives the standard deviations, not the covariance.
+
+  - id: q107
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which of these are real pitfalls when building a NeRF or similar renderer from photos? Select all that apply.
+    options:
+      - 'With unit-length ray directions, the ray parameter $t$ is the distance along the ray, not the depth $Z$'
+      - 'The last sample needs a spacing (often a very large one) or a background colour behind it'
+      - 'A trained NeRF''s density always gives a clean mesh directly'
+      - 'Converting COLMAP (vision) poses to an OpenGL-style convention wrongly gives a training loss that never falls'
+      - 'Density "floaters" can look right from the training views and wrong from new ones'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is a real pitfall: back-projecting with $t$ as if it were $Z$ bends flat walls into curved ones; directions with $z = 1$ make $t = Z$.
+      2. B is a real pitfall: without a last spacing, a ray that has hit nothing cannot become opaque at the far bound.
+      3. C is false, and believing it is the pitfall: NeRF optimises appearance, so its density can be fuzzy; clean meshes need surface-based variants (NeuS) or regularisation.
+      4. D is a real pitfall: NeRF code descended from graphics looks down $-z$, COLMAP down $+z$ with $y$ down (lesson 1).
+      5. E is a real pitfall, made worse by few or badly spread photos.
+      6. So the answer is **A, B, D and E**.
+
+  - id: q108
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A ray passes through a uniform fog of density $\sigma = 0.3$ per metre for 5 m. You split the path into $N$ equal samples and sum the weights $w_i = T_i\alpha_i$. How does the total depend on $N$?
+    options:
+      - 'It equals $1 - e^{-1.5} \approx 0.777$ for every $N$'
+      - 'It equals $1.5$ for every $N$'
+      - 'It approaches $1 - e^{-1.5}$ only as $N \to \infty$'
+      - 'It grows with $N$, because more samples each add opacity'
+    answer: A
+    solution: |
+      1. The weights telescope: $\sum_i T_i\alpha_i = 1 - \prod_i(1 - \alpha_i)$, since each term is the light removed at sample $i$.
+      2. With $\alpha_i = 1 - e^{-\sigma\delta_i}$, the product is $\prod_i e^{-\sigma\delta_i} = e^{-\sigma\sum_i\delta_i} = e^{-0.3 \times 5} = e^{-1.5}$, whatever the split.
+      3. So the total is $1 - e^{-1.5} \approx 0.777$ exactly, for every $N$: **A**. The lesson's exercise checks this: a uniform medium's weights sum to the continuous answer exactly.
+      4. B is the optical depth $\sigma L$, the first-order approximation; a total opacity can never exceed 1.
+      5. C would hold for a crude rule such as $\alpha_i = \sigma\delta_i$, not for the exponential one, which is exact for piecewise-constant density.
+      6. D is wrong: each $\alpha_i$ shrinks as $\delta_i$ does, and the product is fixed.
+
+  - id: q109
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about 3D Gaussian splatting are true? Select all that apply.
+    options:
+      - 'Writing $\Sigma = R_gSS^\top R_g^\top$ keeps every covariance positive (semi-)definite during optimisation'
+      - 'A Gaussian''s 2D covariance is $JR\Sigma R^\top J^\top$, with $J$ the Jacobian of the perspective projection at its mean'
+      - 'Adaptive density control clones or splits Gaussians with large gradients and prunes nearly transparent ones'
+      - 'Gaussians are composited in arbitrary order, since alpha blending is commutative'
+      - 'The linearised projection becomes inaccurate for Gaussians that are large compared with their distance from the camera'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: any matrix of the form $MM^\top$ is positive semi-definite, so optimising $R_g$ and $S$ freely can never produce an invalid covariance.
+      2. B is true: the rotation acts exactly, and the perspective division is linearised at the mean (EWA splatting).
+      3. C is true: this is how training grows detail where the photo loss demands it and removes useless Gaussians.
+      4. D is false: the over operator is not commutative; the Gaussians are sorted by depth and composited front to back, which is why the nearest (red) Gaussian dominates the overlap in the lesson's picture.
+      5. E is true: the lesson's Monte Carlo check agrees to about a percent for a small Gaussian, and notes that the approximation degrades only for large, near ones.
+      6. So the answer is **A, B, C and E**.
+
+  - id: q110
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about spectral bias and positional encoding are true? Select all that apply.
+    options:
+      - 'Gradient descent on an MLP fed raw low-dimensional coordinates fits low frequencies first and high frequencies very slowly'
+      - 'NeRF uses $L = 4$ frequencies for positions and $L = 10$ for viewing directions'
+      - 'Too high a top frequency can make the field noisy between training views'
+      - 'Positional encoding makes the network invariant to translations of the scene'
+      - 'Instant-NGP cut training to minutes by replacing most of the MLP with multiresolution hash tables of learned features'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: that is spectral bias; in the lesson's experiment the raw-input MLP learns the slow wave and little of the fast one.
+      2. B is false: it is the other way round, $L = 10$ for positions (60 features) and $L = 4$ for directions (24 features); positions need finer detail.
+      3. C is true: the highest frequency sets the finest detail the field can express easily; too high and it fits detail that is not supported between views.
+      4. D is false: the encoding depends on absolute position, so it is not translation-invariant; its job is to supply high-frequency building blocks.
+      5. E is true, as the lesson describes.
+      6. So the answer is **A, C and E**.

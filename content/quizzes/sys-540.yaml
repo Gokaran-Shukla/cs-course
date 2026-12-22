@@ -1,0 +1,2308 @@
+module: sys-540
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Systems for large-scale AI training and serving
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Using the roofline from sys-440, how does the lesson classify the two phases of serving a large language model request?
+    options:
+      - 'Prefill is memory-bound and decode is compute-bound'
+      - 'Both phases are compute-bound, so only FLOP/s matter'
+      - 'Prefill is compute-bound (a large matrix-matrix product); decode is memory-bound (close to a matrix-vector product) and efficient only when many requests are batched'
+      - 'Both phases are memory-bound, so only memory bandwidth matters'
+    answer: C
+    solution: |
+      1. In **prefill** every prompt token goes through every layer in one big batched computation. That is a matrix-matrix product with high arithmetic intensity, so it sits under the flat (compute) part of the roofline: **compute-bound**.
+      2. In **decode** the model makes one token per step, reading all the weights to do a little arithmetic per request. That is close to a matrix-vector product, with low arithmetic intensity: **memory-bound**. Batching many requests reuses each weight read and raises the intensity.
+      3. So the answer is **C**.
+      4. A swaps the two phases, a common slip.
+      5. B and D each give one bottleneck for both phases; the whole point of the lesson's first section is that the phases have *different* bottlenecks, which is why they interfere and why disaggregation helps.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Users of a chatbot complain that it takes a long time before the first word appears, but once text starts it streams quickly. Which latency metric is poor, and what mostly determines it?
+    options:
+      - 'Time to first token (TTFT), dominated by queueing plus prefill'
+      - 'Time per output token (TPOT), set by the decode step time'
+      - 'Goodput, set by the number of accelerators'
+      - 'Time to first token (TTFT), dominated by the number of output tokens'
+    answer: A
+    solution: |
+      1. The delay before the first word is the **time to first token** (TTFT).
+      2. The lesson says TTFT is dominated by **queueing plus prefill**: the request waits for a slot, then the whole prompt is processed, and the prefill step ends with the first output token.
+      3. So the answer is **A**.
+      4. B names the other metric: TPOT is the gap between later tokens, and the users say streaming is fast, so TPOT is fine.
+      5. C is not a latency at all; goodput is the highest rate at which the latency targets are met.
+      6. D names the right metric but the wrong cause: output length affects how long the whole answer takes, not when the first token appears.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A serving system on 5 accelerators meets its SLO (90% of requests within the TTFT and TPOT targets) at every rate up to 20 requests per second. Its raw throughput, ignoring latency, peaks at 30 requests per second. What is its goodput per accelerator?
+    options:
+      - '20 requests per second'
+      - '6 requests per second'
+      - '100 requests per second'
+      - '4 requests per second'
+    answer: D
+    solution: |
+      1. **Goodput** is the highest request rate the system sustains *while meeting the SLO*: here 20 requests per second for the whole system.
+      2. The lesson normalises by the number of accelerators: $20 / 5 = 4$ requests per second per accelerator.
+      3. So the answer is **D**.
+      4. A forgets to divide by the number of accelerators.
+      5. B divides the raw throughput (30) by 5; the lesson stresses that "throughput at any latency is not goodput".
+      6. C multiplies instead of dividing.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about chunked prefill and prefill/decode disaggregation are correct, according to the lesson? Select all that apply.
+    options:
+      - 'Sarathi-Serve splits a long prefill into chunks of a few hundred tokens that ride along with decode steps'
+      - 'With chunked prefill, decode steps become slightly longer but never stop'
+      - 'Disaggregation (DistServe, Splitwise) runs prefill and decode on different accelerators, so the KV cache must be copied to a decode instance after prefill'
+      - 'Disaggregation removes the need to choose how many accelerators serve each phase'
+      - 'Chunked prefill needs a separate pool of prefill accelerators'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: that is Sarathi-Serve's "stall-free batching".
+      2. B is true: each chunk adds some prompt work to a decode step, so the step is a little longer, but decoding requests still produce a token every step instead of stalling for a whole prefill.
+      3. C is true: the two phases run on different accelerators, and after prefill the KV cache is transferred to a decode instance.
+      4. D is false: the opposite. Disaggregation *adds* a design choice, the ratio of prefill to decode instances, and the lesson's miniature shows that the wrong ratio (1P + 2D) is worse than colocation. Choosing it is the core of DistServe's placement algorithm.
+      5. E is false: chunked prefill runs on a colocated server; it is the alternative to separate pools.
+      6. So the answer is **A, B, C**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In speculative decoding, a small draft model proposes tokens and the large target model verifies them with a modified rejection-sampling rule. What does that rule guarantee?
+    options:
+      - 'At least half of the draft tokens are accepted in every round'
+      - 'The output follows the draft model''s distribution, which is close enough'
+      - 'The output has exactly the target model''s distribution'
+      - 'The wall-clock speed-up is at least 2x'
+    answer: C
+    solution: |
+      1. Leviathan, Kalman and Matias, and independently Chen and colleagues, proved that accepting a prefix of the guesses and sampling a corrected token at the first rejection yields **precisely the target model's distribution**. The lesson labels this **Established** (proved).
+      2. So the answer is **C**.
+      3. A is false: acceptance depends on how well the draft matches the target; with a poor draft most rounds accept nothing and produce only the one corrected token.
+      4. B is false: the draft only proposes; the rule corrects its output to the target distribution, so speed changes and quality does not.
+      5. D is false: the speed-up $S(\alpha,\gamma,c)$ depends on the acceptance rate and draft cost, and can even be below 1 when guesses are rarely accepted.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Each draft guess is accepted independently with probability $\alpha = 0.6$, and the draft length is $\gamma = 2$. Using the lesson's formula, what is the expected number of tokens produced per target step?
+    options:
+      - '1.20'
+      - '1.96'
+      - '3.00'
+      - '1.60'
+    answer: B
+    solution: |
+      1. The lesson's formula is $E[\text{tokens}] = \dfrac{1 - \alpha^{\gamma+1}}{1 - \alpha}$.
+      2. $\alpha^{\gamma+1} = 0.6^3 = 0.216$.
+      3. $E = (1 - 0.216) / (1 - 0.6) = 0.784 / 0.4 = 1.96$.
+      4. Check with the sum form $1 + \alpha + \alpha^2 = 1 + 0.6 + 0.36 = 1.96$: the first token always comes, the second needs one acceptance, the third needs two.
+      5. So the answer is **B**.
+      6. A is $\alpha \gamma = 1.2$, which forgets the always-produced corrected (or bonus) token and treats acceptances as independent of order.
+      7. C is $\gamma + 1$, which assumes every guess is accepted.
+      8. D is $1 + \alpha$, which stops after the first guess.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements describe SGLang's RadixAttention prefix caching as the lesson presents it? Select all that apply.
+    options:
+      - 'KV caches of past requests are kept in a radix tree, a trie whose edges are token sequences'
+      - 'A new request walks the tree to find its longest cached prefix, and only the rest of its prompt is prefilled'
+      - 'Two prompts share KV entries for any tokens they have in common, wherever those tokens appear'
+      - 'When memory runs out, least-recently-used leaves are evicted'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the radix tree is the data structure, with token sequences on its edges.
+      2. B is true: the longest cached prefix is reused and only the remainder is computed.
+      3. C is false: only common **prefixes** can be shared, because a token's key and value vectors depend on every token before it. The same token after a different history has a different KV entry. (The lesson's exercise tests exactly this: `[[1, 2], [2, 1]]` stores 4 positions.)
+      4. D is true: eviction is LRU on leaves.
+      5. So the answer is **A, B, D**.
+
+  - id: q008
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A training job's mean time between failures is $M = 2$ hours and each checkpoint costs $C = 3$ minutes. Using Young's formula, about how often should it checkpoint?
+    options:
+      - 'Every 12 minutes'
+      - 'Every 19 minutes'
+      - 'Every 27 minutes'
+      - 'Every 60 minutes'
+    answer: C
+    solution: |
+      1. Young's optimum is $\tau^* = \sqrt{2CM}$. Work in hours: $C = 3/60 = 0.05$ h.
+      2. $2CM = 2 \times 0.05 \times 2 = 0.2$, and $\sqrt{0.2} \approx 0.447$ h, which is about **27 minutes**.
+      3. So the answer is **C**.
+      4. A is $2CM = 0.2$ h without the square root.
+      5. B is $\sqrt{CM} = \sqrt{0.1} \approx 0.316$ h, forgetting the factor 2.
+      6. D is half of $M$, which is roughly the *lost work per failure* at a 2-hour interval, not the optimum.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A disaggregated server runs a model with 32 layers and hidden size 4,096, stored as 16-bit numbers. A 2,000-token prompt finishes prefill and its KV cache must be copied to a decode instance over a 25 GB/s link. About how long does the copy take?
+    options:
+      - 'About 21 ms'
+      - 'About 336 ms'
+      - 'About 42 ms'
+      - 'About 0.04 ms'
+    answer: C
+    solution: |
+      1. The lesson's KV size per token is $2 \times \text{layers} \times \text{hidden} \times \text{bytes}$: one key and one value vector per layer.
+      2. Per token: $2 \times 32 \times 4096 \times 2 = 524{,}288$ bytes (0.5 MiB).
+      3. For 2,000 tokens: $524{,}288 \times 2000 \approx 1.05 \times 10^9$ bytes, about 1.05 GB.
+      4. Transfer: $1.05 \times 10^9 / (25 \times 10^9) \approx 0.042$ s, about **42 ms**.
+      5. So the answer is **C**.
+      6. A (21 ms) forgets the factor 2 for keys *and* values.
+      7. B (336 ms) multiplies by 8 as if the link were 25 Gb/s instead of 25 GB/s.
+      8. D treats the cache as a single token's worth of data.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Speculative decoding runs with acceptance rate $\alpha = 0.8$, draft length $\gamma = 4$, and a draft step that costs $c = 0.05$ of a target step. What is the expected wall-clock speed-up $S(\alpha, \gamma, c)$?
+    options:
+      - 'About 3.36'
+      - 'About 4.00'
+      - 'About 3.20'
+      - 'About 2.80'
+    answer: D
+    solution: |
+      1. Expected tokens per round: $(1 - 0.8^5)/(1 - 0.8) = (1 - 0.32768)/0.2 = 3.3616$.
+      2. Cost of a round in target-step units: $\gamma c + 1 = 4 \times 0.05 + 1 = 1.2$.
+      3. Speed-up: $3.3616 / 1.2 \approx 2.80$.
+      4. So the answer is **D**.
+      5. A is the expected tokens per round, forgetting that the four draft steps cost time.
+      6. C is $\gamma \alpha = 3.2$, a wrong way to count accepted guesses.
+      7. B assumes every guess is accepted and ignores draft cost.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      This function simulates one round of speculative decoding with pre-drawn random numbers. What does the program print?
+    code: |
+      def round_tokens(draws, alpha, gamma):
+          accepted = 0
+          while accepted < gamma and draws[accepted] < alpha:
+              accepted += 1
+          return accepted + 1
+
+      print([round_tokens(d, 0.7, 3) for d in [[0.1, 0.5, 0.9, 0.2],
+                                               [0.8, 0.1, 0.1, 0.1],
+                                               [0.2, 0.3, 0.6, 0.1]]])
+    lang: python
+    options:
+      - '`[3, 1, 4]`'
+      - '`[2, 0, 3]`'
+      - '`[3, 4, 4]`'
+      - '`[4, 1, 4]`'
+    answer: A
+    solution: |
+      1. A guess is accepted while its draw is below `alpha = 0.7`; the loop stops at the first rejection or after `gamma = 3` acceptances. The function returns accepted guesses plus one corrected or bonus token.
+      2. First list `[0.1, 0.5, 0.9, 0.2]`: `accepted = 0`, draw 0.1 < 0.7 so `accepted = 1`; draw 0.5 < 0.7 so `accepted = 2`; draw 0.9 is not < 0.7, stop. Return `2 + 1 = 3`. The later 0.2 is never looked at: a rejection ends the run.
+      3. Second list `[0.8, ...]`: draw 0.8 is not < 0.7, stop at once with `accepted = 0`. Return `1`.
+      4. Third list `[0.2, 0.3, 0.6, 0.1]`: 0.2, 0.3 and 0.6 are all < 0.7, so `accepted` becomes 1, 2, 3; now `accepted < gamma` is false (3 < 3), so the loop stops before reading 0.1. Return `3 + 1 = 4`.
+      5. The program prints `[3, 1, 4]`, **A** (checked by running it).
+      6. B forgets the `+ 1`: even a round that accepts nothing yields one token from the target model.
+      7. C keeps counting after a rejection in the second list, as if acceptances were independent of order.
+      8. D counts the 0.2 after the rejection in the first list.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A job has mean time between failures $M = 5$ h, checkpoint cost $C = 0.05$ h and restart cost $R = 0.1$ h. It checkpoints at Young's interval. What fraction of time is wasted, according to the first-order formula?
+    options:
+      - 'About 14.1%'
+      - 'About 23.2%'
+      - 'About 7.1%'
+      - 'About 16.1%'
+    answer: D
+    solution: |
+      1. Young's interval: $\tau^* = \sqrt{2CM} = \sqrt{2 \times 0.05 \times 5} = \sqrt{0.5} \approx 0.707$ h.
+      2. Waste $= C/\tau + \tau/(2M) + R/M$.
+      3. $C/\tau = 0.05/0.707 \approx 0.0707$; $\tau/(2M) = 0.707/10 \approx 0.0707$ (equal at the optimum, a handy check); $R/M = 0.1/5 = 0.02$.
+      4. Total $\approx 0.0707 + 0.0707 + 0.02 = 0.161$, about **16.1%**.
+      5. So the answer is **D**.
+      6. A drops the restart term $R/M$.
+      7. B uses $\tau/M$ instead of $\tau/(2M)$; on average a failure loses *half* an interval of work.
+      8. C keeps only the checkpoint term.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      A Switch-style MoE layer has 8 experts and receives 1,024 tokens with capacity factor 1.25. The router sends the tokens to the experts in these counts: 300, 200, 150, 100, 100, 74, 50, 50. Which statements are correct? Select all that apply.
+    options:
+      - 'Each expert has 160 slots'
+      - '180 tokens, about 17.6%, are dropped'
+      - 'About 34% of the 1,280 slots are left empty'
+      - 'Raising the capacity factor to 2.0 would drop no tokens'
+      - 'Dropped tokens are removed from the model''s output'
+    answer: [A, B, C]
+    solution: |
+      1. Capacity per expert: $\lfloor 1.25 \times 1024 / 8 \rfloor = \lfloor 160 \rfloor = 160$. A is true.
+      2. Dropped: only experts over 160 drop: $(300 - 160) + (200 - 160) = 140 + 40 = 180$, and $180/1024 \approx 17.6\%$. B is true.
+      3. Empty slots: $(160-150) + (160-100) + (160-100) + (160-74) + (160-50) + (160-50) = 10 + 60 + 60 + 86 + 110 + 110 = 436$ of $8 \times 160 = 1280$, about 34.1%. C is true.
+      4. D is false: at factor 2.0 the capacity is 256, and the expert with 300 tokens still drops 44. A skewed router needs a large factor, which pads every unpopular expert even more.
+      5. E is false: a dropped token skips the layer through the residual connection; it is not deleted, it just gets no expert computation.
+      6. So the answer is **A, B, C** (checked with Python).
+
+  - id: q014
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which conclusions does the lesson draw from its goodput miniature (three accelerators per design, colocated versus disaggregated)? Select all that apply.
+    options:
+      - 'The advantage of disaggregation grows as the TPOT target tightens, because a dedicated decode pool never stalls behind a prefill'
+      - 'The miniature already models the memory limit that caps a decode instance''s batch'
+      - 'The 1P + 2D ratio is worse than colocation, because the single prefill instance saturates and TTFT explodes'
+      - 'Giving every design the same number of accelerators is what makes the per-accelerator comparison fair'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: about 1.4 times colocated goodput at 30 ms TPOT and about 2 times at 20 ms.
+      2. B is false: the lesson says the miniature *ignores* memory; a real decode instance holds every request's KV cache, so its batch is capped. That gap is one reason for KV-cache offloading and tiered stores such as Mooncake.
+      3. C is true: the wrong ratio loses to colocation, which is why choosing the ratio is the core of DistServe's placement algorithm.
+      4. D is true: common mistake 2 of the lesson is comparing designs with different hardware budgets.
+      5. So the answer is **A, C, D**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      For acceptance rate $\alpha = 0.8$ and a fairly expensive draft model with $c = 0.1$, which integer draft length $\gamma$ between 1 and 16 maximises the speed-up $S(\alpha, \gamma, c)$?
+    options:
+      - '$\gamma = 4$'
+      - '$\gamma = 6$'
+      - '$\gamma = 8$'
+      - '$\gamma = 16$'
+    answer: B
+    solution: |
+      1. $S(\alpha,\gamma,c) = \dfrac{1 - \alpha^{\gamma+1}}{(1-\alpha)(\gamma c + 1)}$. Evaluate for $\alpha = 0.8$, $c = 0.1$.
+      2. $\gamma = 4$: $3.3616 / 1.4 \approx 2.401$.
+      3. $\gamma = 5$: $(1 - 0.8^6)/0.2 = 3.6893$, divided by $1.5$ gives $2.460$.
+      4. $\gamma = 6$: $(1 - 0.8^7)/0.2 = 3.9514$, divided by $1.6$ gives $2.470$.
+      5. $\gamma = 7$: $(1 - 0.8^8)/0.2 = 4.1611$, divided by $1.7$ gives $2.448$. The speed-up has started to fall.
+      6. $\gamma = 8$: $4.3289 / 1.8 \approx 2.405$; $\gamma = 16$: about $1.95$.
+      7. The maximum is at **$\gamma = 6$**, **B** (checked by evaluating all 16 values in Python).
+      8. Why the others are wrong: 4 stops too early, while each extra guess still adds more expected tokens ($\alpha^{\gamma+1}$) than its cost; 8 is the optimum for a cheaper draft ($c = 0.05$), so it ignores the higher draft cost; 16 pays for many guesses that are almost never reached.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      A team reports a 2.8x speed-up from speculative decoding, measured on one request at a time, and plans to deploy it on a heavily loaded serving cluster. Which concerns are justified by the lesson? Select all that apply.
+    options:
+      - 'Under heavy load the outputs will drift away from the target model''s distribution'
+      - 'At large batch sizes decode becomes compute-bound, so verifying extra guesses is no longer nearly free'
+      - 'The speed-up formula assumes a target step costs the same however many tokens it verifies'
+      - 'The best draft length under load may be shorter than the one tuned for a single request, so it should adapt to the load'
+    answer: [B, C, D]
+    solution: |
+      1. A is not justified: the rejection-sampling rule is exact at any load; load changes speed, not the output distribution.
+      2. B is justified: a single request's decode is memory-bound, so checking several tokens costs about the same as one; with a large batch, the arithmetic per step grows and the step becomes compute-bound.
+      3. C is justified: that constant-cost assumption is exactly what fails under load, and the lesson says systems people should distrust it.
+      4. D is justified: the lesson labels as **Emerging** the 2024 work that measures shrinking gains under load and adapts $\gamma$.
+      5. So the answer is **B, C, D**.
+
+  - id: q017
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      Extend the lesson's worked example to 65,536 accelerators. Per-device MTBF is about 50,700 h (from the Llama 3 report), checkpoints are in memory ($C = 10$ s) and restart takes $R = 10$ minutes. At Young's interval, about what fraction of the machine is wasted according to the first-order formula?
+    options:
+      - 'About 17%'
+      - 'About 9.6%'
+      - 'About 30%'
+      - 'About 63%'
+    answer: C
+    solution: |
+      1. Job MTBF: $M = 50{,}700 / 65{,}536 \approx 0.773$ h (about 46 minutes).
+      2. $C = 10/3600 \approx 0.00278$ h, so $\tau^* = \sqrt{2 \times 0.00278 \times 0.773} \approx 0.0656$ h, about 3.9 minutes.
+      3. $C/\tau^* \approx 0.042$ and $\tau^*/(2M) \approx 0.042$ (equal at the optimum).
+      4. Restart term: $R/M = (10/60)/0.773 \approx 0.216$.
+      5. Total $\approx 0.042 + 0.042 + 0.216 \approx 0.30$, about **30%**, **C** (checked in Python).
+      6. A (17%) is the lesson's answer for 32,768 devices; doubling the devices halves $M$ and doubles the restart term.
+      7. B (about 9.6%) is the in-memory result for the original 16,384-device run. At 65,536 devices the restart term alone is about 22%: cheap checkpoints have moved the bottleneck to restart and diagnosis, as the lesson says.
+      8. D (about 63%) is what remote-storage checkpoints ($C = 4$ min) would give at this scale.
+
+  - id: q018
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      The lesson's 13-billion-parameter model (40 layers, hidden size 5,120, 16-bit, prefill delivering $1.5 \times 10^{14}$ FLOP/s) receives a request whose 4,000-token prefix was cached earlier. Recomputing costs about $2N$ FLOPs per token. Which conclusion about recompute versus fetch is right?
+    options:
+      - 'Fetching from host DRAM at 25 GB/s is about 5 times faster than recomputing, while fetching from an SSD at 5 GB/s takes about as long as recomputing'
+      - 'Recomputing is always faster, because the KV cache of 4,000 tokens is only about 0.3 GB'
+      - 'Fetching from the SSD is about 10 times faster than recomputing'
+      - 'Both fetches are slower than recomputing, so caching prefixes off the accelerator never pays'
+    answer: A
+    solution: |
+      1. Recompute: $2 \times 13 \times 10^9 \times 4000 = 1.04 \times 10^{14}$ FLOPs, at $1.5 \times 10^{14}$ FLOP/s about **0.69 s**.
+      2. KV size: $2 \times 40 \times 5120 \times 2 = 819{,}200$ bytes per token, so $819{,}200 \times 4000 \approx 3.28$ GB.
+      3. Fetch from host DRAM: $3.28 / 25 \approx 0.13$ s, about 5 times faster than recomputing.
+      4. Fetch from SSD: $3.28 / 5 \approx 0.66$ s, about the same as recomputing.
+      5. So **A**. This is the "more storage for less computation" trade-off of Mooncake's title, and it shows why the tier a prefix lives in matters.
+      6. B gets the size wrong by a factor of 10 (it is about 3.3 GB).
+      7. C ignores that 3.3 GB at 5 GB/s takes more than half a second.
+      8. D is contradicted by the DRAM tier.
+
+  - id: q019
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      A paper claims "3x higher throughput than a colocated baseline". It uses 8 accelerators for its disaggregated system and 4 for the baseline, fixed 512-token prompts with 128-token outputs, and reports mean latency. Which criticisms follow from the lesson? Select all that apply.
+    options:
+      - 'The hardware budgets differ, so goodput should be normalised per accelerator'
+      - 'Mean latency hides the tail percentiles that SLOs are written about'
+      - 'Fixed prompt and output lengths remove the variability that causes prefill/decode interference'
+      - 'The paper should report throughput at any latency rather than goodput'
+      - 'The baseline''s configuration (for example, whether chunked prefill was on and with what chunk size) must be stated and tuned'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is right: with twice the hardware, much of a "3x" may be 2x hardware.
+      2. B is right: SLOs are stated for the 90th or 99th percentile; means hide spikes.
+      3. C is right: identical prompts make prefill cost constant and easy to schedule, which is exactly not the hard case.
+      4. D is wrong: it is the mistake the lesson warns about; the claim should be **goodput** under explicit TTFT and TPOT targets, not throughput at any latency.
+      5. E is right: a strong baseline must be tuned, and chunked prefill is a direct competitor.
+      6. So the answer is **A, B, C, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Disaggregated and memory-centric systems
+  # ------------------------------------------------------------------
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What does **resource disaggregation** mean in the lesson?
+    options:
+      - 'Building a data centre from separate pools of compute, memory, storage and accelerators joined by a fast network, instead of servers that each bundle all of them'
+      - 'Splitting an application into many small microservices'
+      - 'Running many virtual machines on one server'
+      - 'Replicating data across several geographic regions'
+    answer: A
+    solution: |
+      1. The lesson defines disaggregation as building the data centre from **pools** of separate resources joined by a fast network, rather than from fixed bundles (servers).
+      2. The motivation is stranded resources: jobs need resources in every proportion, while servers sell them as a fixed unit.
+      3. So the answer is **A**.
+      4. B is a software-architecture idea, not a hardware-resource one.
+      5. C is virtualisation: it shares one server's bundle, but the bundle is still fixed.
+      6. D is geo-replication, about availability, not about how resources are packaged.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A program does 1 µs of work per memory access. 3% of accesses miss local memory, and each miss fetches a page remotely in 2 µs. Using the lesson's first-order model, what is its slowdown?
+    options:
+      - '1.03x'
+      - '1.015x'
+      - '1.60x'
+      - '1.06x'
+    answer: D
+    solution: |
+      1. The lesson's model: slowdown $= 1 + \dfrac{m L}{t}$, with miss rate $m$, fetch latency $L$ and time per access $t$.
+      2. $m L / t = 0.03 \times 2 / 1 = 0.06$.
+      3. Slowdown $= 1.06$x, **D**.
+      4. A uses only the miss rate, as if each miss cost 1 µs.
+      5. C uses a 30% miss rate, a tenfold slip.
+      6. B divides by the latency instead of multiplying.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      In the lesson's table of far-memory systems, which ones use **other servers' DRAM reached over RDMA** as their far memory? Select all that apply.
+    options:
+      - 'Infiniswap'
+      - 'Software-defined far memory (ASPLOS 2019)'
+      - 'Fastswap'
+      - 'AIFM'
+      - 'Pond'
+    answer: [A, C]
+    solution: |
+      1. A: Infiniswap swaps pages to remote slabs in other servers' DRAM via RDMA. Correct.
+      2. B: software-defined far memory uses **compressed local DRAM** (zswap), not remote memory. Wrong.
+      3. C: Fastswap uses remote DRAM via RDMA with an optimised kernel swap path. Correct.
+      4. D: AIFM uses remote DRAM via **TCP**, which is why it had to work hard to avoid stalls. Wrong.
+      5. E: Pond uses **CXL-attached** DRAM with hardware load/store. Wrong.
+      6. So the answer is **A, C**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Gao and colleagues' *Network Requirements for Resource Disaggregation* (OSDI 2016) estimated what the network must provide to keep the slowdown of memory disaggregation within a few per cent. What, roughly?
+    options:
+      - 'Millisecond latency and about 1 Gb/s'
+      - 'Nanosecond latency and terabits per second'
+      - 'End-to-end latency of a few microseconds and links of about 40 to 100 Gb/s'
+      - 'Any latency, as long as bandwidth exceeds 10 Gb/s'
+    answer: C
+    solution: |
+      1. The lesson reports their estimate: links of **40 to 100 Gb/s** and **a few microseconds** end-to-end, at the edge of what RDMA networks offered.
+      2. So the answer is **C**, labelled Established as an order of magnitude.
+      3. A is far too slow: a 1 ms fetch is 10,000 local DRAM accesses.
+      4. B would make remote memory as fast as local memory, which nobody needs or can build.
+      5. D ignores latency, which the lesson's worked example shows is the dominant term: at 50 µs the run time doubles.
+
+  - id: q024
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      How does CXL-attached memory appear to software, according to the lesson?
+    options:
+      - 'As a swap device: each access to it triggers a page fault and an RDMA read'
+      - 'As local DRAM with identical latency'
+      - 'As a block device that must be accessed with file reads and writes'
+      - 'As a NUMA node with no processors: ordinary loads and stores, hardware cache coherence, slower than local DRAM, and no page fault'
+    answer: D
+    solution: |
+      1. CXL lets a processor issue ordinary **loads and stores** to device-attached memory with hardware **coherence**.
+      2. Software sees a **CPU-less NUMA node**, slower than local DRAM (roughly a cross-socket access or somewhat more) but with no page-fault path.
+      3. So the answer is **D**.
+      4. A describes RDMA-based kernel swap (Infiniswap, Fastswap), the fault path CXL removes.
+      5. C describes storage.
+      6. B is common mistake 5: CXL memory is slower, so placement policy still decides performance.
+
+  - id: q025
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about memory-centric computing match the lesson? Select all that apply.
+    options:
+      - 'Processing-in-memory helps most when a workload needs complex arithmetic and heavy communication between memory banks'
+      - 'Wulf and McKee named the memory wall: processor speed grew much faster than memory bandwidth and latency'
+      - 'Processing-in-memory speeds up workloads with low arithmetic intensity and little inter-bank communication, such as streaming and simple reductions'
+      - 'Moving a word from DRAM costs orders of magnitude more energy than an arithmetic operation on it'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: it is the reverse of the finding of Gómez-Luna and colleagues. Complex arithmetic and much inter-bank communication do **not** benefit.
+      2. B is true: *Hitting the Memory Wall* (1995).
+      3. C is true: the roofline predicts it, because low-intensity work is limited by bandwidth, and PIM gives each small processor huge bandwidth to its own slice of memory.
+      4. D is true and is part of the Established motivation.
+      5. So the answer is **B, C, D**.
+
+  - id: q026
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Pages hold 16 objects each, and each object is hot independently with probability 5%. With page-granularity tiering, what fraction of pages hold at least one hot object and must stay in fast memory?
+    options:
+      - 'About 5%'
+      - 'About 80%'
+      - 'About 56%'
+      - 'About 96%'
+    answer: C
+    solution: |
+      1. A page is cold only if all 16 of its objects are cold: probability $0.95^{16} \approx 0.440$.
+      2. So $1 - 0.440 \approx 0.560$: about **56%** of pages hold a hot object, **C**.
+      3. A is the object-granularity answer (only the hot objects stay local).
+      4. B is $16 \times 5\%$, which adds probabilities that overlap; it is an upper bound, not the answer.
+      5. D is the lesson's figure for 64 objects per page.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A 16-core server runs a workload on far memory. Each core makes $2 \times 10^6$ memory accesses per second, 1% of them miss and each miss fetches a 4,096-byte page. What far-memory bandwidth do the misses need?
+    options:
+      - 'About 1.3 Gb/s'
+      - 'About 10.5 Gb/s'
+      - 'About 0.66 Gb/s'
+      - 'About 1,050 Gb/s'
+    answer: B
+    solution: |
+      1. Misses per second per core: $0.01 \times 2 \times 10^6 = 2 \times 10^4$.
+      2. Bytes per second per core: $2 \times 10^4 \times 4096 = 8.19 \times 10^7$.
+      3. Bits per second for 16 cores: $16 \times 8.19 \times 10^7 \times 8 \approx 1.05 \times 10^{10}$, about **10.5 Gb/s**.
+      4. So the answer is **B** (checked in Python).
+      5. A gives bytes (1.3 GB/s) but labels them bits: forgetting the factor 8.
+      6. C is the lesson's per-core figure for a different workload (one core, $10^6$ accesses, 2% misses).
+      7. D forgets the 1% miss rate and counts every access as a page fetch.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's LRU function with no warm-up, what hit rate does this trace give?
+    code: |
+      from collections import OrderedDict
+
+      def lru_hit_rate(trace, capacity, warmup=0):
+          cache, hits = OrderedDict(), 0
+          for i, page in enumerate(trace):
+              if page in cache:
+                  hits += i >= warmup
+                  cache.move_to_end(page)
+              else:
+                  cache[page] = True
+                  if len(cache) > capacity:
+                      cache.popitem(last=False)
+          return hits / (len(trace) - warmup)
+
+      print(lru_hit_rate([1, 2, 3, 1, 2, 4, 1, 2, 3], 3))
+    lang: python
+    options:
+      - '`0.222...` (2 hits out of 9)'
+      - '`0.444...` (4 hits out of 9)'
+      - '`0.555...` (5 hits out of 9)'
+      - '`0.0` (no hits)'
+    answer: B
+    solution: |
+      1. Trace the cache (least recently used first) with capacity 3.
+      2. `1` miss, cache [1]. `2` miss, [1, 2]. `3` miss, [1, 2, 3].
+      3. `1` hit (hits = 1), move to end: [2, 3, 1]. `2` hit (hits = 2): [3, 1, 2].
+      4. `4` miss: insert, cache has 4 entries, evict the least recently used, `3`: [1, 2, 4].
+      5. `1` hit (hits = 3): [2, 4, 1]. `2` hit (hits = 4): [4, 1, 2].
+      6. `3` miss (it was evicted at step 4).
+      7. Hits = 4 of 9 accesses, so it prints `0.4444444444444444`, **B** (checked by running it).
+      8. A (2/9) is what FIFO eviction would give: hits do not refresh recency, so `4` evicts `1`, and the next accesses to `1` and `2` miss as well. LRU differs from FIFO exactly in the `move_to_end` on a hit.
+      9. C (5/9) forgets the eviction altogether, as if capacity were unlimited, so the final `3` would hit.
+      10. D is the scan-cliff answer; this trace is not a cyclic scan larger than the cache, so recently used pages do get reused.
+
+  - id: q029
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Sixteen servers have independent memory demands, each normal with mean 100 GB and standard deviation 20 GB. Each server is provisioned at its own 99th percentile (mean + 2.33 sd). If the 16 instead share one pool provisioned at the 99th percentile of their **total**, roughly how much capacity is saved?
+    options:
+      - 'About 6%'
+      - 'About 75%'
+      - 'About 94%'
+      - 'About 24%'
+    answer: D
+    solution: |
+      1. Per server: $100 + 2.33 \times 20 \approx 146.5$ GB; for 16 servers $\approx 2344$ GB.
+      2. The total of 16 independent demands has mean $1600$ and standard deviation $20\sqrt{16} = 80$, so its 99th percentile is $1600 + 2.33 \times 80 \approx 1786$ GB.
+      3. Saving: $1 - 1786/2344 \approx 0.238$, about **24%**, **D** (checked in Python, which also matches the lesson exercise's "about a quarter").
+      4. B is $1 - 1/\sqrt{16}$: it applies the $1/\sqrt{k}$ shrink to the *whole* capacity instead of only to the headroom above the mean.
+      5. C is $1 - 1/16$, as if the pool needed only one server's worth.
+      6. A underestimates by forgetting that every one of the 16 servers carried its own 46.5 GB headroom.
+
+  - id: q030
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about how disaggregation has been realised are correct, according to the lesson? Select all that apply.
+    options:
+      - 'LegoOS''s splitkernel runs a separate small kernel on each hardware component, and the components communicate by network messages'
+      - 'The splitkernel is now the standard way production clouds run'
+      - 'The deployed path has been incremental: keep servers but let them use far memory over RDMA, a coherent interconnect, or local compression'
+      - 'Storage was disaggregated first because flash and disks are slow compared with a network hop'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: processor, memory and storage components each run their own kernel and talk over the network.
+      2. B is false: the lesson labels the splitkernel **Speculative** as a deployment model; no production system runs this way.
+      3. C is true: that is the far-memory path (Infiniswap, Fastswap, AIFM, CXL tiering).
+      4. D is true: ReFlex showed remote flash served with nearly local performance, and remote block storage is now the default in public clouds.
+      5. So the answer is **A, C, D**.
+
+  - id: q031
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A service does 2 µs of work per memory access, and 5% of accesses miss local memory. What is the largest remote fetch latency that keeps its slowdown at or below 10%?
+    options:
+      - '0.4 µs'
+      - '4 µs'
+      - '1 µs'
+      - '40 µs'
+    answer: B
+    solution: |
+      1. Slowdown $= 1 + mL/t \le 1.10$, so $mL/t \le 0.10$.
+      2. $L \le 0.10 \times t / m = 0.10 \times 2 / 0.05 = 4$ µs.
+      3. So the answer is **B**.
+      4. A multiplies by $m$ instead of dividing.
+      5. C is the bound for 0.5 µs of work per access ($0.10 \times 0.5 / 0.05 = 1$ µs), not 2 µs: less work per access leaves less room to hide each miss.
+      6. D is ten times too large: it would give $0.05 \times 40 / 2 = 1.0$, a 100% slowdown.
+
+  - id: q032
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's two-tier `tiered` policy from the exercises (promote after `threshold` slow accesses; demote the least recently used fast page when full), what does `tiered([1, 1, 2, 2, 1, 2, 2, 2], 1, 2)` return?
+    code: |
+      from collections import OrderedDict
+
+      def tiered(trace, fast_capacity, threshold):
+          fast, count = OrderedDict(), {}
+          fast_hits = migrations = 0
+          for page in trace:
+              if page in fast:
+                  fast_hits += 1
+                  fast.move_to_end(page)
+                  continue
+              count[page] = count.get(page, 0) + 1
+              if count[page] >= threshold:
+                  if len(fast) >= fast_capacity:
+                      victim, _ = fast.popitem(last=False)
+                      count[victim] = 0
+                  fast[page] = True
+                  count[page] = 0
+                  migrations += 1
+          return fast_hits / len(trace), migrations
+
+      print(tiered([1, 1, 2, 2, 1, 2, 2, 2], 1, 2))
+    lang: python
+    options:
+      - '`(0.5, 2)`'
+      - '`(0.375, 3)`'
+      - '`(0.375, 2)`'
+      - '`(0.25, 1)`'
+    answer: C
+    solution: |
+      1. Fast capacity 1, threshold 2. Track `fast`, `count`, hits and migrations.
+      2. Access 1: slow, count[1] = 1.
+      3. Access 1: slow, count[1] = 2 reaches the threshold: fast is empty, promote 1, migrations = 1, count[1] = 0.
+      4. Access 2: slow, count[2] = 1.
+      5. Access 2: slow, count[2] = 2: fast is full, demote 1 (count[1] = 0), promote 2, migrations = 2.
+      6. Access 1: not in fast, count[1] = 1, below threshold, served slowly.
+      7. Accesses 2, 2, 2: fast hits, fast_hits = 3.
+      8. Result: $3/8 = 0.375$ and 2 migrations, printed as `(0.375, 2)`, **C** (checked by running it).
+      9. A counts the promoting access itself as fast; the policy serves it from the slow tier first. B counts the lone access to 1 at step 6 as a promotion, but its counter was reset on demotion. D forgets the second promotion.
+
+  - id: q033
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Which description matches **TPP** (Transparent Page Placement), deployed for CXL tiered memory?
+    options:
+      - 'On a page fault it fetches the page from another server''s DRAM over RDMA, choosing the remote slab with power-of-two choices'
+      - 'At VM start a learned model predicts how much memory the VM will never touch and places that part in a pool'
+      - 'It keeps the kernel''s LRU lists, demotes cold pages to the CXL node proactively so fast memory always has free space, and promotes a slow-tier page only after sampling shows it is hot'
+      - 'Programs use remoteable pointers so a runtime can move individual cold objects to far memory'
+    answer: C
+    solution: |
+      1. TPP's design, as the lesson describes it, is: reuse the kernel's LRU lists, **demote proactively** to keep headroom in the fast tier, and **promote only when hot**, using NUMA-balancing hint faults to sample accesses.
+      2. So the answer is **C**.
+      3. A is Infiniswap (RDMA swap with power-of-two choices).
+      4. B is Pond's untouched-memory prediction.
+      5. D is AIFM's object-granularity approach.
+
+  - id: q034
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which statements about memory-pooling savings are supported by the lesson? Select all that apply.
+    options:
+      - 'Correlated peaks, such as a diurnal peak that hits every server, erode the savings'
+      - 'Savings keep growing like $\sqrt{k}$ with pool size, so the largest possible pool is best'
+      - 'Pond pooled across rack-scale groups because a bigger pool needs longer, slower paths for little extra saving'
+      - 'If every server''s demand is identical over time, pooling saves nothing'
+      - 'The miniature overstates absolute savings because it pools all memory and treats servers as independent'
+    answer: [A, C, D, E]
+    solution: |
+      1. A is supported: statistical multiplexing depends on peaks not coinciding; with a common fluctuation, the sum's spread grows like $k$, not $\sqrt{k}$.
+      2. B is wrong twice: the *headroom* per server shrinks like $1/\sqrt{k}$, so the savings **flatten**, and large pools cost latency.
+      3. C is supported: that is Pond's design argument for small pools.
+      4. D is supported: identical demands are perfectly correlated, the extreme case in the lesson's exercise.
+      5. E is supported: the lesson says real deployments keep most memory local and demands are correlated, so measured savings were single-digit to low-double-digit per cent.
+      6. So the answer is **A, C, D, E**.
+
+  - id: q035
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A store keeps 128-byte objects, 32 per 4 KiB page, placed at random, and 2% of objects are hot. Compare the fraction of memory that must stay local under page-granularity and object-granularity management. Page granularity needs roughly how many times more fast memory?
+    options:
+      - 'About 2 times'
+      - 'About 32 times'
+      - 'About 24 times'
+      - 'About 16 times'
+    answer: C
+    solution: |
+      1. Page granularity: a page must stay local if any of its 32 objects is hot: $1 - 0.98^{32} \approx 1 - 0.524 = 0.476$, about 47.6% of pages.
+      2. Object granularity: exactly the hot objects, 2% of memory.
+      3. Ratio: $0.476 / 0.02 \approx 23.8$, about **24 times**, **C** (checked in Python).
+      4. B (32 times) would hold only if no page ever held two hot objects; the overlap makes the true fraction smaller than $32 \times 2\% = 64\%$.
+      5. A and D underestimate the dilution: with objects much smaller than pages, almost half the pages are "hot" although only one object in fifty is.
+      6. This is the hotness-dilution argument behind AIFM and behind compacting hot objects onto the same pages.
+
+  - id: q036
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      A team claims its 16-server CXL memory pool gives "30% less DRAM with under 5% slowdown". Which items belong in an evaluation that would convince you? Select all that apply.
+    options:
+      - 'Replaying real VM placement and memory-usage traces from the target fleet and reporting the correlation of demand peaks within a pool'
+      - 'Slowdown curves (slowdown against the fraction of memory in the pool) for workloads with different access patterns, with p99 latency for latency-sensitive services'
+      - 'One mean slowdown number from a uniform-random benchmark'
+      - 'Baselines including no pool, a NUMA remote socket and an RDMA-based far-memory system'
+      - 'The blast radius when a pool device fails, since it affects 16 servers'
+    answer: [A, B, D, E]
+    solution: |
+      1. A belongs: capacity savings are a fleet-level statistical claim that correlated peaks can erase, so real traces and the measured correlation are needed.
+      2. B belongs: slowdown is a curve set by the access pattern, and latency-sensitive services must be judged on their tail.
+      3. C does not belong: it is common mistake 1 (one slowdown number) and uses the pattern that hides both skew benefits and scan cliffs.
+      4. D belongs: a NUMA remote socket has similar latency and is a fair comparison point, and an RDMA design shows what CXL adds.
+      5. E belongs: memory on another device fails independently (common mistake 6), and one pool failure now hits 16 servers.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q037
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Fastswap asked whether far memory can raise **cluster** throughput. A server has 96 GB of local DRAM and ample far memory; each job has a 48 GB working set. With all of it local a job runs at full speed; with half of it local it runs 1.25 times slower. Cores are not the limit. Compared with running two fully local jobs, what does running four half-local jobs do to the server's throughput (jobs completed per hour)?
+    options:
+      - 'It lowers throughput by 25%, because each job is slower'
+      - 'It raises throughput by 60%'
+      - 'It doubles throughput'
+      - 'It leaves throughput unchanged'
+    answer: B
+    solution: |
+      1. Two fully local jobs: throughput proportional to $2 \times 1 = 2$ job-speeds.
+      2. Four half-local jobs (each 24 GB local, so 4 fit in 96 GB): each runs at speed $1/1.25 = 0.8$, total $4 \times 0.8 = 3.2$.
+      3. $3.2 / 2 = 1.6$: throughput rises by **60%**, **B**.
+      4. A looks only at the per-job slowdown, which is exactly the view Fastswap's question corrects.
+      5. C ignores the slowdown.
+      6. D has no basis in the numbers.
+      7. The lesson labels this cluster-level benefit **Emerging**: shown in simulation and small clusters, with the slowdown curve as the input to the scheduler.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Formally verified systems
+  # ------------------------------------------------------------------
+  - id: q038
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What does a machine-checked proof that a system is "formally verified" establish?
+    options:
+      - 'That the system has no bugs of any kind'
+      - 'That the implementation satisfies its specification, under the stated assumptions, with every proof step checked by a machine'
+      - 'That the system passed a very large test suite'
+      - 'That the specification describes what users want'
+    answer: B
+    solution: |
+      1. The lesson defines a formally verified system as one with a **machine-checked proof** that its **implementation satisfies a specification**.
+      2. Three things stay outside the proof: the specification, the trusted computing base, and the environment assumptions.
+      3. So the answer is **B**.
+      4. A is common mistake 1 ("verified" means "bug-free"); the EuroSys 2017 study found bugs in verified systems, all outside the verified code.
+      5. C describes testing, which samples behaviours; a proof covers all of them.
+      6. D is exactly what a proof cannot establish: the specification is trusted, not proved.
+
+  - id: q039
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      A kernel is proved in a proof assistant to refine an abstract specification. Which of these must still be **trusted**, because the proof does not cover them? Select all that apply.
+    options:
+      - 'The C functions covered by the refinement proof'
+      - 'The specification'
+      - 'The proof checker'
+      - 'An unverified compiler used to build the kernel'
+      - 'The model of the hardware the proof assumes'
+    answer: [B, C, D, E]
+    solution: |
+      1. A is not trusted: the verified code is exactly what the proof lets you stop trusting.
+      2. B must be trusted: if the specification says the wrong thing, the proof proves the wrong thing.
+      3. C must be trusted: a checker that accepts a wrong proof breaks everything; it is part of the TCB.
+      4. D must be trusted unless the compiler is itself verified (as CompCert is): it could miscompile proved code.
+      5. E must be trusted: the proof is relative to a model of the hardware.
+      6. So the answer is **B, C, D, E**.
+
+  - id: q040
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      IronFleet was verified in Dafny: the engineers wrote code plus invariants, pre- and post-conditions and lemmas, and an SMT solver discharged the proof obligations. Which of the lesson's four styles of verification is this?
+    options:
+      - 'Interactive'
+      - 'Push-button'
+      - 'Lightweight formal methods'
+      - 'Auto-active'
+    answer: D
+    solution: |
+      1. The lesson's styles, by who does the work: **interactive** (a human writes the proof, as in Isabelle or Coq), **auto-active** (a human writes code and annotations, a solver discharges the obligations, as in Dafny, Verus and F\*), **push-button** (no annotations; the system is designed so a solver can check it, as in Hyperkernel and Serval), and **lightweight** (bounded or partial checking, such as TLA+ model checking).
+      2. Code plus annotations discharged by an SMT solver is **auto-active**, **D**.
+      3. A would mean writing the proof steps by hand, as for seL4 in Isabelle/HOL.
+      4. B would need no annotations at all.
+      5. C does not produce a full proof.
+  - id: q041
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      The lesson's explicit-state model checker explores reachable states with **breadth-first** search. What does that choice buy when the invariant fails?
+    options:
+      - 'It uses less memory than depth-first search'
+      - 'It also checks states that are not reachable'
+      - 'The counterexample it returns is a shortest one: no shorter execution reaches a bad state'
+      - 'It proves the property for any number of processes'
+    answer: C
+    solution: |
+      1. Breadth-first search visits states in order of their distance (number of steps) from the initial state, and records each state's parent when first reached.
+      2. So the first bad state it meets is at minimal distance, and following parents back gives a **shortest counterexample**, **C**.
+      3. A is not the reason: BFS keeps the whole frontier and a parent map, and usually needs *more* memory than DFS.
+      4. B is false: it explores only states reachable from the initial state; checking all states is what an inductiveness check does.
+      5. D is false: a model checker checks only the instance it is given; proofs for any size need inductive invariants.
+
+  - id: q042
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What does the **small-scope hypothesis** (argued in Daniel Jackson's *Software Abstractions*) say?
+    options:
+      - 'Most bugs show up in small instances, such as two processes, three messages and one failure'
+      - 'Small programs never contain concurrency bugs'
+      - 'If a property holds for a small instance, it holds for all instances'
+      - 'Proofs should be written for small components only'
+    answer: A
+    solution: |
+      1. The hypothesis is empirical: **most bugs appear in small instances**, which is why bounded model checking finds real bugs cheaply. That is **A** (labelled Established empirically).
+      2. B is false: the lesson's broken lock has two processes and three program counters, and still has a race.
+      3. C overstates it: a clean run proves the property only for the instance checked. That is common mistake 2; to cover all sizes you need an inductive invariant.
+      4. D is not what the hypothesis is about.
+
+  - id: q043
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      An invariant $I$ is **inductive** and implies the safety property $P$. Which statements are correct? Select all that apply.
+    options:
+      - '$I$ holds in the initial state'
+      - 'For every state satisfying $I$, reachable or not, every successor also satisfies $I$'
+      - '$I$ needs to be checked only on the states a model checker reaches'
+      - '$P$ then holds in every reachable state, for any system size'
+      - '$I$ must be the same formula as $P$'
+    answer: [A, B, D]
+    solution: |
+      1. A is part of the definition: the base case of the induction.
+      2. B is the inductive step, and it quantifies over **all** states satisfying $I$, not only reachable ones.
+      3. C is false: that would only show $I$ holds on the explored instance; inductiveness is a statement about every $I$-state.
+      4. D is the payoff: every reachable state satisfies $I$ (by induction on execution length), hence $P$, with no enumeration and for any number of nodes.
+      5. E is false: the safety property is usually *not* inductive, so engineers strengthen it into a different, stronger $I$.
+      6. So the answer is **A, B, D**.
+
+  - id: q044
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A system has 20 independent on/off switches, and a step may flip any one of them. Starting from all off, how many states does an explicit-state model checker have to visit?
+    options:
+      - '20'
+      - '400'
+      - '1,048,576'
+      - '40'
+    answer: C
+    solution: |
+      1. Every combination of the 20 switches is reachable by flipping them one at a time.
+      2. That is $2^{20} = 1{,}048{,}576$ states, **C**.
+      3. A counts switches, not combinations; B is $20^2$; D is $2 \times 20$. All three grow polynomially, while the true count grows exponentially.
+      4. This is the **state explosion** problem: each extra bit of state doubles the work, which is why model checking stops at small instances.
+
+  - id: q045
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which pairings of a landmark verified system with its tool (and style) are correct, according to the lesson's table? Select all that apply.
+    options:
+      - 'seL4 microkernel: Isabelle/HOL, interactive'
+      - 'CompCert C compiler: Coq'
+      - 'Verdi (Raft-based replication): Dafny, auto-active'
+      - 'Hyperkernel: the Z3 SMT solver, push-button'
+      - 'FSCQ crash-safe file system: Coq, with Crash Hoare Logic'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is correct: seL4's C implementation refines an abstract specification, proved in Isabelle/HOL.
+      2. B is correct: CompCert's semantic preservation is proved in Coq.
+      3. C is wrong: Verdi is a **Coq** framework. Dafny was IronFleet's tool.
+      4. D is correct: Hyperkernel was verified push-button with Z3, after its interface was redesigned to fit the solver.
+      5. E is correct: FSCQ is in Coq, with crash safety as a first-class specification.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q046
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      The replicated counter from the lesson is checked against a weaker claim, "the replicas never differ by more than 2". What does the program print?
+    code: |
+      from collections import deque
+
+      def model_check(init, step, invariant):
+          parent, frontier = {init: None}, deque([init])
+          while frontier:
+              s = frontier.popleft()
+              if not invariant(s):
+                  path = []
+                  while s is not None:
+                      path.append(s); s = parent[s]
+                  return len(parent), path[::-1]
+              for t in step(s):
+                  if t not in parent:
+                      parent[t] = s; frontier.append(t)
+          return len(parent), None
+
+      def step(s):
+          a, b, in_flight = s
+          if a < 3:
+              yield (a + 1, b, in_flight + 1)
+          if in_flight:
+              yield (a, b + 1, in_flight - 1)
+
+      seen, trace = model_check((0, 0, 0), step, lambda s: abs(s[0] - s[1]) <= 2)
+      print(len(trace), trace[-1])
+    lang: python
+    options:
+      - '`3 (2, 0, 2)`'
+      - '`7 (3, 0, 3)`'
+      - '`4 (3, 0, 3)`'
+      - 'An error, because `trace` is `None`: with at most 3 increments the replicas can never differ by more than 2'
+    answer: C
+    solution: |
+      1. A violation needs $|A - B| \ge 3$. With at most 3 increments, the only way is all three increments at A before B applies any forward: $A = 3, B = 0$.
+      2. That state is reachable: $(0,0,0) \to (1,0,1) \to (2,0,2) \to (3,0,3)$. Breadth-first search finds it along this shortest path.
+      3. The trace therefore has 4 states (3 steps) and ends in `(3, 0, 3)`, so the program prints `4 (3, 0, 3)`, **C** (checked by running it).
+      4. A is the counterexample for the lesson's original claim ($\le 1$), which fails one step earlier.
+      5. B (7 states) is the length of the bank-account race from the exercises, not of this trace; BFS returns the shortest path, which here has 4 states.
+      6. D is wrong because $A = 3, B = 0$ is reachable: the bound limits increments, not the gap.
+
+  - id: q047
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's naive lock, each process tests a flag and then, in a separate step, sets it. Which interleaving does the model checker's shortest counterexample show?
+    options:
+      - 'P0 enters the critical section and leaves, then P1 enters: two steps'
+      - 'Four steps: P0 sees the flag clear, P1 sees the flag clear, P0 sets it and enters, P1 sets it and enters'
+      - 'P1 ignores the flag because it was set by P0 in the same step'
+      - 'There is no counterexample; the naive lock is safe'
+    answer: B
+    solution: |
+      1. The checker returns the trace `(0,0,False) -> (1,0,False) -> (1,1,False) -> (2,1,True) -> (2,2,True)` (states are P0's pc, P1's pc, flag), found after exploring 9 states (checked by running the lesson's code).
+      2. Step 1: P0 at pc 0 sees the flag clear and moves to pc 1. Step 2: P1 does the same; the flag is still clear because P0 has not set it yet.
+      3. Step 3: P0 sets the flag and enters (pc 2). Step 4: P1, already past its test, sets the flag and enters too: both at pc 2.
+      4. That is the classic check-then-act race, **B**: four steps, five states.
+      5. A is a legal, safe execution: one process exits before the other enters.
+      6. C misdescribes the model: only one process moves per step.
+      7. D is false; the violation is real and reachable. Peterson's algorithm is the version the checker finds safe.
+
+  - id: q048
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's lock server, a holder releases the lock by sending a grant to some node, and a node receiving a grant takes the lock. Checking whether the safety property "at most one holder" is inductive for 3 nodes, the brute-force checker prints a counterexample to induction. Which pair is it?
+    options:
+      - 'A state with no holders and no grants, whose successor has two holders'
+      - 'A state where node 2 holds the lock and a grant to node 1 is in flight; delivering the grant gives two holders'
+      - 'The initial state, whose successor violates safety'
+      - 'A reachable state with two holders'
+    answer: B
+    solution: |
+      1. The lesson's code prints `((False, False, True), frozenset({1}))` stepping to `((False, True, True), frozenset())` (checked by running it).
+      2. The first state has one holder (node 2), so it satisfies "at most one holder", and a grant to node 1 is in flight. Delivering it makes node 1 a holder too: two holders. That is **B**.
+      3. The state is **unreachable** in the real protocol (a holder only grants when it releases), but safety alone does not rule it out. That is why the invariant is strengthened to "holders plus grants in flight is exactly one".
+      4. A is impossible: with no holders and no grants, no step is enabled.
+      5. C is wrong: the initial state is not where the problem lies; CTIs are usually unreachable states.
+      6. D would violate the invariant itself, so it cannot be the first state of a CTI, which must *satisfy* the invariant.
+
+  - id: q049
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      A system starts at `0` and its only step is `s -> s + 3`. Using `is_inductive(states, init, inv, step)` from the lesson's exercise with `states = range(-20, 20)` and `init = 0`, which invariants are reported inductive? Select all that apply.
+    options:
+      - '`s % 3 == 0`'
+      - '`s <= 10`'
+      - '`s >= 0`'
+      - '`s % 2 == 0`'
+      - '`s % 3 == 0 and s >= 0`'
+    answer: [A, C, E]
+    solution: |
+      1. `is_inductive` checks `inv(init)` and then, for each sampled state satisfying `inv`, that `inv(s + 3)` holds.
+      2. A: 0 is a multiple of 3, and adding 3 keeps multiples of 3: inductive.
+      3. B: holds at 0, but the sampled state 8 satisfies it and steps to 11, which does not: **not** inductive. (It is also false of reachable states.)
+      4. C: holds at 0, and $s \ge 0$ implies $s + 3 \ge 0$: inductive.
+      5. D: holds at 0, but 0 steps to 3, which is odd: not inductive. (Here the CTI is reachable, so the invariant is simply false.)
+      6. E: a conjunction of two inductive invariants is inductive.
+      7. So the answer is **A, C, E** (checked by running the function).
+
+  - id: q050
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      In the refinement exercise, an implementation counter is split into `(committed, pending)`; "accept" adds 1 to `pending`, "commit" moves 1 from `pending` to `committed`. The abstraction function maps a state to `committed`, and the specification is a counter that goes up by one. How does an "accept" step look through the abstraction?
+    options:
+      - 'As a stutter: the abstract state does not change, which refinement allows'
+      - 'As a specification increment'
+      - 'As a violation, so the implementation does not refine the specification'
+      - 'As a decrement'
+    answer: A
+    solution: |
+      1. "Accept" changes `(c, p)` to `(c, p + 1)`; the abstraction `committed` gives `c` before and after.
+      2. An implementation step whose abstract state does not change is a **stutter**, which refinement explicitly allows: implementations take internal steps (logging, accepting, sending) for each visible abstract step. So the answer is **A**.
+      3. B describes the *commit* step, which maps `c` to `c + 1`.
+      4. C is wrong because stutters are allowed; the lesson's test says "commits are steps, accepts are stutters" and the refinement holds.
+      5. D cannot happen: neither step lowers `committed`.
+
+  - id: q051
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      In the token-ring exercise, a state is `(tokens, msgs)`: who holds a token, and to whom a token message is in flight. Which candidate invariants hold initially, are inductive, and imply safety (at most one holder), checked over all $4^n$ states for $n = 2$ to $5$? Select all that apply.
+    options:
+      - '`sum(tokens) <= 1`'
+      - '`sum(tokens) + sum(msgs) == 1`'
+      - '`sum(msgs) <= 1`'
+      - '`sum(tokens) + sum(msgs) <= 1`'
+      - '`sum(tokens) <= 1 and sum(msgs) <= 1`'
+    answer: [B, D]
+    solution: |
+      1. A is safety itself and is not inductive: one holder plus one message in flight satisfies it and steps to two holders.
+      2. B is the lesson's invariant: exactly one token exists, held or in flight. A send moves it from a node to a message, a delivery moves it back. Inductive, true initially, implies safety.
+      3. C does not imply safety (a state with two holders and no messages satisfies it), and it is not inductive either.
+      4. D is also inductive: a state with total 0 has no enabled step, and a state with total 1 behaves exactly as in B. It holds initially (total 1) and implies at most one holder. It is weaker than B but still a valid proof.
+      5. E is not inductive: one holder plus one message (to someone else) satisfies it and steps to two holders, exactly as for A.
+      6. So the answer is **B, D** (checked by brute force in Python over all states for $n = 2$ to $5$).
+
+  - id: q052
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Two withdrawals of 60 run concurrently on a balance of 100; each reads the balance, checks it is at least 60, then writes `local - 60` and pays out 60. The invariant is `balance + 60 * paid == 100`. What does the model checker's shortest counterexample look like?
+    options:
+      - '9 states: both withdrawals must finish completely, ending with balance $-20$'
+      - 'No counterexample: the check `local >= 60` stops the second withdrawal'
+      - '7 states (6 steps): both read 100, both pass the check, both write 40; it ends with balance 40 and `paid == 2`, and the balance is never negative'
+      - '4 states: one read, one check and one write already break conservation'
+    answer: C
+    solution: |
+      1. Running the exercise's model gives a 7-state trace that ends in `(3, 100, 3, 100, 40, 2)` after exploring 20 states (checked in Python).
+      2. The steps: P0 reads 100; P0 checks; P1 reads 100 (P0 has not written yet); P0 writes 40 and pays (paid 1, balance 40, conserved); P1 checks its stale local 100; P1 writes $100 - 60 = 40$ and pays (paid 2). Now $40 + 120 \ne 100$. So the answer is **C**.
+      3. A is wrong: the second write sets the balance from the stale local value, giving 40, not $-20$; that is exactly why a "balance $\ge 0$" invariant misses the bug.
+      4. B is wrong: each process checks its *own* stale copy, which is 100.
+      5. D is wrong: one complete withdrawal conserves money ($40 + 60 = 100$); the violation needs both writes.
+
+  - id: q053
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements are correct warnings from the lesson's list of common mistakes? Select all that apply.
+    options:
+      - 'A clean model-checking run with 3 nodes proves the protocol correct for 100 nodes'
+      - 'A counterexample to induction may be an unreachable state, so check reachability before reporting a bug'
+      - 'A system that does nothing satisfies safety, so liveness needs separate proofs, usually with fairness assumptions'
+      - 'A proof that cannot follow the code''s evolution becomes stale and proves nothing about the shipped system'
+      - 'Once a system is verified, its specification can no longer contain bugs'
+    answer: [B, C, D]
+    solution: |
+      1. A is mistake 2 stated as if it were true: a clean run covers only the instance and bounds checked.
+      2. B is mistake 4: a CTI satisfies the invariant but need not be reachable; usually it means the invariant needs strengthening, not that the system is wrong.
+      3. C is mistake 5.
+      4. D is mistake 6.
+      5. E is false: the specification is outside the proof and trusted; specification bugs are one place the EuroSys 2017 study found problems.
+      6. So the answer is **B, C, D**.
+
+  - id: q054
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      You audit a distributed key-value store whose consensus protocol and state machine are verified in Dafny. It also has an unverified C network shim that serialises messages, a configuration parser, a client-visible specification, and a build script. Following the evidence in the lesson, where should you look for bugs **first**?
+    options:
+      - 'The verified consensus protocol, because consensus is the hardest part'
+      - 'The unverified C network shim, where the proof''s assumptions about messages meet reality'
+      - 'The Dafny verifier''s source code'
+      - 'Nowhere: a verified system has no bugs worth looking for'
+    answer: B
+    solution: |
+      1. Fonseca and colleagues' EuroSys 2017 study of IronFleet, Verdi and Chapar found more than a dozen bugs and **none** in the verified code; they were in the unverified glue, the specifications and the tools.
+      2. The network shim is unverified, written in C, and sits exactly where the proof assumes well-formed messages and a fault model that drops but never corrupts. Fuzz and property-test it first: **B**.
+      3. A is the last place to look: bugs there are possible only through the trusted base.
+      4. C is part of the trusted base and worth a look eventually, but a large, widely used verifier is a less likely source than an unverified shim written for this system.
+      5. D is common mistake 1.
+
+  - id: q055
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      The lesson labels each way of lowering the cost of verification by how settled it is. Which labels are given correctly? Select all that apply.
+    options:
+      - 'Design for verifiability (Hyperkernel, Serval): Established'
+      - 'Lightweight methods (model checking designs, property-based testing against executable models) in industry: Established in practice'
+      - 'Language models writing the invariants and lemmas of a new systems proof: Established'
+      - 'Automatic invariant inference (I4, DistAI): Emerging, working on many textbook protocols'
+      - 'Verifying Rust with Verus and distributed-style proofs of storage systems: Emerging'
+    answer: [A, B, D, E]
+    solution: |
+      1. A matches: "verifiability is a design property", Established.
+      2. B matches: Established in practice, because these methods find most bugs at a small fraction of the cost of proof.
+      3. C is wrong: the lesson labels it **Speculative**, one of the most active frontiers. Baldur generated whole proofs for a share of theorems in an existing corpus, which is not the same as writing invariants for a new system.
+      4. D matches: Emerging; the hardest production protocols still need human insight.
+      5. E matches: Emerging, a growing set of systems verified with markedly less effort than seL4.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q056
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      For the replicated counter (state `(A, B, in_flight)`: increments apply at A and send a forward; a delivery applies one forward at B), you want to prove $B \le A$ for any number of increments. The state $(1, 1, 1)$ satisfies $B \le A$ but steps to $(1, 2, 0)$. Which invariant is inductive and implies $B \le A$?
+    options:
+      - '$B \le A$ and $\text{in\_flight} \ge 0$'
+      - '$\text{in\_flight} \le 1$'
+      - '$A - B = \text{in\_flight}$ and $\text{in\_flight} \ge 0$'
+      - '$A \le 3$'
+    answer: C
+    solution: |
+      1. An increment adds 1 to both $A$ and in-flight; a delivery adds 1 to $B$ and removes 1 from in-flight, and is enabled only when in-flight is positive. Both preserve $A - B = \text{in\_flight}$, and the guard keeps in-flight non-negative.
+      2. It holds initially at $(0,0,0)$, and implies $B \le A$ because $A - B = \text{in\_flight} \ge 0$. So the answer is **C**.
+      3. A is still not inductive: $(1, 1, 1)$ satisfies it and steps to $(1, 2, 0)$, the very CTI in the question. Adding a conjunct that does not exclude the CTI does not help.
+      4. B is not even true of reachable states: two increments before any delivery give in-flight 2.
+      5. D says nothing about $B$, so it cannot imply $B \le A$.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Serverless and the cloud
+  # ------------------------------------------------------------------
+  - id: q057
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      How does Function-as-a-Service bill a customer, according to the lesson?
+    options:
+      - 'Per provisioned machine per hour, whether busy or idle'
+      - 'Per byte of code uploaded'
+      - 'A fixed monthly fee per function, regardless of use'
+      - 'Per invocation and per unit of memory-time actually used (often GB-seconds)'
+    answer: D
+    solution: |
+      1. The platform creates instances on demand and bills **per invocation** and **per memory-time actually used**, often in GB-seconds, not per provisioned machine. That is **D**.
+      2. A describes a provisioned virtual machine, which costs the same busy or idle.
+      3. C and B are not how FaaS is priced; per-use billing is what makes serverless cheap at low or bursty utilisation.
+
+  - id: q058
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which of these are stages of a full serverless cold start, as listed in the lesson's table? Select all that apply.
+    options:
+      - 'Sandbox creation (starting a microVM or container)'
+      - 'Runtime start (booting a Python or Java virtual machine)'
+      - 'Application initialisation (the function''s own setup, such as connections or models)'
+      - 'Propagating a new DNS name for the function'
+      - 'Code and library loading'
+    answer: [A, B, C, E]
+    solution: |
+      1. The table lists, roughly in order: placement, **sandbox creation**, **runtime start**, **code and library loading**, and **application initialisation**.
+      2. So A, B, C and E are stages.
+      3. D is not: a function's address does not change per instance, and the lesson never mentions DNS.
+      4. So the answer is **A, B, C, E**.
+
+  - id: q059
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What is Firecracker's answer to the conflict between strong isolation and fast start-up?
+    options:
+      - 'A microVM: a minimal virtual machine monitor in Rust that emulates only a handful of devices, boots a guest kernel in about 125 ms and costs only a few megabytes per instance'
+      - 'Run every function in a plain container sharing the host kernel'
+      - 'Keep every function warm forever so start-up never happens'
+      - 'Run functions as WebAssembly modules in one shared process'
+    answer: A
+    solution: |
+      1. Containers start fast but share the host kernel (large attack surface); traditional VMs isolate well but boot slowly. Firecracker strips the monitor down to what a function needs: a **microVM**, **A**. It runs a major production serverless platform (Established).
+      2. B gives up isolation, the problem Firecracker set out to avoid.
+      3. C is not feasible: keeping everything warm wastes enormous memory, since most applications are invoked rarely.
+      4. D is Faasm's approach, a different design for sharing state.
+
+  - id: q060
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      With the lesson's illustrative prices (0.20 dollars per million requests plus 0.0000167 dollars per GB-second), what does one invocation of a function that runs for 250 ms with 2 GB of memory cost?
+    options:
+      - 'About 8.55 millionths of a dollar'
+      - 'About 4.38 millionths of a dollar'
+      - 'About 0.20 millionths of a dollar'
+      - 'About 8.35 millionths of a dollar'
+    answer: A
+    solution: |
+      1. Request fee: $0.20 / 10^6 = 0.20 \times 10^{-6}$ dollars.
+      2. Compute: $0.25 \text{ s} \times 2 \text{ GB} = 0.5$ GB-seconds, times $1.67 \times 10^{-5}$ gives $8.35 \times 10^{-6}$ dollars.
+      3. Total: $8.55 \times 10^{-6}$ dollars, **A** (checked in Python).
+      4. B uses 1 GB instead of 2 GB.
+      5. C counts only the request fee.
+      6. D forgets the request fee.
+
+  - id: q061
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A function takes 30 ms when warm. 2% of invocations are cold and each cold start adds 1,000 ms. What is the mean latency?
+    options:
+      - '30 ms'
+      - '49.4 ms'
+      - '50 ms'
+      - '1,030 ms'
+    answer: C
+    solution: |
+      1. Latency is a mixture: 98% at 30 ms and 2% at $30 + 1000 = 1030$ ms.
+      2. Mean $= 0.98 \times 30 + 0.02 \times 1030 = 29.4 + 20.6 = 50$ ms; equivalently $30 + 0.02 \times 1000$. So **C**.
+      3. A is the median (and the warm latency); it ignores cold starts entirely.
+      4. B adds $0.02 \times 1000$ to $0.98 \times 30$, forgetting that cold invocations also run the 30 ms of work.
+      5. D is the latency of a cold invocation, which is what p99 would be here, not the mean.
+
+  - id: q062
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Hellerstein and colleagues' *Serverless Computing: One Step Forward, Two Steps Back* (CIDR 2019) listed what the model got wrong for data-intensive work. Which complaints are on their list, as the lesson reports it? Select all that apply.
+    options:
+      - 'Functions cannot address each other directly, so all communication goes through slow storage'
+      - 'Functions have limited lifetimes'
+      - 'Per-request billing is always more expensive than virtual machines'
+      - 'Functions cannot use specialised hardware well'
+    answer: [A, B, D]
+    solution: |
+      1. A, B and D are the three complaints the lesson lists, and they set much of the research agenda (state, communication, hardware).
+      2. C is not on the list, and it is false: the lesson's break-even analysis shows serverless is cheaper below a break-even utilisation.
+      3. So the answer is **A, B, D**.
+
+  - id: q063
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Snapshots cut cold starts by restoring an already-initialised instance. What subtle problem does the lesson say snapshots introduce?
+    options:
+      - 'Every instance restored from one snapshot starts with identical memory, including random-number state and identifiers, which must be refreshed after restore'
+      - 'Snapshots can only be taken before the runtime starts'
+      - 'Restoring a snapshot always takes longer than a full cold start'
+      - 'Snapshots prevent functions from reading external storage'
+    answer: A
+    solution: |
+      1. The lesson calls it an Established pitfall: restored instances share their memory image, so random seeds and identifiers repeat unless refreshed. That is **A** (also common mistake 6).
+      2. B is false: the point of Catalyzer-style snapshots is to capture state *after* initialisation.
+      3. C is false: restore is much faster, though REAP found it is slowed by page faults that load memory one page at a time, which prefetching the recorded working set fixes.
+      4. D has no basis in the lesson.
+
+  - id: q064
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's illustrative prices, a function runs 200 ms at 1 GB, and a small VM costs 0.04 dollars per hour (29.2 dollars per 730-hour month) and serves 20 requests per second. At about what average request rate do the two cost the same per month?
+    options:
+      - 'About 5.9 requests per second'
+      - 'About 20 requests per second'
+      - 'About 3.1 requests per second'
+      - 'About 1.6 requests per second'
+    answer: C
+    solution: |
+      1. Cost per request: $0.20 \times 10^{-6} + 0.2 \times 1 \times 1.67 \times 10^{-5} = 3.54 \times 10^{-6}$ dollars.
+      2. One request per second for a month: $730 \times 3600 \times 3.54 \times 10^{-6} \approx 9.30$ dollars.
+      3. Break-even: $29.2 / 9.30 \approx 3.14$ requests per second (about 16% of the VM's capacity). So **C** (checked in Python).
+      4. A is the lesson's answer for a 100 ms function; doubling the duration nearly halves the break-even rate, as the exercise says.
+      5. B is the VM's capacity, where it is fully used.
+      6. D halves the answer again, as if the function ran 400 ms.
+
+  - id: q065
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      What does this call to the lesson's `fixed_keepalive` return?
+    code: |
+      def fixed_keepalive(times, keep):
+          cold, idle = 1, 0.0
+          for a, b in zip(times, times[1:]):
+              gap = b - a
+              if gap > keep:
+                  cold += 1
+              idle += min(gap, keep)
+          return cold, idle
+
+      print(fixed_keepalive([0, 4, 20, 23, 60], 5))
+    lang: python
+    options:
+      - '`(2, 17.0)`'
+      - '`(3, 17.0)`'
+      - '`(3, 20.0)`'
+      - '`(3, 60.0)`'
+    answer: B
+    solution: |
+      1. Start: `cold = 1` (the first invocation is always cold), `idle = 0.0`.
+      2. Gap 0 to 4 = 4: not > 5, warm; idle += min(4, 5) = 4, so idle = 4.
+      3. Gap 4 to 20 = 16: > 5, cold = 2; idle += 5, so idle = 9.
+      4. Gap 20 to 23 = 3: warm; idle += 3, so idle = 12.
+      5. Gap 23 to 60 = 37: cold = 3; idle += 5, so idle = 17.
+      6. Prints `(3, 17.0)`, **B** (checked by running it).
+      7. A forgets that the first invocation is cold.
+      8. C adds the full window after every invocation, even when the next one arrives sooner (the instance is busy again, not idle).
+      9. D adds the whole gap, as if the window were unlimited.
+
+  - id: q066
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A function takes 20 ms warm and a cold start adds 800 ms. Only 0.8% of invocations are cold. What are the 99th-percentile and the mean latency?
+    options:
+      - 'p99 = 20 ms, mean = 26.4 ms'
+      - 'p99 = 820 ms, mean = 26.4 ms'
+      - 'p99 = 20 ms, mean = 20 ms'
+      - 'p99 = 820 ms, mean = 60 ms'
+    answer: A
+    solution: |
+      1. The latency is warm with probability 0.992. The 99th percentile is cold only if more than 1% of requests are cold (the exercise's rule: cold when $q/100 > 1 - p_{\text{cold}}$, here $0.99 > 0.992$ is false). So p99 = 20 ms.
+      2. Mean $= 20 + 0.008 \times 800 = 26.4$ ms.
+      3. So **A**.
+      4. B assumes any cold starts put p99 in the cold group; that needs more than 1% cold.
+      5. C ignores cold starts in the mean, which they do raise.
+      6. D uses the lesson's 5% example instead of 0.8%.
+      7. The step shape of a two-point mixture is why a small change in the cold-start rate (here from 0.8% to just over 1%) can move p99 from 20 ms to 820 ms.
+
+  - id: q067
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements describe the hybrid histogram keep-alive policy of *Serverless in the Wild* (USENIX ATC 2020), as the lesson presents it? Select all that apply.
+    options:
+      - 'It learns each application''s distribution of idle times between invocations'
+      - 'It always keeps the instance warm for 10 minutes after each invocation'
+      - 'It unloads after an invocation, pre-warms shortly before the 5th percentile of idle times, and keeps the instance until about the 99th percentile'
+      - 'When the histogram is not yet representative, it falls back to a fixed window'
+    answer: [A, C, D]
+    solution: |
+      1. A is right: per-application idle-time histograms are the core of the policy.
+      2. B is wrong: that is the fixed 10-minute policy the paper improves on.
+      3. C is right: unload, pre-warm before the 5th percentile, keep until about the 99th; a periodic app is loaded just before it is needed and not otherwise.
+      4. D is right: with too few samples it uses a fixed window (and a time-series forecast for very long idle times).
+      5. So the answer is **A, C, D**.
+
+  - id: q068
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      An application's idle-time history is ten gaps of exactly 20 minutes, so the exercise's `windows(history)` returns `prewarm = 18.0` and `keep_until = 22.0` (5th and 99th percentiles with a 10% margin). Then the gaps `[20, 25, 15, 21]` arrive. What does `evaluate([20, 25, 15, 21], 18.0, 22.0)` return as `(warm_count, idle_minutes)`?
+    options:
+      - '`(2, 9.0)`'
+      - '`(3, 9.0)`'
+      - '`(2, 11.0)`'
+      - '`(4, 16.0)`'
+    answer: A
+    solution: |
+      1. A gap is warm if `18 <= gap <= 22`; idle time per gap is `max(0, min(gap, 22) - 18)`.
+      2. Gap 20: warm; idle $20 - 18 = 2$.
+      3. Gap 25: too late, the instance was unloaded at 22, cold; idle $22 - 18 = 4$ (the whole window).
+      4. Gap 15: too early, the instance was not yet loaded, cold; idle $\max(0, 15 - 18) = 0$.
+      5. Gap 21: warm; idle $21 - 18 = 3$.
+      6. Warm count 2, idle $2 + 4 + 0 + 3 = 9$, so **A** (checked by running the exercise solution).
+      7. B counts the 25-minute gap as warm. C counts idle time from 18 to 25 for the late arrival, ignoring that the instance was unloaded at 22. D treats every gap as warm with idle time from the pre-warm point.
+
+  - id: q069
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which pairings of a stateful-serverless system with its key idea are correct? Select all that apply.
+    options:
+      - 'Pocket: elastic ephemeral storage right-sized for each job''s throughput and capacity'
+      - 'Cloudburst: a cache next to each function executor, kept consistent with an autoscaling key-value store'
+      - 'Boki: a fast shared log as the basis for durable workflows, transactions and queues'
+      - 'Faasm: one Firecracker microVM per function to share memory'
+      - 'Beldi: logging each step''s effects so a workflow survives crashes and retries without repeating side effects'
+    answer: [A, B, C, E]
+    solution: |
+      1. A, B, C and E match the lesson's list.
+      2. D is wrong: Faasm runs functions as **WebAssembly modules** that can share memory regions safely within one process. That is lighter than a microVM per function, which could not share memory directly.
+      3. The lesson labels this whole area Emerging: large gains in each setting, no consensus design.
+      4. So the answer is **A, B, C, E**.
+
+  - id: q070
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      A serverless sort shuffles 200 GB through object storage. Each worker moves data at 0.1 GB/s, and storage allows 3,500 requests per second. Using the exercise's model (time is the larger of `2 * data_gb / n / worker_gbps` and `2 * n * n / max_rps`), which worker count among 50, 100, 150, 200 and 400 finishes fastest?
+    options:
+      - '100'
+      - '150'
+      - '400'
+      - '200'
+    answer: D
+    solution: |
+      1. Bandwidth time falls like $1/n$; request time grows like $n^2$. They cross at $n = (D R / b)^{1/3} = (200 \times 3500 / 0.1)^{1/3} \approx 191$.
+      2. $n = 50$: $\max(80, 1.4) = 80$ s. $n = 100$: $\max(40, 5.7) = 40$ s. $n = 150$: $\max(26.7, 12.9) = 26.7$ s.
+      3. $n = 200$: $\max(20, 22.9) = 22.9$ s. $n = 400$: $\max(10, 91.4) = 91.4$ s.
+      4. The minimum is at **200 workers** (22.9 s), **D** (checked in Python).
+      5. A is the lesson's answer for 100 GB; doubling the data moves the crossover up by a factor of $2^{1/3}$.
+      6. B is still bandwidth-limited. C is deep in the quadratic request-limited regime.
+
+  - id: q071
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      A timer triggers a function exactly every 30 minutes. Which statements are correct? Select all that apply.
+    options:
+      - 'Under a fixed 10-minute keep-alive, every invocation after the first is a cold start'
+      - 'Under a fixed 10-minute keep-alive, each run still wastes 10 minutes of idle memory'
+      - 'A fixed 30-minute window makes every later run warm but keeps the instance idle for the whole gap'
+      - 'The hybrid histogram policy would unload right after each run and pre-warm shortly before the 30-minute mark'
+      - 'A fixed 20-minute window makes every later run warm'
+    answer: [A, B, C, D]
+    solution: |
+      1. A: the instance is evicted 10 minutes after each run, and the next run comes 20 minutes later, cold.
+      2. B: it pays 10 minutes of memory per period and gets nothing for it, the worst of both.
+      3. C: matches the exercise (`fixed_keepalive([0, 30, 60, 90], 30)` gives 1 cold start and 90 idle minutes).
+      4. D: the histogram of idle times is concentrated at 30 minutes, giving a narrow window such as 27 to 33 minutes.
+      5. E is wrong: 20 minutes is still shorter than the 30-minute gap, so every run stays cold.
+      6. So the answer is **A, B, C, D**.
+
+  - id: q072
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      A function runs 20 ms warm; cold starts add 800 ms and happen on 3% of invocations. Option X halves the cold-start rate to 1.5% with a smarter keep-alive policy. Option Y uses snapshots to cut the cold-start penalty to 80 ms, at the same 3% rate. Which option improves the p99 latency?
+    options:
+      - 'Only X: fewer cold starts always improve every percentile'
+      - 'Both, by about the same amount'
+      - 'Only Y: p99 falls from 820 ms to 100 ms, while under X more than 1% of requests are still cold, so p99 stays 820 ms'
+      - 'Neither: p99 is set by the warm latency'
+    answer: C
+    solution: |
+      1. p99 is cold whenever more than 1% of requests are cold.
+      2. Under X, 1.5% are cold, still more than 1%: p99 stays at $20 + 800 = 820$ ms (the mean falls from 44 ms to 32 ms).
+      3. Under Y, 3% are cold but each costs only 80 ms: p99 $= 20 + 80 = 100$ ms.
+      4. So only Y helps p99, **C**. The lesson's point: keep-alive reduces *how often*, snapshots reduce *how much*; when cold starts are more frequent than the percentile you care about, only the second helps that percentile.
+      5. A is wrong because of the step shape of the mixture. B and D are contradicted by the numbers.
+
+  - id: q073
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      A start-up's API on functions has grown to a steady 300 requests per second by day and 50 at night, with p99 complaints during deploys. The team wants to move everything to provisioned VMs. Which steps reflect the lesson's model answer? Select all that apply.
+    options:
+      - 'Measure the cold-start rate separately for normal operation and for the minutes after each deploy'
+      - 'Consider hybrids: provisioned (pre-warmed) concurrency for the base load, or VMs for the base load with functions for bursts'
+      - 'Decide from the median latency, since it reflects the typical user'
+      - 'If the p99 problem is deploy-time cold starts, fix the deploy process first, since it is cheaper than a migration'
+      - 'Stay on functions regardless, because serverless has no idle cost and is therefore always cheaper'
+    answer: [A, B, D]
+    solution: |
+      1. A is right: a deploy replaces every warm instance, causing a burst of cold starts.
+      2. B is right: both hybrids appear in the model answer.
+      3. C is wrong: cold starts live in the tail; the median hides them (common mistake 1).
+      4. D is right: rolling deploys that warm new instances first are cheaper than migrating.
+      5. E is wrong: at steady high load, utilisation of the base is well above the break-even point, where VMs are cheaper.
+      6. So the answer is **A, B, D**.
+
+  - id: q074
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      In the exercise's shuffle model there are `2 * n * n` storage requests. At 0.000005 dollars per request, what is the request cost of one shuffle with 200 workers, and with 400 workers?
+    options:
+      - '0.40 dollars and 0.80 dollars'
+      - '0.40 dollars and 1.60 dollars'
+      - '0.20 dollars and 0.40 dollars'
+      - '0.002 dollars and 0.004 dollars'
+    answer: B
+    solution: |
+      1. 200 workers: $2 \times 200^2 = 80{,}000$ requests, times $5 \times 10^{-6}$ gives **0.40 dollars**.
+      2. 400 workers: $2 \times 400^2 = 320{,}000$ requests, **1.60 dollars**.
+      3. So **B** (checked in Python). Doubling the workers quadruples the request cost, the $O(N^2)$ of a shuffle through storage.
+      4. A scales the cost linearly with $n$.
+      5. C forgets the factor 2 (each worker both writes and reads $n$ partitions) and also scales linearly.
+      6. D counts $2n$ requests instead of $2n^2$.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Energy and sustainable computing
+  # ------------------------------------------------------------------
+  - id: q075
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      What did Barroso and Hölzle's *The Case for Energy-Proportional Computing* (2007) observe and call for?
+    options:
+      - 'Servers spend most time at 10% to 50% utilisation yet drew about half their peak power when idle, so they should draw power proportional to load'
+      - 'Servers run at full utilisation most of the time, so peak efficiency is all that matters'
+      - 'Cooling uses more power than the servers, so PUE should be minimised'
+      - 'Processors should always run at their lowest frequency to save energy'
+    answer: A
+    solution: |
+      1. The paper observed that servers spend most of their time between 10% and 50% utilisation (headroom for peaks and failures), while drawing about half their peak power when idle: least efficient exactly where they spend most time.
+      2. It called for **energy-proportional** machines whose power is proportional to load. That is **A**.
+      3. B contradicts the observation about utilisation.
+      4. C is about the building, a separate metric, and is not the paper's claim.
+      5. D is wrong: with large static power, running slowly wastes energy (race-to-idle).
+
+  - id: q076
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A facility draws 1.3 MW in total, of which 1.0 MW reaches the IT equipment. What is its PUE?
+    options:
+      - '1.3'
+      - '0.77'
+      - '0.3'
+      - '2.3'
+    answer: A
+    solution: |
+      1. **PUE** = total facility power / power delivered to IT equipment $= 1.3 / 1.0 = 1.3$. So **A**.
+      2. B inverts the ratio; PUE is always at least 1.
+      3. C is the overhead alone (cooling, conversion, lighting), not the ratio.
+      4. D adds instead of dividing.
+
+  - id: q077
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about power usage effectiveness (PUE) are correct, according to the lesson? Select all that apply.
+    options:
+      - 'A data centre full of idle servers can have an excellent PUE'
+      - 'Efficient large data centres report values close to 1.1'
+      - 'A low PUE shows that the servers are doing useful work'
+      - 'Cooling, power conversion and lighting push PUE above 1'
+    answer: [A, B, D]
+    solution: |
+      1. A is right: PUE's blind spot. It rewards efficient cooling and says nothing about useful work.
+      2. B is right; older or smaller facilities are often far higher.
+      3. C is wrong for the same reason as A; the lesson's common mistake 3 is optimising PUE instead of energy per unit of useful work.
+      4. D is right: those overheads are the numerator's excess over IT power.
+      5. So the answer is **A, B, D**.
+
+  - id: q078
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A server idles at 30% of its peak power, and power is linear in utilisation. At 20% utilisation, what is its energy efficiency (work per joule) relative to its efficiency at full load?
+    options:
+      - 'About 20%'
+      - 'About 44%'
+      - 'About 67%'
+      - 'About 45%'
+    answer: D
+    solution: |
+      1. Power at $u = 0.2$: $P = 0.3 + 0.7 \times 0.2 = 0.44$ of peak.
+      2. Work per unit power: $0.2 / 0.44 \approx 0.455$; at full load it is $1/1$.
+      3. Relative efficiency $\approx 45\%$, **D** (checked in Python).
+      4. A confuses utilisation with efficiency; that would be true only if the server drew full power at every load.
+      5. B is the power level (44% of peak), not the efficiency.
+      6. C has no basis in the model.
+
+  - id: q079
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Which pair of definitions of the two kinds of carbon matches the lesson?
+    options:
+      - 'Operational: electricity used times the grid''s carbon intensity. Embodied: released in manufacturing and building, amortised over the hardware''s lifetime'
+      - 'Operational: carbon from manufacturing servers. Embodied: carbon from the electricity they use'
+      - 'Operational: carbon from cooling only. Embodied: carbon from computing only'
+      - 'Operational: carbon of jobs that run in the daytime. Embodied: carbon of jobs that run at night'
+    answer: A
+    solution: |
+      1. **Operational carbon** = energy used × carbon intensity of the grid (grams CO2e per kWh), which varies by region and hour.
+      2. **Embodied carbon** is released making chips, servers and buildings, amortised over the hardware's life.
+      3. So **A**. B swaps them. C and D split carbon along lines the lesson never uses.
+
+  - id: q080
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Carbon-aware temporal shifting works for jobs that have **slack**. Which jobs does the lesson name as typically having slack? Select all that apply.
+    options:
+      - 'Batch analytics'
+      - 'An interactive web request waiting for a reply'
+      - 'Model training'
+      - 'Backups'
+    answer: [A, C, D]
+    solution: |
+      1. The lesson names batch analytics, model training and backups as jobs that can be delayed or moved to when or where electricity is cleaner. So A, C and D.
+      2. B is wrong: an interactive request must be served now; delaying it by hours would break its latency target.
+      3. So the answer is **A, C, D**.
+  - id: q081
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      In the lesson's DVFS model, the energy of a task is $E(f) = P_s W / f + k W f^2$, minimised at $f^* = (P_s / 2k)^{1/3}$. With static power $P_s = 16$ and $k = 1$ (arbitrary units), what is $f^*$?
+    options:
+      - '8'
+      - '2'
+      - '2.52'
+      - '4'
+    answer: B
+    solution: |
+      1. $f^* = (P_s / 2k)^{1/3} = (16 / 2)^{1/3} = 8^{1/3} = 2$. So **B**.
+      2. A is $P_s / 2k$ without the cube root.
+      3. C is $16^{1/3}$, forgetting the factor 2 from differentiating $k W f^2$.
+      4. D is $\sqrt{16}$, the wrong root.
+      5. Derivation check: $dE/df = -P_s W / f^2 + 2 k W f = 0$ gives $f^3 = P_s / 2k$.
+
+  - id: q082
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Continue with $E(f) = P_s W / f + k W f^2$, $P_s = 16$, $k = 1$ and $W = 1$. Compare running at $f = 1$, $f = 2$ and $f = 4$. Which statement is correct?
+    options:
+      - '$f = 1$ uses least energy, because slower is always greener'
+      - '$f = 4$ uses least energy, because it finishes fastest'
+      - 'All three use the same energy, because the work is the same'
+      - '$f = 2$ uses least energy (12); $f = 1$ costs 17 because static power is paid for longer, and $f = 4$ costs 20 because dynamic power grows as $f^3$'
+    answer: D
+    solution: |
+      1. $E(1) = 16/1 + 1 = 17$.
+      2. $E(2) = 16/2 + 4 = 12$.
+      3. $E(4) = 16/4 + 16 = 20$.
+      4. The minimum is at $f = 2 = f^*$, so **D**.
+      5. A is common mistake 4 ("slower is always greener"): below $f^*$, static energy over the longer run time dominates.
+      6. B ignores the $f^2$ growth of dynamic energy per unit of work.
+      7. C ignores that energy is power times time, and both depend on $f$.
+
+  - id: q083
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's GPU profile for 10,000 iterations, `(limit W, iterations/s, average power W)` = (300, 10.0, 290), (250, 9.6, 245), (200, 8.8, 198), (150, 6.4, 150), (100, 4.2, 100), which power limit minimises the Zeus cost $\eta E + (1-\eta) P_{\max} T$ with $\eta = 0.4$ and $P_{\max} = 300$ W?
+    options:
+      - '300 W'
+      - '200 W'
+      - '250 W'
+      - '150 W'
+    answer: C
+    solution: |
+      1. Times $T = 10000/\text{throughput}$: 1000, 1041.7, 1136.4, 1562.5, 2381.0 s. Energies $E = P T$: 290.0, 255.2, 225.0, 234.4, 238.1 kJ.
+      2. Cost $= 0.4 E + 0.6 \times 300 \times T$:
+      3. 300 W: $0.4 \times 290000 + 180 \times 1000 = 296{,}000$.
+      4. 250 W: $0.4 \times 255208 + 180 \times 1041.7 \approx 289{,}583$.
+      5. 200 W: $0.4 \times 225000 + 180 \times 1136.4 \approx 294{,}545$.
+      6. 150 W: about 375,000; 100 W: about 523,810.
+      7. The minimum is at **250 W**, **C** (checked in Python).
+      8. A would win for small $\eta$ (time matters most; it wins up to $\eta = 0.25$). B wins at $\eta = 0.5$ and above, where energy weighs more. D is dominated: it is slower *and* uses more energy than 200 W.
+
+  - id: q084
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      A different job is profiled for 12,000 iterations: (300 W, 12.0 it/s, 280 W), (250 W, 11.5 it/s, 240 W), (200 W, 10.0 it/s, 200 W), (150 W, 8.0 it/s, 160 W), (100 W, 5.0 it/s, 100 W). Which statements are correct? Select all that apply.
+    options:
+      - 'The energy-time Pareto frontier consists of the 300, 250 and 200 W settings'
+      - 'The 150 W and 100 W settings are dominated by 200 W: the same energy (240 kJ) but more time'
+      - 'With $\eta = 0.5$ and $P_{\max} = 300$ W, the Zeus cost is lowest at 250 W'
+      - 'Lowering the power limit always lowers the job''s energy'
+    answer: [A, B, C]
+    solution: |
+      1. Times $12000/\text{throughput}$: 1000, 1043.5, 1200, 1500, 2400 s. Energies: 280.0, 250.4, 240.0, 240.0, 240.0 kJ.
+      2. A is true: 300 W is fastest; 250 W trades a little time for energy; 200 W reaches the minimum energy. None is dominated.
+      3. B is true: 150 and 100 W use exactly 240 kJ, like 200 W, but take longer, so 200 W dominates them.
+      4. C is true: costs $0.5 E + 150 T$ are 290,000, about 281,739, 300,000, 345,000 and 480,000; the minimum is 250 W.
+      5. D is false: below 200 W the energy stops falling, the same interior minimum as in the DVFS model.
+      6. So the answer is **A, B, C** (checked in Python with the exercise's `pareto` and `zeus_choice`).
+
+  - id: q085
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Old servers draw 500 W each on average; replacements do the same work at 300 W but carry 2,000 kg CO2e of embodied carbon each. The data centre's PUE is 1.5. Which statements are correct? Select all that apply.
+    options:
+      - 'Each replacement saves about 2,628 kWh per year at the meter'
+      - 'On a 400 g/kWh grid the embodied carbon is repaid in about 1.9 years'
+      - 'On a 50 g/kWh grid the payback is about 15 years, likely longer than the server''s life'
+      - 'The payback time does not depend on the grid''s carbon intensity'
+    answer: [A, B, C]
+    solution: |
+      1. Power saved: 200 W, times PUE 1.5 gives 300 W at the meter; per year $0.3 \times 8760 = 2628$ kWh. A is true.
+      2. At 400 g/kWh: $2628 \times 0.4 = 1051$ kg CO2e saved per year; payback $2000 / 1051 \approx 1.9$ years. B is true.
+      3. At 50 g/kWh: $2628 \times 0.05 \approx 131$ kg per year; payback $\approx 15.2$ years. C is true: keeping the old servers is then the lower-carbon choice.
+      4. D is false: the saving is proportional to intensity, so the payback is inversely proportional to it. That is the Chasing Carbon argument: as electricity gets cleaner, embodied carbon dominates.
+      5. So the answer is **A, B, C** (checked with the lesson's `payback_years` function).
+
+  - id: q086
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A job uses a 2 kW machine fully for 5 hours on a grid at 300 g/kWh, in a data centre with PUE 1.25. The machine's embodied carbon is 2,190 kg, amortised linearly over 5 years (8,760 hours per year). What is the job's total carbon, operational plus embodied?
+    options:
+      - 'About 3.0 kg'
+      - 'About 3.75 kg'
+      - 'About 4.0 kg'
+      - 'About 6.0 kg'
+    answer: C
+    solution: |
+      1. Energy at the meter: $2 \text{ kW} \times 5 \text{ h} \times 1.25 = 12.5$ kWh.
+      2. Operational: $12.5 \times 0.3 = 3.75$ kg CO2e.
+      3. Embodied share: $2190 \times 5 / (5 \times 8760) = 0.25$ kg.
+      4. Total $= 4.0$ kg, **C** (checked in Python with the exercise functions).
+      5. A forgets PUE and the embodied share ($10 \times 0.3 = 3.0$).
+      6. B is operational carbon alone; on cleaner grids the omitted embodied share becomes the larger part.
+      7. D has no basis in the numbers.
+
+  - id: q087
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about power oversubscription match the lesson (Fan, Weber and Barroso, and the lesson's 2,000-server miniature)? Select all that apply.
+    options:
+      - 'The aggregate power of a large group of servers stays well below the sum of their individual peaks'
+      - 'Oversubscription is safe only if all servers peak at the same time'
+      - 'In the miniature, a rack of 40 servers peaks at about 80% of nameplate, so about a quarter more servers fit the same budget'
+      - 'Beyond the rack the gain flattens, because a shared daily cycle makes servers busy at the same time of day'
+      - 'Power capping throttles servers when the aggregate approaches the limit, handling rare excursions'
+    answer: [A, C, D, E]
+    solution: |
+      1. A is the measured finding: machines peak at different times.
+      2. B is backwards: simultaneous peaks are exactly what would make oversubscription unsafe.
+      3. C matches the miniature's output; $1/0.8 = 1.25$.
+      4. D matches: correlated load limits multiplexing, the same lesson as memory pooling.
+      5. E matches: oversubscription with capping is standard practice (Established).
+      6. So the answer is **A, C, D, E**.
+
+  - id: q088
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Using the exercise's `best_start`, a 3-hour job arrives at hour 0. What does the program print?
+    code: |
+      def best_start(intensity, arrive, duration, slack):
+          return min(range(arrive, arrive + slack + 1),
+                     key=lambda s: sum(intensity[s:s + duration]))
+
+      sig = [6, 4, 3, 2, 2, 5, 1, 1, 4]
+      print(best_start(sig, 0, 3, 5), best_start(sig, 0, 3, 6))
+    lang: python
+    options:
+      - '`5 6`'
+      - '`2 2`'
+      - '`3 6`'
+      - '`2 6`'
+    answer: D
+    solution: |
+      1. Window sums of length 3 by start: start 0: $6+4+3 = 13$; 1: $4+3+2 = 9$; 2: $3+2+2 = 7$; 3: $2+2+5 = 9$; 4: $2+5+1 = 8$; 5: $5+1+1 = 7$; 6: $1+1+4 = 6$.
+      2. With slack 5, candidates are starts 0 to 5. The minimum sum is 7, reached at starts 2 and 5. `min` returns the **first** minimum, so the answer is 2.
+      3. With slack 6, start 6 (sum 6) is also allowed and wins.
+      4. The program prints `2 6`, **D** (checked by running it).
+      5. A picks the later of the tied starts; `min` keeps the earliest.
+      6. B misses that start 6 is inside the slack window `range(0, 7)`.
+      7. C picks start 3, whose window includes the 5 at hour 5.
+
+  - id: q089
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      A paper claims its carbon-aware scheduler cuts batch emissions by 40%. It replays one month from one cluster, uses hourly **average** intensity for one region with perfect knowledge of the future, lets every job wait up to 48 hours, and counts only operational carbon. Which criticisms follow from the lesson? Select all that apply.
+    options:
+      - 'The emissions avoided depend on the marginal generator, which average intensity can misrepresent'
+      - 'Perfect foresight inflates savings; real schedulers use forecasts with errors'
+      - '48 hours of slack for every job is unrealistic, and savings depend strongly on slack'
+      - 'Counting embodied carbon would only make the saving larger, so omitting it is conservative'
+      - 'One region and one month cannot show how results vary across grid mixes and seasons'
+    answer: [A, B, C, E]
+    solution: |
+      1. A, B, C and E are weaknesses in the lesson's model answer.
+      2. D is wrong: shifting load concentrates it into clean hours and raises peak demand; if extra servers are needed to absorb it, their **embodied** carbon must be *added*, which shrinks the net saving.
+      3. So the answer is **A, B, C, E**.
+
+  - id: q090
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Three sampled servers have these power traces (watts, repeating): server 0 `[100, 300, 200, 100]`, server 1 `[300, 100, 100, 200]`, server 2 `[200, 200, 300, 100]`. Each peaks at 300 W. New servers repeat the sample in order (server `i` uses trace `i % 3`). How many servers fit a 1,500 W budget if the summed power must never exceed it, compared with nameplate provisioning?
+    options:
+      - '7 servers, against 5 with nameplate provisioning'
+      - '5 servers, the same as nameplate provisioning'
+      - '6 servers, against 5 with nameplate provisioning'
+      - '15 servers, because the average power is 100 W'
+    answer: A
+    solution: |
+      1. Nameplate: $\lfloor 1500 / 300 \rfloor = 5$.
+      2. Add servers one at a time and track the peak of the summed trace: 1 server peaks at 300; 2 at 400; 3 at 600; 4 at 900; 5 at 1,000; 6 at 1,200; 7 sums to `[1300, 1500, 1400, 900]`, peak 1,500, still within the budget; 8 peaks at 1,600, over it.
+      3. So 7 servers fit, 40% more than nameplate, **A** (checked with the exercise's `servers_for_budget`).
+      4. B assumes aligned peaks; these traces peak at different times.
+      5. C stops one server early: 1,500 W exactly is allowed ("within the budget").
+      6. D uses an average that is wrong (the mean is about 183 W) and, more importantly, provisions for the mean instead of the peak.
+
+  - id: q091
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A scheduler moves a flexible job from night to noon because the grid's **average** intensity falls from 450 to 250 g/kWh, and reports a 44% saving. Suppose that at both hours the extra load is met by the same gas plant at 400 g/kWh. What is the job's real saving?
+    options:
+      - 'About 44%, as reported'
+      - 'About 11%'
+      - 'More than 44%, because solar is cheapest at noon'
+      - 'About zero: the marginal generator is the same at both hours'
+    answer: D
+    solution: |
+      1. The emissions caused by *extra* load are set by the **marginal** generator that supplies it, here a 400 g/kWh gas plant at both hours.
+      2. Moving the job changes nothing about which plant serves it, so the real saving is about zero, **D**.
+      3. A uses average intensity: common mistake 1, which the lesson says can differ greatly from the marginal value.
+      4. B is $1 - 400/450$, mixing a marginal value at one hour with an average at the other.
+      5. C confuses price with carbon and still uses averages.
+      6. Real grids are rarely this extreme, but the example shows why an evaluation must say which signal it uses.
+
+  - id: q092
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which of these subtler claims are supported by the lesson? Select all that apply.
+    options:
+      - 'Better energy proportionality makes power oversubscription harder, because a proportional fleet swings further between quiet and busy'
+      - 'Lowering a GPU''s power limit below its energy-optimal point can raise the job''s energy'
+      - 'On a very clean grid operational carbon dominates, so replacing working servers early always lowers total carbon'
+      - 'Cheaper or greener computing can raise total demand (the Jevons paradox), so a per-job saving need not reduce total emissions'
+      - 'Savings from temporal shifting keep growing in proportion to slack, even beyond a day'
+    answer: [A, B, D]
+    solution: |
+      1. A is supported: the idle floor compresses the range of power; removing it widens the swing that the budget must cover.
+      2. B is supported: in the lesson's profile, 100 W uses more energy than 200 W because the job slows so much.
+      3. C is backwards: on clean grids **embodied** carbon dominates, and early replacement can raise total carbon (Chasing Carbon, Junkyard Computing).
+      4. D is supported: common mistake 6, rebound.
+      5. E is false: savings grow until the slack spans a whole day; after that the cleanest hours are already in reach and only slower weekly variation helps.
+      6. So the answer is **A, B, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Open problems seminar
+  # ------------------------------------------------------------------
+  - id: q093
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      The lesson names three places systems research problems come from. Which example is a **changed assumption**?
+    options:
+      - 'A cluster stays overloaded after its load has dropped'
+      - 'Networks became faster than memory buses, so disaggregating memory became plausible'
+      - 'MicroVMs now start in a fraction of a second'
+      - 'A disk keeps working but runs far slower than its specification'
+    answer: B
+    solution: |
+      1. A **changed assumption** is a design that was right for its time until the hardware or workload changed. Faster networks changing what disaggregation costs is the lesson's own example, **B**.
+      2. A and D are **anomalies in production**: behaviour nobody designed (metastability and fail-slow hardware).
+      3. C is a **new capability**: something that was too expensive before and is now cheap.
+
+  - id: q094
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      In Bronson and colleagues' description of a metastable failure, what is the **sustaining effect**?
+    options:
+      - 'The load spike or fault that first pushes the system out of its stable state'
+      - 'The spare capacity the system had before the failure'
+      - 'The operator action, such as shedding load, that finally restores the system'
+      - 'A mechanism, usually retries, that keeps the system overloaded after the trigger is gone'
+    answer: D
+    solution: |
+      1. A metastable failure needs a **trigger** (A), a **vulnerable** state, and a **sustaining effect** that keeps the bad state going after the trigger has gone. Retries are the usual one; cache misses or garbage collection can play the role too. So **D**.
+      2. C is the recovery, not part of the failure; the defining property is that the system does *not* recover without it.
+      3. B is what makes a system less vulnerable: running close to capacity is what makes it fragile.
+
+  - id: q095
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which are fields of the lesson's one-page **problem card**, written before any code? Select all that apply.
+    options:
+      - 'Trend or anomaly'
+      - 'Assumption broken'
+      - 'Hypothesis'
+      - 'List of features the prototype will implement'
+      - 'What would change your mind'
+    answer: [A, B, C, E]
+    solution: |
+      1. The card's fields are: trend or anomaly, assumption broken, hypothesis, measurable claim, cheapest test, and what would change your mind.
+      2. A, B, C and E are on it. The lesson says the last row matters most: a hypothesis that no result could refute is not a research question.
+      3. D is not a field: a feature list starts from a solution, which is common mistake 1 of the lesson.
+      4. So the answer is **A, B, C, E**.
+
+  - id: q096
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which failure modes in the lesson can go unnoticed by a component's own health checks? Select all that apply.
+    options:
+      - 'Gray failure: a component partly broken (dropping some packets, slow for some requests) while reporting itself healthy'
+      - 'Fail-slow hardware: disks, network cards or processors that keep working but far slower than specified'
+      - 'Silent data corruption: a mercurial core computing wrong results without crashing'
+      - 'A clean fail-stop crash of a whole machine'
+    answer: [A, B, C]
+    solution: |
+      1. A: gray failure's key idea is **differential observability**; the detector and the application see different things.
+      2. B: fail-slow components keep "working", so systems designed for fail-stop faults do not react.
+      3. C: a core that computes wrong answers does not crash, so liveness checks pass.
+      4. D is the easy case: a crashed machine stops answering, which health checks are built to detect.
+      5. So the answer is **A, B, C**. The lesson's summary says these failures need comparisons from the client's view and robust statistics.
+
+  - id: q097
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      The lesson labels each cross-cutting problem by maturity. Which labels are given correctly? Select all that apply.
+    options:
+      - 'That fail-slow hardware happens in large production systems: Established'
+      - 'General methods to predict or prevent metastable failures: Established'
+      - 'Learned systems components (learned indexes, learned schedulers) beating carefully tuned classic ones: Emerging, debated'
+      - 'Language models as operators or designers of systems: Speculative, many demonstrations and few careful evaluations'
+    answer: [A, C, D]
+    solution: |
+      1. A is right: Fail-Slow at Scale collected cases from many deployments; *how to handle* it is Emerging.
+      2. B is wrong: the phenomenon is well documented, but general methods to predict or prevent it are **not**; the lesson labels metastability Emerging.
+      3. C is right.
+      4. D is right.
+      5. So the answer is **A, C, D**.
+
+  - id: q098
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which practices are among the lesson's five rules for evaluating a prototype? Select all that apply.
+    options:
+      - 'Compare with the best existing approach, tuned as carefully as yours'
+      - 'Turn each part of the design off in turn to measure what it contributes'
+      - 'Drop runs that look like outliers so the means are cleaner'
+      - 'Vary the parameters you guessed and show where your idea stops winning'
+      - 'Run each configuration several times and report confidence intervals for differences'
+    answer: [A, B, D, E]
+    solution: |
+      1. The five rules: strong baselines (A), ablations (B), repetitions and intervals (E), the right metric at the right percentile, and sensitivity (D).
+      2. C is not a rule; it is a way evaluations go wrong. The project guide says never to drop a run because it looks wrong without reporting it and the reason.
+      3. So the answer is **A, B, D, E**.
+
+  - id: q099
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Runs of a benchmark vary with standard deviation $\sigma = 5$ requests per second. Using the lesson's rule of thumb, what is the 95% confidence half-width of the mean of 25 runs?
+    options:
+      - '0.2'
+      - '0.39'
+      - '1.96'
+      - '9.8'
+    answer: C
+    solution: |
+      1. Half-width $\approx 1.96 \sigma / \sqrt{n} = 1.96 \times 5 / \sqrt{25} = 1.96 \times 5 / 5 = 1.96$. So **C**.
+      2. A is $\sigma / n = 5/25$, dividing by $n$ instead of $\sqrt{n}$ and dropping the 1.96.
+      3. B is $1.96 \times 5 / 25$, dividing by $n$ instead of $\sqrt{n}$.
+      4. D is $1.96 \times 5$, the half-width for a single run.
+  - id: q100
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Runs vary with $\sigma = 6\%$. Using the exercise's `runs_needed(sigma, target)` (the smallest $n$ with $1.96 \sigma / \sqrt{n} \le \text{target}$), how many runs give a 95% half-width of at most 1.5%?
+    options:
+      - '8'
+      - '16'
+      - '62'
+      - '61'
+    answer: C
+    solution: |
+      1. Solve $1.96 \times 6 / \sqrt{n} \le 1.5$: $\sqrt{n} \ge 1.96 \times 6 / 1.5 = 7.84$, so $n \ge 7.84^2 = 61.47$.
+      2. The smallest integer is **62**, **C** (checked with the exercise's function).
+      3. D rounds 61.47 down, which leaves the half-width just above 1.5%.
+      4. B is the answer for a 3% target without the 1.96 factor: $(6/1.5)^2 = 16$.
+      5. A is $7.84$ rounded, forgetting to square.
+      6. Halving the half-width needs four times the runs, which is why the lesson suggests reducing noise when runs are expensive.
+
+  - id: q101
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      The project's reference prototype tests the rule that a server with capacity $C$ and load $L$ recovers when its retry budget $b$ satisfies $L(1 + b) < C$. For $C = 100$ and $L = 80$, which budgets does the rule predict will recover? Select all that apply.
+    options:
+      - '$b = 30\%$'
+      - '$b = 0\%$'
+      - '$b = 20\%$'
+      - '$b = 50\%$'
+      - '$b = 10\%$'
+    answer: [B, C, E]
+    solution: |
+      1. The rule needs $80(1 + b) < 100$, so $b < 0.25$.
+      2. $b = 0$: $80 < 100$, recovers. $b = 0.1$: $88 < 100$, recovers. $b = 0.2$: $96 < 100$, recovers.
+      3. $b = 0.3$: $104 > 100$, predicted metastable. $b = 0.5$: $120 > 100$, predicted metastable.
+      4. So **B, C, E**. These predictions match the reference table's load-80 row, where all five seeds agreed.
+      5. The intuition: new load plus the largest admitted retry load must fit under capacity, or the backlog can never drain.
+
+  - id: q102
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      A design has features `x`, `y` and `z`. Using the exercise's `leave_one_out` and `add_one` on this `perf` function, which statements are correct? Select all that apply.
+    code: |
+      def perf(f):
+          score = 50
+          if "x" in f: score += 8
+          if "y" in f: score += 3
+          if "x" in f and "z" in f: score += 10
+          return score
+    lang: python
+    options:
+      - 'Leave-one-out gives `{"x": 18, "y": 3, "z": 10}`'
+      - 'Add-one gives `{"x": 8, "y": 3, "z": 0}`'
+      - 'Add-one shows that `z` is useless and can be removed without loss'
+      - 'The two tables disagree because `x` and `z` interact'
+    answer: [A, B, D]
+    solution: |
+      1. Full set: $50 + 8 + 3 + 10 = 71$.
+      2. Leave-one-out: without `x`: $50 + 3 = 53$, so $71 - 53 = 18$; without `y`: $68$, so 3; without `z`: $61$, so 10. A is true.
+      3. Add-one, against the empty set (50): `{x}` gives 58, so 8; `{y}` gives 53, so 3; `{z}` gives 50, so 0. B is true (both checked by running the exercise solution).
+      4. C is false: `z` adds nothing alone but 10 points when `x` is present; removing it from the full design loses 10.
+      5. D is true, and it is why the lesson recommends reporting both tables, or all combinations when there are few features.
+      6. So the answer is **A, B, D**.
+
+  - id: q103
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      The exercise's `gray_suspects` flags replicas whose p99 latency exceeds the median of all p99s by more than `k = 3` times their median absolute deviation (MAD). Seven replicas have these p99 values (ms): a 40, b 42, c 41, d 44, e 70, f 39, g 47. Which replicas are flagged?
+    options:
+      - '`["e"]`'
+      - '`["e", "g"]`'
+      - '`[]`'
+      - '`["d", "e", "g"]`'
+    answer: A
+    solution: |
+      1. Sorted p99s: 39, 40, 41, 42, 44, 47, 70. Median $m = 42$.
+      2. Absolute deviations: 2, 0, 1, 2, 28, 3, 5 (for a to g). Sorted: 0, 1, 2, 2, 3, 5, 28. MAD $= 2$.
+      3. Threshold: $m + 3 \times 2 = 48$; flag a replica if $x - 42 > 6$.
+      4. Only e ($70 - 42 = 28$) passes; g has $47 - 42 = 5$, not more than 6.
+      5. So `["e"]`, **A** (checked in Python).
+      6. B flags g, which is within three MADs. C would follow if the outlier dragged the threshold up, which is what a mean and standard deviation would do; median and MAD are robust to it. D flags anything above the median by any amount.
+
+  - id: q104
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Ten runs each of a baseline and a prototype give a speed-up of 1.055 with a 95% bootstrap interval of $[1.02, 1.09]$. Which statements are correct? Select all that apply.
+    options:
+      - 'The interval lies entirely above 1, so an improvement is demonstrated at this confidence level'
+      - 'The paper should report the interval, not only the 1.055'
+      - 'The true speed-up is certainly 5.5%'
+      - 'With more runs, the interval would narrow roughly as one over the square root of the number of runs'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the exercise's `demonstrated` test is exactly "the interval lies entirely above 1".
+      2. B is true: the lesson says to report the interval, not just the mean.
+      3. C is false: 1.055 is a point estimate; the true value is uncertain, plausibly anywhere from about 2% to 9%.
+      4. D is true, as the lesson's repeated-experiment table shows.
+      5. So the answer is **A, B, D**.
+
+  - id: q105
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      In the lesson's metastability miniature (capacity 100 per tick, load 80, a 30-tick spike to 160), which statements about the four policies are correct? Select all that apply.
+    options:
+      - 'With retry on timeout, useful work stays at zero after the spike, although the load has returned to 80'
+      - 'Without retries, the backlog drains and the system recovers'
+      - 'With a 10% retry budget, the system recovers after the backlog drains'
+      - 'Dropping expired work keeps useful throughput at capacity even during the spike'
+      - 'With retry on timeout, the system recovers as soon as the spike ends'
+    answer: [A, B, C, D]
+    solution: |
+      1. A is true: the queue fills with requests whose clients have given up; every new request waits behind them, times out and retries.
+      2. B is true: in the lesson's output, useful work returns to about 80 after a dip.
+      3. C is true: retries are capped below the spare capacity, so the extra load cannot sustain the overload.
+      4. D is true: the server skips abandoned requests, so the 50-tick windows covering the spike show 100 useful completions per tick (checked by running the lesson's code).
+      5. E is false: that is the whole point of metastability; it stays in the bad state after the trigger.
+      6. So the answer is **A, B, C, D**.
+
+  - id: q106
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      With retry on timeout, the lesson varies the trigger. Which of these triggers leave the system metastable (useful work near zero at the end of the run)? Select all that apply.
+    options:
+      - '3 ticks at 160 requests per tick'
+      - '10 ticks at 160 requests per tick'
+      - '30 ticks at 120 requests per tick'
+      - '30 ticks at 100 requests per tick'
+    answer: [B, C]
+    solution: |
+      1. Running the lesson's simulator gives about 80 useful completions per tick at the end for the 3-tick spike, and 0 for the 10-tick spike at 160 and the 30-tick spike at 120.
+      2. A short spike is absorbed: the backlog clears before waits exceed the 5-tick timeout, so no retry storm starts.
+      3. A longer spike (B) or a modest but sustained excess (C) builds enough backlog for waits to pass the timeout; retries then sustain the overload.
+      4. D never exceeds capacity (100 per tick), so no backlog builds beyond random noise; the run ends at about 80 (also checked).
+      5. So the answer is **B, C**. The size of trigger that tips the system depends on the spare capacity, which is why systems run close to capacity are the most vulnerable.
+
+  - id: q107
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      In the reference prototype, the rule $L(1 + b) < C$ predicts that load 60 with **unlimited** retries is metastable, yet all seeds recover. What explanation does the sample paper give?
+    options:
+      - 'The simulator has a bug that ignores retries at low load'
+      - 'Unlimited retries are actually safe at any load'
+      - 'The trigger never started a retry storm: the spike reached only $1.6 \times 60 = 96$ per tick, below capacity, so waits never exceeded the timeout; the rule describes a sustaining condition, and metastability also needs a large enough trigger'
+      - 'Five seeds are too few to see the failure'
+    answer: C
+    solution: |
+      1. The spike multiplies the load by 1.6: $60 \times 1.6 = 96 < 100$. No backlog builds, no request waits past the 5-tick timeout, so no client retries.
+      2. With no retries, the sustaining effect never starts. The rule is about whether overload *can be sustained*, not whether a given trigger *starts* it. That is the paper's first finding, **C**, labelled measured.
+      3. A blames the tool without evidence; the limiting-case tests are there to catch such bugs.
+      4. B is contradicted by the load-80 and load-90 rows, where unlimited retries fail.
+      5. D is wrong: every seed agreed, and the explanation is deterministic, not statistical.
+
+  - id: q108
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      The sample paper models drain time as backlog divided by the drain rate $C - L(1 + b)$. With $C = 100$, $L = 90$ and $b = 0.1$, and a backlog of 1,000 requests left by the spike, about how long does the backlog take to clear, and what does that imply for a run that has about 570 ticks left after the spike?
+    options:
+      - 'About 10 ticks, so the run recovers easily'
+      - 'About 100 ticks, so the run recovers'
+      - 'It never clears, because $L(1 + b) > C$'
+      - 'About 1,000 ticks, so the run ends before the backlog drains, and the run looks metastable although the rule predicts recovery'
+    answer: D
+    solution: |
+      1. Drain rate: $100 - 90 \times 1.1 = 100 - 99 = 1$ request per tick.
+      2. Drain time: $1000 / 1 = 1000$ ticks, longer than the ~570 ticks left. So **D**.
+      3. This is the paper's second finding, "a thin margin is not a margin": the rule's prediction is right in the limit, but recovery time grows without bound as $L(1+b)$ approaches $C$.
+      4. A divides by the capacity (100) instead of the margin. B divides by 10, the load margin without retries ($C - L$).
+      5. C is wrong: $99 < 100$, so the rule predicts recovery; the problem is how slowly it comes.
+
+  - id: q109
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which of these are refutable hypotheses in the sense of the lesson and the project's Lead 1 (they name a metric, a baseline, a threshold and a regime)? Select all that apply.
+    options:
+      - '"Our system is more efficient than existing systems."'
+      - '"At equal idle memory, the memory-aware keep-alive policy''s cold-start rate is at least 20% lower than the hybrid histogram policy''s on the replayed trace."'
+      - '"Across 50 random configurations of capacity, load and timeout, the fluid model''s predicted tipping duration is within 20% of the simulated one."'
+      - '"Reinforcement learning will improve cluster scheduling."'
+      - '"Compacting hot objects reduces the fast memory needed for a 95% fast-tier hit rate by at least 2x against no compaction, counting copy costs."'
+    answer: [B, C, E]
+    solution: |
+      1. B, C and E each name a metric, a baseline, a threshold and a regime; a plausible result could prove each wrong. They come from the project's Lead 1, the lesson's worked problem card and the model problem card.
+      2. A has no metric, baseline or threshold: no result could refute it (common mistake 2).
+      3. D starts from a technique looking for a problem (common mistake 1) and names no measurable claim.
+      4. So the answer is **B, C, E**.
+
+  - id: q110
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      The lesson's repeated experiment shows that, with a true 6% speed-up and 6% run-to-run noise, five runs per configuration demonstrate the speed-up only about a third of the time. A student runs five, sees an interval that includes 1, adds five more runs, checks again, and keeps adding runs until the interval excludes 1, then stops and reports. What is wrong?
+    options:
+      - 'Nothing: more runs always make the result more trustworthy'
+      - 'Choosing when to stop by looking at the results biases the conclusion towards a positive finding; the number of runs should be decided in advance'
+      - 'The bootstrap cannot be used with more than five runs'
+      - 'The student should have dropped the slowest runs instead'
+    answer: B
+    solution: |
+      1. The lesson says to **decide the number of runs before looking at the results**. Stopping as soon as the interval excludes 1 gives chance many opportunities to produce a "demonstration", so the stated 95% confidence no longer holds.
+      2. So the answer is **B**. The right approach is to pick $n$ in advance, for example with `runs_needed` from an estimate of the noise, or to reduce the noise.
+      3. A ignores the stopping rule: it is not the extra runs but the data-dependent decision that causes bias.
+      4. C is false: the bootstrap works with any number of runs, and is more reliable with more.
+      5. D is a way evaluations go wrong: dropping runs without reporting them.

@@ -1,0 +1,2105 @@
+module: res-401
+questions:
+  # ---------------- Lesson 1: Designing experiments ----------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: "You claim that a new **training method** gives higher validation accuracy. In the lesson's vocabulary, what is the experimental unit?"
+    options:
+      - "One test example in the validation set"
+      - "The whole dataset"
+      - "One evaluation of a trained checkpoint, repeated ten times"
+      - "One training run with one random seed"
+    answer: D
+    solution: |
+      1. The **experimental unit** is the thing a treatment is applied to and whose response you record.
+      2. The treatment here is "train with the new method" versus "train with the old method". What receives that treatment is a training run, and different runs differ by their random seed.
+      3. So the unit is one training run with one seed: option **D**. Replicates are then several runs with different seeds.
+      4. A is wrong: test examples are what a trained model is *evaluated* on; they replicate the evaluation, not the training procedure the claim is about.
+      5. C is wrong: evaluating one checkpoint ten times is pseudo-replication; the treatment (training) was applied only once.
+      6. B is wrong: the dataset is a fixed condition of the experiment, not something each treatment is applied to separately.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: "In the build-server story (old build timed on Monday morning, new build with a cache timed on Monday afternoon), which of these are **nuisance variables**? Select all that apply."
+    options:
+      - "The wall-clock build time"
+      - "Whether the cache is on or off"
+      - "Whether the file system cache is already warm"
+      - "Whether an operating system update has landed"
+      - "The load on the shared machine at the time of each run"
+    answer: [C, D, E]
+    solution: |
+      1. A **nuisance variable** affects the response but is not of interest; a **factor** is what you deliberately vary; the **response** is what you measure.
+      2. E is a nuisance variable: machine load changes build time but is not what the study is about. Correct.
+      3. B is wrong: cache on/off is the **factor** under study, the very thing the claim is about.
+      4. C is a nuisance variable: a warm file system cache speeds builds whatever the treatment. Correct.
+      5. D is a nuisance variable: an update can change build time but is not of interest. Correct.
+      6. A is wrong: build time is the **response**.
+      7. So the answer is **C, D and E**. In the story all three move with "afternoon", so each is also a potential confounder.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: "Which of the two problems below can be reduced simply by running more replicates of the same design?"
+    options:
+      - "Bias caused by a confounder that moves with the treatment"
+      - "Bias caused by tuning the method on the test data"
+      - "Variance caused by run-to-run noise"
+      - "Neither: replicates never help"
+    answer: C
+    solution: |
+      1. The lesson separates **variance** (repeated measurements scatter) from **bias** (the whole comparison is shifted in one direction).
+      2. Noise averages out: the standard error of a mean falls like $1/\sqrt n$, so more replicates reduce variance. That is option **C**.
+      3. A is wrong: a confounder shifts every replicate the same way, so averaging more of them only makes you more confident in the wrong answer (in the drift simulation every one of 4,000 sequential experiments reached the wrong conclusion).
+      4. B is wrong: tuning on the test data is also a bias; more runs of the same flawed procedure keep it.
+      5. D is wrong: replicates do help, but only against variance.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which statements about **randomising** the assignment of treatments to units (for example, the run order) are true? Select all that apply."
+    options:
+      - "It removes the noise that nuisance variables add to each measurement"
+      - "It makes every nuisance variable, known or unknown, independent of the treatment by construction"
+      - "It is the cure for confounding, because a nuisance variable can no longer move with the treatment"
+      - "The randomisation should itself use a recorded seed, so the schedule can be reproduced and audited"
+    answer: [B, C, D]
+    solution: |
+      1. Fisher's idea: assign treatments at random, and every nuisance variable is independent of the treatment by construction. B is correct.
+      2. A is wrong: the lesson says a randomised nuisance variable "still adds noise, but it can no longer add bias". Randomisation does not reduce variance; blocking does.
+      3. C is correct: confounding needs the nuisance variable to move with the treatment, and random assignment breaks that link.
+      4. D is correct: rule 3 of the lesson is to use a recorded random seed for the randomisation itself (lesson 5 on reproducibility).
+      5. So the answer is **B, C and D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: "Which slogan, attributed in the lesson to Fisher, summarises how to deal with nuisance variables?"
+    options:
+      - "Measure everything, report what moved"
+      - "Replicate until significant"
+      - "Block what you can, randomise what you cannot"
+      - "Randomise what you can, block what you cannot"
+    answer: C
+    solution: |
+      1. **Blocking** groups similar units on a nuisance variable you can identify and control (machine, input file, seed), so comparisons within blocks cancel its effect and reduce variance.
+      2. **Randomisation** protects against everything you cannot control or did not think of, by making it independent of the treatment.
+      3. Hence "block what you can, randomise what you cannot": option **C**.
+      4. A is wrong: measuring twelve responses and reporting whichever moved is "searching for a claim", which the lesson warns against.
+      5. B is wrong: stopping when a result becomes significant is peeking, which inflates false positives.
+      6. D swaps the two halves: you cannot block on what you cannot identify, so it is nonsense as advice.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: "A two-level full factorial design has 4 factors. How many treatments (distinct combinations of levels) does it contain?"
+    options:
+      - "4"
+      - "8"
+      - "16"
+      - "5"
+    answer: C
+    solution: |
+      1. A $2^k$ design runs every combination of $k$ factors, each at a low ($-1$) and a high ($+1$) level.
+      2. With $k = 4$: $2^4 = 16$ treatments. That is option **C**.
+      3. A (4) is the number of factors, not of combinations.
+      4. B (8) is $2^3$, the count for three factors.
+      5. D (5) is $k + 1$, the cost of a leave-one-out or one-factor-at-a-time study, which does not cover all combinations.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which items belong in a pre-registered analysis plan, written before any runs? Select all that apply."
+    options:
+      - "The p-value you expect to obtain"
+      - "The stopping rule, such as \"exactly 20 seeds\""
+      - "Exclusion rules decided in advance, such as what to do with a run whose loss is NaN"
+      - "The hypothesis, the primary response and the comparison"
+      - "The statistical test and how multiple comparisons are handled"
+    answer: [B, C, D, E]
+    solution: |
+      1. The lesson lists: the hypothesis, primary response and comparison; the design (treatments, units, blocks, randomisation, replicates and the power analysis behind them); the stopping rule; exclusion rules; the test and the multiple-comparison handling.
+      2. B, C, D and E are all on that list. Correct.
+      3. A is wrong: a p-value is an outcome of the data, not a decision you can make in advance; writing down a "target" p-value would not constrain any choice.
+      4. So the answer is **B, C, D and E**. Anything not in the plan is still allowed but must be reported as exploratory.
+
+  - id: q008
+    lesson: 1
+    level: basic
+    type: multi
+    q: "The claim is that training method B beats training method A. Which of these give genuine **replicates** for that claim? Select all that apply."
+    options:
+      - "Five training runs of each method, each with a different seed"
+      - "One training run of each method, each evaluated ten times on the same validation set"
+      - "One training run of each method, evaluated on ten random halves of the validation set"
+      - "Eight seeds, each used once to train A and once to train B"
+    answer: [A, D]
+    solution: |
+      1. Replicates are independent repetitions of the treatment on different units, and the unit is what the treatment (training) was applied to: a training run.
+      2. A gives five independent training runs per method. Correct.
+      3. B is wrong: it is the **pseudo-replication** of the common-mistakes list: ten measurements of one run replicate only the evaluation.
+      4. C is wrong for the same reason: resampling the validation set tells you about evaluation noise, not about how much a new training run would differ.
+      5. D is correct: eight training runs per method, and using the same seeds for both is a paired (blocked) design, which is even better.
+      6. So the answer is **A and D**.
+
+  - id: q009
+    lesson: 1
+    level: basic
+    type: single
+    q: "A pairing trick halves the standard deviation of the paired differences, while the effect you want to detect, $\\alpha$ and the power stay the same. By what factor does the required number of pairs change?"
+    options:
+      - "It is divided by 2"
+      - "It stays the same"
+      - "It is divided by $\\sqrt 2$"
+      - "It is divided by 4"
+    answer: D
+    solution: |
+      1. For pairs, $n = \sigma_D^2 (z_{1-\alpha/2} + z_{1-\beta})^2 / \delta^2$.
+      2. $\sigma_D$ enters squared, so replacing $\sigma_D$ by $\sigma_D/2$ multiplies $n$ by $(1/2)^2 = 1/4$. That is option **D**.
+      3. A would be right only if $n$ were proportional to $\sigma$, not $\sigma^2$.
+      4. C has no basis in the formula.
+      5. B is wrong: $n$ depends directly on the noise. This is the lesson's point that "reducing noise is usually cheaper than buying more runs".
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "In the lesson's drift simulation, version A truly takes 100 ms and B 97 ms, each run is 0.25 ms slower than the one before, and the **sequential** schedule runs 20 A runs and then 20 B runs. What is the expected estimate of mean(B) $-$ mean(A)?"
+    options:
+      - "$-3$ ms"
+      - "$-2.75$ ms"
+      - "$+2$ ms"
+      - "$+5$ ms"
+    answer: C
+    solution: |
+      1. A runs occupy positions 0 to 19, average position 9.5. B runs occupy positions 20 to 39, average position 29.5.
+      2. The B runs therefore sit on average $29.5 - 9.5 = 20$ positions later.
+      3. Drift adds $0.25 \times 20 = 5$ ms to the B average relative to the A average.
+      4. Expected estimate: true difference $+$ drift bias $= -3 + 5 = +2$ ms, so the experiment wrongly reports B as slower. Option **C**.
+      5. A is the truth, which only a design free of bias (randomised blocks) recovers on average.
+      6. B ($-2.75$ ms) is what strict alternation gives: B always runs one step after its A, a bias of only 0.25 ms.
+      7. D is the drift bias alone, forgetting to add the true $-3$ ms.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "Two measurements $A$ and $B$ each have standard deviation 2 and correlation $\\rho = 0.9$ (they share the same seed). What is $\\operatorname{Var}(B - A)$?"
+    options:
+      - "8"
+      - "0.8"
+      - "0.4"
+      - "4"
+    answer: B
+    solution: |
+      1. Use $\operatorname{Var}(B - A) = \sigma_A^2 + \sigma_B^2 - 2\rho\,\sigma_A\sigma_B$.
+      2. $\sigma_A^2 + \sigma_B^2 = 4 + 4 = 8$.
+      3. $2\rho\,\sigma_A\sigma_B = 2 \times 0.9 \times 2 \times 2 = 7.2$.
+      4. $\operatorname{Var}(B - A) = 8 - 7.2 = 0.8$. Option **B** (checked in Python: `4 + 4 - 2*0.9*2*2` gives 0.8 up to rounding).
+      5. A (8) is the unpaired case $\rho = 0$: it ignores the correlation that pairing creates.
+      6. C (0.4) halves the right answer, as if one variance had been dropped.
+      7. D (4) is the variance of one measurement, not of the difference.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: 'A $2^2$ factorial gives the responses $y_{--} = 20$, $y_{+-} = 26$, $y_{-+} = 24$, $y_{++} = 22$ (first sign is factor A, second is factor B). What is the AB interaction effect?'
+    options:
+      - "$+4$"
+      - "$-4$"
+      - "$0$"
+      - "$-2$"
+    answer: B
+    solution: |
+      1. The AB column is the product of the signs: $(-,-) \to +1$, $(+,-) \to -1$, $(-,+) \to -1$, $(+,+) \to +1$.
+      2. Mean response where AB $= +1$: $(20 + 22)/2 = 21$.
+      3. Mean response where AB $= -1$: $(26 + 24)/2 = 25$.
+      4. Interaction effect $= 21 - 25 = -4$. Option **B**.
+      5. Check another way: the effect of A is $26 - 20 = +6$ when B is low and $22 - 24 = -2$ when B is high; half the difference is $(-2 - 6)/2 = -4$.
+      6. A has the sign the wrong way round (mean at $-1$ minus mean at $+1$).
+      7. C (0) is the main effect of **B**: $(24 + 22)/2 - (20 + 26)/2 = 23 - 23 = 0$, not the interaction.
+      8. D halves the correct value, a common slip when the factor 2 in $\frac{2}{N}\sum x y$ is forgotten.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: 'For the same $2^2$ factorial ($y_{--} = 20$, $y_{+-} = 26$, $y_{-+} = 24$, $y_{++} = 22$, first sign A, second B), which statements are true? Select all that apply.'
+    options:
+      - "The main effect of A is $+2$"
+      - "The main effect of B is 0, so B has no influence on the response"
+      - "A raises the response when B is low and lowers it when B is high"
+      - "A one-factor-at-a-time study that varied A with B held low would conclude that A's high level gives a 6-point higher response"
+    answer: [A, C, D]
+    solution: |
+      1. Main effect of A: mean at A high $(26 + 22)/2 = 24$ minus mean at A low $(20 + 24)/2 = 22$, so $+2$. A is correct.
+      2. B is wrong: the main effect of B is indeed 0, but B changes the effect of A from $+6$ to $-2$; a zero main effect with a large interaction means B matters a lot, in a way averaging hides.
+      3. C is correct: with B low, A goes from 20 to 26 ($+6$); with B high, from 24 to 22 ($-2$).
+      4. D is correct: holding B low, OFAT sees $26 - 20 = 6$ and would keep A high, missing that this is wrong when B is high. That is exactly why the lesson calls OFAT blind to interactions.
+      5. So the answer is **A, C and D**.
+
+  - id: q014
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "You want to detect a paired improvement of $\\delta = 0.25$ points when the paired differences have standard deviation $\\sigma_D = 0.5$, with $\\alpha = 0.05$ (two-sided) and power 0.8. Using the normal-approximation formula with $z_{0.975} + z_{0.8} \\approx 2.802$, how many pairs do you need?"
+    options:
+      - "16"
+      - "31"
+      - "32"
+      - "63"
+    answer: C
+    solution: |
+      1. Paired formula: $n = \sigma_D^2 (z_{1-\alpha/2} + z_{1-\beta})^2 / \delta^2 = (\sigma_D \times 2.802 / \delta)^2$.
+      2. $\sigma_D \times 2.802 / \delta = 0.5 \times 2.802 / 0.25 = 5.603$.
+      3. $5.603^2 \approx 31.4$ (Python: 31.396).
+      4. Round **up**, because rounding down leaves the power below 0.8: 32 pairs. Option **C**.
+      5. B (31) rounds down.
+      6. A (16) halves the correct value, as if the formula had a factor $1/2$ in it.
+      7. D (63) uses the unpaired formula with its factor 2 (and $\sigma = 0.5$ as a per-group sd), which does not apply to pairs.
+      8. Note that the exact $t$-test power at 32 pairs is about 0.78; the normal formula is slightly optimistic, and 34 pairs reach 0.8.
+
+  - id: q015
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "Two **independent** groups have common standard deviation $\\sigma = 3$, and you want to detect a difference $\\delta = 1$ with $\\alpha = 0.05$ two-sided and power 0.8 ($z_{0.975} + z_{0.8} \\approx 2.802$). How many runs per group does the normal-approximation formula give?"
+    options:
+      - "71"
+      - "141"
+      - "142"
+      - "283"
+    answer: C
+    solution: |
+      1. Unpaired formula: $n = 2\sigma^2 (z_{1-\alpha/2} + z_{1-\beta})^2 / \delta^2$ per group.
+      2. $2 \times 3^2 = 18$, and $2.802^2 \approx 7.849$.
+      3. $n = 18 \times 7.849 / 1 \approx 141.3$ (Python: 141.28).
+      4. Round up: **142** runs per group. Option **C**.
+      5. A (71) drops the factor 2 (that would be the paired formula with $\sigma_D = 3$).
+      6. B (141) rounds down, giving power slightly below 0.8.
+      7. D (283) is roughly the total over both groups, not the number per group.
+
+  - id: q016
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: "The code below computes effects in a $2^2$ factorial. Which statements about what it prints are true? Select all that apply."
+    code: |
+      import itertools
+      rows = list(itertools.product([-1, 1], repeat=2))   # (A, B) pairs
+      y = [8, 10, 12, 18]                                  # same order as rows
+      n = len(y)
+      eff_A  = 2 * sum(a * v for (a, b), v in zip(rows, y)) / n
+      eff_B  = 2 * sum(b * v for (a, b), v in zip(rows, y)) / n
+      eff_AB = 2 * sum(a * b * v for (a, b), v in zip(rows, y)) / n
+      print(rows[1], eff_A, eff_B, eff_AB)
+    options:
+      - "`rows[1]` is `(-1, 1)`"
+      - "`eff_A` is `6.0`"
+      - "`eff_B` is `6.0`"
+      - "`eff_AB` is `2.0`"
+      - "`rows[1]` is `(1, -1)`"
+    answer: [A, B, D]
+    solution: |
+      1. `itertools.product([-1, 1], repeat=2)` varies the **last** position fastest: `rows = [(-1, -1), (-1, 1), (1, -1), (1, 1)]`. So `rows[1]` is `(-1, 1)`: A is correct and E is wrong.
+      2. Pair each row with `y`: (A-,B-) = 8, (A-,B+) = 10, (A+,B-) = 12, (A+,B+) = 18.
+      3. `eff_A` $= 2(-8 - 10 + 12 + 18)/4 = 2 \times 12/4 = 6.0$. B is correct.
+      4. `eff_B` $= 2(-8 + 10 - 12 + 18)/4 = 2 \times 8/4 = 4.0$, so C (6.0) is wrong.
+      5. `eff_AB` uses $a \times b$: signs $+, -, -, +$, so $2(8 - 10 - 12 + 18)/4 = 2 \times 4/4 = 2.0$. D is correct.
+      6. Running it prints `(-1, 1) 6.0 4.0 2.0`. The answer is **A, B and D**.
+
+  - id: q017
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: "You test a compiler flag on 8 input files whose run times range from 0.2 s to 30 s, running both builds on every file several times in random order. Which analysis choices does the lesson recommend? Select all that apply."
+    options:
+      - "Treat each input file as a block and compare the two builds within files"
+      - "Analyse the logarithm of run time, so a 3% speedup is the same shift on every file"
+      - "Pool all raw times of each build and run an unpaired two-sample test"
+      - "Do a paired (one-sample) analysis on the eight per-file mean log differences"
+    answer: [A, B, D]
+    solution: |
+      1. The input file is a huge nuisance variable (a hundredfold range) while the flag changes time by a few percent, so it should be a block. A is correct.
+      2. Effects are multiplicative ("3% faster"), and $\log(0.97) \approx -0.030$ is the same on every file, so work on the log scale. B is correct.
+      3. C is wrong: pooling ignores the blocks, and the between-file variation swamps the effect; in the lesson's example the unpaired test on raw times "finds nothing".
+      4. D is correct: compute $d_i = \overline{\log t}_{\text{flag},i} - \overline{\log t}_{\text{base},i}$ per file and analyse the eight $d_i$ as paired data. The analysis must match the design.
+      5. So the answer is **A, B and D**.
+
+  - id: q018
+    lesson: 1
+    level: advanced
+    type: single
+    q: "A benchmark server runs a cleanup job on every **other** request. You compare versions A and B with a strict alternating schedule ABAB... What is the risk, and what is the remedy?"
+    options:
+      - "No risk: alternation interleaves the versions, which is all that is needed"
+      - "The cleanup job lines up with one version, biasing the comparison; randomise the order within each pair instead"
+      - "Too much variance; double the number of runs"
+      - "The cleanup job is a confounder only if it is slower than the benchmark itself; measure it and subtract it"
+    answer: B
+    solution: |
+      1. With strict alternation, run positions 0, 2, 4, ... are always A and 1, 3, 5, ... always B.
+      2. A disturbance with period 2 (every other request) then always hits the same version, so it moves with the treatment: a confounder, causing **bias**.
+      3. The lesson's note: "if a nuisance variable cycles with the same period ... alternation lines up with it and you get bias again. Randomisation is the only schedule that is safe." Randomised blocks (a coin flip for the order inside each pair) break the alignment. Option **B**.
+      4. A is wrong: interleaving is necessary but not sufficient against periodic disturbances.
+      5. C is wrong: the problem is bias, and more runs of a biased design do not remove it.
+      6. D is wrong: any systematic effect aligned with one version biases the result, whatever its size, and you cannot subtract disturbances you have not thought of; randomisation protects against those too.
+
+  - id: q019
+    lesson: 1
+    level: advanced
+    type: multi
+    q: "A server's latency follows $y = 50 - 2A - 0.5B - 1.5AB$ (coded levels $\\pm 1$; A = huge pages, B = thread pinning). Which statements are true? Select all that apply."
+    options:
+      - "With huge pages on ($A = +1$), switching pinning on lowers latency by 4 ms"
+      - "With huge pages off ($A = -1$), switching pinning on raises latency by 2 ms"
+      - "The main effect of B (average over both levels of A) is $-1$ ms"
+      - "A one-factor-at-a-time search that tried pinning with huge pages off would keep pinning on"
+      - "The AB interaction effect is $-3$ ms"
+    answer: [A, B, C, E]
+    solution: |
+      1. Evaluate the four cells. $A=+1$: $B=-1$ gives $50 - 2 + 0.5 + 1.5 = 50$; $B=+1$ gives $50 - 2 - 0.5 - 1.5 = 46$. $A=-1$: $B=-1$ gives $50 + 2 + 0.5 - 1.5 = 51$; $B=+1$ gives $50 + 2 - 0.5 + 1.5 = 53$ (checked in Python).
+      2. A: with $A = +1$, pinning moves latency from 50 to 46, a 4 ms saving. Correct.
+      3. B: with $A = -1$, pinning moves latency from 51 to 53, a 2 ms cost. Correct.
+      4. C: the main effect is the average of $-4$ and $+2$, which is $-1$ ms (twice the coefficient $-0.5$). Correct.
+      5. D is wrong: with huge pages off pinning makes things 2 ms *worse*, so OFAT would throw pinning away, which is the lesson's warning.
+      6. E: interaction effect $= (\text{effect of B at A high} - \text{effect at A low})/2 = (-4 - 2)/2 = -3$, twice the coefficient $-1.5$. Correct.
+      7. So the answer is **A, B, C and E**.
+
+  - id: q020
+    lesson: 1
+    level: advanced
+    type: single
+    q: "The normal-approximation formula says 18 seeds give 80% power for a paired study ($\\delta = 0.3$, $\\sigma_D = 0.45$), but the exact noncentral-$t$ power at 18 seeds is about 0.76 and reaches 0.8 only at 20. Why the gap?"
+    options:
+      - "The normal formula ignores that $\\sigma_D$ is estimated from the data, so the real test is a $t$-test with heavier tails and a larger critical value"
+      - "The exact calculation uses a one-sided test while the formula is two-sided"
+      - "The normal formula assumes unpaired data"
+      - "Noncentral $t$ calculations are only approximate, so the formula is the correct one"
+    answer: A
+    solution: |
+      1. The $z$ formula pretends $\sigma_D$ is known. In practice you estimate it from the $n$ pairs and use a paired $t$-test with $n - 1$ degrees of freedom.
+      2. The $t$ critical value is larger than 1.96 for small $n$ (about 2.11 at 17 degrees of freedom), and the statistic follows a **noncentral $t$** with noncentrality $\lambda = \delta\sqrt n/\sigma_D$, so the rejection probability is lower. The lesson: "with so few pairs, estimating $\sigma_D$ costs power". Option **A**.
+      3. Python confirms: exact power 0.760 at 18, 0.785 at 19, 0.807 at 20.
+      4. B is wrong: both calculations are two-sided at $\alpha = 0.05$.
+      5. C is wrong: the formula used is the paired one, with $\sigma_D$ and no factor 2.
+      6. D is wrong: the noncentral $t$ gives the exact power of the $t$-test; it is the normal formula that is the approximation.
+
+  - id: q021
+    lesson: 1
+    level: advanced
+    type: single
+    q: "A benchmark was run sequentially (all A, then all B) with a recorded run index. Fitting $y_i = \\beta_0 + \\beta_1 i + \\beta_2[\\text{B}] + \\varepsilon_i$ removes the bias of a linear drift. Why is $\\hat\\beta_2$ still much noisier than the estimate from a randomised design of the same size?"
+    options:
+      - "Least squares is biased when the noise is normal"
+      - "Run index and treatment are strongly correlated in the sequential design, so the regression has little independent information to separate drift from treatment"
+      - "The model has three parameters, so it uses up all the data"
+      - "Covariate adjustment always doubles the standard error"
+    answer: B
+    solution: |
+      1. In the sequential design the B indicator is 0 for runs 0 to 29 and 1 for runs 30 to 59: it is almost a step function of the run index itself.
+      2. When two regressors are highly correlated (collinear), the data contain little information about each one's separate effect, so the standard error of each coefficient is large. Option **B**.
+      3. In a randomised design the treatment indicator is unrelated to the run index, so drift and treatment are estimated almost independently and precisely.
+      4. A is wrong: least squares is unbiased under these conditions.
+      5. C is wrong: three parameters from 60 runs leaves plenty of residual degrees of freedom.
+      6. D is wrong: there is no fixed factor; the inflation depends on the correlation between the regressors. The lesson's summary: adjustment is a repair, randomisation is the prevention (and an unmodelled non-linear drift would still bias the repair).
+
+  - id: q022
+    lesson: 1
+    level: advanced
+    type: multi
+    q: "Which of these practices take a step down Gelman and Loken's **garden of forking paths**, so that the reported p-value is no longer valid as confirmatory evidence? Select all that apply."
+    options:
+      - "Reporting an unplanned extra analysis, clearly labelled as exploratory"
+      - "Choosing, after the runs, whether to log-transform the data, depending on which gives the smaller p-value"
+      - "Running exactly the 20 seeds stated in a dated analysis plan and applying the planned test"
+      - "Collecting seeds until the comparison becomes significant, then stopping"
+      - "Deciding after seeing the results which runs count as \"broken\" and excluding them"
+    answer: [B, D, E]
+    solution: |
+      1. A forking path is a data-dependent choice made after seeing the data; each one nudges the result towards what was hoped for, and the test is then chosen by the data it tests.
+      2. E is a forking path: exclusion rules must be decided in advance. Correct.
+      3. B is a forking path: the transformation was picked by its outcome. Correct.
+      4. C is wrong: following a pre-registered plan exactly is the remedy, not the problem.
+      5. D is a forking path in the form of a data-dependent stopping rule (peeking). Correct.
+      6. A is wrong: unplanned analyses are allowed if reported as exploratory, with their p-values treated as hints for the next experiment, not as evidence.
+      7. So the answer is **B, D and E**.
+
+  # ---------------- Lesson 2: Benchmarking without fooling yourself ----------------
+  - id: q023
+    lesson: 2
+    level: basic
+    type: single
+    q: "A web service batches requests: it now completes more requests per second but each request waits longer. Which statement is correct?"
+    options:
+      - "Throughput rose and latency rose"
+      - "Throughput rose, so latency must have fallen, because latency is the reciprocal of throughput"
+      - "Latency rose, so throughput must have fallen"
+      - "Neither changed; batching only changes CPU time"
+    answer: A
+    solution: |
+      1. **Latency** is the time to complete one operation; **throughput** is the number of operations completed per unit time under load.
+      2. More requests completed per second means higher throughput; each request waiting longer means higher latency. Option **A**.
+      3. B and C are wrong: the lesson stresses that latency and throughput "are not reciprocals of each other once there is any concurrency or queueing", and batching is exactly the example of raising throughput while making every request wait longer.
+      4. D is wrong: both user-visible quantities changed.
+
+  - id: q024
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which statements about **wall-clock time** and **CPU time** are true? Select all that apply."
+    options:
+      - "CPU time is always less than or equal to wall-clock time"
+      - "A parallel program can use 64 seconds of CPU time in 1 second of wall-clock time"
+      - "Wall-clock time includes time spent waiting for disks, networks and other processes"
+      - "Users care about wall-clock time; CPU time is useful for cost and for diagnosing where time goes"
+    answer: [B, C, D]
+    solution: |
+      1. C is correct: wall-clock time is elapsed real time, including all waiting.
+      2. B is correct: CPU time can be summed over cores, so 64 busy cores for 1 second give 64 CPU-seconds. This is the lesson's own example.
+      3. A is wrong for exactly that reason: summed over several cores, CPU time can exceed wall-clock time. It holds only for a single-threaded process.
+      4. D is correct, as stated in the lesson.
+      5. So the answer is **B, C and D**.
+
+  - id: q025
+    lesson: 2
+    level: basic
+    type: single
+    q: "In Python, which call gives the high-resolution **wall-clock** timer that the lesson recommends for timing code?"
+    options:
+      - "`time.process_time()`"
+      - "`time.gmtime()`"
+      - "`time.sleep()`"
+      - "`time.perf_counter()`"
+    answer: D
+    solution: |
+      1. The lesson: "`time.perf_counter()` is the high-resolution wall-clock timer and `time.process_time()` is CPU time for the current process." Option **D**.
+      2. A measures CPU time, not elapsed time; it ignores time spent waiting.
+      3. C pauses the program; it does not read a clock.
+      4. B converts a timestamp into a calendar date; it is not a timer for measuring intervals.
+
+  - id: q026
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Why is the first execution of a piece of code usually slower than later ones? Select all that apply."
+    options:
+      - "The timer's resolution is coarser on the first call"
+      - "Memory pages are touched for the first time, causing page faults"
+      - "Just-in-time compilers compile the hot code during the first runs"
+      - "Code and data are not yet in the caches"
+      - "Lazily initialised tables are built on first use"
+    answer: [B, C, D, E]
+    solution: |
+      1. The lesson lists the warm-up effects: cold caches, first-touch page faults handled by the operating system, lazily initialised tables, and just-in-time compilation (Java, JavaScript, PyPy, Julia, GPU drivers).
+      2. B, C, D and E are on that list. Correct.
+      3. A is wrong: timer resolution is a property of the clock, the same on every call; it is a separate pitfall (timing intervals too short for the clock), not a cause of warm-up.
+      4. So the answer is **B, C, D and E**. Whether to include warm-up depends on the question: steady-state server (discard it) or command-line tool (the cold start is the answer).
+
+  - id: q027
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Timings of an operation have a hard floor, a long right tail and two modes. Which summaries does the lesson recommend? Select all that apply."
+    options:
+      - "Mean $\\pm$ standard deviation as the typical range"
+      - "The median as the typical case"
+      - "Tail percentiles such as p99 when tail latency matters"
+      - "The mean, when the question is about total time or total cost"
+    answer: [B, C, D]
+    solution: |
+      1. B is correct: the median is robust to the tail and is the recommended typical value.
+      2. A is wrong: the mean is dragged by the tail, and mean minus two standard deviations can even be negative, which is absurd for a time (the lesson's simulation shows exactly that).
+      3. C is correct: p99 or p99.9 matter for services whose users each make many requests.
+      4. D is correct: total cost is $n$ times the mean, so the mean is right when total time is the question. The choice of summary follows from the question.
+      5. So the answer is **B, C and D**.
+
+  - id: q028
+    lesson: 2
+    level: basic
+    type: single
+    q: "System X is twice as fast as Y on program 1 and twice as slow on program 2. What is the **arithmetic** mean of X's speedups over Y, and what goes wrong?"
+    options:
+      - "1.25; the arithmetic mean of Y's speedups over X is also 1.25, so each system appears 25% faster than the other"
+      - "1.0; nothing goes wrong"
+      - "1.25; this correctly shows X is 25% faster"
+      - "2.5; the speedups should be added, not averaged"
+    answer: A
+    solution: |
+      1. X's speedups relative to Y are 2 and 0.5, so the arithmetic mean is $(2 + 0.5)/2 = 1.25$.
+      2. From Y's side the speedups are 0.5 and 2, whose arithmetic mean is also 1.25.
+      3. Both "X is 25% faster" and "Y is 25% faster" cannot be true: the arithmetic mean of ratios depends on the reference. Option **A**.
+      4. B is the geometric mean $\sqrt{2 \times 0.5} = 1$, not the arithmetic mean.
+      5. C accepts the inconsistent number.
+      6. D is wrong arithmetic and has no meaning as a summary.
+
+  - id: q029
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which pairings of data and summary agree with the lesson's table? Select all that apply."
+    options:
+      - "Normalised ratios across unrelated benchmarks, typical relative speed: arithmetic mean of ratios"
+      - "Rates for equal work per benchmark, overall rate: harmonic mean of rates"
+      - "Times for a fixed workload, total cost: sum (or weighted arithmetic mean) of times"
+      - "Normalised ratios across unrelated benchmarks, typical relative speed: geometric mean of ratios"
+    answer: [B, C, D]
+    solution: |
+      1. C is in the table: for a real workload, the honest summary is the total time of that mix.
+      2. B is in the table: when each benchmark does the same work, time is work divided by rate, so the overall rate is the harmonic mean of rates.
+      3. A is wrong: the arithmetic mean of ratios depends on the reference system (Fleming and Wallace's argument).
+      4. D is correct: the geometric mean satisfies $G(1/r) = 1/G(r)$, so it is consistent whatever the reference.
+      5. The table's last row adds: always show the per-benchmark values too. The answer is **B, C and D**.
+
+  - id: q030
+    lesson: 2
+    level: basic
+    type: single
+    q: "By Amdahl's law, what is the largest strong-scaling speedup possible, with unlimited processors, if 95% of the single-core time is perfectly parallel?"
+    options:
+      - "19"
+      - "Unlimited"
+      - "95"
+      - "20"
+    answer: D
+    solution: |
+      1. $S(p) = 1/((1 - f) + f/p)$, which tends to $1/(1 - f)$ as $p \to \infty$.
+      2. With $f = 0.95$: $1/0.05 = 20$. Option **D**.
+      3. A (19) is $f/(1 - f)$, a slip in the formula.
+      4. C (95) confuses the percentage with a speedup.
+      5. B describes Gustafson's weak scaling, where the problem grows with the machine; it does not apply to a fixed problem size.
+
+  - id: q031
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which practices belong on the lesson's checklist for a **fair** comparison? Select all that apply."
+    options:
+      - "Choose the benchmark inputs after seeing which ones your system wins on"
+      - "Give the baseline the same tuning budget as your system, or its authors' recommended settings for this workload"
+      - "Run both systems on the same hardware, compiler, flags, library versions and power settings, and report them"
+      - "Measure end-to-end time including data loading, unless the claim is explicitly about a kernel"
+      - "Compare at the same accuracy or quality target, and plot trade-offs as a Pareto front"
+    answer: [B, C, D, E]
+    solution: |
+      1. B (equal tuning effort), C (same environment), D (measure what users experience) and E (compare like with like) are all checklist items. Correct.
+      2. A is wrong and is the opposite of the checklist's "representative inputs": choose inputs before seeing results, include cases where you expect to lose, and report all of them. Picking winners is the benchmarking version of the garden of forking paths.
+      3. So the answer is **B, C, D and E**.
+
+  - id: q032
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "A new system's speedups on four benchmarks are 2, 2, 0.5 and 8. What is the geometric mean speedup?"
+    options:
+      - "3.125"
+      - "1.5"
+      - "2"
+      - "4"
+    answer: C
+    solution: |
+      1. $G = (\prod r_i)^{1/k} = (2 \times 2 \times 0.5 \times 8)^{1/4}$.
+      2. The product is $2 \times 2 = 4$, $4 \times 0.5 = 2$, $2 \times 8 = 16$.
+      3. $16^{1/4} = 2$. Option **C** (Python: `scipy.stats.gmean([2, 2, 0.5, 8])` gives 2.0).
+      4. A (3.125) is the arithmetic mean $(2 + 2 + 0.5 + 8)/4 = 12.5/4$, which is dominated by the one large ratio and depends on the reference.
+      5. B (1.5) is not any standard mean of these numbers.
+      6. D (4) is the square root of the product, as if there were only two benchmarks.
+
+  - id: q033
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "A program has parallel fraction $f = 0.9$. What strong-scaling speedup does Amdahl's law predict on $p = 10$ processors?"
+    options:
+      - "About 5.26"
+      - "9.1"
+      - "10"
+      - "9"
+    answer: A
+    solution: |
+      1. $S(p) = 1/((1 - f) + f/p)$.
+      2. $(1 - f) + f/p = 0.1 + 0.9/10 = 0.1 + 0.09 = 0.19$.
+      3. $S(10) = 1/0.19 \approx 5.26$. Option **A**.
+      4. B (9.1) is Gustafson's scaled speedup $(1 - f) + fp = 0.1 + 9$, the weak-scaling answer to a different question.
+      5. C (10) is the limit $1/(1 - f)$ for infinitely many processors, or perfect linear speedup.
+      6. D (9) is $fp$, which ignores the serial part entirely.
+
+  - id: q034
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "On 10 processors, the parallel part of a weak-scaling run takes 90% of the run time ($f = 0.9$). What scaled speedup does Gustafson's law give?"
+    options:
+      - "5.26"
+      - "10"
+      - "9.1"
+      - "9.9"
+    answer: C
+    solution: |
+      1. Gustafson: the same job would take $(1 - f) + fp$ times as long on one processor, so $S(p) = (1 - f) + fp$.
+      2. $S(10) = 0.1 + 0.9 \times 10 = 0.1 + 9 = 9.1$. Option **C**.
+      3. A (5.26) is Amdahl's strong-scaling answer for the same $f$ and $p$; the two laws answer different questions.
+      4. B (10) would need $f = 1$.
+      5. D (9.9) is $p - (1 - f)$, a miscombination of the terms.
+
+  - id: q035
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "A parallel code takes 240 s on 1 core and 10 s on 32 cores. The best sequential program for the same problem takes 120 s. What are the absolute speedup and parallel efficiency on 32 cores?"
+    options:
+      - "Speedup 24, efficiency 0.75"
+      - "Speedup 24, efficiency 0.375"
+      - "Speedup 12, efficiency 0.75"
+      - "Speedup 12, efficiency 0.375"
+    answer: D
+    solution: |
+      1. The honest base is the best available sequential program: $T_\text{base} = 120$ s.
+      2. Absolute speedup $S = 120/10 = 12$.
+      3. Efficiency $E = S/p = 12/32 = 0.375$. Option **D**.
+      4. A uses the parallel code on one core as the base: $240/10 = 24$ is the **relative** speedup, legitimate only if labelled as such, and $24/32 = 0.75$ its efficiency.
+      5. C mixes the absolute speedup with the relative efficiency.
+      6. B mixes the relative speedup with the absolute efficiency.
+      7. The parallel code on one core is twice as slow as the sequential code; the relative number hides that overhead.
+
+  - id: q036
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "For $n = 20$ timings sorted as $x_{(1)} \\le \\dots \\le x_{(20)}$, the order-statistic method gives a 95% confidence interval for the median. Which statements are true? Select all that apply."
+    options:
+      - "The interval is $[x_{(6)}, x_{(15)}]$"
+      - "Its actual coverage is about 95.9%, a little above 95% because the binomial is discrete"
+      - "It assumes the timings are normally distributed"
+      - "The number of observations below the true median follows $\\operatorname{Bin}(20, 1/2)$"
+    answer: [A, B, D]
+    solution: |
+      1. D is the key fact: each observation falls below the true median with probability 1/2, independently, so the count $K$ below it is $\operatorname{Bin}(20, 1/2)$. Correct.
+      2. The lower rank is the 0.025 quantile of $K$, `binom.ppf(0.025, 20, 0.5)` = 6, and the upper rank is one more than the 0.975 quantile, $14 + 1 = 15$. So A is correct.
+      3. Coverage $= P(6 \le K \le 14) = \sum_{k=6}^{14}\binom{20}{k}2^{-20} \approx 0.9586$ (computed in Python). B is correct.
+      4. C is wrong: the interval is distribution-free; it holds for any continuous distribution, which is why it suits skewed timings.
+      5. So the answer is **A, B and D**.
+
+  - id: q037
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "Three benchmarks each do one unit of work. System X runs them at rates of 2, 4 and 4 units per second. What is X's overall rate (total work divided by total time)?"
+    options:
+      - "3 units per second"
+      - "3.33 units per second"
+      - "4 units per second"
+      - "10 units per second"
+    answer: A
+    solution: |
+      1. Times are work divided by rate: $1/2 + 1/4 + 1/4 = 1$ second in total.
+      2. Total work is 3 units, so the overall rate is $3/1 = 3$ units per second. Option **A**.
+      3. This equals the **harmonic mean** of the rates: $3/(1/2 + 1/4 + 1/4) = 3$, which is why the lesson prescribes it for rates with equal work.
+      4. B (3.33) is the arithmetic mean of the rates, which overweights the fast benchmarks.
+      5. C (4) is the median or the most common rate, not an overall rate.
+      6. D (10) adds the rates, which would only make sense if the three ran simultaneously on separate machines.
+
+  - id: q038
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "What does this open-loop queue simulation print?"
+    code: |
+      def open_loop(service, interval):
+          free = 0.0
+          out = []
+          for i, s in enumerate(service):
+              arrive = i * interval
+              start = max(arrive, free)
+              free = start + s
+              out.append(free - arrive)
+          return out
+
+      print(open_loop([30, 2, 2, 2], 10))
+    options:
+      - "`[30, 2, 2, 2]`"
+      - "`[30, 22, 14, 6]`"
+      - "`[30, 32, 34, 36]`"
+      - "`[30.0, 20.0, 10.0, 0.0]`"
+    answer: B
+    solution: |
+      1. Request 0: arrives at 0, server free at 0, starts at 0, finishes at 30. Latency $30 - 0 = 30$; `free = 30`.
+      2. Request 1: arrives at 10, starts at $\max(10, 30) = 30$, finishes at 32. Latency $32 - 10 = 22$; `free = 32`.
+      3. Request 2: arrives at 20, starts at $\max(20, 32) = 32$, finishes at 34. Latency $34 - 20 = 14$.
+      4. Request 3: arrives at 30, starts at $\max(30, 34) = 34$, finishes at 36. Latency $36 - 30 = 6$.
+      5. Output `[30, 22, 14, 6]`. (They print as integers: for request 0, `max(0, 0.0)` returns its first argument, the integer 0, so every later sum is an integer too; running the code confirms the printed list.) Option **B**.
+      6. A is what a **closed-loop** generator records: only the service times, missing the queueing behind the stall (coordinated omission).
+      7. C lists finish times, not latencies (finish minus arrival).
+      8. D subtracts the wrong quantities.
+
+  - id: q039
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "On two programs, system X takes 1 s and 8 s, and system Y takes 4 s and 2 s. Which statements are true? Select all that apply."
+    options:
+      - "The arithmetic mean of X's speedups over Y is 2.125, and so is the arithmetic mean of Y's speedups over X"
+      - "The geometric mean speedup of X over Y is 1"
+      - "X has the smaller total time"
+      - "For users who run each program once, Y saves 3 seconds"
+    answer: [A, B, D]
+    solution: |
+      1. X's speedups over Y are $4/1 = 4$ and $2/8 = 0.25$, arithmetic mean $(4 + 0.25)/2 = 2.125$. Y's speedups over X are $0.25$ and $4$, also mean 2.125. A is correct, and shows the inconsistency of the arithmetic mean of ratios.
+      2. Geometric mean $\sqrt{4 \times 0.25} = 1$. B is correct.
+      3. Total time: X is $1 + 8 = 9$ s, Y is $4 + 2 = 6$ s, so C is wrong: Y has the smaller total.
+      4. D is correct: $9 - 6 = 3$ seconds saved by Y on that workload. X's win is on a short program and its loss costs more seconds, the lesson's reminder that "typical relative speed" and "total time saved" answer different questions.
+      5. So the answer is **A, B and D**.
+
+  - id: q040
+    lesson: 2
+    level: advanced
+    type: single
+    q: "In the lesson's load test, a request is intended every 10 ms and the server stalls once for 2 seconds. Roughly how many requests does an **open-loop** generator see delayed by the stall, compared with a closed-loop generator?"
+    options:
+      - "About 1 for both"
+      - "About 20 for open loop, about 1 for closed loop"
+      - "About 200 for both"
+      - "About 200 for open loop, about 1 for closed loop"
+    answer: D
+    solution: |
+      1. Open loop: requests keep arriving every 10 ms during the 2,000 ms stall, so about $2000/10 = 200$ arrive while the server is stuck and all of them queue behind it.
+      2. Closed loop: the generator waits for each response before sending the next, so during the stall it sends nothing and records just **one** slow request.
+      3. Option **D**. The lesson's simulation agrees: the open-loop p99 is over a second while the closed-loop p99 is a few milliseconds (Python: about 212 open-loop latencies exceed 100 ms).
+      4. A and C are wrong because the two generators behave differently: that difference is **coordinated omission**, the generator coordinating with the stalled server and omitting exactly the measurements that matter.
+      5. B divides by 100 ms instead of 10 ms.
+
+  - id: q041
+    lesson: 2
+    level: advanced
+    type: multi
+    q: "Which statements about **coordinated omission** in load testing are true? Select all that apply."
+    options:
+      - "It makes tail latency look worse than it really is"
+      - "Measuring latency from the time a delayed request was actually sent hides the time it should already have been waiting"
+      - "An open-loop generator that sends on a fixed schedule and measures from the intended send time avoids it"
+      - "A closed-loop generator stops sending during a stall, so it omits the requests that would have queued"
+    answer: [B, C, D]
+    solution: |
+      1. D is correct: the closed-loop generator coordinates with the stalled server and records one slow request instead of the many users who would have waited.
+      2. B is correct: it is the same omission in another form, as the lesson's quick check notes; the delay before sending is part of what a real user experiences.
+      3. C is correct: open-loop arrivals keep coming during a stall, and measuring from the intended send time counts their full wait.
+      4. A is wrong: coordinated omission makes tails look **better** (the closed-loop p99 in the lesson was a few milliseconds against over a second for open loop).
+      5. So the answer is **B, C and D**.
+
+  - id: q042
+    lesson: 2
+    level: advanced
+    type: single
+    q: "Two stopping rules for a benchmark: (1) keep adding runs until the 95% interval of the median is within $\\pm 2\\%$ of the median; (2) keep adding runs until A is significantly faster than B. Which is acceptable, and why?"
+    options:
+      - "Both: any stopping rule is fine if it is written down"
+      - "Only (1): it depends only on the precision of a measurement, not on which way the comparison points; (2) is peeking and inflates false positives"
+      - "Only (2): it guarantees a decisive answer"
+      - "Neither: the number of runs must always be fixed in advance"
+    answer: B
+    solution: |
+      1. Rule (1) is Hoefler and Belli's precision-based rule. Whether it stops does not depend on whether A or B looks better, so it cannot bias the comparison; it can be applied to each system independently.
+      2. Rule (2) decides when to stop by looking at the answer: noise gets many chances to cross the significance threshold, so the false-positive rate exceeds $\alpha$ (peeking, math-222 lesson 7).
+      3. So only (1) is acceptable: option **B**.
+      4. A is wrong: writing down a peeking rule does not make it valid.
+      5. C is wrong: the "decisive" answer is decided by luck as much as by the systems.
+      6. D is too strict: a precision-based rule with a minimum and a maximum budget is defensible, as long as it and the budget are reported.
+
+  - id: q043
+    lesson: 2
+    level: advanced
+    type: single
+    q: "Fitting Amdahl's model $T(p) = a + b/p$ to a parallel code's times for $p \\le 32$ gives $a = 3$ s and $b = 297$ s. The paper's headline is 5 s on 64 cores. What does the fit predict for 64 cores, and what should a reader conclude?"
+    options:
+      - "About 7.6 s; the 5 s headline is faster than the code's own scaling curve predicts, a red flag worth asking about (superlinear cache effects or a different configuration)"
+      - "About 4.6 s; the headline is consistent with Amdahl's law"
+      - "About 7.6 s; the headline proves the authors made an error"
+      - "Exactly 5 s, because Amdahl's law is exact"
+    answer: A
+    solution: |
+      1. $T(64) = a + b/64 = 3 + 297/64 = 3 + 4.64 = 7.64$ s (Python: 7.640625).
+      2. The fitted parallel fraction is $f = b/(a + b) = 297/300 = 0.99$, with a maximum speedup of $1/(1 - f) = 100$ relative to the parallel code's own one-core time.
+      3. The headline 5 s is clearly below the 7.6 s the curve predicts. The lesson calls this "a red flag worth a question, not an accusation": it may be a genuine superlinear effect (the data fit in the combined caches) or a different configuration for the 64-core run. Option **A**.
+      4. B miscomputes the prediction.
+      5. C overclaims: an unexplained point is a reason to ask, not proof of error.
+      6. D is wrong: Amdahl's law is a model; real measurements can fall off it in either direction.
+
+  - id: q044
+    lesson: 2
+    level: advanced
+    type: multi
+    q: "You time one compiled binary 1,000 times on one machine and get a very tight interval. Your claim is that **your software** is faster than a competitor's. Which further levels of replication does the lesson say the claim needs? Select all that apply."
+    options:
+      - "More timings of the same binary in the same session, to shrink the interval further"
+      - "Different machines of the same model"
+      - "Different reboots of the machine"
+      - "Different builds of the software, because code layout changes from one link to the next can shift performance by several percent"
+    answer: [B, C, D]
+    solution: |
+      1. Many timings of one binary on one machine replicate the **measurement**, not the claim (the pseudo-replication of lesson 1 in benchmarking form).
+      2. The lesson names the variation they miss: between builds (code layout), between machines of the same model, and between reboots. B, C and D are correct.
+      3. A is wrong: more timings of the same binary shrink the measurement interval but say nothing about the variation at the level of the claim; the interval is already tight and would only become more falsely confident.
+      4. So the answer is **B, C and D**.
+
+  # ---------------- Lesson 3: Statistics for noisy measurements ----------------
+  - id: q045
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Which statements about Welch's $t$-test are true? Select all that apply."
+    options:
+      - "It is the right test when the same seeds were used for both models"
+      - "Its degrees of freedom come from the Welch-Satterthwaite formula and are usually not an integer"
+      - "It does not assume the two groups have equal variances"
+      - "Its standard error is $\\sqrt{s_1^2/n_1 + s_2^2/n_2}$"
+    answer: [B, C, D]
+    solution: |
+      1. C is correct: unlike Student's pooled test, Welch's test allows unequal noise, which is common (an optimised build is often faster and less variable).
+      2. B is correct: $\nu$ from the Welch-Satterthwaite formula is generally fractional (about 13.0 in the lesson's example, versus the pooled 25).
+      3. A is wrong: same seeds make the data **paired**; use the one-sample interval or test on the per-seed differences.
+      4. D is correct: that is the estimated standard error of the difference of independent means.
+      5. So the answer is **B, C and D**.
+
+  - id: q046
+    lesson: 3
+    level: basic
+    type: single
+    q: "What two weaknesses of the percentile bootstrap interval does the BCa interval correct?"
+    options:
+      - "Small sample size and heavy computation"
+      - "Multiple comparisons and peeking"
+      - "Dependence between observations and outliers"
+      - "Bias of the estimate and skewness of its sampling distribution"
+    answer: D
+    solution: |
+      1. BCa stands for **bias-corrected and accelerated**.
+      2. The bias correction $z_0$ measures how far the middle of the bootstrap distribution is from $\hat\theta$; the acceleration $a$ captures how the standard error changes with the true value, which shows up as skewness. Option **D**.
+      3. A is wrong: BCa needs as many resamples as the percentile method plus a jackknife, and it cannot conjure information that a small sample lacks.
+      4. C is wrong: like every bootstrap, BCa assumes independent units; it does nothing about dependence.
+      5. B is wrong: those are design and testing problems handled by pre-registration and correction procedures.
+
+  - id: q047
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Which statements about the BCa interval are true? Select all that apply."
+    options:
+      - "Its coverage error shrinks like $1/\\sqrt n$, the same as the percentile interval"
+      - "The acceleration $a$ is estimated with the jackknife, leaving out one observation at a time"
+      - "With $z_0 = a = 0$ it reduces to the plain percentile interval"
+      - "$z_0 = \\Phi^{-1}$ of the fraction of bootstrap replicates below $\\hat\\theta$"
+      - "`scipy.stats.bootstrap` computes it by default"
+    answer: [B, C, D, E]
+    solution: |
+      1. D is the definition of the bias correction: if half the replicates fall below $\hat\theta$, $z_0 = \Phi^{-1}(0.5) = 0$. Correct.
+      2. B is correct: $a$ is computed from the cubed and squared deviations of the leave-one-out statistics.
+      3. C is correct: the adjusted levels become $\Phi(z_{\alpha/2})$ and $\Phi(z_{1-\alpha/2})$, the ordinary percentiles.
+      4. A is wrong: BCa is **second-order accurate**, with coverage error shrinking like $1/n$, faster than the $1/\sqrt n$ of the percentile and standard intervals.
+      5. E is correct, as the lesson states.
+      6. So the answer is **B, C, D and E**.
+
+  - id: q048
+    lesson: 3
+    level: basic
+    type: single
+    q: "What justifies a permutation test?"
+    options:
+      - "The central limit theorem"
+      - "Exchangeability: under the null hypothesis of no treatment effect, every relabelling of the units was equally likely to have produced the data"
+      - "The assumption that the data are normally distributed with equal variances"
+      - "A large sample size"
+    answer: B
+    solution: |
+      1. If the treatment has no effect, the labels "A" and "B" are arbitrary, so the observed statistic is just one draw from the distribution over all relabellings. That is **exchangeability**. Option **B**.
+      2. When the labels came from your own randomisation, the test is exactly valid because of the design (Fisher's randomisation test).
+      3. A, C and D are wrong: permutation tests need no central limit theorem, no normality or equal variances, and work for small samples (the exact sign-flip test with 8 pairs in the lesson).
+
+  - id: q049
+    lesson: 3
+    level: basic
+    type: single
+    q: "A Monte Carlo permutation test draws $R = 999$ random relabellings, and **none** of them is at least as extreme as the observed one. What p-value should be reported?"
+    options:
+      - "0"
+      - "1/999"
+      - "0.001"
+      - "0.05"
+    answer: C
+    solution: |
+      1. The lesson's rule: $p = (1 + \#\{\text{at least as extreme}\})/(1 + R)$, which counts the observed labelling as one of the possibilities.
+      2. $p = (1 + 0)/(1 + 999) = 1/1000 = 0.001$. Option **C**.
+      3. A is the impossible $p = 0$ the rule exists to prevent (common mistake 7).
+      4. B ($1/999 \approx 0.001001$) forgets to add 1 to the denominator.
+      5. D is the usual significance threshold, not a p-value computed from these data.
+
+  - id: q050
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Which statements about effect sizes agree with the lesson? Select all that apply."
+    options:
+      - "The raw effect in the reader's units, with its interval, is almost always the best effect size"
+      - "Cohen's conventions (0.2 small, 0.5 medium, 0.8 large) are reliable guides for benchmark timings"
+      - "The probability of superiority equals the Mann-Whitney $U$ statistic divided by $n_1 n_2$"
+      - "Hedges' $g$ corrects the upward small-sample bias of Cohen's $d$"
+      - "The probability of superiority is also known as the Vargha-Delaney $A$ statistic"
+    answer: [A, C, D, E]
+    solution: |
+      1. A is correct: "0.55 accuracy points" or "12 ms lower median latency" is what a reader can act on.
+      2. B is wrong: those conventions came from behavioural science; for timings the noise can be tiny, so $d = 30$ can describe an irrelevant 0.1% change.
+      3. C is correct: the fraction of all pairs in which B wins (ties as half) equals $U/(n_1 n_2)$, and the area under the ROC curve.
+      4. D is correct: $g = d \times J$ with $J = 1 - 3/(4(n_1 + n_2 - 2) - 1)$.
+      5. E is correct: that is its name in software engineering.
+      6. So the answer is **A, C, D and E**.
+
+  - id: q051
+    lesson: 3
+    level: basic
+    type: single
+    q: "What does the **family-wise error rate** (FWER) of $m$ tests measure?"
+    options:
+      - "The expected fraction of false positives among the rejected hypotheses"
+      - "The probability that every real effect is detected"
+      - "The average p-value of the $m$ tests"
+      - "The probability of at least one false positive among the $m$ tests"
+    answer: D
+    solution: |
+      1. FWER is the probability of **any** false positive among the $m$ tests. Option **D**. Bonferroni and Holm control it.
+      2. A is the **false discovery rate** (FDR), controlled by Benjamini-Hochberg, a weaker requirement.
+      3. C is not an error rate.
+      4. B describes power (for all real effects at once), not an error rate.
+
+  - id: q052
+    lesson: 3
+    level: basic
+    type: single
+    q: "Two classifiers are evaluated on the same 1,000 test examples. McNemar's test is computed from which numbers?"
+    options:
+      - "The two accuracies"
+      - "The counts of examples on which exactly one of the two classifiers is correct"
+      - "The number of examples both get right"
+      - "All 1,000 per-example results, through a Welch $t$-test"
+    answer: B
+    solution: |
+      1. Examples both get right, or both get wrong, carry no information about which classifier is better.
+      2. McNemar's test uses the discordant counts: $b$ (A right, B wrong) and $c$ (A wrong, B right), and under the null $b \sim \operatorname{Bin}(b + c, 1/2)$. Option **B**.
+      3. A is wrong: the two accuracies ignore the pairing; they do not even appear in the test.
+      4. C is wrong: concordant examples are discarded.
+      5. D is wrong: a Welch test treats the two sets of results as independent groups, but they are paired on the same examples.
+
+  - id: q053
+    lesson: 3
+    level: basic
+    type: multi
+    q: "You trained 5 models with different seeds and evaluated each on the same 10,000 test examples. Your claim is about the **training method**. Which bootstrap schemes are appropriate? Select all that apply."
+    options:
+      - "Resample the 50,000 predictions as if they were independent"
+      - "Resample the 5 seeds"
+      - "A hierarchical bootstrap: resample seeds, then test examples within each seed, if the claim also covers test-set sampling"
+      - "Resample the 10,000 test examples of the best seed only"
+    answer: [B, C]
+    solution: |
+      1. The bootstrap assumes the resampled units are independent draws from the population the claim is about; for a training method that population is training runs.
+      2. A is wrong: treating 50,000 predictions as independent ignores seed-to-seed variation and gives an interval far too narrow.
+      3. B is correct: seeds are the unit of replication for the claim.
+      4. C is correct: the lesson's hierarchical bootstrap, for a claim that also covers test-set sampling.
+      5. D is wrong twice: it ignores seed variation and it selects the best seed, adding optimistic selection bias.
+      6. So the answer is **B and C**.
+
+  - id: q054
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "Group 1 has $n_1 = 12$ and $s_1 = 6$; group 2 has $n_2 = 15$ and $s_2 = 2$. What are the Welch-Satterthwaite degrees of freedom, to the nearest whole number?"
+    options:
+      - "25"
+      - "14"
+      - "11"
+      - "13"
+    answer: D
+    solution: |
+      1. $v_1 = s_1^2/n_1 = 36/12 = 3$ and $v_2 = s_2^2/n_2 = 4/15 \approx 0.2667$.
+      2. Numerator: $(v_1 + v_2)^2 = 3.2667^2 \approx 10.671$.
+      3. Denominator: $v_1^2/(n_1 - 1) + v_2^2/(n_2 - 1) = 9/11 + 0.0711/14 \approx 0.8182 + 0.0051 = 0.8233$.
+      4. $\nu \approx 10.671/0.8233 \approx 12.96$, about **13** (Python: 12.962). Option **D**.
+      5. A (25) is the pooled-variance $n_1 + n_2 - 2$, which assumes equal variances.
+      6. C (11) is $n_1 - 1$, the lower bound for $\nu$ that conservative textbooks use; Welch's value is a little larger because the second group adds some information.
+      7. B (14) is $n_2 - 1$; the small, noisy group 1 dominates the uncertainty, so $\nu$ is close to $n_1 - 1$, not $n_2 - 1$.
+
+  - id: q055
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "Two models are compared on $n$ seeds with an exact two-sided sign-flip test at $\\alpha = 0.05$. What is the smallest $n$ for which a significant result is even possible?"
+    options:
+      - "4"
+      - "5"
+      - "6"
+      - "10"
+    answer: C
+    solution: |
+      1. There are $2^n$ equally likely sign patterns. The most extreme outcome (all differences of one sign) is matched in absolute value by exactly one other pattern (all signs flipped), so the smallest possible two-sided p-value is $2/2^n$.
+      2. $n = 5$: $2/32 = 0.0625 > 0.05$, never significant. This is the lesson's "a design that cannot succeed".
+      3. $n = 6$: $2/64 = 0.03125 \le 0.05$, so significance is possible. Option **C**.
+      4. A (4) gives at best $2/16 = 0.125$.
+      5. B (5) gives at best 0.0625, as computed.
+      6. D (10) works ($2/1024$) but is not the smallest.
+
+  - id: q056
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "Four benchmarks give p-values 0.010, 0.013, 0.04 and 0.3. Using **Holm's** procedure at $\\alpha = 0.05$, how many hypotheses are rejected?"
+    options:
+      - "2"
+      - "1"
+      - "3"
+      - "0"
+    answer: A
+    solution: |
+      1. Sort: 0.010, 0.013, 0.04, 0.3. Holm's thresholds are $\alpha/(m - i + 1)$: $0.05/4 = 0.0125$, $0.05/3 \approx 0.0167$, $0.05/2 = 0.025$, $0.05/1 = 0.05$.
+      2. $0.010 \le 0.0125$: reject.
+      3. $0.013 \le 0.0167$: reject.
+      4. $0.04 > 0.025$: stop. Nothing after the first failure is rejected.
+      5. Two rejections: option **A** (checked with the lesson's `holm` function).
+      6. B (1) is what plain Bonferroni gives: only $0.010 \le 0.0125$; $0.013$ fails Bonferroni but passes Holm, which is Holm's extra power.
+      7. C (3) ignores the step-down stop at 0.04.
+      8. D (0) is wrong because the first test clearly passes.
+
+  - id: q057
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: "Five tests give p-values 0.001, 0.020, 0.030, 0.045 and 0.6. Which statements are true at level 0.05? Select all that apply."
+    options:
+      - "Benjamini-Hochberg rejects three hypotheses"
+      - "Holm rejects only one hypothesis"
+      - "Bonferroni rejects only one hypothesis"
+      - "Benjamini-Hochberg rejects four hypotheses, because $0.045 \\le 0.05$"
+    answer: [A, B, C]
+    solution: |
+      1. BH thresholds $kq/m$ with $m = 5$, $q = 0.05$: 0.01, 0.02, 0.03, 0.04, 0.05. Checks: $0.001 \le 0.01$, $0.020 \le 0.02$, $0.030 \le 0.03$, $0.045 > 0.04$, $0.6 > 0.05$. The largest passing $k$ is 3, so BH rejects three. A is correct.
+      2. Holm thresholds: 0.01, 0.0125, 0.0167, ... $0.001 \le 0.01$ rejects; $0.020 > 0.0125$ stops. Holm rejects one. B is correct.
+      3. Bonferroni tests each at $0.05/5 = 0.01$: only 0.001 passes. C is correct.
+      4. D is wrong: the fourth p-value is compared with $4q/m = 0.04$, not with 0.05.
+      5. Python with the lesson's `holm` and `bh` functions confirms. The answer is **A, B and C**.
+
+  - id: q058
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "Two groups of 10 runs each give Cohen's $d = 0.8$. What is Hedges' $g$, using $J = 1 - 3/(4(n_1 + n_2 - 2) - 1)$?"
+    options:
+      - "About 0.77"
+      - "0.8"
+      - "About 0.84"
+      - "About 0.72"
+    answer: A
+    solution: |
+      1. $n_1 + n_2 - 2 = 18$, so $4 \times 18 - 1 = 71$.
+      2. $J = 1 - 3/71 \approx 0.9577$.
+      3. $g = d \times J = 0.8 \times 0.9577 \approx 0.766$. Option **A** (Python: 0.7662).
+      4. B is $d$ itself, ignoring the small-sample correction.
+      5. C divides by $J$ instead of multiplying: the correction shrinks $d$, because $d$ is biased upwards.
+      6. D overcorrects (it is roughly $0.8 \times 0.9$).
+
+  - id: q059
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "What does this code print?"
+    code: |
+      import numpy as np
+      a = np.array([1, 3, 5])
+      b = np.array([2, 3, 6])
+      wins = (b[:, None] > a[None, :]).mean()
+      ties = (b[:, None] == a[None, :]).mean()
+      print(round(wins + 0.5 * ties, 4))
+    options:
+      - "`0.5556`"
+      - "`0.5`"
+      - "`0.6667`"
+      - "`0.6111`"
+    answer: D
+    solution: |
+      1. Broadcasting builds a $3 \times 3$ table comparing every value of `b` with every value of `a`.
+      2. Row `b = 2`: beats 1, not 3, not 5: 1 win.
+      3. Row `b = 3`: beats 1, ties with 3, not 5: 1 win, 1 tie.
+      4. Row `b = 6`: beats 1, 3 and 5: 3 wins.
+      5. `wins` $= 5/9 \approx 0.5556$, `ties` $= 1/9$.
+      6. Probability of superiority $= 5/9 + 0.5 \times 1/9 = 5.5/9 \approx 0.6111$. Running it prints `0.6111`. Option **D**.
+      7. A ignores the tie. C counts the tie as a full win ($6/9$). B is what you would get with no difference between the groups.
+      8. It equals the Mann-Whitney $U$ for `b` over `a` divided by $n_1 n_2 = 9$.
+
+  - id: q060
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: "Two classifiers disagree on 12 test examples: A is right and B wrong on 2, A wrong and B right on 10. Which statements are true? Select all that apply."
+    options:
+      - "McNemar's exact test is a binomial test of 2 successes in 12 trials with probability 1/2"
+      - "Its two-sided p-value is $2 \\times (1 + 12 + 66)/4096 \\approx 0.039$"
+      - "The test needs to know how many examples both classifiers got right"
+      - "The test treats the test examples, not training runs, as the random sample"
+    answer: [A, B, D]
+    solution: |
+      1. A is correct: under the null each disagreement is a fair coin flip, so $b = 2 \sim \operatorname{Bin}(12, 1/2)$.
+      2. B is correct: $P(X \le 2) = (\binom{12}{0} + \binom{12}{1} + \binom{12}{2})/2^{12} = (1 + 12 + 66)/4096$; doubling for two sides gives $158/4096 \approx 0.0386$ (Python's `binomtest(2, 12, 0.5).pvalue` agrees).
+      3. C is wrong: concordant examples are not used at all.
+      4. D is correct: McNemar's test says nothing about whether retraining with another seed would give the same ranking.
+      5. So the answer is **A, B and D**.
+
+  - id: q061
+    lesson: 3
+    level: advanced
+    type: single
+    q: "Six paired differences are $1, 2, 3, 4, 5, -1$. What is the exact two-sided sign-flip p-value?"
+    options:
+      - "$2/64 \\approx 0.031$"
+      - "$4/64 \\approx 0.063$"
+      - "$6/64 \\approx 0.094$"
+      - "$1/64 \\approx 0.016$"
+    answer: C
+    solution: |
+      1. The observed sum is $1 + 2 + 3 + 4 + 5 - 1 = 14$ (mean $14/6$). Under the null every one of the $2^6 = 64$ sign patterns of $\pm 1, \pm 2, \pm 3, \pm 4, \pm 5, \pm 1$ is equally likely.
+      2. A pattern's sum is $16 - 2 \times$ (sum of the absolute values given a minus sign), since the absolute values add up to 16.
+      3. Sum $\ge 14$ needs the negated values to add up to at most 1: either none (sum 16) or exactly one of the two 1s (sum 14, two ways). That is 3 patterns.
+      4. By symmetry 3 patterns have sum $\le -14$. Total 6 patterns at least as extreme: $p = 6/64 = 0.09375$. Option **C** (Python enumeration of all 64 patterns agrees).
+      5. A counts only the all-positive and all-negative patterns, forgetting that the observed data are not all positive.
+      6. B misses one of the two equal "1" values.
+      7. D is a one-sided count of the single most extreme pattern; it ignores both the observed pattern and the two-sided rule.
+
+  - id: q062
+    lesson: 3
+    level: advanced
+    type: single
+    q: "Four tests all have p-value 0.04. Which procedures reject them at level 0.05?"
+    options:
+      - "Holm rejects all four; Benjamini-Hochberg rejects none"
+      - "Benjamini-Hochberg rejects all four; Holm rejects none"
+      - "Both reject all four"
+      - "Neither rejects any"
+    answer: B
+    solution: |
+      1. Holm: the smallest p-value faces $0.05/4 = 0.0125$; $0.04 > 0.0125$, so Holm stops at once and rejects nothing.
+      2. Benjamini-Hochberg: thresholds $kq/m$ are 0.0125, 0.025, 0.0375, 0.05. It looks for the **largest** $k$ with $p_{(k)} \le kq/m$: at $k = 4$, $0.04 \le 0.05$. So it rejects $H_{(1)}, \dots, H_{(4)}$: all four.
+      3. This is the **step-up** property: scanning from the largest p-value down, the smaller p-values are "rescued" by the later passing one, even though $p_{(1)} = 0.04$ fails its own threshold 0.0125. Option **B** (checked in Python).
+      4. A swaps the two procedures.
+      5. C is wrong because Holm, which controls the stricter family-wise error rate, fails at the first step.
+      6. D is wrong because BH rejects all four.
+      7. Intuition: four p-values of 0.04 together are evidence that not all nulls are true, and FDR control allows acting on that, while FWER control does not.
+
+  - id: q063
+    lesson: 3
+    level: advanced
+    type: multi
+    q: "On 1,000 test examples, model A is right on 850 and B on 862; they disagree on 68 (28 A-only, 40 B-only). Which statements agree with the lesson's analysis? Select all that apply."
+    options:
+      - "The accuracy gain is 1.2 points"
+      - "McNemar's exact p-value is about 0.18, so the data do not support \"B is better\""
+      - "An unpaired two-proportion test gives a smaller p-value than McNemar, because it uses all 1,000 examples"
+      - "To support a claim about **training methods**, you would also need several seeds per model"
+    answer: [A, B, D]
+    solution: |
+      1. A is correct: $(40 - 28)/1000 = 0.012$, or equivalently $(862 - 850)/1000$.
+      2. B is correct: `binomtest(28, 68, 0.5)` gives $p \approx 0.18$; a 40-to-28 split is well within luck.
+      3. C is wrong: the unpaired test gives a **larger** p-value (about 0.45), because it charges the comparison for the uncertainty of each accuracy separately and ignores that 932 examples were classified identically.
+      4. D is correct: McNemar treats test examples as the random sample, so it says nothing about whether retraining would preserve the ranking.
+      5. So the answer is **A, B and D**.
+
+  - id: q064
+    lesson: 3
+    level: advanced
+    type: single
+    q: "For right-skewed data (say lognormal run times), the jackknife gives a positive acceleration $a > 0$ for the mean. How does the BCa interval differ from the percentile interval?"
+    options:
+      - "Both percentile levels move upwards, so the interval shifts right and stretches its upper end"
+      - "Both levels move downwards, so the interval shifts left"
+      - "The interval becomes symmetric about $\\hat\\theta$"
+      - "Nothing changes; acceleration only matters for medians"
+    answer: A
+    solution: |
+      1. With $a > 0$, the adjusted levels $\Phi\big(z_0 + (z_0 + z)/(1 - a(z_0 + z))\big)$ are larger than the plain $\Phi(z)$ for both ends.
+      2. Reading off higher percentiles of the bootstrap distribution shifts the interval right and stretches the upper end, where the sampling distribution has its long tail. Option **A**.
+      3. The lesson's exercise checks exactly this: for lognormal data the BCa upper end exceeds the percentile upper end, and the percentile interval under-covers on the high side.
+      4. B has the direction backwards.
+      5. C is wrong: BCa intervals are deliberately asymmetric for skewed statistics.
+      6. D is wrong: acceleration applies to any smooth statistic, the mean and the standard deviation included.
+
+  - id: q065
+    lesson: 3
+    level: advanced
+    type: multi
+    q: "A comparison gives a 95% interval for the improvement of $[-0.4, 2.8]$ points; a 1-point gain would matter to you. Which conclusions are justified? Select all that apply."
+    options:
+      - "The experiment could not tell whether there is an improvement"
+      - "There is no difference between the methods"
+      - "The data are consistent with a gain that would matter (for example, 2 points)"
+      - "A larger test set, or more seeds, is needed to settle the question"
+    answer: [A, C, D]
+    solution: |
+      1. The interval includes 0, so there is no evidence of an improvement: A is correct.
+      2. B is wrong: this is common mistake 5, reading "not significant" as "no difference". The interval also includes large gains.
+      3. C is correct: 2 points lies inside the interval, so an effect you would care about has not been ruled out.
+      4. D is correct: only more information can narrow the interval (these are the numbers of the lesson's McNemar example, where the conclusion is to get a larger test set or several seeds).
+      5. So the answer is **A, C and D**.
+
+  - id: q066
+    lesson: 3
+    level: advanced
+    type: multi
+    q: "Which statements about the validity of permutation tests are true? Select all that apply."
+    options:
+      - "When labels were assigned by your own randomisation, the test is exactly valid because of the design"
+      - "Shuffling the observations of a time series with drift is valid, because the null says there is no treatment effect"
+      - "The $(1 + \\#)/(1 + R)$ rule guarantees that a Monte Carlo test never rejects more than $\\alpha$ of the time under the null"
+      - "Permutation tests require the noise to be normal"
+    answer: [A, C]
+    solution: |
+      1. A is correct: randomisation guarantees exchangeability under the null, which is Fisher's randomisation test and "the strongest argument for randomising".
+      2. B is wrong: common mistake 6. Under the null the drift still exists, so time-ordered observations are not exchangeable; shuffling destroys structure that is present even without a treatment effect.
+      3. C is correct: counting the observed labelling as one of the possibilities makes the test valid and avoids $p = 0$.
+      4. D is wrong: permutation tests make no normality assumption.
+      5. So the answer is **A and C**.
+
+  # ---------------- Lesson 4: Ablations and baselines ----------------
+  - id: q067
+    lesson: 4
+    level: basic
+    type: single
+    q: "Which kind of baseline answers the question \"Is the task even hard? Is the model learning anything?\""
+    options:
+      - "A trivial baseline, such as predicting the majority class"
+      - "The strongest prior work"
+      - "The ablated self"
+      - "An oracle upper bound"
+    answer: A
+    solution: |
+      1. In the lesson's table, a **trivial** baseline (majority class, persistence forecast, random ranking) answers whether the task is hard and whether a model learns anything. Option **A**.
+      2. B answers "is this an advance?".
+      3. C answers "is the new idea responsible for the gain?".
+      4. D answers "how much room is left?".
+
+  - id: q068
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which pairings of baseline and the question it answers match the lesson's table? Select all that apply."
+    options:
+      - "Oracle: is the task even hard?"
+      - "Ablated self: is the new idea responsible for the gain?"
+      - "Simple baseline (logistic regression, nearest neighbour): does the complexity pay for itself?"
+      - "Strongest prior work, re-run under your conditions: is this an advance?"
+    answer: [B, C, D]
+    solution: |
+      1. C matches the "simple" row. Correct.
+      2. B matches the "ablated self" row: your system with the new idea removed. Correct.
+      3. A is wrong: an oracle (perfect retrieval, ground-truth segmentation) answers "how much room is left?"; "is the task hard?" is the trivial baseline's question.
+      4. D matches the "strongest prior work" row. Correct.
+      5. So the answer is **B, C and D**.
+
+  - id: q069
+    lesson: 4
+    level: basic
+    type: single
+    q: "In a fraud dataset, 95% of transactions are legitimate. What accuracy does the trivial \"always legitimate\" baseline achieve, and what does that tell you about a detector with 95.5% accuracy?"
+    options:
+      - "50%; the detector is far better than chance"
+      - "95%; the detector is clearly excellent"
+      - "5%; the baseline is useless"
+      - "95%; the detector is barely better than the trivial baseline, and accuracy may be the wrong response variable"
+    answer: D
+    solution: |
+      1. Predicting "legitimate" for every transaction is right on the 95% that are legitimate: accuracy 0.95.
+      2. A 95.5% detector beats this by only half a point, and in the lesson's simulation a model with real signal even had accuracy *below* the trivial baseline while catching a fifth of the fraud.
+      3. The trivial baseline reveals that accuracy is the wrong response for an imbalanced task; recall, precision or balanced accuracy are better. Option **D**.
+      4. A confuses accuracy with balanced accuracy, for which the majority baseline scores 0.5.
+      5. C computes the fraud rate, not the baseline's accuracy.
+      6. B ignores the baseline, the mistake it exists to prevent.
+
+  - id: q070
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Why does a method tuned with more hyperparameter trials tend to look better, even when it is no better at all? Select all that apply."
+    options:
+      - "More trials reduce the noise of each individual trial"
+      - "The reported score is the best of $k$ trials, and the expected maximum grows with $k$"
+      - "Each trial is a draw from a distribution of validation scores, so more draws reach further into its upper tail"
+      - "Comparing at equal budgets, or showing expected-maximum curves, removes this bias from the comparison"
+    answer: [B, C, D]
+    solution: |
+      1. B and C are the mechanism: reporting the best of $k$ draws, the expected best rises with $k$ even if the distributions are identical (the lesson's phantom improvement of about 2.2 points).
+      2. A is wrong: each trial is as noisy as ever; what changes is that you keep the luckiest.
+      3. D is the remedy the lesson gives (Dodge and colleagues' expected validation performance curves).
+      4. So the answer is **B, C and D**.
+
+  - id: q071
+    lesson: 4
+    level: basic
+    type: single
+    q: "A system has 5 components. How many configurations do a leave-one-out ablation and a full factorial ablation need?"
+    options:
+      - "Leave-one-out 5, full factorial 25"
+      - "Leave-one-out 6, full factorial 32"
+      - "Leave-one-out 6, full factorial 10"
+      - "Leave-one-out 32, full factorial 6"
+    answer: B
+    solution: |
+      1. Leave-one-out runs the full system plus the system with each component removed: $k + 1 = 6$ configurations.
+      2. A full factorial runs every subset: $2^k = 2^5 = 32$ configurations.
+      3. Option **B**.
+      4. A forgets the full system in LOO and uses $k^2$ instead of $2^k$.
+      5. C uses $2k$ for the factorial.
+      6. D swaps the two.
+
+  - id: q072
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which properties uniquely characterise Shapley values? Select all that apply."
+    options:
+      - "Positivity: every component gets a positive value"
+      - "Symmetry: equal contributors get equal credit"
+      - "Efficiency: they add up to the total improvement $v(N) - v(\\varnothing)$"
+      - "Null player: a component that never changes the score gets zero"
+      - "Additivity: contributions over two scores add"
+    answer: [B, C, D, E]
+    solution: |
+      1. The lesson names four properties: efficiency, symmetry, null player and additivity. B, C, D and E. Correct.
+      2. A is wrong: a component that hurts on average gets a **negative** Shapley value (the quick check makes this point).
+      3. So the answer is **B, C, D and E**.
+
+  - id: q073
+    lesson: 4
+    level: basic
+    type: single
+    q: "What does **adaptive overfitting** of a benchmark mean?"
+    options:
+      - "A model memorises its training set"
+      - "A model is evaluated on data from a different distribution"
+      - "The learning rate adapts too quickly"
+      - "A benchmark's test set is reused by many papers, each choosing what to publish by looking at it, so the test set gradually acts like a validation set"
+    answer: D
+    solution: |
+      1. Each time you look at test performance and change something in response, the test set becomes more like a validation set. At community scale, hundreds of papers selecting on one test set is **adaptive overfitting**. Option **D**.
+      2. A is ordinary overfitting to the training data.
+      3. C is unrelated to evaluation.
+      4. B is distribution shift. Recht and colleagues found that their new ImageNet test set showed mostly a distribution shift rather than adaptive overfitting, which shows the two are different things.
+
+  - id: q074
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which of these are forms of **data leakage**? Select all that apply."
+    options:
+      - "Fitting the feature scaling on the training fold and applying it to the test fold"
+      - "Near-duplicate examples appearing in both the training and the test split"
+      - "Splitting patient records by record when the claim is about new patients"
+      - "Imputing missing values using statistics of the whole dataset before splitting"
+      - "Splitting a time series randomly instead of by time"
+    answer: [B, C, D, E]
+    solution: |
+      1. D leaks: test statistics shape the training features.
+      2. B leaks: the model effectively sees test examples during training.
+      3. C leaks: records of the same patient land on both sides, so the model is tested on patients it has seen; split by patient instead.
+      4. A is the correct procedure: everything learnt from data is learnt inside the training fold.
+      5. E leaks: the model trains on data from after some test points and so sees the future.
+      6. So the answer is **B, C, D and E**.
+
+  - id: q075
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which of these are **negative** controls? Select all that apply."
+    options:
+      - "Shuffle the labels and retrain; accuracy should fall to chance"
+      - "Plant a known signal in synthetic data and check the method finds it"
+      - "Feed the benchmark an empty input; the speedup should vanish"
+      - "Inject a known 5% slowdown into a build and check the benchmark detects it"
+    answer: [A, C]
+    solution: |
+      1. A **negative control** is a condition where you know the answer is "no effect". A (shuffled labels) and C (empty input) both qualify. If a negative control "succeeds", something leaks.
+      2. B and D are **positive** controls: conditions where you know there *is* an effect, to check the experiment could detect one.
+      3. So the answer is **A and C**.
+
+  - id: q076
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "Four hyperparameter trials scored 1, 2, 3 and 4. What is the expected maximum of $k = 2$ draws with replacement from these scores, using $\\mathbb{E}[\\max] = \\sum_i v_{(i)}[(i/N)^k - ((i-1)/N)^k]$?"
+    options:
+      - "2.5"
+      - "3.5"
+      - "3.125"
+      - "4"
+    answer: C
+    solution: |
+      1. With $N = 4$ and $k = 2$, the weights are $(i/4)^2 - ((i-1)/4)^2 = (2i - 1)/16$: $1/16, 3/16, 5/16, 7/16$.
+      2. $\mathbb{E}[\max] = (1 \times 1 + 2 \times 3 + 3 \times 5 + 4 \times 7)/16 = (1 + 6 + 15 + 28)/16 = 50/16 = 3.125$. Option **C** (the lesson's `expected_max` returns 3.125).
+      3. A (2.5) is the mean, the answer for $k = 1$.
+      4. B (3.5) is the average of the two largest scores, not a correctly weighted expectation.
+      5. D (4) is the sample maximum, which the expectation approaches only as $k$ grows large.
+
+  - id: q077
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A full factorial ablation of components A, B and C gave these scores:
+
+      | subset | none | A | B | C | AB | AC | BC | ABC |
+      |---|---|---|---|---|---|---|---|---|
+      | score | 70 | 71 | 70 | 72 | 73 | 73 | 72 | 75 |
+
+      What are the **leave-one-out** contributions of A, B and C?
+    options:
+      - "A 1, B 0, C 2"
+      - "A 3, B 2, C 2"
+      - "A 2, B 1, C 2"
+      - "A 2, B 2, C 3"
+    answer: B
+    solution: |
+      1. Leave-one-out: $v(N) - v(N \setminus \{i\})$ with $v(N) = v(ABC) = 75$.
+      2. A: $75 - v(BC) = 75 - 72 = 3$.
+      3. B: $75 - v(AC) = 75 - 73 = 2$.
+      4. C: $75 - v(AB) = 75 - 73 = 2$.
+      5. Option **B**.
+      6. A gives the **add-one-in** contributions: $v(\{i\}) - v(\varnothing)$ = 1, 0, 2.
+      7. C gives the **Shapley** values (2, 1, 2).
+      8. D attaches the numbers to the wrong components (for example, removing C means comparing with AB).
+
+  - id: q078
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: "For the same table (none 70, A 71, B 70, C 72, AB 73, AC 73, BC 72, ABC 75), which statements are true? Select all that apply."
+    options:
+      - "The leave-one-out contributions sum to 7, more than the total improvement of 5"
+      - "The add-one-in contributions sum to 3, less than the total improvement"
+      - "B adds nothing to the baseline alone but costs 2 points when removed from the full system, so it interacts with other components"
+      - "The Shapley values sum to 7"
+    answer: [A, B, C]
+    solution: |
+      1. Total improvement: $75 - 70 = 5$.
+      2. LOO contributions are 3, 2, 2, summing to 7: positive interactions get counted more than once. A is correct.
+      3. Add-one-in contributions are 1, 0, 2, summing to 3: they never see the interactions. B is correct.
+      4. C is correct: $v(B) - v(\varnothing) = 0$ but $v(ABC) - v(AC) = 2$; a contribution that depends on which others are present means interaction (here B helps together with A: $v(AB) = 73$ versus $v(A) = 71$).
+      5. D is wrong: by efficiency, Shapley values always sum to the total improvement, 5 (they are 2, 1 and 2).
+      6. So the answer is **A, B and C**.
+
+  - id: q079
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "For the same table (none 70, A 71, B 70, C 72, AB 73, AC 73, BC 72, ABC 75), what is the Shapley value of component B?"
+    options:
+      - "0"
+      - "2"
+      - "1"
+      - "4/3"
+    answer: C
+    solution: |
+      1. With $k = 3$ the weights for $|S| = 0, 1, 2$ are $\frac{0!\,2!}{3!} = 1/3$, $\frac{1!\,1!}{3!} = 1/6$ and $\frac{2!\,0!}{3!} = 1/3$.
+      2. Marginal gains of B: $S = \varnothing$: $70 - 70 = 0$; $S = \{A\}$: $73 - 71 = 2$; $S = \{C\}$: $72 - 72 = 0$; $S = \{A, C\}$: $75 - 73 = 2$.
+      3. $\phi_B = \frac13 \times 0 + \frac16 \times 2 + \frac16 \times 0 + \frac13 \times 2 = \frac13 + \frac23 = 1$. Option **C** (the lesson's `shapley` function gives A 2, B 1, C 2).
+      4. A is B's add-one-in contribution, which misses its interaction with A.
+      5. B is B's leave-one-out contribution, which gives it the whole interaction credit.
+      6. D gives every one of the four subsets the weight $1/3$ ($0 + 2/3 + 0 + 2/3$); but the two subsets of size 1 share the weight of their size, so each gets $1/6$, and the weights must sum to 1.
+
+  - id: q080
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "Two optimisers are truly identical: every configuration of either gives a validation accuracy drawn from a normal distribution with standard deviation 1.5. One is tuned with 50 trials, the other with 5, and each reports its best. The expected maximum of $k$ standard normals is about 1.16 for $k = 5$ and 2.25 for $k = 50$. What phantom improvement is reported on average?"
+    options:
+      - "About 1.6 points"
+      - "About 1.1 points"
+      - "About 3.4 points"
+      - "0 points"
+    answer: A
+    solution: |
+      1. Expected best of 50: mean $+ 1.5 \times 2.249$. Expected best of 5: mean $+ 1.5 \times 1.163$.
+      2. Difference: $1.5 \times (2.249 - 1.163) = 1.5 \times 1.086 \approx 1.63$ points. Option **A** (Python, integrating the order-statistic density, gives 1.629).
+      3. B is $2.249 - 1.163$ without the factor 1.5, as if the standard deviation were 1.
+      4. C is $1.5 \times 2.249$, the inflation of the 50-trial method alone, forgetting the baseline was also tuned a little.
+      5. D is the true difference, which the unequal budgets hide.
+
+  - id: q081
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "Fifty candidate models all have true accuracy 80%. Each is evaluated once on the same test set of 4,000 examples, and the best test accuracy is reported. The expected maximum of 50 independent standard normals is about 2.25. Roughly how optimistic is the reported accuracy?"
+    options:
+      - "About 2.8 points"
+      - "No bias, because each test accuracy is unbiased"
+      - "About 0.6 points"
+      - "About 1.4 points"
+    answer: D
+    solution: |
+      1. Each test accuracy is a binomial proportion with standard deviation $\sqrt{0.8 \times 0.2/4000} \approx 0.00632$, that is 0.63 points.
+      2. The best of 50 sits about 2.25 standard deviations above the truth: $2.25 \times 0.632 \approx 1.42$ points. Option **D** (Python: 1.42).
+      3. A is the answer for a 1,000-example test set (standard deviation 1.26 points), as in the lesson's exercise; quadrupling the test set halves the bias.
+      4. C is a single standard deviation, forgetting the selection of the maximum.
+      5. B is wrong: each estimate is unbiased, but the **maximum** of noisy unbiased estimates is biased upwards. That is test-set selection bias.
+
+  - id: q082
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "A fraud detector catches 20% of the fraud (recall 0.2) and correctly passes 98% of legitimate transactions. What is its balanced accuracy, and how does it compare with the majority baseline's?"
+    options:
+      - "0.59, clearly above the majority baseline's 0.5"
+      - "0.98, the same as its accuracy on legitimate transactions"
+      - "0.59, below the majority baseline's 0.95"
+      - "0.2, below the majority baseline's 0.5"
+    answer: A
+    solution: |
+      1. Balanced accuracy is the mean of the per-class accuracies: $(0.2 + 0.98)/2 = 0.59$.
+      2. "Always legitimate" scores 1.0 on legitimate transactions and 0 on fraud, so its balanced accuracy is $(0 + 1)/2 = 0.5$.
+      3. So the detector is clearly above the baseline on this measure: option **A**, the lesson's point that the trivial baseline revealed accuracy was the wrong response variable.
+      4. B uses only one class.
+      5. C compares balanced accuracy with the baseline's plain accuracy (0.95), mixing two measures.
+      6. D uses only the recall.
+
+  - id: q083
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "In the Shapley formula with $k = 4$ components, what weight does a subset $S$ of size 1 (not containing $i$) receive in $\\phi_i$?"
+    options:
+      - "1/12"
+      - "1/4"
+      - "1/6"
+      - "1/24"
+    answer: A
+    solution: |
+      1. The weight is $\frac{|S|!\,(k - |S| - 1)!}{k!}$.
+      2. With $|S| = 1$, $k = 4$: $\frac{1! \times 2!}{4!} = \frac{2}{24} = \frac{1}{12}$. Option **A**.
+      3. Interpretation: of the $4! = 24$ orderings of the components, exactly 2 put precisely that one component before $i$ (it first, then $i$, then the other two in either order).
+      4. Check: there are 3 subsets of size 1, so size 1 gets total weight $3/12 = 1/4$, the probability that $i$ comes second in a random order.
+      5. B is that total weight for all subsets of size 1, not the weight of one subset.
+      6. C is the $k = 3$ value for $|S| = 1$.
+      7. D is $1/k!$, forgetting the orderings of the components before and after $i$.
+
+  - id: q084
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "Expected-maximum curves show that a robust baseline beats a fragile new method at budgets of 1 to 5 trials, and the fragile method wins from about 10 trials on. Which statements are justified? Select all that apply."
+    options:
+      - "Curves that cross mean the experiment was flawed"
+      - "The new method is better, since its best score is higher"
+      - "The paper should report the curves (or at least trial counts and score distributions), not only the best score"
+      - "Both statements in the curves are true, and a reader with a small compute budget needs the first"
+    answer: [C, D]
+    solution: |
+      1. D is correct: the lesson's simulation shows exactly this; a fragile method whose configurations are mostly bad but occasionally excellent wins at large budgets and loses at small ones.
+      2. B is wrong: "better" depends on the budget; quoting only the best score hides the cost of finding it.
+      3. C is correct: that is the lesson's reporting advice, following Dodge and colleagues.
+      4. A is wrong: crossing curves are a genuine property of the two score distributions, not a flaw.
+      5. So the answer is **C and D**.
+
+  - id: q085
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "With 60 examples, 2,000 pure-noise features and random labels, selecting the 20 features most associated with the labels on **all** the data and then cross-validating a nearest-centroid classifier reports about 95% accuracy. Which statements are true? Select all that apply."
+    options:
+      - "The held-out labels were used to choose the features, so they leaked into the pipeline"
+      - "Moving the feature selection inside each training fold brings accuracy back to around chance"
+      - "The result shows the features contain real signal that cross-validation confirmed"
+      - "A shuffled-label run of this leaky pipeline would also report high accuracy, so it serves as a negative control that exposes the leak"
+    answer: [A, B, D]
+    solution: |
+      1. A is correct: with 2,000 noise features some correlate with any labelling by chance, and selecting them with all labels bakes the held-out labels into the features.
+      2. B is correct: honest selection inside the loop scatters around chance (the lesson's run even landed below 0.5 on these tiny folds).
+      3. C is wrong: the labels are coin flips, so true accuracy is 50%; the 95% is manufactured by leakage. This is the textbook demonstration from Hastie, Tibshirani and Friedman.
+      4. D is correct: the labels here are already random, which is exactly what a shuffled-label negative control produces. A pipeline that "succeeds" on it is leaking; that is the lesson's "if a negative control succeeds, something leaks".
+      5. So the answer is **A, B and D**.
+
+  - id: q086
+    lesson: 4
+    level: advanced
+    type: single
+    q: "Recht and colleagues built a new ImageNet test set following the original procedure. Accuracies dropped by roughly ten points for every model, but the ranking of models was largely preserved. What does this suggest?"
+    options:
+      - "Massive adaptive overfitting: the published models were tuned to the old test set"
+      - "Benchmarks are useless for comparing models"
+      - "The new test set was built incorrectly and should be discarded"
+      - "The drop came mostly from a shift in the data distribution, rather than from adaptive overfitting"
+    answer: D
+    solution: |
+      1. If the gap came from adaptive overfitting, models more heavily selected on the old test set would lose more, and the ranking would scramble.
+      2. A uniform drop with a preserved ranking points instead to a difference between the old and new data, a distribution shift. Option **D**, as the lesson states.
+      3. A is the hypothesis the study tested and largely did not support.
+      4. C is unjustified: the new set followed the original procedure, and a consistent drop is a finding about distribution shift, not evidence of a broken set.
+      5. B overreaches: the preserved ranking is evidence that the benchmark still compared models usefully.
+
+  - id: q087
+    lesson: 4
+    level: advanced
+    type: single
+    q: "Components a and b are each useless alone but worth 6 points together; component c always adds 2 points, whatever else is present. Which attribution is correct?"
+    options:
+      - "Shapley: a 3, b 3, c 2. Leave-one-out gives a and b 6 each; add-one-in gives them 0 each"
+      - "Shapley: a 6, b 6, c 2, the same as leave-one-out"
+      - "Shapley: a 0, b 0, c 2, the same as add-one-in"
+      - "Shapley: a 4, b 4, c 0"
+    answer: A
+    solution: |
+      1. The total improvement is $v(\{a, b, c\}) - v(\varnothing) = 6 + 2 = 8$.
+      2. c is additive: its marginal gain is 2 in every context, so $\phi_c = 2$.
+      3. a and b are symmetric, so they must get equal shares of the remaining $8 - 2 = 6$: 3 each (Python's Shapley computation gives a 3, b 3, c 2).
+      4. Leave-one-out for a: $v(abc) - v(bc) = 8 - 2 = 6$; add-one-in for a: $v(a) - v(\varnothing) = 0$. Option **A**.
+      5. B and C report LOO or add-one-in numbers as Shapley values; they break efficiency (B sums to 14, C to 2, not 8).
+      6. D gives c zero, violating the fact that c always contributes 2, and still breaks efficiency.
+
+  - id: q088
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "Which statements about controls and sanity checks agree with the lesson? Select all that apply."
+    options:
+      - "An experiment that cannot fail tells you nothing"
+      - "Adebayo and colleagues found that several saliency methods gave nearly the same maps after a trained network's weights were randomised"
+      - "If an explanation method gives the same answer for a broken model, it is not measuring the model"
+      - "A positive control that fails to detect a planted effect is reassuring, because it shows the method is conservative"
+    answer: [A, B, C]
+    solution: |
+      1. A is the opening line of the lesson's section on controls. Correct.
+      2. B is the finding of *Sanity Checks for Saliency Maps* (2018): the maps reflected the input's edges, not what the model had learnt. Correct.
+      3. C is the general lesson drawn from it. Correct.
+      4. D is wrong: if a positive control cannot detect a known effect, the experiment could not have detected your real effect either; it is a warning, not reassurance.
+      5. So the answer is **A, B and C**.
+
+  # ---------------- Lesson 5: Reproducibility and artifacts ----------------
+  - id: q089
+    lesson: 5
+    level: basic
+    type: single
+    q: "A different team writes its own implementation of a published method, runs it on new data, and confirms the paper's finding. In the lesson's vocabulary, what has been shown?"
+    options:
+      - "Repeatability"
+      - "Reproducibility"
+      - "Replicability"
+      - "Bitwise reproducibility"
+    answer: C
+    solution: |
+      1. **Replicability**: a different team, with an independent implementation or new data, confirms the *finding*. Option **C**.
+      2. A, repeatability, is the same team re-running the same code, data and setup.
+      3. B, reproducibility, is a different team re-running the **original authors' artifacts**.
+      4. D is identical bits on re-running the same code, a narrow technical property, not a claim about the finding.
+
+  - id: q090
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which of these are among the ACM artifact badges described in the lesson? Select all that apply."
+    options:
+      - "Optimised: tuned for the fastest possible run time"
+      - "Functional: documented, complete and runnable"
+      - "Reusable: structured well enough that others can build on it"
+      - "Available: archived permanently and publicly"
+      - "Results reproduced or replicated"
+    answer: [B, C, D, E]
+    solution: |
+      1. The lesson lists badges for artifacts that are **available**, **functional** and **reusable**, and for results that were **reproduced** or **replicated**. B, C, D and E. Correct.
+      2. A is wrong: no badge rewards speed; artifact evaluation is about whether others can obtain, run and build on the work.
+      3. So the answer is **B, C, D and E**.
+
+  - id: q091
+    lesson: 5
+    level: basic
+    type: single
+    q: "You need independent random streams for 8 parallel workers in numpy. What does the lesson recommend?"
+    options:
+      - "Seed worker $i$ with `seed + i`"
+      - "Share one global generator between all workers"
+      - "`np.random.SeedSequence(seed).spawn(8)`, then one `default_rng` per child"
+      - "Seed each worker from the current time"
+    answer: C
+    solution: |
+      1. `SeedSequence(seed).spawn(n)` is designed so that the derived streams do not overlap or correlate, and the same seed gives the same streams every time. Option **C**.
+      2. A is what the lesson explicitly says not to do: nearby seeds are not guaranteed to give independent streams.
+      3. B makes results depend on the order in which workers draw numbers, which varies with scheduling.
+      4. D is not reproducible at all.
+
+  - id: q092
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which of these are sources of non-determinism listed in the lesson? Select all that apply."
+    options:
+      - "Sorting inputs before summing them"
+      - "A new release of a library that changes a default or a kernel"
+      - "Fused multiply-add on one processor but not another"
+      - "The time zone and locale of the machine"
+      - "Floating-point summation order, for example a different thread count in a parallel reduction"
+    answer: [B, C, D, E]
+    solution: |
+      1. E is the floating-point-order item: addition is not associative, so order changes the last bits.
+      2. B is the software-versions item.
+      3. C is the hardware item: fused multiply-add changes rounding.
+      4. D is part of "the outside world" (date, time zone, locale, downloads, external services).
+      5. A is wrong: sorting fixes the order, removing a source of non-determinism rather than adding one.
+      6. So the answer is **B, C, D and E**.
+
+  - id: q093
+    lesson: 5
+    level: basic
+    type: single
+    q: "A script iterates over a `set` of strings, and the order of its output changes between runs of the same code. What is the cause, and the fix the lesson gives?"
+    options:
+      - "A bug in the set implementation; use a list instead of a set everywhere"
+      - "Python randomises string hashing per process; set `PYTHONHASHSEED`, or sort before iterating when order matters"
+      - "Memory addresses change between runs; restart the computer"
+      - "Floating-point rounding; accumulate in float64"
+    answer: B
+    solution: |
+      1. Python randomises the hash of strings per process, so the iteration order of a set of strings can differ from run to run.
+      2. Setting `PYTHONHASHSEED` fixes the hashing; more robustly, sort before you iterate whenever the order affects the result. Option **B**.
+      3. A is wrong: it is documented behaviour, not a bug, and sets are still useful.
+      4. C is wrong: restarting does not fix it (each new process gets a new hash seed).
+      5. D concerns numbers, not iteration order.
+
+  - id: q094
+    lesson: 5
+    level: basic
+    type: single
+    q: "Bitwise reproducibility of GPU training is impossible in your setting. What should you aim for instead, according to the lesson?"
+    options:
+      - "Nothing: without identical bits, results cannot be checked"
+      - "Average the bits of several runs"
+      - "Report a single run and promise it is representative"
+      - "Statistical reproducibility: re-running gives a result consistent with the reported one within its stated uncertainty"
+    answer: D
+    solution: |
+      1. When identical bits are out of reach, a reader needs **statistical reproducibility**: re-runs consistent with what was reported, within the stated uncertainty. Option **D**.
+      2. This is why the module insists on replicates and intervals: a single number with no uncertainty cannot be reproduced or refuted.
+      3. A is too pessimistic.
+      4. C is the opposite of the advice.
+      5. B is meaningless as a procedure.
+
+  - id: q095
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which items belong in the provenance **manifest** stored next to every result? Select all that apply."
+    options:
+      - "The code version (commit hash) and whether the working tree had uncommitted changes"
+      - "A hash of the configuration and of each input file"
+      - "The versions of the main libraries and the hardware"
+      - "The seeds and the time"
+      - "The reviewers' names"
+    answer: [A, B, C, D]
+    solution: |
+      1. The lesson's manifest records the code version and dirty-tree flag, a hash of the config, a hash of each input file, library versions, the hardware, the seeds and the time. A, B, C and D. Correct.
+      2. E is wrong: reviewers are not part of what determined the result.
+      3. So the answer is **A, B, C and D**.
+
+  - id: q096
+    lesson: 5
+    level: basic
+    type: single
+    q: "Which way of recording dependencies best freezes the environment for reproduction?"
+    options:
+      - "`numpy>=1.20` in a requirements file"
+      - "A lock file generated by the package manager, pinning exact versions of every dependency and of their dependencies"
+      - "A sentence in the README saying \"recent versions of numpy and scipy\""
+      - "No record; the latest versions are always best"
+    answer: B
+    solution: |
+      1. The lesson: pin exact versions (`numpy==2.1.3`), ideally in a lock file generated by the package manager, which also pins the dependencies of your dependencies. Option **B**.
+      2. A is the lesson's example of an unpinned dependency (common mistake 5): any future release satisfies it.
+      3. C and D give no way to rebuild the environment that produced the results.
+
+  - id: q097
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "What does this print?"
+    code: |
+      import json
+      cfg = {"seed": 1, "lr": 0.1}
+      print(json.dumps(cfg, sort_keys=True, separators=(",", ":")))
+    options:
+      - '`{"seed":1,"lr":0.1}`'
+      - '`{"seed": 1, "lr": 0.1}`'
+      - '`{"lr": 0.1, "seed": 1}`'
+      - '`{"lr":0.1,"seed":1}`'
+    answer: D
+    solution: |
+      1. `sort_keys=True` orders the keys alphabetically: `"lr"` before `"seed"`.
+      2. `separators=(",", ":")` removes the spaces after commas and colons.
+      3. Output: `{"lr":0.1,"seed":1}`. Option **D** (confirmed by running it).
+      4. A keeps insertion order, as if `sort_keys` were absent.
+      5. C sorts but keeps the default separators `", "` and `": "`.
+      6. B is the default `json.dumps(cfg)` output.
+      7. This **canonical** form is why two equal configurations built in different orders get the same hash.
+
+  - id: q098
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: "Which statements about the output of this code are true? Select all that apply."
+    code: |
+      x = (0.1 + 0.2) + 0.3
+      y = 0.1 + (0.2 + 0.3)
+      print(x == y, x, y)
+    options:
+      - "The first value printed is `False`"
+      - "`x` prints as `0.6000000000000001`"
+      - "`y` prints as `0.6`"
+      - "`x == y` is `True`, because addition is associative"
+    answer: [A, B, C]
+    solution: |
+      1. `0.1 + 0.2` in double precision is `0.30000000000000004`; adding `0.3` gives `0.6000000000000001`. So B is correct.
+      2. `0.2 + 0.3` is exactly the double nearest 0.5, and `0.1 + 0.5` rounds to the double printed as `0.6`. So C is correct.
+      3. The two results differ in the last bit, so `x == y` is `False`: A is correct.
+      4. D is wrong: real-number addition is associative but floating-point addition is not; that is why summation order (threads, BLAS, GPU atomics) is a source of non-determinism.
+      5. Running it prints `False 0.6000000000000001 0.6`. The answer is **A, B and C**.
+
+  - id: q099
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "Using the lesson's rule (round the half-width to two significant figures, and the estimate to the same decimal place), how should an estimate of 0.48213 with half-width 0.0367 be reported?"
+    options:
+      - "0.48213 ± 0.0367"
+      - "0.48 ± 0.04"
+      - "0.482 ± 0.037"
+      - "0.4821 ± 0.037"
+    answer: C
+    solution: |
+      1. The half-width's leading digit is in decimal position $\lfloor\log_{10} 0.0367\rfloor = -2$ (the hundredths).
+      2. Two significant figures means $1 - (-2) = 3$ decimal places: 0.0367 becomes 0.037.
+      3. Round the estimate to 3 decimal places too: 0.48213 becomes 0.482.
+      4. Result: **0.482 ± 0.037** (the lesson's `format_estimate` returns exactly this). Option **C**.
+      5. A has false precision.
+      6. B rounds the uncertainty to one significant figure and so throws away a digit the rule keeps; it is also acceptable under the looser "one or two significant figures" advice, but not under this rule.
+      7. D gives the estimate more decimals than the uncertainty supports.
+
+  - id: q100
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "A paper reports 76.3. You re-run it with 9 seeds: mean 76.1, sample standard deviation 0.3. With a pre-declared margin $\\Delta = 0.5$, what does TOST at $\\alpha = 0.05$ conclude?"
+    options:
+      - "Equivalence: the larger one-sided p-value is about 0.009"
+      - "Not equivalent: the mean is 0.2 below the original"
+      - "Inconclusive: TOST p is about 0.3"
+      - "Equivalence: the two-sided test of difference is not significant"
+    answer: A
+    solution: |
+      1. Standard error: $0.3/\sqrt 9 = 0.1$.
+      2. $t_1 = (76.1 - (76.3 - 0.5))/0.1 = (76.1 - 75.8)/0.1 = 3$, so $p_1 = P(T_8 \ge 3) \approx 0.0085$.
+      3. $t_2 = (76.1 - 76.8)/0.1 = -7$, so $p_2 = P(T_8 \le -7) \approx 0.00006$.
+      4. TOST p-value is the larger, about 0.0085, below 0.05: both one-sided nulls are rejected and **equivalence** within $\pm 0.5$ is concluded. Option **A** (Python: 0.00854).
+      5. B confuses "different by some amount" with "different by more than the margin"; 0.2 is inside $\pm 0.5$.
+      6. C is the quick 3-seed example's number from the lesson, not this one.
+      7. D reaches the right verdict for the wrong reason: a non-significant difference is never evidence of sameness.
+
+  - id: q101
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: "Which statements about the two one-sided tests (TOST) procedure are true? Select all that apply."
+    options:
+      - "Equivalence needs both one-sided null hypotheses rejected, so the TOST p-value is the larger of the two"
+      - "At $\\alpha = 0.05$ it concludes equivalence exactly when the 90% confidence interval lies inside $[\\mu_0 - \\Delta, \\mu_0 + \\Delta]$"
+      - "The margin $\\Delta$ should be chosen after looking at the re-run results"
+      - "A tighter margin needs more re-runs to conclude equivalence"
+    answer: [A, B, D]
+    solution: |
+      1. A is correct: you must reject both $H_0^{-}: \mu \le \mu_0 - \Delta$ and $H_0^{+}: \mu \ge \mu_0 + \Delta$.
+      2. B is correct: each one-sided test at 5% matches one end of a two-sided 90% interval (a $1 - 2\alpha$ interval).
+      3. C is wrong: the margin is a scientific judgement fixed **before** re-running; choosing it afterwards is a forking path.
+      4. D is correct: the interval has to fit inside a narrower band, which needs a smaller standard error, hence more runs (the lesson's $\pm 0.05$ example would need hundreds of seeds).
+      5. So the answer is **A, B and D**.
+
+  - id: q102
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "What does this print?"
+    code: |
+      s = 1.0
+      for _ in range(10):
+          s += 1e-16
+      print(s == 1.0)
+    options:
+      - "`True`"
+      - "`False`"
+      - "`1.000000000000001`"
+      - "An error"
+    answer: A
+    solution: |
+      1. Doubles near 1 are spaced about $2.2 \times 10^{-16}$ apart, so $1 + 10^{-16}$ rounds back to exactly 1.0.
+      2. Each of the ten additions is lost in the same way: after every step `s` is still `1.0`.
+      3. So `s == 1.0` is `True` and the program prints `True`. Option **A** (running it confirms).
+      4. B would need the tiny terms to accumulate, which only compensated (Kahan) or exact (`math.fsum`) summation achieves; the exact sum is $1 + 10^{-15}$.
+      5. C is not printed: the code prints a comparison, and `s` is 1.0 anyway.
+      6. D is wrong: nothing here raises an exception.
+
+  - id: q103
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: "A pipeline names each result by the SHA-256 hash of the code version, the canonical JSON of the config and the hash of the input data. Which statements are true? Select all that apply."
+    options:
+      - "Changing one value in the input data leaves the key unchanged, because the config is the same"
+      - "Writing the same config with its keys in a different order gives the same key, so the cached result is reused"
+      - "Changing the seed in the config gives a new key, so the result is recomputed"
+      - "A cache built this way cannot serve a stale result, as long as the code version changes whenever the code does"
+    answer: [B, C, D]
+    solution: |
+      1. C is correct: the seed is part of the config, so its hash, and the key, change.
+      2. B is correct: canonical JSON (sorted keys, fixed separators) makes equal configs serialise identically.
+      3. A is wrong: the data hash is part of the key, so changed data gives a new key.
+      4. D is correct: that is **content addressing**. The caveat is real: if code changes without a new code version (uncommitted edits), the key cannot see it, which is why real pipelines use the commit hash and refuse to run with uncommitted changes.
+      5. So the answer is **B, C and D**.
+
+  - id: q104
+    lesson: 5
+    level: advanced
+    type: single
+    q: "The original value is 76.3 with a pre-declared margin of 0.5. The re-runs give a 95% $t$ interval of $[74.6, 75.5]$ and a TOST p-value above 0.05. Using the lesson's `verdict` rule, what is the verdict?"
+    options:
+      - "Reproduced"
+      - "It cannot be decided without the two-sided p-value"
+      - "Inconclusive"
+      - "Not reproduced"
+    answer: D
+    solution: |
+      1. The rule: "reproduced" if TOST p $\le \alpha$; otherwise "not reproduced" if the $1 - \alpha$ interval lies entirely outside $[76.3 - 0.5, 76.3 + 0.5] = [75.8, 76.8]$; otherwise "inconclusive".
+      2. TOST p is above 0.05, so not "reproduced".
+      3. The interval's upper end 75.5 is below 75.8, so the whole interval lies outside the band: **not reproduced**. Option **D**.
+      4. A is excluded by the TOST result.
+      5. C would apply if the interval straddled an edge of the band (as in the lesson's example with mean 75.78).
+      6. B is wrong: the rule needs only the TOST p-value and the interval; the plain test of difference is not part of it.
+
+  - id: q105
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "In the lesson's example, a script keeps whichever of two checkpoints has the lower float32 mean validation loss; the laptop keeps A and the cluster keeps B, though the true difference is about $2 \\times 10^{-11}$. Which statements are true? Select all that apply."
+    options:
+      - "The true difference is far below float32's resolution for numbers near 0.5, about $6 \\times 10^{-8}$"
+      - "Splitting the sum into a different number of chunks, as different thread counts do, can flip the comparison"
+      - "A good fix is to compare with a tolerance and a deterministic tie-break, or to accumulate in float64"
+      - "The cluster must have faulty hardware"
+    answer: [A, B, C]
+    solution: |
+      1. A is correct: the spacing of float32 values at 0.5 is $2^{-24} \approx 5.96 \times 10^{-8}$ (`np.spacing(np.float32(0.5))`), thousands of times larger than the true difference.
+      2. B is correct: in the lesson's run, 1 or 4 chunks kept the negligibly worse checkpoint B, while other splits kept A; the decision is made by rounding.
+      3. C is correct: the lesson's fix is to stop making decisions that depend on noise, for example "if the losses are within $10^{-5}$, keep the earlier checkpoint", or to accumulate in float64.
+      4. D is wrong: the behaviour is fully explained by floating-point summation order; no fault is needed.
+      5. So the answer is **A, B and C**.
+
+  - id: q106
+    lesson: 5
+    level: advanced
+    type: single
+    q: "A content-addressed cache builds its key by hashing `code_version`, the config JSON and the data hash joined with `\"|\"`. Why the separator?"
+    options:
+      - "SHA-256 refuses inputs without separators"
+      - "Without it, different inputs can concatenate to the same string, for example `\"v1\"` followed by text starting `\"2...\"` and `\"v12\"` followed by the rest, giving the same key"
+      - "It makes the hash shorter"
+      - "It sorts the components"
+    answer: B
+    solution: |
+      1. Plain concatenation is ambiguous: the boundary between components is lost, so two different triples can produce the same string, and hence the same key, a collision that would serve one experiment's result for another.
+      2. A separator that cannot appear at the boundary restores the boundaries. Option **B**, the lesson's explanation.
+      3. A is wrong: SHA-256 accepts any bytes.
+      4. C is wrong: the digest length is fixed at 64 hex characters whatever the input.
+      5. D is wrong: joining does not reorder anything.
+
+  - id: q107
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "Which features does the lesson say a good artifact should have? Select all that apply."
+    options:
+      - "A README that says which tables, figures and claims the artifact reproduces"
+      - "A reduced configuration that runs in minutes on a laptop, so evaluators can check the pipeline first"
+      - "The expected output, with the tolerance within which numbers should match"
+      - "A link to the development repository, which serves as the permanent archive"
+      - "One command per claim"
+    answer: [A, B, C, E]
+    solution: |
+      1. The README order in the lesson: what is reproduced, hardware and time needed (with a reduced configuration), how to install, one command per claim, expected output with tolerance. A, B, C and E. Correct.
+      2. D is wrong: "a link to a repository that may be renamed or deleted is not an archive". Archive the final version with a permanent identifier (for example on Zenodo or Software Heritage).
+      3. So the answer is **A, B, C and E**.
+
+  - id: q108
+    lesson: 5
+    level: advanced
+    type: single
+    q: "A quick 3-seed re-run of a paper reporting 76.3 gives values 75.2, 77.1 and 76.0. The two-sided test of a difference from 76.3 gives $p \\approx 0.75$; TOST with margin 0.5 gives $p \\approx 0.3$; the 90% interval spans more than three points. What is the honest verdict?"
+    options:
+      - "Reproduced, because the difference is not significant"
+      - "Not reproduced, because TOST failed"
+      - "Inconclusive: the re-run could not distinguish 76.3 from values a point or more away"
+      - "Reproduced, because the mean 76.1 is within 0.5 of 76.3"
+    answer: C
+    solution: |
+      1. "Not significantly different" is what a small, noisy re-run gives even when the effect is gone: absence of evidence is not evidence of absence. So A is wrong.
+      2. TOST fails ($p \approx 0.3$), so there is no evidence of sameness either. But failing TOST is not evidence of a difference: the interval is not outside the margin band, so B is wrong.
+      3. With an interval spanning more than three points, the re-run is **inconclusive**. Option **C**, as in the lesson's example.
+      4. D is wrong: the point estimate being inside the margin is not enough; the uncertainty must be inside it too.
+
+  - id: q109
+    lesson: 5
+    level: advanced
+    type: single
+    q: "What does this print, and what does it show about hashing arrays with `tobytes()`?"
+    code: |
+      import numpy as np
+      a = np.zeros(4, dtype=np.float64)
+      b = np.zeros(8, dtype=np.float32)
+      c = np.zeros((2, 2))
+      print(a.tobytes() == b.tobytes(), a.tobytes() == c.tobytes(), len(a.tobytes()))
+    options:
+      - "`False False 32`: `tobytes` includes dtype and shape"
+      - "`True True 32`: `tobytes` ignores dtype and shape, so a careful cache key also hashes `str(data.dtype)` and `data.shape`"
+      - "`True False 32`: shape is included but dtype is not"
+      - "`False True 4`: dtype is included but shape is not"
+    answer: B
+    solution: |
+      1. `a`: 4 float64 zeros, $4 \times 8 = 32$ bytes, all zero.
+      2. `b`: 8 float32 zeros, $8 \times 4 = 32$ bytes, all zero. Same bytes as `a`, so the first comparison is `True`.
+      3. `c`: a $2 \times 2$ float64 array of zeros, again 32 zero bytes. The second comparison is `True`.
+      4. `len(a.tobytes())` is 32. Running it prints `True True 32`. Option **B**.
+      5. This is the lesson's caveat: `tobytes` is the raw buffer only, so arrays with different meanings can share a hash; include the dtype and the shape in the key.
+      6. A, C and D each assume `tobytes` records metadata it does not; D also miscounts the bytes (4 is the number of elements of `a`).
+
+  - id: q110
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "Which of these reports follow the lesson's advice on honest reporting? Select all that apply."
+    options:
+      - "Only the configurations that worked, omitting negative results to save space"
+      - "\"76.4318%\" from 5 seeds whose standard deviation is 0.6"
+      - "Error bars in a figure, with the caption saying whether they are standard deviations, standard errors or 95% confidence intervals"
+      - "The number of hyperparameter trials, the search space and the selection rule for every method, baselines included"
+      - "\"76.4 ± 0.5 (95% CI over 10 seeds; paired t interval)\""
+    answer: [C, D, E]
+    solution: |
+      1. E is honest: uncertainty to one significant figure, estimate rounded to match, and the $\pm$ explained.
+      2. B is wrong: false precision, pretending to a precision about 10,000 times better than the data support, with no uncertainty at all.
+      3. C is correct: always say what the error bars mean.
+      4. D is correct: the reproducibility checklists ask for every configuration tried, the search space, the number of trials and the selection rule for every method (lesson 4's tuning-budget point).
+      5. A is wrong: the checklists ask for negative results and limitations, what did *not* work and where the method fails.
+      6. So the answer is **C, D and E**.

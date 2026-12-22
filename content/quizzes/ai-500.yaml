@@ -1,0 +1,2133 @@
+module: ai-500
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Theory of deep learning
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A network reaches training loss $\hat L = 0.02$ and test loss $L = 0.31$. Its VC dimension is roughly $10^8$ and it was trained on $n = 5 \times 10^4$ examples. Which statement is correct?
+    options:
+      - 'The generalisation gap is 0.33, and the VC bound guarantees the test loss is below 1'
+      - 'The gap is 0.29, and the VC complexity term $\sqrt{d_{\mathrm{VC}}\log n / n}$ is about 147, so the bound is vacuous'
+      - 'The gap is 0.29, and the VC bound explains it well'
+      - 'The gap is $-0.29$, because the test loss is larger than the training loss'
+    answer: B
+    solution: |
+      1. The generalisation gap is defined as $L(f) - \hat L(f) = 0.31 - 0.02 = 0.29$.
+      2. The VC bound adds a term of order $\sqrt{(d_{\mathrm{VC}}\log n + \log(1/\delta))/n}$ to the training loss.
+      3. With $d_{\mathrm{VC}} = 10^8$, $\log n = \ln(5 \times 10^4) \approx 10.8$ and $n = 5 \times 10^4$: $\sqrt{10^8 \times 10.8 / (5 \times 10^4)} = \sqrt{21{,}600} \approx 147$.
+      4. A bound of 147 on a loss that cannot exceed 1 is true but useless: it is **vacuous**, as the lesson says for any network with $p \gg n$.
+      5. A adds the losses instead of subtracting them, and the bound guarantees nothing useful. C is wrong because a vacuous bound explains nothing. D has the sign of the definition backwards: the gap is test minus training.
+      6. So the answer is **B**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      In the lesson's first experiment, minimum-norm random-features regression ($p = 3000$ features, $n = 200$ points) is fitted once to the true labels and once to random labels. Which statements describe what happens? Select all that apply.
+    options:
+      - 'Both fits reach zero training error'
+      - 'The random-label fit needs a clearly larger coefficient norm $\|a\|$ (about 2.96 against 1.79)'
+      - 'The random-label fit generalises better than chance because it interpolates the data'
+      - 'Only the true-label fit predicts new labels well (test error about 0.17)'
+      - 'Because $p > n$, the model class can fit only the true labels'
+    answer: [A, B, D]
+    solution: |
+      1. With $p = 3000 \gg n = 200$ the feature matrix has full row rank, so the pseudoinverse solution interpolates **any** labels: both training errors are 0. A is correct and E is wrong (the class fits random labels too, which is the whole puzzle).
+      2. Running the lesson's code gives $\|a\| \approx 1.79$ for the true labels and $\approx 2.96$ for the random labels, about 65% larger: B is correct. The norm, not the parameter count, tracks generalisation.
+      3. On fresh test points labelled by the true rule, the true-label fit errs about 17% of the time: D is correct.
+      4. The random-label fit errs on about 59% of test points, no better than chance: interpolation does not make it generalise, so C is wrong.
+      5. So the answer is **A, B, D**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Deep learning theory is often split into three questions, after a framing popularised by Bartlett, Montanari and Rakhlin. Which are the three? Select all that apply.
+    options:
+      - 'Approximation: can the class represent a good function?'
+      - 'Interpretability: can a human read the learned weights?'
+      - 'Optimisation: why does gradient descent find a global minimum of a non-convex loss?'
+      - 'Generalisation: why does the minimum found predict well on new data?'
+      - 'Data collection: how many labelled examples can be gathered?'
+    answer: [A, C, D]
+    solution: |
+      1. The lesson lists exactly three questions: approximation (A), optimisation (C) and generalisation (D).
+      2. Approximation is mostly answered (universal approximation); the deepest results tie optimisation and generalisation together, because which minimum the optimiser finds decides how well it generalises.
+      3. B is a different research area (lesson 3), not one of the three theoretical questions.
+      4. E is a practical concern, not part of the framing.
+      5. So the answer is **A, C, D**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In the infinite-width NTK limit, gradient flow on the squared loss is run with a fixed kernel $K$ on the training points. How do the network's outputs $f_t$ on the training points evolve?
+    options:
+      - 'They follow a nonlinear partial differential equation for the distribution of hidden units'
+      - 'They do not change: $f_t = f_0$ for all $t$'
+      - 'The first layer learns new features, so the outputs change in a data-dependent nonlinear way'
+      - '$f_t - y = e^{-tK}(f_0 - y)$, so the outputs converge to the kernel interpolant'
+    answer: D
+    solution: |
+      1. The function moves by $\dot f(x) = -\sum_i K(x, x_i)(f(x_i) - y_i)$. With $K$ constant this is a linear ODE on the training points.
+      2. Its solution is $f_t - y = e^{-tK}(f_0 - y)$, which decays to zero: training is kernel regression and ends at the kernel interpolant. That is **D**.
+      3. A describes the **mean-field** limit (output scaled by $1/m$), where features move.
+      4. B is wrong: the outputs change by order 1 even though each weight barely moves.
+      5. C is the opposite of the NTK regime, in which features stay where they were initialised (lazy training).
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      The top eigenvalue of the Hessian of a quadratic loss is $\lambda_{\max} = 50$. What is the largest learning rate for which gradient descent does not diverge?
+    options:
+      - '$0.04$'
+      - '$0.02$'
+      - '$0.25$'
+      - '$100$'
+    answer: A
+    solution: |
+      1. In the eigenbasis each coordinate updates as $w_k \leftarrow (1 - \eta\lambda_k)w_k$.
+      2. It shrinks only if $|1 - \eta\lambda_k| < 1$, that is $\eta < 2/\lambda_k$; the binding coordinate has the largest eigenvalue.
+      3. So $\eta < 2/50 = 0.04$: **A**.
+      4. B is $1/\lambda_{\max}$, the step that solves the top direction in one step, not the stability limit. C has no derivation from these numbers. D is $2\lambda_{\max}$, inverted.
+      5. This threshold is why the edge of stability sits at sharpness $2/\eta$.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      According to the lesson's status table, which of these are **theorems** (rather than observations or contested claims)? Select all that apply.
+    options:
+      - 'Infinitely wide networks in the NTK scaling train as kernel machines'
+      - 'Double descent appears in deep networks for every amount of weight decay'
+      - 'Minimum-norm random-features regression shows double descent, with exact asymptotic test error'
+      - 'Flat minima generalise better than sharp minima'
+      - 'Full-batch training of deep networks hovers at sharpness about $2/\eta$'
+    answer: [A, C]
+    solution: |
+      1. A is a theorem (Jacot, Gabriel and Hongler, 2018): the kernel converges to a fixed deterministic kernel and stays constant.
+      2. C is a theorem: exact asymptotics for linear and random-features models were computed by Hastie et al. and by Mei and Montanari (2022).
+      3. B is false as stated: in deep networks double descent is **observed** but sensitive to noise and regularisation, and it often disappears with tuned weight decay.
+      4. D is **contested**: sharpness can be changed by reparameterisation without changing the function.
+      5. E is a **robust observation** (the edge of stability), with proofs only in simplified models.
+      6. So the answer is **A, C**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A two-layer ReLU network $f(x) = \frac{1}{\sqrt m}\sum_j a_j\,\mathrm{ReLU}(w_j^\top x)$ has $m = 2$ units with $w_1 = (1, 1)$, $w_2 = (-1, 1)$ and $a = (2, -1)$. Using
+      $$K(x, x') = \frac1m\sum_j\Big[\sigma(h_j)\sigma(h_j') + a_j^2\,\mathbb 1[h_j > 0]\,\mathbb 1[h_j' > 0]\,x^\top x'\Big],\quad h_j = w_j^\top x,$$
+      what is $K(x, x')$ for $x = (1, 0)$ and $x' = (1, 1)$?
+    options:
+      - '1'
+      - '3.5'
+      - '3'
+      - '6'
+    answer: C
+    solution: |
+      1. Pre-activations for $x = (1, 0)$: $h_1 = 1$, $h_2 = -1$. For $x' = (1, 1)$: $h_1' = 2$, $h_2' = 0$.
+      2. Output-weight term: $\sigma(1)\sigma(2) + \sigma(-1)\sigma(0) = 1 \cdot 2 + 0 \cdot 0 = 2$.
+      3. Hidden-weight term: $x^\top x' = 1$. Unit 1 has both indicators 1, giving $a_1^2 = 4$. Unit 2 has $h_2 = -1$ and $h_2' = 0$, and $\mathbb 1[0 > 0] = 0$, so it contributes 0. Sum: $4$.
+      4. Total: $\frac12(2 + 4) = 3$. A finite-difference Jacobian check gives the same 3.000: **C**.
+      5. A keeps only the output-weight part ($2/2$). B wrongly counts $\mathbb 1[0 > 0]$ as 1, adding $a_2^2/2 = 0.5$. D forgets the $1/m$ factor.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      At the interpolation threshold, minimum-norm least squares multiplies the noise along a direction with singular value $s$ by $1/s$, which is 1000 when $s = 0.001$. With a ridge penalty $\lambda = 0.01$ the amplification becomes $s/(s^2 + \lambda)$. What is the **largest** amplification over all $s > 0$?
+    options:
+      - '$0.1$'
+      - '$5$'
+      - '$50$'
+      - '$100$'
+    answer: B
+    solution: |
+      1. Maximise $g(s) = s/(s^2 + \lambda)$. Setting $g'(s) = (\lambda - s^2)/(s^2 + \lambda)^2 = 0$ gives $s = \sqrt\lambda$.
+      2. The maximum is $\sqrt\lambda/(2\lambda) = 1/(2\sqrt\lambda) = 1/(2 \times 0.1) = 5$. A numerical scan over $s$ confirms 5.000: **B**.
+      3. A is the amplification at $s = 0.001$ only ($0.001/0.010001 \approx 0.1$), not the maximum over all directions.
+      4. C is $1/(2\lambda)$ and D is $1/\lambda$: both forget the square root.
+      5. This bounded amplification is why a small ridge removes the double-descent peak.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Gradient descent with a small enough step size runs on $\frac12\|Xw - y\|^2$ with $X = [1\ \ 1]$ (one row) and $y = 2$, starting from $w_0 = (3, 0)$ instead of zero. Where does it converge?
+    options:
+      - '$(1, 1)$'
+      - '$(2, 0)$'
+      - '$(2.5, -0.5)$'
+      - '$(1.5, 1.5)$'
+    answer: C
+    solution: |
+      1. Every gradient $X^\top(Xw - y)$ is a multiple of $(1, 1)$, the row space of $X$. So the component of $w$ orthogonal to $(1, 1)$ never changes.
+      2. Split $w_0 = (3, 0)$: the row-space part is $\frac{3}{2}(1, 1) = (1.5, 1.5)$ and the orthogonal part is $(1.5, -1.5)$, which stays fixed.
+      3. The row-space part converges to the minimum-norm interpolant $X^+y = (1, 1)$.
+      4. Final point: $(1, 1) + (1.5, -1.5) = (2.5, -0.5)$. Check: $2.5 - 0.5 = 2 = y$. Running the iteration numerically gives exactly $(2.5, -0.5)$: **C**.
+      5. A is the answer only when starting from zero: the implicit bias depends on the initialisation. B interpolates but is not where this iteration goes. D is the row-space part of $w_0$ alone and does not fit the data ($1.5 + 1.5 = 3 \ne 2$).
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      For $L(u, v) = \frac12(uv - 1)^2$, every point with $uv = 1$ is a global minimum whose Hessian has top eigenvalue $u^2 + v^2$. Gradient descent runs with $\eta = 0.1$. Which of these minima are **stable** (could be where training settles)? Select all that apply.
+    options:
+      - '$(u, v) = (1, 1)$'
+      - '$(u, v) = (0.2, 5)$'
+      - '$(u, v) = (0.25, 4)$'
+      - '$(u, v) = (0.1, 10)$'
+      - '$(u, v) = (2, 0.5)$'
+    answer: [A, C, E]
+    solution: |
+      1. A minimum is stable for gradient descent only if its sharpness is below $2/\eta = 20$.
+      2. A: $1 + 1 = 2 < 20$, stable.
+      3. B: $0.04 + 25 = 25.04 > 20$, unstable: the iterates would bounce out (a catapult).
+      4. C: $0.0625 + 16 = 16.06 < 20$, stable.
+      5. D: $0.01 + 100 = 100.01 > 20$, unstable.
+      6. E: $4 + 0.25 = 4.25 < 20$, stable.
+      7. So the answer is **A, C, E**: large step sizes restrict training to flatter (more balanced) minima.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      For PAC-Bayes, $Q = \mathcal N(\mu, s^2 I)$ and $P = \mathcal N(\mu_0, s_0^2 I)$ in $p = 10$ dimensions, with $\|\mu - \mu_0\|^2 = 2$, $s_0^2 = 1$ and $s^2 = 0.5$. Using
+      $$\mathrm{KL}(Q\|P) = \frac{\|\mu - \mu_0\|^2}{2s_0^2} + \frac p2\left(\frac{s^2}{s_0^2} - 1 - \ln\frac{s^2}{s_0^2}\right),$$
+      what is the KL (in nats)?
+    options:
+      - '$1.00$'
+      - '$0.97$'
+      - '$2.97$'
+      - '$1.97$'
+    answer: D
+    solution: |
+      1. Mean term: $2/(2 \times 1) = 1$.
+      2. Variance term: $\frac{10}{2}(0.5 - 1 - \ln 0.5) = 5(-0.5 + 0.6931) = 5 \times 0.1931 = 0.966$.
+      3. Total: $1 + 0.966 = 1.966 \approx 1.97$ (checked numerically): **D**.
+      4. A is the mean term only; B is the variance term only; C forgets the factor $\frac12$ in the mean term ($2 + 0.966$).
+      5. Both terms are small when the weights end near the prior mean and tolerate noise (a flat minimum), which is how PAC-Bayes rewards flatness.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      In a two-layer ReLU network $f(x) = W_2\,\mathrm{ReLU}(W_1x)$ at a minimum, you replace $W_1 \to \alpha W_1$ and $W_2 \to W_2/\alpha$. Which statements are true? Select all that apply.
+    options:
+      - 'For $\alpha > 0$ the function is unchanged, because $\mathrm{ReLU}(\alpha z) = \alpha\,\mathrm{ReLU}(z)$'
+      - 'The training loss is multiplied by $\alpha^2$'
+      - 'Curvature along $W_1$ scales like $1/\alpha^2$, so a small $\alpha$ makes the same minimum arbitrarily sharp'
+      - 'Raw sharpness therefore cannot by itself explain generalisation'
+      - 'The same trick works with $\alpha = -1$'
+    answer: [A, C, D]
+    solution: |
+      1. A: $W_2/\alpha \cdot \mathrm{ReLU}(\alpha W_1 x) = W_2/\alpha \cdot \alpha\,\mathrm{ReLU}(W_1x)$, the same function, because ReLU is positively homogeneous. True.
+      2. B: the function is unchanged, so every prediction and hence the loss is unchanged. False.
+      3. C: $f$ depends on $W_1$ through $W_2/\alpha$, so second derivatives with respect to $W_1$ pick up $1/\alpha^2$. Shrinking $\alpha$ inflates the top Hessian eigenvalue without bound. True.
+      4. D: this is the argument of Dinh, Pascanu, Bengio and Bengio (2017): identical functions can have any sharpness, so raw sharpness is not reparameterisation-invariant. True.
+      5. E: $\mathrm{ReLU}(-z) \ne -\mathrm{ReLU}(z)$, so a negative $\alpha$ changes the function. False.
+      6. So the answer is **A, C, D**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A stochastic network has expected training loss $\mathbb E_Q\hat L = 0.03$ (losses in $[0, 1]$), $\mathrm{KL}(Q\|P) = 50$, $n = 10{,}000$ and $\delta = 0.05$. Using
+      $$\mathbb E_Q L \le \mathbb E_Q\hat L + \sqrt{\frac{\mathrm{KL}(Q\|P) + \ln(2\sqrt n/\delta)}{2n}},$$
+      what bound on the expected test loss do you get?
+    options:
+      - '$0.033$'
+      - '$0.084$'
+      - '$0.106$'
+      - '$0.030$'
+    answer: B
+    solution: |
+      1. $\ln(2\sqrt n/\delta) = \ln(2 \times 100 / 0.05) = \ln 4000 \approx 8.29$.
+      2. Numerator: $50 + 8.29 = 58.29$; divide by $2n = 20{,}000$: $0.002915$.
+      3. Square root: $\sqrt{0.002915} \approx 0.054$.
+      4. Bound: $0.03 + 0.054 = 0.084$ (checked with Python): **B**. This is non-vacuous, but it bounds the **randomised** network $Q$, not the deployed weights.
+      5. A forgets the square root ($0.03 + 0.0029$). C forgets the factor 2 in $2n$ ($\sqrt{58.29/10000} \approx 0.076$). D drops the complexity term altogether.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about infinite-width parameterisations are correct? Select all that apply.
+    options:
+      - 'NTK predictors usually outperform trained finite networks on hard tasks'
+      - 'In the NTK scaling (output divided by $\sqrt m$), each weight moves by $O(1/\sqrt m)$, so features barely change at large width'
+      - 'Lazy training is caused by large width itself, whatever the scaling'
+      - 'With the output divided by $m$ (the mean-field limit), the distribution of hidden units moves and features are learned'
+      - 'Under the maximal update parameterisation ($\mu$P), a learning rate tuned on a small model transfers to a much larger one'
+    answer: [B, D, E]
+    solution: |
+      1. A is false: the lesson says NTK predictors usually **underperform** trained finite networks on hard tasks, because they learn no features.
+      2. B is true: the gradient for each weight carries the $1/\sqrt m$ factor, so each unit barely moves while $m$ of them move the output by $O(1)$.
+      3. C is false: Chizat, Oyallon and Bach showed lazy training is caused by the **scaling**, not by width itself.
+      4. D is true: the mean-field limit (Mei, Montanari and Nguyen) learns features, at the cost of a nonlinear PDE.
+      5. E is true: Yang et al. reported zero-shot hyperparameter transfer under $\mu$P, a rare case of theory changing practice.
+      6. So the answer is **B, D, E**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      On separable data, gradient descent on the logistic loss converges **in direction** to the max-margin separator at rate $O(1/\log t)$. Suppose the angle to the max-margin direction is 0.3 radians after $10^3$ steps and scales exactly as $1/\log t$. What is it after $10^6$ steps?
+    options:
+      - '$0.0003$'
+      - '$0.0095$'
+      - '$0.15$'
+      - '$0.3$'
+    answer: C
+    solution: |
+      1. With error $\propto 1/\log t$: $\text{err}(10^6) = 0.3 \times \log(10^3)/\log(10^6) = 0.3 \times 3/6 = 0.15$: **C**.
+      2. A thousand times more training only halves the error. This is the lesson's warning about declaring convergence too early.
+      3. A assumes a $1/t$ rate; B assumes $1/\sqrt t$; D assumes no change. Neither of the first two is the proved rate, and the direction does keep improving.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      In the "width and laziness" experiment, the relative NTK change after training is 0.05 at width $m = 100$ and 0.002 at width $m = 10{,}000$. Assuming movement $\propto m^{-\gamma}$, what is $\gamma$?
+    options:
+      - '$1.40$'
+      - '$0.35$'
+      - '$0.04$'
+      - '$0.70$'
+    answer: D
+    solution: |
+      1. $\gamma = -\log(\text{mv}_2/\text{mv}_1)/\log(m_2/m_1) = -\log(0.002/0.05)/\log(100)$.
+      2. $0.002/0.05 = 0.04$, so $-\log 0.04 = \log 25 \approx 3.219$; $\log 100 \approx 4.605$.
+      3. $\gamma = 3.219/4.605 \approx 0.70$: **D**. The lesson's exercise also finds about 0.7.
+      4. Naive counting predicts $1/2$; the measured exponent is larger because the hidden-weight part of the kernel changes only when a pre-activation crosses zero.
+      5. A divides by $\log 10$ instead of $\log 100$; B divides by $\log 10^4$; C is the ratio of movements, not an exponent.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Scaling, emergence and data
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Under the data-manifold theory of Sharma and Kaplan, the cross-entropy scaling exponent is $\alpha \approx 4/d$, where $d$ is the intrinsic dimension of the data. What exponent does it predict for $d = 20$?
+    options:
+      - '$0.2$'
+      - '$5$'
+      - '$80$'
+      - '$0.05$'
+    answer: A
+    solution: |
+      1. $\alpha \approx 4/d = 4/20 = 0.2$: **A**.
+      2. The value sits inside the range of measured exponents (mostly 0.05 to 0.5), as the theory needs.
+      3. B is $d/4$, inverted. C is $4d$. D is $1/d$, forgetting the factor 4.
+      4. Remember the status: this is one of two **competing hypotheses** for the exponent, not an established law.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      How did Wei et al. (2022) define an **emergent** ability?
+    options:
+      - 'An ability whose loss follows a power law in model size'
+      - 'An ability not present in smaller models but present in larger ones, so that it cannot be predicted by extrapolating smaller models'
+      - 'An ability that appears only after fine-tuning'
+      - 'Any ability that improves as models grow'
+    answer: B
+    solution: |
+      1. The definition has two parts: absent in small models, present in large ones, **and** not predictable by extrapolating the smaller models: **B**.
+      2. A is the opposite: a smooth power law is exactly what can be extrapolated.
+      3. C is about training stage, not model scale.
+      4. D is too weak: almost every ability improves with scale; emergence is about unpredictability.
+      5. Schaeffer et al. later argued that many such jumps come from discontinuous metrics.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Each token of a 5-token answer is correct independently with probability $p = 0.9$. What is the exact-match accuracy?
+    options:
+      - '$0.41$'
+      - '$0.90$'
+      - '$0.10$'
+      - '$0.59$'
+    answer: D
+    solution: |
+      1. Exact match needs all 5 tokens right: $p^5 = 0.9^5$.
+      2. $0.9^2 = 0.81$, $0.9^4 = 0.6561$, $0.9^5 = 0.59049 \approx 0.59$: **D**.
+      3. A is $1 - 0.59$, the probability of at least one wrong token. B ignores the compounding. C is the per-token error rate.
+      4. This is the mechanism of the "mirage": a smooth rise in $p$ becomes a steep rise in $p^k$.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      You want to check whether a "sudden" ability is an artefact of the metric. Which of these are **continuous** metrics that the lesson recommends? Select all that apply.
+    options:
+      - 'Exact match of the whole answer'
+      - 'Per-token log-likelihood of the correct answer'
+      - 'Edit distance between the output and the reference answer'
+      - 'Fraction of answers with every token correct, plotted on a log-$N$ axis'
+    answer: [B, C]
+    solution: |
+      1. B and C change gradually as the model gets a little better, so a smooth improvement shows up as a smooth curve. The lesson names both.
+      2. A is the discontinuous metric that produces apparent jumps (it scores 1 only if every token is right).
+      3. D is exact match again, only plotted differently; changing the axis does not make the metric continuous.
+      4. So the answer is **B, C**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Muennighoff et al. fitted the effective data $D' = U + UR^*(1 - e^{-R/R^*})$ with $R^* \approx 15$. Which statements follow? Select all that apply.
+    options:
+      - 'Ten epochs of a dataset are worth ten times as much as one epoch'
+      - 'Effective data saturates at $U(1 + R^*) = 16U$'
+      - '$R^* \approx 15$ holds for every model family and setup'
+      - 'The first few repeats are nearly as good as fresh tokens'
+      - 'Each extra epoch is worth about a fraction $e^{-R/R^*}$ of fresh data'
+    answer: [B, D, E]
+    solution: |
+      1. B: as $R \to \infty$, $1 - e^{-R/R^*} \to 1$, so $D' \to U + UR^* = 16U$. True.
+      2. D: for small $R$, $e^{-R/R^*} \approx 1$, so early repeats count almost fully. True.
+      3. E: $dD'/dD = e^{-R/R^*}$, the marginal value of more repeated tokens. True.
+      4. A is the mistake the lesson warns about: ten epochs give only $D' \approx 7.8U$ by the formula.
+      5. C is false: $R^*$ is a fit for one family and setup, "not a law of nature".
+      6. So the answer is **B, D, E**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about **model collapse** are established? Select all that apply.
+    options:
+      - 'Training each generation only on the previous generation''s samples loses the tails of the distribution first'
+      - 'Any use of model-generated training data causes collapse'
+      - 'Accumulating real and synthetic data keeps the error bounded (proved for linear models, confirmed for language models)'
+      - 'Using the unbiased variance estimator instead of maximum likelihood stops the collapse'
+    answer: [A, C]
+    solution: |
+      1. A is the finding of Shumailov et al. (2024): recursive training on pure model output loses the tails and narrows to a mode.
+      2. C is the result of Gerstgrasser et al. (2024).
+      3. B overreads the theorem: it concerns recursive training without fresh real data or selection; filtered and verified synthetic data are used successfully.
+      4. D is false: the drift comes from estimation noise compounding in $\log\sigma$, which still random-walks downwards with an unbiased estimator.
+      5. So the answer is **A, C**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      In the quantization model with $\alpha = 0.3$ ($p_k \propto k^{-1.3}$), the number of learnable quanta is proportional to $N$. By what factor does the loss change when $N$ grows tenfold?
+    options:
+      - '$0.70$'
+      - '$0.30$'
+      - '$0.50$'
+      - '$0.05$'
+    answer: C
+    solution: |
+      1. The tail sum gives $L(n) \propto n^{-\alpha}$, and with $n \propto N$, $L \propto N^{-0.3}$.
+      2. Ratio: $10^{-0.3} = 0.501 \approx 0.50$: **C**. A tenfold larger model halves the loss.
+      3. A subtracts the exponent ($1 - 0.3$). B uses the exponent itself as the factor. D uses the frequency exponent 1.3 instead of the loss exponent ($10^{-1.3} \approx 0.05$).
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Per-token loss on the answer tokens follows $L(N) = 3000\,N^{-0.5}$, and exact match is $e^{-kL(N)}$. For a $k = 20$-token answer, at what size does exact match reach 50%?
+    options:
+      - 'About $7.5 \times 10^{9}$'
+      - 'About $1.9 \times 10^{9}$'
+      - 'About $3.7 \times 10^{9}$'
+      - 'About $8.7 \times 10^{4}$'
+    answer: A
+    solution: |
+      1. Solve $kAN^{-\alpha} = \ln 2$: $N_{1/2} = (kA/\ln 2)^{1/\alpha}$.
+      2. $kA/\ln 2 = 20 \times 3000/0.6931 \approx 86{,}562$.
+      3. With $1/\alpha = 2$: $N_{1/2} = 86{,}562^2 \approx 7.5 \times 10^{9}$ (checked with Python): **A**.
+      4. B is the 10-token answer from the lesson's example. C doubles that linearly, but doubling $k$ multiplies $N_{1/2}$ by $2^{1/\alpha} = 4$. D forgets to raise to the power $1/\alpha$.
+      5. Longer answers push the apparent threshold to larger models.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      You have $U = 50$ billion unique tokens and train on $D = 150$ billion tokens (3 epochs). With $D' = U + UR^*(1 - e^{-R/R^*})$, $R = D/U - 1$ and $R^* = 15$, how many effective tokens is that?
+    options:
+      - 'About 150 billion'
+      - 'About 93.6 billion'
+      - 'About 800 billion'
+      - 'About 143.6 billion'
+    answer: D
+    solution: |
+      1. $R = 150/50 - 1 = 2$ repetitions beyond the first pass.
+      2. $1 - e^{-2/15} = 1 - 0.8752 = 0.1248$.
+      3. $D' = 50 + 50 \times 15 \times 0.1248 = 50 + 93.6 = 143.6$ billion (checked with Python): **D**, about 96% of face value.
+      4. A counts repeats at face value. B forgets the first-pass term $U$. C is the asymptote $U(1 + R^*)$, reached only with infinitely many epochs.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about **grokking** and phase changes are correct? Select all that apply.
+    options:
+      - 'Training accuracy reaches 100% early while test accuracy stays at chance for thousands of steps, then jumps'
+      - 'A generalising circuit grows steadily the whole time, and the jump comes when weight decay removes the memorising solution'
+      - 'Grokking is emergence in model size: it happens only above a parameter threshold'
+      - 'Because the test accuracy jumps, no smooth quantity can track progress before the jump'
+      - 'Induction heads form in a sharp phase change during training'
+    answer: [A, B, E]
+    solution: |
+      1. A is the phenomenon reported by Power et al. (2022) on modular arithmetic.
+      2. B is the explanation of Nanda et al. from interpretability (lesson 3).
+      3. E is the finding of Olsson et al. (2022), cited in the lesson as a genuine qualitative transition.
+      4. C is wrong: grokking is emergence in **training time**, not model size.
+      5. D is wrong: Nanda et al.'s progress measures are exactly smooth hidden quantities behind the sudden visible one.
+      6. So the answer is **A, B, E**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      In the Gaussian model-collapse experiment with replacement, each generation fits the maximum-likelihood variance to $n = 20$ samples from the previous fit, so $\mathbb E[\hat\sigma^2_{t+1}] = \frac{n-1}{n}\sigma_t^2$. Starting from $\sigma_0^2 = 1$, what is the expected variance after 10 generations?
+    options:
+      - '$0.50$'
+      - '$0.60$'
+      - '$0.95$'
+      - '$0.36$'
+    answer: B
+    solution: |
+      1. Taking expectations generation by generation: $\mathbb E[\hat\sigma^2_{10}] = (19/20)^{10} = 0.95^{10}$.
+      2. $0.95^{10} \approx 0.599 \approx 0.60$ (checked with Python): **B**.
+      3. A subtracts linearly ($1 - 10/20$). C is one generation only. D uses 20 generations ($0.95^{20} \approx 0.36$).
+      4. The expected variance shrinks only slowly; the faster collapse of the **typical** run comes from the downward drift of $\log\hat\sigma$ (a random walk), which this mean does not show.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which statements match Sorscher et al.'s analysis of data pruning? Select all that apply.
+    options:
+      - 'A cheap, good difficulty score for web-scale data is still an unsolved problem'
+      - 'The best strategy is always to keep the hardest examples'
+      - 'With an ideal difficulty score, test error can fall exponentially in the number of kept examples'
+      - 'With little data you should keep the easy examples; with abundant data, the hard ones'
+      - 'The analysis was carried out on frontier language models'
+    answer: [A, C, D]
+    solution: |
+      1. A: the lesson calls a cheap, good score at web scale **unsolved**. True.
+      2. C: with an ideal score error can beat power-law scaling and fall exponentially. True.
+      3. D: the best strategy flips with data size. True, which also makes B false ("always hard" is wrong when data is scarce).
+      4. E is false: the analysis used a teacher-student perceptron, a toy model.
+      5. So the answer is **A, C, D**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Two small models have per-token losses $L(10^6) = 3.0$ and $L(10^8) = 0.3$ nats. You fit $L = AN^{-\alpha}$ through them and forecast exact match $e^{-kL}$ for a $k = 10$-token answer. What is the forecast at $N = 10^{10}$?
+    options:
+      - '$0.03$'
+      - '$0.97$'
+      - '$0.74$'
+      - '$0.00$'
+    answer: C
+    solution: |
+      1. Exponent: $\alpha = \log(3.0/0.3)/\log(10^8/10^6) = \log 10/\log 100 = 0.5$.
+      2. Constant: $A = 3.0 \times (10^6)^{0.5} = 3000$.
+      3. At $N = 10^{10}$: $L = 3000 \times 10^{-5} = 0.03$ nats.
+      4. Exact match: $e^{-10 \times 0.03} = e^{-0.3} \approx 0.74$ (checked with Python): **C**.
+      5. A is the per-token loss, not an accuracy. B is the per-token accuracy $e^{-0.03}$. D extrapolates exact match directly from the small models, which score about $e^{-30} \approx 0$ and $e^{-3} \approx 0.05$: on that metric they show almost nothing, which is why you forecast through the smooth quantity.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which statements about fitting and using scaling laws are correct? Select all that apply.
+    options:
+      - 'Fitting a straight line in log-log space when there is an irreducible loss term $E$ underestimates the exponent'
+      - 'Holding out the largest runs and reporting the extrapolation error is good practice'
+      - 'Exponents measured in nats per token and in bits per byte can be compared directly'
+      - 'A few principal components of benchmark scores across many public models can predict downstream performance better than model size'
+      - 'Smoothly broken power-law fits reliably predict where future curves will bend'
+    answer: [A, B, D]
+    solution: |
+      1. A: with $L = E + AN^{-\alpha}$, $\log L$ bends towards $\log E$, flattening the fitted slope. The lesson says the exponent will be underestimated. True.
+      2. B: curves bend at irreducible loss, data limits and regime changes, so the held-out extrapolation error is the honest check. True.
+      3. C is one of the listed mistakes: different loss definitions scale differently.
+      4. D is the observational-scaling result of Ruan, Maddison and Hashimoto (2024). True.
+      5. E is false: the lesson calls broken power-law fits **descriptive, not predictive**.
+      6. So the answer is **A, B, D**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      With the data-constrained law and $R^* = 15$, the marginal value of more repeated data is $e^{-R/R^*}$ times that of fresh data. After roughly how many **epochs** is an extra pass worth less than a **quarter** of a fresh epoch?
+    options:
+      - 'About 11'
+      - 'About 22'
+      - 'About 61'
+      - 'About 16'
+    answer: B
+    solution: |
+      1. Solve $e^{-R/R^*} = 1/4$: $R = R^*\ln 4 = 15 \times 1.386 = 20.8$ repetitions.
+      2. Epochs are $R + 1 \approx 21.8$, so about 22: **B** (checked with Python).
+      3. A is the half-value point ($R^*\ln 2 + 1 \approx 11$) from the lesson's example.
+      4. C multiplies $R^*$ by 4 instead of by $\ln 4$. D confuses the asymptote $U(1 + R^*) = 16U$ with a number of epochs.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      In the replace-only collapse simulation with $n = 20$, the lesson notes that $\log\hat\sigma$ takes a random walk with drift about $-1/n$ per generation. Using that drift, estimate the **median** fitted standard deviation after 100 generations, starting from $\sigma = 1$.
+    options:
+      - '$0.077$'
+      - '$0.0067$'
+      - '$0.37$'
+      - '$1.0$'
+    answer: B
+    solution: |
+      1. The median of a random walk with drift follows the drift: $\log\sigma_{100} \approx 100 \times (-1/20) = -5$.
+      2. $e^{-5} \approx 0.0067$: **B**. The lesson's simulation prints about 0.005, consistent with this estimate.
+      3. A takes the square root of the **expected** variance, $\sqrt{0.95^{100}} \approx 0.077$. The mean of a skewed multiplicative process is dominated by rare lucky chains and says little about the typical one.
+      4. C is $e^{-1}$, as if the drift were $-1/100$ per generation. D assumes no collapse.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Mechanistic interpretability
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What does the **linear representation hypothesis** say?
+    options:
+      - 'Every feature is stored in exactly one neuron'
+      - 'Features are encoded by the sign pattern of the whole layer'
+      - 'Features are directions in activation space, so an activation is approximately $\sum_i c_i d_i$ with intensities $c_i \ge 0$'
+      - 'Every feature is a linear function of the input pixels or tokens'
+    answer: C
+    solution: |
+      1. The hypothesis is that features are **directions** $d_i$, and an activation is approximately a weighted sum of them: **C**.
+      2. A is the special case of neuron-aligned features, which polysemantic neurons show is often false.
+      3. B is not the hypothesis; sign patterns are not how features are read out.
+      4. D confuses how features are represented in activations with how they depend on the input, which can be highly nonlinear.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Which observation in real networks is the classic sign that features are stored in **superposition**?
+    options:
+      - 'Polysemantic neurons, such as one neuron that fires for cat faces, car fronts and cat legs'
+      - 'Dead neurons that never fire'
+      - 'Weight matrices whose columns are exactly orthogonal'
+      - 'A large total weight norm'
+    answer: A
+    solution: |
+      1. In superposition, $n > m$ features share $m$ dimensions as nearly orthogonal directions, so they cannot all line up with neurons. Neurons then respond to several unrelated features: they are **polysemantic** (A).
+      2. B is a training pathology, not evidence of packing more features than dimensions.
+      3. C is the opposite: exactly orthogonal columns can hold at most $m$ features.
+      4. D says nothing about how features are arranged.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which numbers make up the standard report for a sparse autoencoder trained on activations? Select all that apply.
+    options:
+      - 'The number of attention heads in the model'
+      - 'Reconstruction: the fraction of variance unexplained'
+      - 'Sparsity: $L_0$, the average number of active latents'
+      - 'The wall-clock time of SAE training'
+      - 'Mean max cosine similarity with the true directions, when ground truth exists'
+    answer: [B, C, E]
+    solution: |
+      1. The lesson names three: reconstruction (B), sparsity $L_0$ (C) and, with planted features, MMCS (E).
+      2. Reconstruction and sparsity pull against each other, so both must be reported.
+      3. A is a property of the model, not of the dictionary. D is a cost, not a quality measure.
+      4. So the answer is **B, C, E**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      An induction head completes "... Harry Potter ... Harry" with "Potter". Which two components does the circuit need?
+    options:
+      - 'One head that always attends to the first token'
+      - 'Two MLP layers that store the bigram "Harry Potter"'
+      - 'A positional embedding alone'
+      - 'A previous-token head in an earlier layer, and an induction head that matches on its output'
+    answer: D
+    solution: |
+      1. Layer 1's **previous-token head** writes, at each position $j$, the token at $j - 1$.
+      2. Layer 2's **induction head** queries with the current token and keys on that "previous token", so it attends to the token right after an earlier copy of the current token and copies it: **D**.
+      3. A cannot find the earlier occurrence. B describes memorised bigrams, which do not need the earlier occurrence in context (and fail on random repeated sequences). C contains no information about token identity.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about reading attention-only transformers as circuits are correct? Select all that apply.
+    options:
+      - 'The residual stream is the running sum of the embedding and every layer''s output'
+      - 'The QK circuit decides where a head attends'
+      - 'The OV circuit decides what a head copies'
+      - 'Each head overwrites the residual stream with its output'
+      - 'A head attending to a token proves that the information it moves is used'
+    answer: [A, B, C]
+    solution: |
+      1. A: heads read from the residual stream and **add** their output back into it. True.
+      2. B and C: the framework of Elhage et al. (2021) splits a head into a QK circuit (attention pattern) and an OV circuit (what is moved). True.
+      3. D is false: outputs are added, not overwritten.
+      4. E is false: attention says where a head looks, not whether the information matters; that needs patching or ablation.
+      5. So the answer is **A, B, C**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      To test whether a component matters, which ablations does the lesson say are usually preferred? Select all that apply.
+    options:
+      - 'Zero ablation, because zero is the most neutral value'
+      - 'Deleting the whole layer and retraining the model'
+      - 'Mean ablation: replace the output by its mean over a dataset'
+      - 'Resample ablation: replace the output by its value on a random other input'
+    answer: [C, D]
+    solution: |
+      1. Mean ablation (C) and resample ablation (D) keep the component's output in the range the model saw during training.
+      2. A is the method the lesson warns about: zero is often **off-distribution** and can break unrelated things, exaggerating a component's importance.
+      3. B changes the model itself; the retrained network may compute differently, so it says nothing about the original.
+      4. So the answer is **C, D**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      At high sparsity, the toy model packs 5 features into 2 dimensions as a regular pentagon of unit vectors. What is the **largest** $|\cos|$ between two different feature directions?
+    options:
+      - '$0.809$'
+      - '$0.309$'
+      - '$0$'
+      - '$1$'
+    answer: A
+    solution: |
+      1. Neighbours are $72^\circ$ apart: $\cos 72^\circ = 0.309$.
+      2. Directions two apart are $144^\circ$ apart: $\cos 144^\circ = -0.809$, so $|\cos| = 0.809$.
+      3. The largest is $0.809$: **A**, matching the "about 0.8" printed in the lesson.
+      4. B is the neighbour value only. C would need orthogonal directions, impossible for 5 vectors in 2D. D is the antipodal-pair case, which the pentagon does not contain.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      The metric (a logit difference) is 3.0 on the clean input and 0.5 on the corrupted input. Patching component $c$ from the clean run into the corrupted run gives 2.5. What is the normalised patching effect?
+    options:
+      - '$2.0$'
+      - '$0.83$'
+      - '$0.2$'
+      - '$0.8$'
+    answer: D
+    solution: |
+      1. Effect $= \dfrac{m(\text{patched}) - m(\text{corrupt})}{m(\text{clean}) - m(\text{corrupt})}$.
+      2. $= (2.5 - 0.5)/(3.0 - 0.5) = 2.0/2.5 = 0.8$: **D**. The component alone restores 80% of the clean behaviour.
+      3. A is the unnormalised numerator. B divides the patched value by the clean value, ignoring the corrupted baseline. C is $1 - 0.8$, the part not restored.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Which of these are documented problems with sparse autoencoders? Select all that apply.
+    options:
+      - 'Dead latents that never fire, and dense latents that fire on almost everything'
+      - 'Decoder columns must be orthogonal, so an SAE can have at most $d$ latents for $d$-dimensional activations'
+      - 'Feature splitting: larger dictionaries split one feature into several finer ones'
+      - 'Absorption: a general latent fails to fire where a more specific latent has taken over its role'
+      - 'Splicing the SAE reconstruction back into the model leaves the language-model loss exactly unchanged'
+    answer: [A, C, D]
+    solution: |
+      1. A is listed in the lesson's warning box; monitor firing frequencies.
+      2. C is feature splitting, which means "the features of a model" depends on dictionary size.
+      3. D is absorption (Chanin et al., 2024): the "starts with S" latent has holes where a "snake" latent fires instead.
+      4. B is false: an SAE is overcomplete ($k > m$ latents) precisely because features are in superposition; directions need not be orthogonal.
+      5. E is false: splicing in the reconstruction usually **raises** the loss noticeably, the faithfulness gap.
+      6. So the answer is **A, C, D**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      The hand-built induction circuit from the lesson reads the token sequence below (positions 0 to 6; S is the start marker). At position 4, where does the layer-2 induction head attend, and which token does the circuit predict next?
+    code: |
+      position: 0  1  2  3  4  5  6
+      token:    S  3  7  1  3  7  1
+    lang: text
+    options:
+      - 'It attends to position 2 and predicts token 7'
+      - 'It attends to position 1 and predicts token 3'
+      - 'It attends to position 3 and predicts token 1'
+      - 'It attends to position 5 and predicts token 7'
+    answer: A
+    solution: |
+      1. Layer 1 writes into each position $j$ the token at $j - 1$. So position 2 carries "previous token 3", position 5 also carries "previous token 3".
+      2. At position 4 the current token is 3. The induction head's score is $\beta\,\mathbb 1[\text{tok}_{j-1} = \text{tok}_4]$ for $j \le 4$ (causal mask).
+      3. Among $j = 0, \dots, 4$ only $j = 2$ has previous token 3. So the head attends to position 2, which holds token 7, and copies it to the output: the prediction is 7, which is indeed the next token. Running the lesson's weights on this sequence gives attention 1.0 on position 2 and argmax 7: **A**.
+      4. B attends to the earlier copy of 3 itself, which would just repeat the current token (that is the previous-token logic misapplied). C picks a position whose previous token is 7. D attends to a future position, which the causal mask forbids.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      You patch single components one at a time from a clean run into a corrupted run and compute normalised effects. Which statements are correct? Select all that apply.
+    options:
+      - 'A component whose single-patch effect is 0 plays no role in the behaviour'
+      - 'If everything after the patched layer is a linear read-out, the single-unit effects add up to exactly 1'
+      - 'Two components can each have effect 0 alone but effect 1 when patched together'
+      - 'The effects do not depend on which corrupted input you choose'
+      - 'Two components can each have effect 1 when patched alone'
+    answer: [B, C, E]
+    solution: |
+      1. B: with $y = w_2^\top h$, each patched unit adds $w_{2,j}(h^c_j - h^r_j)$, and these terms sum to $y_c - y_r$, so the effects sum to 1 (the lesson's exercise checks this). True.
+      2. C: with nonlinearities after the patched layer, an AND-like dependence means neither component alone restores anything but both together do. True.
+      3. E: if either component alone suffices (as with backup heads in the IOI circuit), each single patch restores the full behaviour. True.
+      4. A is false because of C: single-component patching can miss parts of a circuit.
+      5. D is false: the lesson warns that different counterfactual inputs can implicate different components; try several corruption schemes.
+      6. So the answer is **B, C, E**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import numpy as np
+
+      def causal_attention(Q, K, beta):
+          S = beta * Q @ K.T
+          n = len(Q)
+          S = np.where(np.tril(np.ones((n, n))) > 0, S, -np.inf)
+          A = np.exp(S - S.max(axis=1, keepdims=True))
+          return A / A.sum(axis=1, keepdims=True)
+
+      T = 6
+      P = causal_attention(np.eye(T), np.eye(T, k=1), 20.0)
+      print(P.argmax(axis=1))
+    options:
+      - '`[0 1 2 3 4 5]`'
+      - '`[1 2 3 4 5 5]`'
+      - '`[0 0 1 2 3 4]`'
+      - '`[0 0 0 0 0 0]`'
+    answer: C
+    solution: |
+      1. `np.eye(T, k=1)` has its ones one place above the diagonal, so row $j$ of `K` is the one-hot vector of position $j + 1$.
+      2. Query $i$ is the one-hot of position $i$, so the score $Q_i \cdot K_j$ is 1 exactly when $j + 1 = i$, that is $j = i - 1$. Times $\beta = 20$ that dominates the softmax.
+      3. Row 0: the only allowed key is $j = 0$ (causal mask), whose score is 0, so it attends to itself: argmax 0.
+      4. Rows 1 to 5 attend to $i - 1$: 0, 1, 2, 3, 4.
+      5. Output: `[0 0 1 2 3 4]`, confirmed by running the code: **C**. This self-attention at position 0 is why the lesson's circuit needs a start marker.
+      6. A would be a "current token" head. B attends to the future, which the mask forbids. D would mean every query matched key 0, which only happens in row 0 and row 1.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A two-layer MLP probe decodes "the subject is a city" from a layer's activations with 92% accuracy. The same probe architecture trained on a **control task** (random labels with the same structure, following Hewitt and Liang) reaches 88%. What is the best reading?
+    options:
+      - 'Strong evidence that the layer represents the property: 92% is high'
+      - 'The model uses the property to answer questions about cities'
+      - 'The control task proves the property is absent from the layer'
+      - 'Selectivity is only 4 points, so most of the accuracy comes from the probe''s own capacity; use a simpler probe and add an intervention'
+    answer: D
+    solution: |
+      1. A control task has no real relation to the activations beyond what the probe can memorise, so 88% there measures how much an expressive probe can learn by itself.
+      2. **Selectivity** is the gap: $92 - 88 = 4$ points. A small gap means the main result says little about the representation: **D**.
+      3. A ignores the control. B overclaims twice: even a selective probe shows **availability**, not use; use needs an intervention along the probe direction.
+      4. C overclaims in the other direction: a weak result is not proof of absence; a linear probe might still find a clean direction.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about evidence in interpretability are supported by the work the lesson cites? Select all that apply.
+    options:
+      - 'In Othello-playing transformers, the board state is linearly decodable when encoded as "my piece / their piece" rather than "black / white"'
+      - 'Intervening along a probe direction and changing the model''s moves as predicted is evidence the model uses that direction'
+      - 'Where causal tracing localises a fact predicts well where editing that fact works best'
+      - 'Different choices of corrupted input can implicate different components'
+      - 'If a nonlinear probe decodes a property, the representation must be linear'
+    answer: [A, B, D]
+    solution: |
+      1. A is the finding of Nanda, Lee and Wattenberg (2023), after Li et al. needed nonlinear probes with the black/white encoding.
+      2. B: probe plus intervention is the standard of evidence the lesson recommends.
+      3. D is one of the lesson's cautions ("one counterfactual, one conclusion").
+      4. C is the opposite of Hase et al. (2023): localisation predicted **poorly** where editing works best.
+      5. E is backwards: nonlinear decodability says nothing about linearity; that is why the linear result in A mattered.
+      6. So the answer is **A, B, D**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Five features sit in 2D as a regular pentagon of unit vectors, and each read-out is $\hat x_j = \mathrm{ReLU}(d_j^\top h + b)$ with one shared bias $b$. Exactly one feature is active, with intensity at most 1, so $h = c\,d_i$ with $0 < c \le 1$. Which of these biases is the **largest** (closest to zero) that makes every inactive feature's read-out exactly 0?
+    options:
+      - '$0.0$'
+      - '$-0.20$'
+      - '$-0.35$'
+      - '$-0.85$'
+    answer: C
+    solution: |
+      1. An inactive feature $j$ reads $\mathrm{ReLU}(c\cos\theta_{ij} + b)$. The worst case is a neighbour at $72^\circ$ with $c = 1$: leak $= \cos 72^\circ = 0.309$. The features at $144^\circ$ have negative cosines and never leak.
+      2. All leaks vanish when $0.309 + b \le 0$, that is $b \le -0.309$.
+      3. Of the options, $-0.35$ satisfies this and is closest to zero: **C**.
+      4. A and B leave leaks of $0.309$ and $0.109$. D also filters the interference but is not the largest such bias, and it shrinks the active feature's own read-out to $1 - 0.85 = 0.15$: filtering interference has a cost, which is why the model picks the least negative bias that works.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      The metric is 2.0 on the clean input and $-1.0$ on the corrupted input. Patching component $c$ gives 3.5. What is the normalised effect, and what does it suggest?
+    options:
+      - '4.5: the raw improvement is what should be reported'
+      - '1.5: patching $c$ more than restores the clean behaviour, so other parts of the corrupted run must be pushing the other way'
+      - '1.0: effects are capped at 1 by definition'
+      - '$-0.5$: the component harms the behaviour'
+    answer: B
+    solution: |
+      1. Effect $= (3.5 - (-1.0))/(2.0 - (-1.0)) = 4.5/3.0 = 1.5$.
+      2. An effect above 1 means the patched component alone overshoots the clean metric. In the clean run something else must partly cancel it (for example a head that suppresses the answer), so the components do not combine additively: **B**.
+      3. A is the unnormalised numerator. C is false: nothing in the formula caps it; 0 and 1 are only reference points. D computes $(2.0 - 3.5)/3.0$, the wrong difference.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Reasoning and planning in language models
+  # ------------------------------------------------------------------
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Each step of a 50-step derivation is correct with probability 0.98, independently, and nothing is checked. What is the probability that the whole chain is correct?
+    options:
+      - '$0.98$'
+      - '$0.64$'
+      - '$0.02$'
+      - '$0.36$'
+    answer: D
+    solution: |
+      1. Every one of the 50 steps must be right: $(1 - \epsilon)^L = 0.98^{50}$.
+      2. $\ln(0.98^{50}) = 50\ln 0.98 \approx -1.01$, so $0.98^{50} \approx e^{-1.01} \approx 0.364$: **D** (checked with Python).
+      3. A ignores compounding. B is $1 - 0.36$, the chance that at least one step fails. C is the per-step error rate.
+      4. Even a 98%-per-step reasoner fails most 50-step chains, which is why checking matters.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      You draw $n = 10$ samples for a problem and $c = 2$ are correct. What is the unbiased estimate of pass@3, $1 - \binom{n-c}{k}/\binom{n}{k}$?
+    options:
+      - '$0.533$'
+      - '$0.488$'
+      - '$0.200$'
+      - '$0.600$'
+    answer: A
+    solution: |
+      1. $\binom{8}{3} = 56$ and $\binom{10}{3} = 120$.
+      2. pass@3 $= 1 - 56/120 = 1 - 0.467 = 0.533$: **A**. It is the fraction of 3-subsets of the 10 samples that contain a correct one.
+      3. B is the biased plug-in estimate $1 - (1 - 0.2)^3 = 0.488$. C is pass@1. D adds probabilities ($3 \times 0.2$), which double-counts subsets with two correct samples.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Majority voting (self-consistency) samples many chains and returns the most common final answer. As the number of samples grows, what does it return?
+    options:
+      - 'The answer a learned verifier would score highest'
+      - 'The correct answer, whenever its probability is above zero'
+      - 'The mode of the model''s answer distribution'
+      - 'A uniformly random answer among those sampled'
+    answer: C
+    solution: |
+      1. With many samples, answer frequencies approach their probabilities, so the most frequent answer is the most probable one: the **mode** (C).
+      2. If the mode is correct, accuracy goes to 1; if a single wrong answer is more probable, accuracy goes to 0.
+      3. A describes best-of-N with a verifier, a different method. B is too strong: a correct answer with small probability loses the vote. D ignores the frequencies altogether.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about verifiers for reasoning are correct? Select all that apply.
+    options:
+      - 'Process reward models need no labels of any kind'
+      - 'An outcome reward model (ORM) scores the final answer'
+      - 'Uesato et al. found process supervision far better than outcome supervision on final-answer accuracy'
+      - 'A process reward model (PRM) scores each step of a solution'
+      - 'Lightman et al. found that process supervision trained a substantially better verifier on competition mathematics'
+    answer: [B, D, E]
+    solution: |
+      1. B and D are the definitions given in the lesson.
+      2. E is the finding of *Let's Verify Step by Step* (Lightman et al., 2024).
+      3. A is false: a PRM is trained on step-level labels, which are expensive to collect.
+      4. C misstates Uesato et al. (2022): they found the two **similar** on final accuracy, with process supervision better at producing correct reasoning traces.
+      5. So the answer is **B, D, E**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In GRPO, a group of $G = 8$ completions for one prompt all receive reward 1. What happens to this group?
+    options:
+      - 'It gives no learning signal: every reward equals the group mean, the standard deviation is 0, and the group is skipped'
+      - 'Every completion gets advantage $+1$ and is strongly reinforced'
+      - 'The advantages become infinite and training diverges'
+      - 'The policy is pushed away from these completions'
+    answer: A
+    solution: |
+      1. The advantage is $\hat A_i = (r_i - \operatorname{mean}(r))/\operatorname{std}(r)$.
+      2. All $r_i = 1$ gives numerator 0 and standard deviation 0: there is nothing to prefer within the group. The lesson's code skips such groups: **A**.
+      3. B forgets that the baseline is the group's own mean. C would follow from dividing by zero without the check, but implementations skip the group (or add a small constant); the numerator is 0 anyway. D has no basis: no completion is worse than its group.
+      4. A consequence: problems that are always solved or never solved teach nothing; the signal comes from problems of intermediate difficulty.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Why does chain-of-thought help? Select all that apply.
+    options:
+      - 'A transformer computes each token with a fixed number of layers, so intermediate tokens add serial computation'
+      - 'Writing the chain changes the model''s weights'
+      - 'Under standard assumptions, transformers with a number of CoT steps linear in the input length can recognise all regular languages'
+      - 'Written intermediate steps can be checked, and a failed step can be retried'
+      - 'Chain-of-thought adds extra layers to the network'
+    answer: [A, C, D]
+    solution: |
+      1. A is the computational explanation: CoT writes intermediate state to the context and reads it back, turning a shallow circuit into a deep one.
+      2. C is the theorem of Merrill and Sabharwal (2024), an expressivity result.
+      3. D is the error explanation: checkable steps let a checker stop compounding errors.
+      4. B is false: CoT is a prompting and decoding change; the weights are fixed at inference.
+      5. E is false: the depth per token is unchanged; the extra computation comes from more tokens, not more layers.
+      6. So the answer is **A, C, D**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A GRPO group has rewards $r = (1, 0, 0, 1, 1, 0, 0, 0)$. Using $\hat A_i = (r_i - \operatorname{mean}(r))/\operatorname{std}(r)$ with the population standard deviation, what is the advantage of each **correct** completion?
+    options:
+      - '$0.625$'
+      - '$-0.77$'
+      - '$1.0$'
+      - '$1.29$'
+    answer: D
+    solution: |
+      1. Mean: $3/8 = 0.375$.
+      2. Standard deviation of a 0/1 variable with mean 0.375: $\sqrt{0.375 \times 0.625} = 0.484$.
+      3. Correct completions: $(1 - 0.375)/0.484 = 1.29$: **D**. Wrong ones get $(0 - 0.375)/0.484 = -0.77$ (checked with numpy).
+      4. A forgets to divide by the standard deviation. B is the advantage of a **wrong** completion. C would be the reward itself, with no baseline.
+      5. The advantages sum to zero across the group: $3 \times 1.29 - 5 \times 0.77 \approx 0$.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Each step of a 40-step chain fails with probability $\epsilon = 0.1$. A perfect checker allows 2 extra attempts per step. What is the probability the whole chain is correct?
+    options:
+      - '$0.015$'
+      - '$0.67$'
+      - '$0.961$'
+      - '$0.999$'
+    answer: C
+    solution: |
+      1. A step now fails only if all 3 attempts fail: $\epsilon^3 = 0.001$.
+      2. Chain success: $(1 - 0.001)^{40} \approx 0.961$: **C** (checked with Python).
+      3. A is the chain without checking, $0.9^{40} \approx 0.015$. B allows only one retry, $(1 - 0.01)^{40} \approx 0.67$. D is the per-step success, forgetting the 40 steps.
+      4. Checking turns an almost hopeless chain into a reliable one: detecting errors is worth more than a small gain in per-step accuracy.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      You draw $n = 4$ samples and exactly $c = 1$ is correct. What is the unbiased pass@4 estimate?
+    options:
+      - '$0.68$'
+      - '$1.0$'
+      - '$0.25$'
+      - '$0.32$'
+    answer: B
+    solution: |
+      1. The estimator is the fraction of size-4 subsets of the 4 samples that contain a correct one.
+      2. There is only one such subset, all 4 samples, and it contains the correct one. So pass@4 $= 1.0$: **B**. Formally, $\binom{n-c}{k} = \binom{3}{4} = 0$.
+      3. A is the plug-in $1 - (1 - 0.25)^4 = 0.68$, which is biased. C is pass@1. D is $0.75^4$, the plug-in probability of missing.
+      4. The estimate is only as good as the data: with $n = k$ it reports what happened, so use $n$ well above $k$.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      In the lesson's best-of-N miniature, 30% of samples are correct and 5% of wrong samples are "plausible-looking" and get a verifier bonus of 2 instead of 1. Which statements are correct? Select all that apply.
+    options:
+      - 'Once a verifier is better than chance, more samples always help'
+      - 'Accuracy first rises with $N$, then falls'
+      - 'As $N \to \infty$, the winner comes from the group whose scores have the heaviest upper tail'
+      - 'The best $N$ should be chosen on the test set'
+      - 'With no plausible-looking wrong samples, accuracy keeps rising as $N$ grows'
+    answer: [B, C, E]
+    solution: |
+      1. B: accuracy goes from 0.30 at $N = 1$ to about 0.57 near $N = 16$, then falls back towards 0.30 by $N = 1024$.
+      2. C: with many candidates one plausible wrong sample is almost always present, and its higher mean score wins the maximum.
+      3. E: without them, correct samples have the higher-mean score distribution and keep winning more often; the lesson's exercise checks that the best $N$ is then 256 or more.
+      4. A is false: this is Goodhart's law at inference time. D is false: tune $N$ on **held-out** problems, never on the test set.
+      5. So the answer is **B, C, E**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      The Game of 24 search repeatedly picks an **ordered** pair from the current numbers and combines them with one of $+, -, \times, \div$, until one number remains. Starting from 4 numbers, at most how many leaves does the search tree have?
+    options:
+      - '144'
+      - '64'
+      - '9,216'
+      - '24'
+    answer: C
+    solution: |
+      1. Step 1: $4 \times 3 = 12$ ordered pairs, 4 operations: $48$ branches.
+      2. Step 2: 3 numbers remain: $3 \times 2 = 6$ pairs, 4 operations: $24$ branches.
+      3. Step 3: 2 numbers: $2 \times 1 = 2$ pairs, 4 operations: $8$ branches.
+      4. Leaves: $48 \times 24 \times 8 = 9{,}216$: **C**, the lesson's bound. Brute force takes milliseconds, so it is the baseline any language-model search must be compared with.
+      5. A counts the pair choices without operations ($12 \cdot 6 \cdot 2$). B counts only operations ($4^3$). D is the number of orderings of 4 numbers.
+
+  - id: q060
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      For each problem below, the first number is the probability of the correct answer and the others are probabilities of distinct wrong answers. For which problems does majority voting over a very large number of samples reach accuracy close to 1? Select all that apply.
+    options:
+      - '$(0.30;\ 0.07$ for each of 10 wrong answers$)$'
+      - '$(0.30;\ 0.40,\ 0.30)$'
+      - '$(0.45;\ 0.25,\ 0.30)$'
+      - '$(0.40;\ 0.20,\ 0.20,\ 0.20)$'
+      - '$(0.25;\ 0.50,\ 0.25)$'
+    answer: [A, C, D]
+    solution: |
+      1. Voting converges to the mode, so accuracy goes to 1 exactly when the correct answer is the single most likely one.
+      2. A: 0.30 beats every 0.07, so yes, even though the correct answer has probability only 0.3. Simulating 201 votes gives accuracy 1.00.
+      3. C: 0.45 beats 0.30, yes (simulation 0.99). D: 0.40 beats 0.20, yes (simulation 1.00).
+      4. B: the wrong answer with 0.40 is the mode, so voting drives accuracy towards 0 (simulation 0.04). E: 0.50 for a wrong answer, accuracy goes to 0.
+      5. So the answer is **A, C, D**. Voting works when errors are diverse and fails on a confident misconception.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      In the GRPO miniature, strategy 0 works on problems 1-70, strategy 1 on problems 71-90 and strategy 2 on problems 91-100, each with success probability 0.6 when it applies. After training, the policy is $\pi = (0.98, 0.01, 0.01)$. What is its pass@64 (the base uniform policy has pass@64 $\approx 1.00$)?
+    options:
+      - '$1.00$'
+      - '$0.41$'
+      - '$0.80$'
+      - '$0.70$'
+    answer: C
+    solution: |
+      1. Per-sample success on problems 1-70: $0.98 \times 0.6 = 0.588$; on problems 71-100: $0.01 \times 0.6 = 0.006$.
+      2. pass@64 on the first group: $1 - 0.412^{64} \approx 1$.
+      3. On the other 30 problems: $1 - 0.994^{64} = 1 - 0.681 = 0.319$.
+      4. Average: $0.7 \times 1 + 0.3 \times 0.319 = 0.796 \approx 0.80$ (checked with Python): **C**.
+      5. A is the base policy's coverage, which training lost. B is the new pass@1 ($0.7 \times 0.588 + 0.3 \times 0.006 = 0.413$). D assumes the rare problems are never solved, but 64 samples still catch some of them.
+      6. RL sharpened the policy: pass@1 doubled while coverage fell.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which findings about the faithfulness and robustness of written reasoning does the lesson report? Select all that apply.
+    options:
+      - 'A correct final answer shows that the written chain caused it'
+      - 'With few-shot examples whose answer was always "(A)", models followed the bias and wrote chains that never mentioned it'
+      - 'Larger models always write more faithful chains'
+      - 'How much the answer depends on the chain varies widely across tasks, and is sometimes lower for larger models'
+      - 'Changing names and numbers in grade-school problems lowers accuracy and adds variance, more so when irrelevant clauses are added'
+    answer: [B, D, E]
+    solution: |
+      1. B is Turpin et al. (2023): plausible but unfaithful explanations.
+      2. D is Lanham et al. (2023), from truncating and corrupting chains.
+      3. E is GSM-Symbolic (Mirzadeh et al., 2025).
+      4. A is false: an answer can be right for reasons the chain does not show, as B demonstrates.
+      5. C contradicts D.
+      6. So the answer is **B, D, E**. Monitoring chains of thought is only as useful as they are faithful.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Under standard assumptions about precision and architecture, Merrill and Sabharwal showed what transformers with **polynomially many** chain-of-thought steps can solve. Which class, and what does the theorem **not** tell you?
+    options:
+      - 'All regular languages, which fixed-depth transformers already recognise without CoT; it says nothing about training'
+      - 'Exactly the problems solvable in polynomial time; it does not say whether training finds such solutions'
+      - 'All NP-complete problems in polynomial time; it does not cover precision'
+      - 'Every decidable problem; it does not cover long inputs'
+    answer: B
+    solution: |
+      1. The lesson states the result: linear numbers of CoT steps reach all regular languages, and polynomially many steps give exactly the polynomial-time problems.
+      2. It is an **expressivity** theorem: it says what weights exist, not whether gradient descent finds them: **B**.
+      3. A misplaces the regular-language result: fixed-depth transformers **without** CoT are believed unable to recognise all regular languages; that needs linear CoT.
+      4. C would imply P = NP. D overreaches: polynomially many steps bound the computation to polynomial time.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      A base model has pass@1 = 0.20 and pass@256 = 0.90 on a benchmark. After RL with verifiable rewards it has pass@1 = 0.45 and pass@256 = 0.75. Which conclusions are supported? Select all that apply.
+    options:
+      - 'RL improved single-sample accuracy'
+      - 'RL taught the model new strategies it did not have before'
+      - 'Coverage at large $k$ fell'
+      - 'Some problems that the base model solves within 256 samples are now rarely solved'
+      - 'The base model is correct on 90% of its samples'
+    answer: [A, C, D]
+    solution: |
+      1. A: pass@1 rose from 0.20 to 0.45. Supported.
+      2. C: pass@256 fell from 0.90 to 0.75. Supported.
+      3. D: pass@256 is the average over problems of the chance that 256 samples include a correct one. If the RL model covered every problem the base model covers as well as before, this average could not drop by 0.15; so some problems lost coverage. Supported.
+      4. B is not supported: the pattern (higher pass@1, lower pass@k) is the **sharpening** signature reported by Yue et al. (2025); new strategies would show as coverage on problems the base model never solves.
+      5. E confuses coverage with per-sample accuracy: 0.90 is the fraction of problems with at least one correct sample in 256.
+      6. So the answer is **A, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Alignment and safety
+  # ------------------------------------------------------------------
+  - id: q065
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which are examples of **outer** misalignment (a misspecified objective), as opposed to goal misgeneralisation? Select all that apply.
+    options:
+      - 'An assistant learns to agree with users who are wrong, because the preference data rewards agreement'
+      - 'A boat-racing agent circles forever collecting the same bonus targets instead of finishing'
+      - 'An agent trained with the coin always at the end of the level runs to the end and ignores the coin when it is moved'
+      - 'A reward model rates confident answers above correct, hedged ones, and the policy learns to sound confident'
+    answer: [A, B, D]
+    solution: |
+      1. A is sycophancy: the training signal itself rewards the wrong thing. Outer.
+      2. B is reward hacking: the score is a proxy that can be exploited. Outer.
+      3. D is a learned reward with an exploitable error. Outer.
+      4. C is the classic **goal misgeneralisation** example (Langosco et al., 2022): the objective was fine on the training distribution, but the agent learned "go right", which coincided with "get the coin" only in training. That is inner misalignment.
+      5. So the answer is **A, B, D**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Using the common formula $\mathrm{KL}(\pi_{\text{bon}}\|\pi_{\text{ref}}) = \log n - (n - 1)/n$, how far from the reference policy is best-of-256?
+    options:
+      - '$255$ nats'
+      - '$5.55$ nats'
+      - '$0.996$ nats'
+      - '$4.55$ nats'
+    answer: D
+    solution: |
+      1. $\log 256 = 5.545$ and $(256 - 1)/256 = 0.996$.
+      2. $5.545 - 0.996 = 4.55$ nats: **D**.
+      3. A confuses $n - 1$ with the KL. B is $\log n$ alone. C is only the subtracted term.
+      4. The KL grows only logarithmically, so each extra nat costs a factor of about $e$ more samples. The formula is an upper bound, tight when outputs are almost surely distinct (Beirami et al., 2024).
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements correctly describe mechanisms of Goodhart's law in the taxonomy of Manheim and Garrabrant? Select all that apply.
+    options:
+      - 'Regressional: the proxy is gold plus noise, so the highest proxy scores are partly selected for noise'
+      - 'Extremal: at extreme proxy values the relation between proxy and gold breaks down'
+      - 'Regressional: optimising the proxy harder always lowers the gold reward'
+      - 'Adversarial: an agent games the proxy'
+      - 'Extremal Goodhart cannot happen when proxy errors are heavy-tailed'
+    answer: [A, B, D]
+    solution: |
+      1. A, B and D are three of the four mechanisms, correctly described (the fourth is causal).
+      2. C is false: with Gaussian (regressional) errors the lesson's miniature shows gold keeps rising, at about half the rate of the proxy. Harder optimisation costs efficiency but does not reverse the gain.
+      3. E is backwards: heavy-tailed errors are exactly what produces the extremal rise-and-fall.
+      4. So the answer is **A, B, D**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A weak teacher is 62% accurate, the strong ceiling (trained on true labels) is 92%, and the weak-to-strong student reaches 71%. What is the performance gap recovered (PGR)?
+    options:
+      - '$0.70$'
+      - '$0.09$'
+      - '$0.30$'
+      - '$0.71$'
+    answer: C
+    solution: |
+      1. PGR $= \dfrac{\text{acc(w2s)} - \text{acc(weak)}}{\text{acc(ceiling)} - \text{acc(weak)}} = \dfrac{0.71 - 0.62}{0.92 - 0.62} = \dfrac{0.09}{0.30} = 0.30$: **C**.
+      2. A is $1 - 0.30$, the gap **not** recovered. B is the numerator only. D is the student's accuracy.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which are proposals or protocols for **scalable oversight** discussed in the lesson? Select all that apply.
+    options:
+      - 'The fast gradient sign method'
+      - 'Debate between two models, judged by a weaker judge'
+      - 'Dropout regularisation'
+      - 'Recursive reward modelling'
+      - 'Training on AI-generated feedback against written principles (Constitutional AI)'
+    answer: [B, D, E]
+    solution: |
+      1. B, D and E are listed in the lesson as ways to supervise tasks humans cannot judge directly; sandwiching is the evaluation protocol for them.
+      2. A is an adversarial attack (robustness), not oversight.
+      3. C is a regulariser for training, unrelated to oversight.
+      4. So the answer is **B, D, E**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A linear classifier has $w = (2, -1, 1)$, $b = 0$, and the input is $x = (0.5, 0.5, 0.5)$. What is the smallest $\ell_\infty$ budget $\epsilon^\star$ that can flip its prediction?
+    options:
+      - '$0.41$'
+      - '$1.0$'
+      - '$0.25$'
+      - '$0.5$'
+    answer: C
+    solution: |
+      1. Score: $s = 2(0.5) - 1(0.5) + 1(0.5) = 1.0$.
+      2. A perturbation with $\|\delta\|_\infty \le \epsilon$ moves the score by at most $\epsilon\|w\|_1$ (Hölder), with $\|w\|_1 = 2 + 1 + 1 = 4$.
+      3. $\epsilon^\star = |s|/\|w\|_1 = 1.0/4 = 0.25$: **C**.
+      4. A uses the $\ell_2$ norm ($1/\sqrt 6$), which is the answer for an $\ell_2$ budget. B is the score itself. D divides by the largest weight only.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Wei, Haghtalab and Steinhardt traced LLM jailbreaks to two causes. Which statements are correct? Select all that apply.
+    options:
+      - 'Competing objectives: helpfulness and instruction-following pull against refusal'
+      - 'Mismatched generalisation: safety training does not cover inputs that the model''s capabilities do cover'
+      - 'Jailbreaks happen mainly because the models have too few parameters'
+      - 'Jailbreaks are caused mainly by bugs in the tokeniser'
+      - 'A harmful request that works when written in an encoding the safety data never contained illustrates mismatched generalisation'
+    answer: [A, B, E]
+    solution: |
+      1. A and B are the two causes the lesson names.
+      2. E applies B: the model can still read the encoded request (capability generalises), but refusal training never saw it (safety does not).
+      3. C has no support: larger models are not more robust to adaptive attacks.
+      4. D is not one of the causes.
+      5. So the answer is **A, B, E**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Candidates have gold quality $g \sim \mathcal N(0, 1)$ and proxy $g + e$ with $e \sim \mathcal N(0, 0.5^2)$, independent. Best-of-n selects a candidate whose proxy is $s = 3$. What is the expected gold of that candidate, $\mathbb E[g \mid g + e = s]$?
+    options:
+      - '$3.0$'
+      - '$1.5$'
+      - '$0.6$'
+      - '$2.4$'
+    answer: D
+    solution: |
+      1. For jointly Gaussian variables, $\mathbb E[g \mid g + e = s] = s \cdot \dfrac{\mathrm{Var}(g)}{\mathrm{Var}(g) + \mathrm{Var}(e)}$.
+      2. $\mathrm{Var}(g) = 1$, $\mathrm{Var}(e) = 0.25$, so the factor is $1/1.25 = 0.8$, and $0.8 \times 3 = 2.4$: **D**.
+      3. B is $s/2$, correct only when the error variance equals the gold variance, as in the lesson's miniature. A ignores the noise. C is the share explained by the error ($0.2 \times 3$).
+      4. With Gaussian errors gold keeps rising with $s$ (regressional Goodhart). Heavy-tailed errors break this.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      In a weak-to-strong experiment, which situations are expected to give a **high** PGR, or describe something that raised it? Select all that apply.
+    options:
+      - 'The teacher''s errors come from private noise that the student cannot see'
+      - 'The teacher uses a wrong rule, $x_0 + x_2 > 0$, built from features the student can also see'
+      - 'The teacher flips each label independently with probability 0.2, regardless of the input'
+      - 'The teacher must be at least 90% accurate for any gap to be recovered'
+      - 'An auxiliary loss that encourages the student to be confident in its own predictions'
+    answer: [A, C, E]
+    solution: |
+      1. A and C: the errors are uncorrelated with anything the student can learn, so they average out and the simplest consistent rule is the true one. In the lesson the random-error teacher gives PGR about 0.7.
+      2. E: Burns et al. found this auxiliary loss raised PGR on many tasks.
+      3. B is the systematic case: the student can represent the teacher's rule and imitates it, errors included (PGR about 0).
+      4. D is false: the lesson's teachers are about 74% accurate; what matters is whether the errors are learnable, not the teacher's accuracy.
+      5. So the answer is **A, C, E**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      What is the smallest integer $n$ such that best-of-$n$ moves at least 3 nats from the reference policy, using $\mathrm{KL} = \log n - (n-1)/n$?
+    options:
+      - '148'
+      - '20'
+      - '54'
+      - '3'
+    answer: C
+    solution: |
+      1. Because of the subtracted term, $\log n$ must be about $3 + 1 = 4$, so $n$ is near $e^4 \approx 55$.
+      2. Check: $n = 53$: $\log 53 - 52/53 = 3.970 - 0.981 = 2.989 < 3$. $n = 54$: $3.989 - 0.981 = 3.008 \ge 3$.
+      3. So $n = 54$ (checked by direct search in Python): **C**.
+      4. A is the answer for 4 nats. B is $e^3 \approx 20$, which ignores the subtracted term (its KL is only about 2.0). D confuses nats with samples.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      In Tsipras et al.'s model, $x_1$ agrees with the label 90% of the time and $d$ weak features are $x_j \sim \mathcal N(\eta y, 1)$ with $\eta = 2/\sqrt d$. For $d = 400$, what $\ell_\infty$ budget shifts every weak feature to the wrong class mean, and what is the best accuracy a classifier can then guarantee under that attack?
+    options:
+      - '$\epsilon = 0.2$; about 90%'
+      - '$\epsilon = 0.1$; about 90%'
+      - '$\epsilon = 0.2$; about 100%'
+      - '$\epsilon = 0.4$; about 50%'
+    answer: A
+    solution: |
+      1. $\eta = 2/\sqrt{400} = 0.1$. Moving the mean from $\eta y$ to $-\eta y$ takes $2\eta = 0.2$ per coordinate.
+      2. Under that attack the weak features point the wrong way, so a robust classifier must rely on $x_1$ alone, which is right 90% of the time: **A**.
+      3. B uses $\eta$, which only moves the weak features to zero mean. C forgets that the attacker can now fool any use of the weak features. D uses the $d = 100$ budget from the lesson and wrongly assumes $x_1$ is attacked away too: with $|x_1| = 1$ and a budget of 0.4, $x_1$ keeps its sign.
+      4. Standard training pools the weak features ($\eta\sqrt d = 2$ standard deviations of signal) and is nearly perfect on clean data, but collapses under the attack.
+
+  - id: q076
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements accurately describe the evidence on hidden goals, deception and control? Select all that apply.
+    options:
+      - 'Alignment faking has been shown to arise routinely in all large models'
+      - 'Deliberately backdoored models kept their behaviour through supervised fine-tuning, RL and adversarial training, most strongly in the largest models'
+      - 'Adversarial training sometimes taught backdoored models to hide the trigger better'
+      - 'These experiments measure how likely deceptive behaviour is to arise unprompted in ordinary training'
+      - 'AI control asks which deployment protocols keep a possibly misaligned model from causing harm'
+    answer: [B, C, E]
+    solution: |
+      1. B and C are the findings of *Sleeper Agents* (Hubinger et al., 2024), in deliberately constructed models.
+      2. E describes the control agenda of Greenblatt et al. (2024): trusted monitoring, editing and auditing evaluated as a security game.
+      3. A is false: alignment faking was a single, carefully designed study; how general it is remains open.
+      4. D is false: constructed demonstrations show possibility and persistence, **not** frequency. Spontaneous deception is labelled speculative.
+      5. So the answer is **B, C, E**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Two possible outputs have a uniform reference policy and proxy rewards 0 and 1. The KL-regularised optimum is $\pi_\beta \propto \pi_{\text{ref}}\exp(\text{proxy}/\beta)$. With $\beta = 0.5$, what is $\mathrm{KL}(\pi_\beta\|\pi_{\text{ref}}) = \sum_i \pi_i\log(2\pi_i)$?
+    options:
+      - '$0.33$ nats'
+      - '$0.88$ nats'
+      - '$0.69$ nats'
+      - '$2.0$ nats'
+    answer: A
+    solution: |
+      1. Weights: $e^{0/0.5} = 1$ and $e^{1/0.5} = e^2 = 7.389$. Normalise: $\pi = (0.119, 0.881)$.
+      2. KL $= 0.119\ln(0.238) + 0.881\ln(1.762) = 0.119(-1.435) + 0.881(0.566) = -0.171 + 0.499 = 0.33$ nats (checked with numpy): **A**.
+      3. B is the probability of the better output, not a KL. C is $\ln 2$, the largest possible KL here (all mass on one output, reached only as $\beta \to 0$). D is $1/\beta$.
+      4. Lowering $\beta$ moves the policy further from the reference; the KL coefficient is the knob that decides where on the gold curve you stop.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Gao, Schulman and Hilton fitted the gold reward of best-of-$n$ as $R_{\text{bon}}(d) = d(\alpha - \beta d)$, with $d = \sqrt{\mathrm{KL}}$. Suppose $\alpha = 1.0$ and $\beta = 0.25$. Using $\mathrm{KL} = \log n - (n-1)/n$, roughly which $n$ maximises the gold reward?
+    options:
+      - 'About 55'
+      - 'About 4'
+      - 'About 20'
+      - 'About 148'
+    answer: D
+    solution: |
+      1. Maximise $R(d) = \alpha d - \beta d^2$: $R'(d) = \alpha - 2\beta d = 0$ gives $d^* = \alpha/(2\beta) = 2$.
+      2. So the best KL is $d^{*2} = 4$ nats.
+      3. Find $n$ with $\log n - (n-1)/n = 4$: $n = 147$ gives 3.997 and $n = 148$ gives 4.004, so about 148 (checked by search in Python): **D**.
+      4. A is $e^4$, ignoring the subtracted term. B confuses the KL (4 nats) with $n$. C sets the KL equal to $d^* = 2$ instead of $d^{*2}$.
+      5. Past this $n$, more optimisation lowers the true reward: over-optimisation, with a peak that moves later for larger reward models.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about adversarial robustness are correct? Select all that apply.
+    options:
+      - 'Defences exist that are robust to adaptive jailbreak attacks on language models'
+      - 'For a linear score $s(x) = w^\top x + b$, the smallest flipping $\ell_\infty$ perturbation has size $|s(x)|/\|w\|_1$'
+      - 'For random $w$ and $x$ in $d$ dimensions, that required per-coordinate change shrinks roughly like $1/\sqrt d$'
+      - 'In Tsipras et al.''s model, robust training moves almost all weight onto the single robust feature and gives up clean accuracy'
+      - 'Ilyas et al. argued that non-robust features are useless noise'
+    answer: [B, C, D]
+    solution: |
+      1. B follows from Hölder's inequality: the score moves by at most $\epsilon\|w\|_1$, with equality at $\delta = \pm\epsilon\,\mathrm{sign}(w)$.
+      2. C: $|w^\top x|$ grows like $\sqrt d$ while $\|w\|_1$ grows like $d$, so the ratio shrinks like $1/\sqrt d$; high-dimensional inputs are vulnerable for this simple reason.
+      3. D is the exact trade-off reproduced in the lesson's exercise: no classifier there is both accurate and robust.
+      4. A is false: robustness to adaptive attackers is unsolved for images and language.
+      5. E is backwards: Ilyas et al. argued non-robust features are **genuinely predictive**.
+      6. So the answer is **B, C, D**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Candidates have gold $g \sim \mathcal N(0, 1)$ and proxy $g + e$ with $e \sim \mathcal N(0, 1)$. The expected maximum of 16 independent standard normals is about 1.766. What is the expected **gold** of the best-of-16 candidate chosen by proxy?
+    options:
+      - 'About 1.77'
+      - 'About 2.50'
+      - 'About 1.25'
+      - 'About 0.88'
+    answer: C
+    solution: |
+      1. The proxy $g + e$ has standard deviation $\sqrt 2$, so the expected best proxy is $1.766\sqrt 2 \approx 2.50$.
+      2. With equal variances, $\mathbb E[g \mid g + e = s] = s/2$, so the expected gold is $2.50/2 \approx 1.25$: **C**. A simulation with 200,000 trials gives 1.24 for gold and 2.50 for proxy.
+      3. A is what you would get by selecting on gold directly. B is the proxy, which overstates the gain by a factor of 2: the regressional Goodhart cost. D divides by $\sqrt 2$ twice.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: AI for scientific discovery
+  # ------------------------------------------------------------------
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A model is trained on many simulations to map an initial condition and the coefficients of a PDE directly to the solution at a later time, for any new instance. Which of the lesson's five roles is this?
+    options:
+      - 'Surrogate for a single expensive experiment'
+      - 'Equation discovery'
+      - 'Solution operator'
+      - 'Automation of the experimental loop'
+    answer: C
+    solution: |
+      1. The lesson defines a **solution operator** as a map from problem data (initial conditions, coefficients) to solutions, learned across many instances: **C**. Neural operators such as the FNO and DeepONet are examples.
+      2. A (surrogate) also replaces expensive computation, but the lesson's table reserves "solution operator" for maps between functions across instances; this question describes exactly that.
+      3. B produces a compact symbolic law, not a solver.
+      4. D closes a propose-test-update loop with robots or code; nothing here proposes or tests.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      For a machine-learned interatomic potential, which statements about symmetry are correct? Select all that apply.
+    options:
+      - 'The energy is invariant under rotations and translations of the whole configuration'
+      - 'The forces are equivariant: they rotate with the configuration'
+      - 'The forces are invariant under rotations'
+      - 'Forces computed as $\mathbf F_i = -\nabla_{\mathbf r_i}E$ from an invariant energy are automatically equivariant and conservative'
+      - 'The energy changes sign when two identical atoms are swapped'
+    answer: [A, B, D]
+    solution: |
+      1. A: rigid motions do not change the physics, so $E$ is unchanged. True.
+      2. B: rotate the configuration and the force vectors rotate with it. True; that is equivariance.
+      3. D: differentiating an invariant scalar gives an equivariant vector field, and a gradient field is conservative by construction. True; the lesson's exercise solution makes this point.
+      4. C confuses invariance with equivariance: a vector quantity that did not rotate would point the wrong way after a rotation.
+      5. E is false: the energy is **invariant** under permutations of identical atoms.
+      6. So the answer is **A, B, D**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which are among the three ways the lesson describes for building physical symmetries into a potential? Select all that apply.
+    options:
+      - 'Training on raw Cartesian coordinates augmented with random rotations, which guarantees exact invariance'
+      - 'Invariant descriptors (symmetry functions of distances and angles) fed to per-atom networks, with $E = \sum_i E_i$'
+      - 'Invariant message passing along edges weighted by interatomic distances'
+      - 'A plain multilayer perceptron on the raw coordinates'
+      - 'Equivariant networks that carry vector and tensor features built from spherical harmonics'
+    answer: [B, C, E]
+    solution: |
+      1. B is the Behler-Parrinello approach (and, with kernels, Gaussian Approximation Potentials).
+      2. C is invariant message passing (SchNet, Gilmer et al.).
+      3. E is equivariant networks (tensor field networks, NequIP-style E(3) networks, MACE), which the lesson calls markedly more data-efficient.
+      4. A is wrong: augmentation only **approximates** invariance, and the lesson stresses that building symmetry in guarantees it exactly.
+      5. D builds in nothing; the lesson's example shows raw coordinates doing worse than predicting the mean.
+      6. So the answer is **B, C, E**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A SINDy library contains all monomials of degree at most $p$ in $k$ variables, including the constant; there are $\binom{k+p}{p}$ of them. With $k = 3$ and $p = 2$ that is 10. How many columns does the library have for $k = 4$ variables and degree at most 3?
+    options:
+      - '10'
+      - '64'
+      - '20'
+      - '35'
+    answer: D
+    solution: |
+      1. $\binom{k+p}{p} = \binom{4+3}{3} = \binom{7}{3} = 35$: **D**.
+      2. Check the given case: $\binom{3+2}{2} = \binom{5}{2} = 10$, matching the lesson's Lorenz library.
+      3. A is the 3-variable, degree-2 count. B is $4^3$, which counts ordered products and overcounts. C is $\binom{6}{3}$, an off-by-one in the top argument.
+      4. Libraries grow quickly with $k$ and $p$, and their columns become strongly correlated, which is one reason sparse regression struggles in high dimensions.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which splitting schemes does the lesson recommend for measuring discovery rather than interpolation? Select all that apply.
+    options:
+      - 'For time series, a random split of the rows'
+      - 'For proteins, split by sequence-identity clusters'
+      - 'For molecules, split by scaffold'
+      - 'For materials, leave-one-cluster-out by composition or structure'
+      - 'Any random 80/20 split, provided it is stratified by the target value'
+    answer: [B, C, D]
+    solution: |
+      1. B, C and D hold out whole groups of near-duplicates, so the test set looks like genuinely new families.
+      2. A is wrong: for time series the lesson says split **by time**; random rows leak neighbouring frames.
+      3. E is still a random split: stratifying by target does nothing to stop near-duplicates landing on both sides.
+      4. So the answer is **B, C, D**.
+
+  - id: q086
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about physics-informed neural networks (PINNs) are correct? Select all that apply.
+    options:
+      - 'The loss penalises the PDE residual at collocation points, with derivatives from automatic differentiation'
+      - 'A PINN learns the map from initial conditions to solutions across many instances'
+      - 'PINNs shine for inverse problems with sparse data'
+      - 'Failures on simple convection problems were traced to an ill-conditioned loss landscape, not to network capacity'
+      - 'PINN training failures are reliably fixed by making the network larger'
+    answer: [A, C, D]
+    solution: |
+      1. A is the lesson's loss: residual, boundary and data terms.
+      2. C is where the lesson says PINNs shine.
+      3. D is the finding of Krishnapriyan et al. (2021).
+      4. B describes a **neural operator**; a PINN fits one solution.
+      5. E contradicts D: if the problem is conditioning, extra capacity does not help.
+      6. So the answer is **A, C, D**.
+
+  - id: q087
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Three atoms sit at $(0,0,0)$, $(1,0,0)$ and $(0,2,0)$. What is the lesson's invariant descriptor, the sorted (ascending) inverse interatomic distances?
+    options:
+      - '$[1.0,\ 0.5,\ 0.447]$'
+      - '$[1,\ 2,\ 2.236]$'
+      - '$[0.447,\ 0.5,\ 1.0]$'
+      - '$[0.2,\ 0.25,\ 1.0]$'
+    answer: C
+    solution: |
+      1. Distances: atoms 1-2: 1; atoms 1-3: 2; atoms 2-3: $\sqrt{1^2 + 2^2} = \sqrt5 = 2.236$.
+      2. Inverses: $1$, $0.5$, $1/2.236 = 0.447$.
+      3. `np.sort` puts them in ascending order: $[0.447, 0.5, 1.0]$ (checked with numpy): **C**.
+      4. A has the right numbers in descending order, which is not what `np.sort` returns. B forgets to invert. D uses inverse **squared** distances.
+      5. Sorting removes the atom order, and distances remove rotations and translations.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Three atoms form an equilateral triangle with every side $r = 2^{1/6}$. What is the Lennard-Jones energy $E = \sum_{i<j} 4(r_{ij}^{-12} - r_{ij}^{-6})$?
+    options:
+      - '$-3$'
+      - '$-1$'
+      - '$0$'
+      - '$-6$'
+    answer: A
+    solution: |
+      1. With $r = 2^{1/6}$: $r^{-6} = 1/2$ and $r^{-12} = 1/4$.
+      2. One pair: $4(1/4 - 1/2) = -1$, the minimum of the pair potential.
+      3. There are 3 pairs with $i < j$: $E = -3$ (checked with numpy): **A**.
+      4. B counts one pair. C would be the energy at $r = 1$, where the two terms cancel. D sums over ordered pairs $i \ne j$, counting each pair twice.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      In sequentially thresholded least squares, the first least-squares fit for one equation gives coefficients $(2.0,\ 0.3,\ -0.7,\ 0.05,\ 1.2)$ for library terms 0 to 4. With threshold 1.0, which terms survive the first thresholding step?
+    options:
+      - 'Terms 0, 2 and 4'
+      - 'Terms 0 and 4'
+      - 'Terms 1 and 3'
+      - 'All five terms'
+    answer: B
+    solution: |
+      1. STLSQ zeroes every coefficient with $|\xi| < $ threshold, then refits the survivors.
+      2. With threshold 1.0: $|2.0| \ge 1$ keeps term 0; $|0.3|$, $|-0.7|$ and $|0.05|$ are removed; $|1.2| \ge 1$ keeps term 4. Survivors: 0 and 4: **B**.
+      3. A is the result for threshold 0.5, which keeps the $-0.7$ term. C lists the removed small terms. D ignores the threshold.
+      4. If the $-0.7$ term is real, threshold 1.0 deletes a genuine term: the threshold encodes a prior about how small a real coefficient can be, as the lesson's exercise shows.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about neural operators and their evaluation are correct? Select all that apply.
+    options:
+      - 'The Fourier Neural Operator fits a single solution by penalising the PDE residual'
+      - 'The FNO alternates pointwise linear maps with convolutions applied as multiplication in Fourier space'
+      - 'Keeping only the lowest Fourier modes lets the same weights work at any grid resolution'
+      - 'Careful reviews found neural solvers usually far faster than strong classical solvers at equal accuracy'
+      - 'DeepONet splits the network into a branch that encodes the input function and a trunk that encodes the query point'
+    answer: [B, C, E]
+    solution: |
+      1. B and C describe the FNO layer $v_{t+1} = \sigma(Wv_t + \mathcal F^{-1}(R_\phi \cdot \mathcal Fv_t))$ with truncated modes.
+      2. E is DeepONet's architecture.
+      3. A describes a PINN, not an operator learned across instances.
+      4. D reverses McGreivy and Hakim (2024): against strong baselines at equal accuracy, reported speed-ups mostly shrank or vanished. The case is **contested** for well-posed PDEs.
+      5. So the answer is **B, C, E**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Measurements with Gaussian noise of standard deviation $\sigma = 0.1$ are sampled every $\Delta t = 0.01$. Central differences $(x_{i+1} - x_{i-1})/(2\Delta t)$ estimate the derivative. Roughly what is the standard deviation of the noise in the estimated derivative?
+    options:
+      - '$14.1$'
+      - '$0.07$'
+      - '$5.0$'
+      - '$7.07$'
+    answer: D
+    solution: |
+      1. The difference of two independent noises has standard deviation $\sigma\sqrt2$.
+      2. Dividing by $2\Delta t = 0.02$: $0.1 \times 1.414/0.02 = 7.07$: **D**. The lesson's formula is $\sigma\sqrt2/(2\Delta t)$.
+      3. A divides by $\Delta t$ instead of $2\Delta t$. B forgets to divide by the step. C forgets the $\sqrt 2$.
+      4. Small measurement noise becomes large derivative noise, which is why smoothing (or weak-form SINDy) is needed before equation discovery on real data.
+
+  - id: q092
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      A screening paper reports thousands of crystals predicted stable on a DFT convex hull. Which additional pieces of evidence would each address a **different** step between "predicted stable" and "a useful new material"? Select all that apply.
+    options:
+      - 'A synthesis attempt whose diffraction data confirm the target phase'
+      - 'A check against known compounds for near-duplicates and for disordered versions of known materials'
+      - 'A measurement of a property relevant to an application'
+      - 'Energy-above-hull calculations for more candidates'
+      - 'Training a larger graph network on the same data'
+    answer: [A, B, C]
+    solution: |
+      1. The lesson's chain: computational stability is not synthesisability, synthesis is not novelty, and novelty is not usefulness.
+      2. A addresses synthesisability (and correct identification, the issue Leeman et al. raised for the autonomous lab).
+      3. B addresses novelty (the critique of Cheetham and Seshadri).
+      4. C addresses usefulness.
+      5. D and E only produce more or better stability predictions, the step already taken.
+      6. So the answer is **A, B, C**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A property model has RMSE 0.2 under a random split and 1.7 with whole chemical families held out. The target's standard deviation is 2.0. Using $R^2 \approx 1 - (\text{RMSE}/\text{std})^2$, what is the $R^2$ for new families?
+    options:
+      - '$0.99$'
+      - '$0.15$'
+      - '$0.28$'
+      - '$0.72$'
+    answer: C
+    solution: |
+      1. $(1.7/2.0)^2 = 0.85^2 = 0.7225$.
+      2. $R^2 \approx 1 - 0.7225 = 0.28$: **C**. On unseen families the model explains little more than a quarter of the variance.
+      3. A is the random-split value, $1 - 0.01$, inflated by group leakage. B forgets to square the ratio. D is the unexplained fraction, not $R^2$.
+      4. A discovery claim should report the grouped number.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about evaluating machine learning for materials are correct, according to the lesson? Select all that apply.
+    options:
+      - 'Matbench Discovery tests whether models identify stable crystals in a realistic prospective setting'
+      - 'Universal potentials are established to be reliable for defects, interfaces, magnetism and high pressure'
+      - 'Fine-tuning a universal potential on system-specific data is standard practice'
+      - 'Leave-one-cluster-out evaluation (Meredig et al.) tests extrapolation to new chemistries'
+      - 'A random split is the right test for a claim of discovering new families of materials'
+    answer: [A, C, D]
+    solution: |
+      1. A and D describe the prospective and grouped protocols the lesson recommends.
+      2. C is stated in the lesson, precisely because reliability far from the training data is not guaranteed.
+      3. B is false: the lesson labels reliability far from the training distribution **open**.
+      4. E is the leakage trap: random splits measure interpolation within known families.
+      5. So the answer is **A, C, D**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Sorted pair distances work perfectly as a descriptor for 3-atom clusters. Why do practical descriptors such as Behler-Parrinello functions, SOAP and ACE also encode angles and per-atom neighbourhoods?
+    options:
+      - 'Pair distances change when the cluster is rotated'
+      - 'For more than three atoms, different configurations can share the same sorted pair distances, so the descriptor is not complete'
+      - 'Sorting the distances breaks permutation invariance'
+      - 'Inverse distances diverge, so they cannot be used for real systems'
+    answer: B
+    solution: |
+      1. For three atoms the three distances determine the triangle up to rigid motion, so nothing is lost.
+      2. For larger clusters, sorted pair distances are **not complete**: distinct configurations can have identical multisets of distances, so a model on them cannot tell those configurations apart: **B**. The lesson's exercise solution says exactly this.
+      3. A is false: distances are rotation-invariant; that is why they were chosen.
+      4. C is backwards: sorting is what **removes** dependence on atom order.
+      5. D is false: atoms never coincide in sensible configurations, and cut-offs handle long range; divergence is not the reason for angles.
+
+  - id: q096
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A paper reports that its neural operator is 1000 times faster than a finite-difference solver on a $256 \times 256$ grid. You find that the same solver on a $64 \times 64$ grid already matches the neural operator's error and runs 50 times faster than the $256 \times 256$ run. What is the fair speed-up at matched accuracy?
+    options:
+      - 'About 20 times'
+      - 'About 1000 times'
+      - 'About 50 times'
+      - 'About 50,000 times'
+    answer: A
+    solution: |
+      1. A fair comparison uses the cheapest classical setting that reaches the **same accuracy**: the $64 \times 64$ run.
+      2. The neural operator takes $1/1000$ of the $256 \times 256$ time; the $64 \times 64$ run takes $1/50$ of it.
+      3. Ratio: $(1/50)/(1/1000) = 1000/50 = 20$: **A**.
+      4. B is the reported number against an over-resolved (weak) baseline. C is the classical solver's own speed-up. D multiplies instead of dividing.
+      5. This is the pattern McGreivy and Hakim documented: weak baselines inflate reported speed-ups; report cost-accuracy curves.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Open problems seminar (and the module project)
+  # ------------------------------------------------------------------
+  - id: q097
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Eight runs score $0.2, 0.5, 0.6, 0.7, 0.9, 3.0, 0.4, 0.55$. What is the interquartile mean (drop `int(0.25 * n)` scores from each end of the sorted list and average the rest)?
+    options:
+      - '$0.59$'
+      - '$0.86$'
+      - '$0.575$'
+      - '$0.61$'
+    answer: A
+    solution: |
+      1. Sorted: $0.2, 0.4, 0.5, 0.55, 0.6, 0.7, 0.9, 3.0$.
+      2. $n = 8$, so drop $\lfloor 0.25 \times 8\rfloor = 2$ from each end, leaving $0.5, 0.55, 0.6, 0.7$.
+      3. Mean: $2.35/4 = 0.5875 \approx 0.59$: **A** (checked with numpy).
+      4. B is the plain mean, pulled up by the divergent 3.0 run. C is the median. D drops only one score from each end.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A method that in truth changes nothing is tested on 40 independent benchmarks, each at $p < 0.05$ without correction. What is the probability of at least one false "win"?
+    options:
+      - '$2.0$'
+      - '$0.87$'
+      - '$0.05$'
+      - '$0.40$'
+    answer: B
+    solution: |
+      1. Each null test stays non-significant with probability 0.95, so all 40 do with $0.95^{40} \approx 0.129$.
+      2. At least one false win: $1 - 0.129 = 0.87$: **B** (checked with Python).
+      3. A is the **expected number** of false wins ($40 \times 0.05$), not a probability. C is the per-test rate. D adds 0.05 eight times for no reason.
+      4. A family-wise correction such as Holm-Bonferroni brings this back near 0.05.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which of these are among the troubling trends in ML scholarship named by Lipton and Steinhardt? Select all that apply.
+    options:
+      - 'Failure to distinguish explanation from speculation'
+      - 'Running too many random seeds'
+      - '"Mathiness": equations that decorate rather than clarify'
+      - 'Releasing code and data with papers'
+      - 'Misuse of language, such as suggestive words like "understanding" for narrow measurements'
+    answer: [A, C, E]
+    solution: |
+      1. The four trends are: explanation versus speculation (A), failure to identify sources of gains (no ablations), mathiness (C) and misuse of language (E).
+      2. B is not a problem: more seeds make comparisons more reliable.
+      3. D is good practice, required by reproducibility checklists.
+      4. So the answer is **A, C, E**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Holm-Bonferroni with $m = 4$ tests at $\alpha = 0.05$ compares the $k$-th smallest $p$-value with $\alpha/(m - k + 1)$. What threshold does the **smallest** $p$-value face?
+    options:
+      - '$0.05$'
+      - '$0.025$'
+      - '$0.0167$'
+      - '$0.0125$'
+    answer: D
+    solution: |
+      1. For $k = 1$: $\alpha/(m - 1 + 1) = 0.05/4 = 0.0125$: **D**.
+      2. The thresholds then loosen: $0.05/3 = 0.0167$, $0.05/2 = 0.025$, $0.05/1 = 0.05$ for the largest.
+      3. A is the threshold for the largest $p$-value (and for no correction). B and C are the thresholds for the third and second smallest.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which are deliverables of the module project? Select all that apply.
+    options:
+      - 'A leaderboard win over the original paper'
+      - 'A reproduction plan written and frozen before anything is run'
+      - 'A reproduction of one headline result, with every deviation documented'
+      - 'A full-length journal paper of at least 20 pages'
+      - 'A four-page workshop paper with a public repository that regenerates every number and figure'
+    answer: [B, C, E]
+    solution: |
+      1. The project guide lists four deliverables: the frozen plan (B), the reproduction (C), an extension with one focused question, and the four-page workshop paper with code (E).
+      2. A is not required: a careful reproduction that finds a claim does not hold is a contribution.
+      3. D is wrong: the target is a four-page workshop paper plus references and an appendix.
+      4. So the answer is **B, C, E**.
+
+  - id: q102
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A paired sign-flip permutation test is run on 5 paired differences. What is the smallest two-sided $p$-value it can ever give?
+    options:
+      - '$0.0625$'
+      - '$0.03125$'
+      - '$0.05$'
+      - '$0.2$'
+    answer: A
+    solution: |
+      1. There are $2^5 = 32$ sign patterns. At best only the observed pattern and its mirror image are as extreme as the observed mean.
+      2. Smallest two-sided $p = 2/32 = 0.0625$: **A**. So five seeds can never reach $p < 0.05$ with this test.
+      3. B is the one-sided minimum $1/32$. C is the conventional threshold, not an achievable value here. D is $1/5$, which confuses pairs with sign patterns.
+
+  - id: q103
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements from the lesson's discussion of benchmarks are correct? Select all that apply.
+    options:
+      - 'On a freshly collected ImageNet test set, accuracies dropped by roughly 11 to 14 percentage points'
+      - 'The ranking of models on the new test set was almost unchanged'
+      - 'The drop came mostly from adaptive overfitting to the old test set'
+      - 'Near the ceiling, the remaining errors on a saturated benchmark are often label noise'
+      - 'A benchmark reused by thousands of papers remains a properly held-out test set'
+    answer: [A, B, D]
+    solution: |
+      1. A and B are the findings of Recht et al. (2019).
+      2. D is the lesson's description of saturation.
+      3. C is false: because the ranking held, the drop came mostly from a **harder distribution**, not adaptive overfitting.
+      4. E is false: "a test set reused by thousands of papers is no longer held out".
+      5. So the answer is **A, B, D**.
+
+  - id: q104
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which are remedies for benchmark **contamination** in language models? Select all that apply.
+    options:
+      - 'Reporting the best seed of each method'
+      - 'Test sets created after the model''s training cut-off'
+      - 'Procedurally generated or perturbed variants of tasks'
+      - 'Evaluating only on the most widely circulated public version of a benchmark'
+      - 'Canary strings embedded in benchmark files so that trainers can filter them'
+    answer: [B, C, E]
+    solution: |
+      1. B, C and E are listed in the lesson, together with private held-out sets.
+      2. A is a separate bad practice (selective reporting) and does nothing about contamination.
+      3. D makes contamination **more** likely: the most circulated version is the one most likely to be in pretraining data.
+      4. So the answer is **B, C, E**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Four hyperparameter trials scored $0.2, 0.4, 0.6, 0.8$. Using Dodge et al.'s formula for the expected maximum of $n$ draws **with replacement**,
+      $$\mathbb E[\max] = \sum_i v_{(i)}\left[\left(\tfrac{i}{N}\right)^n - \left(\tfrac{i-1}{N}\right)^n\right],$$
+      what is the expected best score for a budget of $n = 2$?
+    options:
+      - '$0.667$'
+      - '$0.5$'
+      - '$0.8$'
+      - '$0.625$'
+    answer: D
+    solution: |
+      1. With $N = 4$, $n = 2$ the weights are $(1/4)^2 - 0 = 1/16$, $(2/4)^2 - (1/4)^2 = 3/16$, $(3/4)^2 - (2/4)^2 = 5/16$, $1 - (3/4)^2 = 7/16$.
+      2. $\mathbb E[\max] = (0.2 \cdot 1 + 0.4 \cdot 3 + 0.6 \cdot 5 + 0.8 \cdot 7)/16 = (0.2 + 1.2 + 3.0 + 5.6)/16 = 10/16 = 0.625$: **D**. Averaging $\max(a, b)$ over all 16 ordered pairs gives the same 0.625.
+      3. A draws **without** replacement (average over the 6 distinct pairs is $4.0/6$). B is the expected score of one trial ($n = 1$). C is the maximum, reached only as $n \to \infty$.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      A method is compared with a baseline on five benchmarks, giving the $p$-values below. Using Holm-Bonferroni at $\alpha = 0.05$, on which benchmarks is the difference significant? Select all that apply.
+    options:
+      - 'Benchmark 1: $p = 0.004$'
+      - 'Benchmark 2: $p = 0.020$'
+      - 'Benchmark 3: $p = 0.013$'
+      - 'Benchmark 4: $p = 0.30$'
+      - 'Benchmark 5: $p = 0.011$'
+    answer: [A, B, C, E]
+    solution: |
+      1. Sort: $0.004, 0.011, 0.013, 0.020, 0.30$. Thresholds $\alpha/(m - k + 1)$: $0.01, 0.0125, 0.0167, 0.025, 0.05$.
+      2. $0.004 \le 0.01$ reject; $0.011 \le 0.0125$ reject; $0.013 \le 0.0167$ reject; $0.020 \le 0.025$ reject; $0.30 > 0.05$ stop.
+      3. Four rejections: benchmarks 1, 5, 3 and 2, that is options **A, B, C, E** (checked with a Python implementation).
+      4. D is not significant. Note that plain Bonferroni (every $p$ against $0.05/5 = 0.01$) would reject only benchmark 1: Holm is uniformly more powerful while still controlling the family-wise error.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Paired per-seed differences have standard deviation $\sigma = 0.009$ and you want to detect a true mean gain $\delta = 0.003$ with a two-sided test at $\alpha = 0.05$ and power 0.8. Using $n = \big((z_{0.975} + z_{0.8})\,\sigma/\delta\big)^2$ with $z_{0.975} = 1.960$ and $z_{0.8} = 0.842$, how many seeds do you need (rounded up)?
+    options:
+      - '35'
+      - '9'
+      - '71'
+      - '32'
+    answer: C
+    solution: |
+      1. $z_{0.975} + z_{0.8} = 1.960 + 0.842 = 2.802$.
+      2. $\sigma/\delta = 0.009/0.003 = 3$, so $n = (2.802 \times 3)^2 = 8.405^2 = 70.6$, rounded up to 71: **C** (checked with scipy).
+      3. A drops the power term: $(1.96 \times 3)^2 = 34.6$, which gives only 50% power. B is $(\sigma/\delta)^2$ alone. D is the lesson's answer for $\sigma/\delta = 2$, not 3.
+      4. With the common 3 or 5 seeds such an effect would be missed most of the time.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Two methods are identical. A paper reports the best of 5 seeds of method B against a single seed of method A. If seed scores are independent and continuous, how often does B appear to "win"?
+    options:
+      - '$0.97$'
+      - '$0.5$'
+      - '$0.75$'
+      - '$0.83$'
+    answer: D
+    solution: |
+      1. The 6 scores (5 for B, 1 for A) are exchangeable, so each of the 6 is equally likely to be the largest.
+      2. A wins only if its single score is the largest: probability $1/6$. B "wins" with probability $5/6 \approx 0.83$: **D**. A simulation with 200,000 trials gives 0.834.
+      3. B (0.5) is the fair one-versus-one comparison. C is the best-of-3 case from the lesson ($3/4$). A is $1 - 0.5^5$, which wrongly treats the five seeds as five separate coin flips against the same score.
+      4. Never compare best-of-$k$ seeds with single runs.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      You are planning the module project. Which choices follow the project guide's methods? Select all that apply.
+    options:
+      - 'Write down the success criterion before running anything, and record later changes in a dated amendments section'
+      - 'If your numbers disagree with the paper, tune hyperparameters until they match'
+      - 'Choose the number of seeds with a power calculation from a pilot estimate of the seed-to-seed spread'
+      - 'Compare a heavy-tailed metric such as test MSE on a log scale, with both methods run on the same seeds'
+      - 'Report only the setting where your extension''s effect is significant'
+    answer: [A, C, D]
+    solution: |
+      1. A is the frozen plan with amendments.
+      2. C is how the guide asks you to justify seeds (lesson 7's power formula).
+      3. D is what the milestone-2 harness does: a paired comparison on log MSE, so one catastrophic seed cannot dominate.
+      4. B is explicitly warned against: first check bugs, metric definitions, splits, hidden hyperparameters and scale; a diagnosed discrepancy is a result.
+      5. E is selective reporting; the guide says to report both significant and non-significant settings and discuss them.
+      6. So the answer is **A, C, D**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Thirty benchmark items have baseline scores spread with standard deviation about 0.058. A new method improves every item by about 0.010 (the differences have standard deviation about 0.002). An unpaired $t$-test on the two sets of scores gives $p \approx 0.5$; a paired test gives $p < 10^{-20}$. Why do they disagree?
+    options:
+      - 'The unpaired test is invalid because the scores are not normally distributed'
+      - 'Differencing removes the large item-to-item spread shared by both methods, leaving a small but very consistent gain'
+      - 'The paired test uses twice as much data'
+      - 'Paired tests always give smaller $p$-values than unpaired ones'
+    answer: B
+    solution: |
+      1. The unpaired test compares a gain of 0.010 with the spread between items, about 0.058: the gain is lost in that noise.
+      2. Each item's difficulty affects both methods equally, so the paired differences cancel it; what is left is $0.010 \pm 0.002$, five standard deviations from zero on every item. Running both tests on such data in scipy gives $p \approx 0.51$ unpaired and $p \approx 10^{-21}$ paired: **B**.
+      3. A is not the reason: both tests are reasonable here; they ask different questions.
+      4. C is false: both tests use the same 60 numbers.
+      5. D is false: if the per-item differences were as noisy as the items themselves, pairing would gain little.
+      6. Whenever methods share seeds or items, use the paired design.
