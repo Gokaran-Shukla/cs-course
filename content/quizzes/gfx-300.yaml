@@ -1,0 +1,2294 @@
+module: gfx-300
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Images and colour
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A colour image is stored in NumPy as an array `img` with `img.shape == (720, 1280, 3)`. How wide and how high is the image, in pixels?
+    options:
+      - '720 pixels wide and 1280 pixels high'
+      - '1280 pixels wide and 720 pixels high'
+      - '1280 pixels wide and 3 pixels high'
+      - 'It cannot be told from the shape alone'
+    answer: B
+    solution: |
+      1. NumPy images use the order (rows, columns, channels): rows first.
+      2. The number of rows is the height: 720. The number of columns is the width: 1280. The last axis, 3, holds the red, green and blue channels.
+      3. So the image is 1280 wide and 720 high.
+      4. A swaps width and height, the classic `img[x, y]` mistake. C reads the channel axis as a height. D is wrong because the (rows, columns, channels) convention fixes the meaning of each axis.
+      5. So the answer is **B**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      This module uses the pixel-centre convention of OpenGL and Direct3D: x points right and y points down, both measured in pixels from the top-left corner. Which statements about pixel `img[i, j]` are true? Select all that apply.
+    options:
+      - 'Its centre is at $(x, y) = (i + 0.5,\ j + 0.5)$'
+      - 'Its centre is at the integer point $(x, y) = (j, i)$'
+      - 'It covers the unit square $j \le x < j + 1$, $i \le y < i + 1$'
+      - 'Its centre is at $(x, y) = (j + 0.5,\ i + 0.5)$'
+      - 'In an image 6 pixels wide, the pixel centres have x = 0.5, 1.5, ..., 5.5'
+    answer: [C, D, E]
+    solution: |
+      1. Row `i` counts down (y) and column `j` counts across (x), so pixel `(i, j)` covers $j \le x < j+1$ and $i \le y < i+1$: C is true.
+      2. The centre of that unit square is half a pixel in from its top-left corner: $(j + 0.5, i + 0.5)$. D is true.
+      3. A puts the row index on the x axis, swapping x and y. False.
+      4. An image 6 pixels wide spans $x \in [0, 6]$, and the six centres are $0.5, 1.5, \dots, 5.5$. E is true.
+      5. B puts the sample at the pixel's top-left corner. The lesson warns that sampling at integer corners shifts every image by half a pixel. False.
+      6. So the answer is **C, D, E**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import numpy as np
+      a = np.array([200], dtype=np.uint8)
+      b = np.array([100], dtype=np.uint8)
+      print(a + b)
+    options:
+      - '`[300]`'
+      - '`[255]`'
+      - '`[44]`'
+      - 'An `OverflowError`'
+    answer: C
+    solution: |
+      1. Both arrays have dtype `uint8`, which holds whole numbers 0 to 255, so the sum is also computed as `uint8`.
+      2. The true sum is 300, which does not fit. Unsigned integer arithmetic wraps around modulo 256: $300 - 256 = 44$.
+      3. The program prints `[44]`, silently, with no warning.
+      4. A would need a wider integer type. B would need saturating (clamping) arithmetic, which NumPy does not do. D is wrong because NumPy array arithmetic wraps rather than raising.
+      5. This is why the lesson converts images to floats before doing any maths.
+      6. So the answer is **C**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Using the Rec. 709 weights $Y = 0.2126R + 0.7152G + 0.0722B$, what is the luminance of the linear colour magenta, $(R, G, B) = (1, 0, 1)$?
+    options:
+      - '$0.6667$'
+      - '$0.7152$'
+      - '$1.0$'
+      - '$0.2848$'
+    answer: D
+    solution: |
+      1. Substitute: $Y = 0.2126 \cdot 1 + 0.7152 \cdot 0 + 0.0722 \cdot 1$.
+      2. $Y = 0.2126 + 0.0722 = 0.2848$.
+      3. A is the plain average of the channels, $(1 + 0 + 1)/3$, which the lesson warns makes blues far too bright.
+      4. B is the weight of green, the one channel magenta lacks. C would be the luminance of white.
+      5. So the answer is **D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Colours are treated as 3-vectors, and a light colour times a surface's reflectance uses the component-wise (Hadamard) product. Which statements are true? Select all that apply.
+    options:
+      - 'Green light $(0, 1, 0)$ on a red paint that reflects $(0.8, 0.1, 0.1)$ gives $(0, 0.1, 0)$'
+      - 'Scaling a colour by 0.5 keeps its hue and halves its brightness'
+      - 'White light $(1, 1, 1)$ on that red paint gives the dot product $1.0$'
+      - 'In NumPy, `light * paint` computes the component-wise product'
+      - 'Mixing red and green light gives yellow, because light adds'
+    answer: [A, B, D, E]
+    solution: |
+      1. A: $(0 \cdot 0.8,\ 1 \cdot 0.1,\ 0 \cdot 0.1) = (0, 0.1, 0)$, almost black. True.
+      2. B: multiplying every channel by the same number keeps the ratios (the hue) and scales the light. True.
+      3. D: NumPy's `*` multiplies arrays element by element. True.
+      4. C is false: reflected light is a colour, $(1,1,1) \odot (0.8, 0.1, 0.1) = (0.8, 0.1, 0.1)$, not the dot product $0.8 + 0.1 + 0.1 = 1.0$, which is a single number.
+      5. E: the RGB model is additive, and red plus green light is yellow. True.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A pixel has straight (not premultiplied) colour $(1, 0.5, 0)$ and alpha $0.4$. What is its premultiplied RGBA value?
+    options:
+      - '$(1, 0.5, 0, 0.4)$'
+      - '$(0.4, 0.2, 0, 0.4)$'
+      - '$(0.4, 0.2, 0, 0.16)$'
+      - '$(0.6, 0.3, 0, 0.4)$'
+    answer: B
+    solution: |
+      1. Premultiplied alpha stores $C' = \alpha C$ for each colour channel and keeps alpha as it is.
+      2. $0.4 \cdot (1, 0.5, 0) = (0.4, 0.2, 0)$, and alpha stays $0.4$.
+      3. A is the straight value unchanged. C also multiplies alpha by itself, which is not part of the definition. D multiplies by $1 - \alpha$ instead of $\alpha$.
+      4. So the answer is **B**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Half of full light (linear value 0.5) is to be stored as an 8-bit sRGB value, using the exact sRGB curve $c = 1.055\,\ell^{1/2.4} - 0.055$ and rounding to the nearest byte. Which byte is stored?
+    options:
+      - '128'
+      - '186'
+      - '188'
+      - '255'
+    answer: C
+    solution: |
+      1. $0.5^{1/2.4} = 0.7491$.
+      2. $c = 1.055 \times 0.7491 - 0.055 = 0.7354$.
+      3. As a byte: $0.7354 \times 255 = 187.5$, which rounds to **188**.
+      4. A assumes the stored value is proportional to light, the mistake the lesson opens with: byte 128 emits only about 22% of full light.
+      5. B uses the approximate pure power curve $0.5^{1/2.2} \times 255 = 186.1$, close but not the exact sRGB formula asked for. D is full white.
+      6. So the answer is **C**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      An sRGB image stores the byte 64. Using the exact sRGB decoding curve, roughly what fraction of full light does that pixel emit?
+    options:
+      - 'About 25%'
+      - 'About 5.1%'
+      - 'About 50%'
+      - 'About 1.9%'
+    answer: B
+    solution: |
+      1. Scale to $[0, 1]$: $c = 64/255 = 0.2510$. This is above $0.04045$, so use the power branch.
+      2. $\ell = \left(\dfrac{0.2510 + 0.055}{1.055}\right)^{2.4} = 0.2900^{2.4} \approx 0.0513$.
+      3. So the pixel emits about **5.1%** of full light: the curve spends many codes on the darks.
+      4. A treats the stored value as linear light ($64/255$). C confuses the byte with half the range. D uses the linear segment $c/12.92 = 0.019$, which applies only for $c \le 0.04045$.
+      5. So the answer is **B**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Consider this code. Which statements about its output are true? Select all that apply.
+    code: |
+      import colorsys
+      h, s, v = colorsys.rgb_to_hsv(0, 0.5, 0.5)
+      print(round(h * 360), s, v)
+    options:
+      - 'The printed hue is 0.5, because `colorsys` returns degrees'
+      - 'The printed hue is 180 (degrees)'
+      - 'The printed saturation is `1.0`'
+      - 'The printed value is `1.0`, because value is the sum of the channels'
+      - 'The printed value is `0.5`'
+    answer: [B, C, E]
+    solution: |
+      1. The program prints `180 1.0 0.5`.
+      2. Value is the largest channel: $\max(0, 0.5, 0.5) = 0.5$. So E is true and D is false (value is the maximum, not the sum).
+      3. Saturation is $(\max - \min)/\max = (0.5 - 0)/0.5 = 1.0$. C is true.
+      4. Equal green and blue with no red is cyan (teal), halfway round the colour wheel from red. `colorsys` returns hue as a fraction of a turn, $h = 0.5$, and `h * 360` turns it into 180 degrees. B is true.
+      5. A is false: `colorsys` returns hue in $[0, 1)$, a fraction of a turn, not degrees, and the code prints the converted value 180, not 0.5.
+      6. So the answer is **B, C, E**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Let `over(src, dst)` be the Porter–Duff over operator on premultiplied RGBA values. Which statements are true? Select all that apply.
+    options:
+      - '`over(a, b)` and `over(b, a)` can differ'
+      - 'Over must be computed on sRGB values, because they match what the eye sees'
+      - 'A fully transparent source $(0, 0, 0, 0)$ leaves the destination unchanged'
+      - 'An opaque source (alpha 1) hides the destination completely'
+      - 'The same formula works for the colour channels and for the alpha channel'
+    answer: [A, C, D, E]
+    solution: |
+      1. A: over is not commutative. The lesson's example gives half red over blue = $(0.5, 0, 0.5, 1)$ but blue over half red = blue. True.
+      2. C: with $\alpha_s = 0$ and $C'_s = 0$, $C'_{out} = 0 + 1 \cdot C'_d = C'_d$. True.
+      3. D: with $\alpha_s = 1$, $C'_{out} = C'_s + 0 \cdot C'_d = C'_s$. True.
+      4. E: with premultiplied alpha, $C'_{out} = C'_s + (1 - \alpha_s)C'_d$ and $\alpha_{out} = \alpha_s + (1 - \alpha_s)\alpha_d$ have the same form. True.
+      5. B is false: compositing mixes light from two layers, so it is a linear-light operation. sRGB values are encoded for storage, not for maths.
+      6. So the answer is **A, C, D, E**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      The premultiplied source $(0.2, 0.4, 0, 0.5)$ is composited over the opaque premultiplied destination $(0.6, 0.6, 0.6, 1)$. What is the result?
+    options:
+      - '$(0.8, 1.0, 0.6, 1.5)$'
+      - '$(0.4, 0.5, 0.3, 1)$'
+      - '$(0.5, 0.7, 0.3, 1)$'
+      - '$(0.6, 0.6, 0.6, 1)$'
+    answer: C
+    solution: |
+      1. $\alpha_s = 0.5$, so the destination is weighted by $1 - \alpha_s = 0.5$.
+      2. Red: $0.2 + 0.5 \cdot 0.6 = 0.5$. Green: $0.4 + 0.5 \cdot 0.6 = 0.7$. Blue: $0 + 0.5 \cdot 0.6 = 0.3$.
+      3. Alpha: $0.5 + 0.5 \cdot 1 = 1$.
+      4. The result is $(0.5, 0.7, 0.3, 1)$.
+      5. A adds the two pixels without the $(1 - \alpha_s)$ factor, giving an impossible alpha of 1.5. B multiplies the already-premultiplied source colour by alpha a second time ($0.1, 0.2, 0$) before adding $0.5 \cdot 0.6 = 0.3$ per channel. D ignores the source, as if it were fully transparent.
+      6. So the answer is **C**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What does this code print? (One sample per pixel, at the pixel centre.)
+    code: |
+      import numpy as np
+      H, W = 4, 4
+      ys, xs = np.mgrid[0:H, 0:W] + 0.5
+      mask = (xs - 2) ** 2 + (ys - 2) ** 2 < 1.6 ** 2
+      print(mask.sum())
+    options:
+      - '`4`'
+      - '`8`'
+      - '`12`'
+      - '`16`'
+    answer: C
+    solution: |
+      1. The pixel centres have coordinates 0.5, 1.5, 2.5, 3.5 in x and in y. Their offsets from the disc centre $(2, 2)$ are $\pm 0.5$ or $\pm 1.5$ in each direction.
+      2. Offsets $(\pm 0.5, \pm 0.5)$: distance $\sqrt{0.5} = 0.71 < 1.6$, inside. There are 4 such pixels.
+      3. Offsets $(\pm 0.5, \pm 1.5)$ or $(\pm 1.5, \pm 0.5)$: distance $\sqrt{2.5} = 1.58 < 1.6$, inside. There are 8 such pixels.
+      4. Offsets $(\pm 1.5, \pm 1.5)$: distance $\sqrt{4.5} = 2.12 > 1.6$, outside. These are the 4 corners.
+      5. Total $4 + 8 = 12$, and the program prints `12`.
+      6. A counts only the inner ring. B counts only the second ring. D includes the corners, as if the test used the pixel's nearest point instead of its centre.
+      7. So the answer is **C**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which of these images or values should be decoded from or encoded to sRGB when you compute with them? Select all that apply.
+    options:
+      - 'A photograph loaded from a PNG file, before you blur it'
+      - 'A colour chosen in a colour picker that shows sRGB values, before you use it in lighting'
+      - 'A normal map, before you use it in lighting'
+      - 'The final rendered image, just before saving it as a PNG for the web'
+      - 'An alpha mask, before you composite with it'
+    answer: [A, B, D]
+    solution: |
+      1. A: photographs are stored in sRGB. Blurring averages light, so decode to linear first. True.
+      2. B: picker values are sRGB colours; decode them to linear before lighting. True.
+      3. C is false: a normal map holds data (directions), not colours. The lesson says never gamma-encode or decode data.
+      4. D: the last step before saving for screens is to encode linear values to sRGB once. True.
+      5. E is false: alpha is a coverage fraction, data rather than colour, so it is never gamma-encoded.
+      6. So the answer is **A, B, D**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A shape covers everything with $x < 2.3$. Pixel column 2 (which spans $2 \le x < 3$) is anti-aliased by supersampling with a regular $4 \times 4$ grid of samples at offsets $(k + 0.5)/4$ inside the pixel. What coverage value does that pixel get?
+    options:
+      - '$0.3$'
+      - '$0.25$'
+      - '$0.5$'
+      - '$0.375$'
+    answer: B
+    solution: |
+      1. The sample x positions inside the pixel are $2 + (k + 0.5)/4$ for $k = 0, 1, 2, 3$: that is 2.125, 2.375, 2.625, 2.875.
+      2. Only 2.125 is less than 2.3. So in each of the 4 rows of samples, 1 of 4 samples is inside.
+      3. Coverage = $4/16 = 0.25$.
+      4. A is the true covered fraction, $0.3$. A $4 \times 4$ grid can only produce multiples of $1/16$, so it cannot return exactly $0.3$; $0.25$ is the nearest it gets here.
+      5. C would be the value for an edge through the pixel's middle. D, $6/16$, would need 1.5 samples per row inside, which is impossible.
+      6. So the answer is **B**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A programmer has a **straight-alpha** red sprite pixel $(1, 0, 0)$ with alpha $0.5$ and stores it as RGBA $(1, 0, 0, 0.5)$. They feed it to the **premultiplied** over operator, $C'_{out} = C'_s + (1 - \alpha_s)\,C'_d$, over an opaque black background $(0, 0, 0, 1)$. What colour comes out, and what should it have been?
+    options:
+      - 'Out $(1, 0, 0)$; it should have been $(0.5, 0, 0)$: the edge is too bright'
+      - 'Out $(0.5, 0, 0)$; it should have been $(1, 0, 0)$: the edge is too dark'
+      - 'Out $(0.25, 0, 0)$; it should have been $(0.5, 0, 0)$: a dark halo'
+      - 'Out $(0.5, 0, 0)$, which is correct: the formula does not care which kind of alpha it gets'
+    answer: A
+    solution: |
+      1. Plug the stored values straight into the premultiplied formula: red $= 1 + (1 - 0.5) \cdot 0 = 1$. The output is $(1, 0, 0)$.
+      2. The correct premultiplied source is $\alpha C = (0.5, 0, 0)$, and then red $= 0.5 + 0.5 \cdot 0 = 0.5$. Half-covered red over black should be half-strength red.
+      3. So the result is twice as bright as it should be, matching the lesson's warning that feeding straight alpha to the premultiplied `over` makes edges too bright.
+      4. B reverses the two results. C premultiplies twice, the opposite mistake (which gives dark halos). D is wrong because the formula assumes premultiplied input.
+      5. So the answer is **A**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about banding and Floyd–Steinberg dithering are true? Select all that apply.
+    options:
+      - 'Each pixel can be processed independently of the others, so the algorithm vectorises easily'
+      - 'The four diffusion weights $7/16, 3/16, 5/16, 1/16$ add up to 1, so the whole rounding error is passed on'
+      - 'Error diffusion keeps local averages of the image close to the original values'
+      - 'Storing more bits per channel, such as 16-bit floats, is another way to reduce banding'
+      - 'Dithering removes the rounding error from every individual pixel'
+    answer: [B, C, D]
+    solution: |
+      1. B: $7 + 3 + 5 + 1 = 16$, so the weights sum to $16/16 = 1$ and no error is lost. True.
+      2. C: because each pixel's error is pushed onto its unvisited neighbours, the local average stays close to the original grey. True.
+      3. A is false: each pixel's value depends on the errors from pixels visited before it, so the algorithm is inherently sequential; the lesson's hint says a double Python loop is the right tool.
+      4. D: high-dynamic-range formats with 16- or 32-bit floats have far more levels, so slow gradients no longer show steps. True.
+      5. E is false: each output pixel is pure 0 or 1, so individual errors remain large; dithering only makes them average out over neighbourhoods.
+      6. So the answer is **B, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Transformations
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      The 2D rotation matrix $\begin{pmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{pmatrix}$ with $\theta = 90°$ is applied to the point $(2, 1)$ (y up, as in maths). Where does the point go?
+    options:
+      - '$(1, -2)$'
+      - '$(-2, -1)$'
+      - '$(-1, 2)$'
+      - '$(2, 1)$'
+    answer: C
+    solution: |
+      1. At $90°$, $\cos\theta = 0$ and $\sin\theta = 1$, so the matrix is $\begin{pmatrix} 0 & -1 \\ 1 & 0 \end{pmatrix}$, which sends $(x, y)$ to $(-y, x)$.
+      2. $(2, 1) \mapsto (-1, 2)$: a quarter turn anticlockwise.
+      3. A is a quarter turn clockwise (the transpose of the matrix). B is a half turn. D is no rotation at all.
+      4. So the answer is **C**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      In homogeneous coordinates, points have $w = 1$ and directions have $w = 0$. Which statements are true? Select all that apply.
+    options:
+      - 'A translation matrix leaves a direction unchanged'
+      - 'Point minus point gives a direction'
+      - 'Point plus point gives a point with $w = 1$'
+      - 'A surface normal should be stored with $w = 1$ so that it moves with the object'
+      - 'Point plus direction gives a point'
+    answer: [A, B, E]
+    solution: |
+      1. A: the translation column is multiplied by $w = 0$, so it has no effect. True.
+      2. B: $w = 1 - 1 = 0$. True.
+      3. E: $w = 1 + 0 = 1$. True.
+      4. C is false: $w = 1 + 1 = 2$, which has no geometric meaning, as the lesson says: adding two positions is meaningless.
+      5. D is false: a normal is a direction. It must not be translated, so it has $w = 0$ (and it is transformed with the normal matrix).
+      6. So the answer is **A, B, E**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Which $3 \times 3$ homogeneous matrix translates 2D points by $(3, -2)$, in the column-vector convention of this module?
+    options:
+      - '$\begin{pmatrix} 1 & 0 & 3 \\ 0 & 1 & -2 \\ 0 & 0 & 1 \end{pmatrix}$'
+      - '$\begin{pmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \\ 3 & -2 & 1 \end{pmatrix}$'
+      - '$\begin{pmatrix} 3 & 0 & 0 \\ 0 & -2 & 0 \\ 0 & 0 & 1 \end{pmatrix}$'
+      - '$\begin{pmatrix} 1 & 3 & 0 \\ -2 & 1 & 0 \\ 0 & 0 & 1 \end{pmatrix}$'
+    answer: A
+    solution: |
+      1. With column vectors, $\begin{pmatrix} 1 & 0 & t_x \\ 0 & 1 & t_y \\ 0 & 0 & 1 \end{pmatrix}(x, y, 1)^\top = (x + t_x, y + t_y, 1)^\top$: the offset goes in the last **column**.
+      2. With $(t_x, t_y) = (3, -2)$ that is matrix A.
+      3. B is the transpose, the form used with **row** vectors (Direct3D, some older texts). C is a scale by $(3, -2)$, which includes a reflection. D puts the numbers off the diagonal, which gives a mix of shear and scaling, not a translation.
+      4. So the answer is **A**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Which $2 \times 2$ matrix includes a **reflection**, so that it turns anticlockwise triangles into clockwise ones?
+    options:
+      - '$\begin{pmatrix} 0 & -1 \\ 1 & 0 \end{pmatrix}$'
+      - '$\begin{pmatrix} 1 & 2 \\ 0 & 1 \end{pmatrix}$'
+      - '$\begin{pmatrix} -1 & 0 \\ 0 & -1 \end{pmatrix}$'
+      - '$\begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$'
+    answer: D
+    solution: |
+      1. A matrix includes a reflection exactly when its determinant is negative.
+      2. A is a $90°$ rotation: determinant $0 \cdot 0 - (-1)(1) = 1$.
+      3. B is a shear: determinant $1 \cdot 1 - 2 \cdot 0 = 1$.
+      4. C is $-I$: determinant $(-1)(-1) = 1$. In 2D it is a $180°$ rotation, not a reflection, even though every coordinate changes sign.
+      5. D swaps x and y: determinant $0 \cdot 0 - 1 \cdot 1 = -1$. It reflects in the line $y = x$.
+      6. So the answer is **D**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      With column vectors, the composite matrix $M = A\,B\,C$ is applied to a point as $M\mathbf{p}$. Which transformation acts on the point **first**?
+    options:
+      - '$A$'
+      - '$B$'
+      - '$C$'
+      - 'All three act at the same time, so the order is irrelevant'
+    answer: C
+    solution: |
+      1. $M\mathbf{p} = A(B(C\mathbf{p}))$: the matrix next to the point acts first.
+      2. So $C$ acts first, then $B$, then $A$. Chains read right to left.
+      3. A reads the product left to right, the most common mistake. B has no reason to go first. D is wrong because matrix products do not commute, so the order changes the result.
+      4. So the answer is **C**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which of these 2D maps are **linear**, so that they have a $2 \times 2$ matrix without homogeneous coordinates? Select all that apply.
+    options:
+      - 'Scaling by $(2, 0.5)$ about the origin'
+      - 'Translation by $(1, 0)$'
+      - 'Rotation by $30°$ about the origin'
+      - 'Shear along x with $k = 0.6$'
+      - 'Rotation by $30°$ about the point $(1, 1)$'
+    answer: [A, C, D]
+    solution: |
+      1. Linear maps must send the origin to itself (and keep lines straight and grids evenly spaced).
+      2. Scaling (A), rotation about the origin (C) and shear (D) all fix the origin and have the $2 \times 2$ matrices in the lesson's table. True.
+      3. B moves the origin to $(1, 0)$, so it is not linear; it is affine and needs a $3 \times 3$ homogeneous matrix.
+      4. E also moves the origin (the pivot is $(1, 1)$, not the origin), so it is affine, built as $T(1,1)\,R\,T(-1,-1)$.
+      5. So the answer is **A, C, D**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import numpy as np
+      def translate(tx, ty):
+          return np.array([[1, 0, tx], [0, 1, ty], [0, 0, 1]], dtype=float)
+      def rotate(theta):
+          c, s = np.cos(theta), np.sin(theta)
+          return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+      M = rotate(np.pi / 2) @ translate(3, 0)
+      print(np.round(M @ [1, 0, 1], 3)[:2])
+    options:
+      - '`[3. 1.]`'
+      - '`[0. 4.]`'
+      - '`[4. 0.]`'
+      - '`[-0. 1.]`'
+    answer: B
+    solution: |
+      1. `M = rotate @ translate`, so the translation (on the right) acts first.
+      2. `translate(3, 0)` sends $(1, 0)$ to $(4, 0)$.
+      3. `rotate(pi/2)` sends $(x, y)$ to $(-y, x)$: $(4, 0) \mapsto (0, 4)$.
+      4. `np.round` cleans the tiny rounding error from $\cos(\pi/2)$, and the program prints `[0. 4.]`.
+      5. A is the result of the other order, `translate @ rotate` (rotate to $(0, 1)$, then move right by 3). C translates but forgets to rotate. D rotates but forgets to translate.
+      6. So the answer is **B**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      The point $(3, 1)$ is rotated by $180°$ about the pivot $(2, 1)$. Where does it go?
+    options:
+      - '$(-3, -1)$'
+      - '$(1, 1)$'
+      - '$(-1, 1)$'
+      - '$(3, 1)$'
+    answer: B
+    solution: |
+      1. Rotation about a pivot is $M = T(2, 1)\,R(180°)\,T(-2, -1)$: move the pivot to the origin, rotate, move back.
+      2. $T(-2, -1)$: $(3, 1) \mapsto (1, 0)$.
+      3. $R(180°)$ sends $(x, y)$ to $(-x, -y)$: $(1, 0) \mapsto (-1, 0)$.
+      4. $T(2, 1)$: $(-1, 0) \mapsto (1, 1)$.
+      5. Check: the point was 1 to the right of the pivot; after a half turn it is 1 to the left. Correct.
+      6. A rotates about the origin instead of the pivot. C forgets to move back. D forgets to rotate.
+      7. So the answer is **B**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      The point $(2, 3)$ is scaled uniformly by a factor 2 **about the point** $(1, 1)$, using $M = T(1,1)\,S(2,2)\,T(-1,-1)$. Where does it go?
+    options:
+      - '$(4, 6)$'
+      - '$(3, 5)$'
+      - '$(5, 7)$'
+      - '$(2, 4)$'
+    answer: B
+    solution: |
+      1. $T(-1, -1)$: $(2, 3) \mapsto (1, 2)$.
+      2. $S(2, 2)$: $(1, 2) \mapsto (2, 4)$.
+      3. $T(1, 1)$: $(2, 4) \mapsto (3, 5)$.
+      4. Check: the point was $(1, 2)$ away from the fixed point; after scaling it is $(2, 4)$ away, at $(1, 1) + (2, 4) = (3, 5)$.
+      5. A scales about the origin. C forgets the first step: it scales $(2, 3)$ about the origin to $(4, 6)$ and then adds $(1, 1)$. D forgets the final translation back.
+      6. So the answer is **B**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      A planar two-link arm has its shoulder at the origin. The upper link has length 1 and is rotated $90°$ at the shoulder; the forearm has length 1 and is rotated a further $-90°$ at the elbow. The hand's frame is $R(90°)\,T(1, 0)\,R(-90°)\,T(1, 0)$. Which statements are true? Select all that apply.
+    options:
+      - 'The elbow is at $(0, 1)$'
+      - 'The hand is at $(1, 1)$'
+      - 'The forearm points along the $+x$ direction'
+      - 'The hand is at $(0, 2)$, because the two rotations cancel'
+      - 'Bending the elbow moves the hand but not the elbow'
+    answer: [A, B, C, E]
+    solution: |
+      1. The elbow frame is $R(90°)\,T(1, 0)$; its origin is $R(90°)(1, 0) = (0, 1)$. A is true.
+      2. The forearm's direction is the sum of the joint angles, $90° - 90° = 0°$: along $+x$. C is true.
+      3. So the hand is the elbow plus $(1, 0)$: $(1, 1)$. B is true.
+      4. D is false: the angles cancel for the forearm's **direction**, but the upper link still points straight up, so the hand is not on the y axis.
+      5. E: the elbow's position depends only on the shoulder angle and upper-link length, while the hand's frame includes the elbow rotation. This is how a scene graph makes children follow their parents. True.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A model is scaled by $M = \mathrm{diag}(1, 2, 1)$. A surface has unit normal $\mathbf{n} = (1, 1, 0)/\sqrt{2}$. What is the correctly transformed unit normal?
+    options:
+      - '$(0.447, 0.894, 0)$'
+      - '$(0.707, 0.707, 0)$'
+      - '$(0.894, 0.447, 0)$'
+      - '$(0.5, 1, 0)$'
+    answer: C
+    solution: |
+      1. Normals transform with the normal matrix $N = (M^{-1})^\top$. For a diagonal matrix that is the reciprocal: $\mathrm{diag}(1, 0.5, 1)$.
+      2. $N\mathbf{n} \propto (1, 0.5, 0)$. Its length is $\sqrt{1.25} = 1.118$, so the unit normal is $(0.894, 0.447, 0)$.
+      3. Check with a tangent: $\mathbf{t} = (1, -1, 0)$ becomes $M\mathbf{t} = (1, -2, 0)$, and $(1, 0.5, 0)\cdot(1, -2, 0) = 0$: perpendicular, as required.
+      4. A is $M\mathbf{n}$ renormalised; its dot product with $(1, -2, 0)$ is not zero, so it is not perpendicular to the stretched surface. B ignores the scale. D is the right direction but not unit length (and not even the right length ratio: it doubles instead of halving).
+      5. So the answer is **C**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A camera uses the look-at construction with eye $(0, 0, 5)$, target $(0, 0, 0)$ and up hint $(0, 1, 0)$. The camera looks down its own $-z$ axis. What are the camera-space coordinates of the world point $(1, 2, 0)$?
+    options:
+      - '$(1, 2, 5)$'
+      - '$(1, 2, -5)$'
+      - '$(-1, 2, -5)$'
+      - '$(1, 2, 0)$'
+    answer: B
+    solution: |
+      1. Forward $\mathbf{f} = (0,0,0) - (0,0,5)$ normalised $= (0, 0, -1)$.
+      2. Right $\mathbf{r} = \mathbf{f} \times \mathbf{u}_0 = (0,0,-1) \times (0,1,0) = (1, 0, 0)$. True up $\mathbf{u} = \mathbf{r} \times \mathbf{f} = (0, 1, 0)$.
+      3. So the camera's axes are the world axes, and the view matrix just undoes the eye position: it translates by $(0, 0, -5)$.
+      4. $(1, 2, 0) \mapsto (1, 2, -5)$: 5 units in front of the camera (negative z), 1 right and 2 up.
+      5. A has the wrong sign of z: it would put the point behind the camera. C flips x, as if right were $\mathbf{u}_0 \times \mathbf{f}$. D forgets the translation.
+      6. So the answer is **B**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A look-at camera at $(0, 10, 0)$ looks straight down at the origin, and the code passes the usual up hint $\mathbf{u}_0 = (0, 1, 0)$. What goes wrong?
+    options:
+      - 'Nothing; the camera simply looks down'
+      - 'The image comes out upside down'
+      - '$\mathbf{f} \times \mathbf{u}_0$ is the zero vector, so normalising the right vector divides by zero and the matrix fills with NaN'
+      - 'The view matrix stops being invertible because the eye is not at the origin'
+    answer: C
+    solution: |
+      1. Forward is $\mathbf{f} = (0, -1, 0)$, which is parallel to the up hint $(0, 1, 0)$.
+      2. The cross product of parallel vectors is the zero vector, so $\mathbf{r} = \mathbf{f} \times \mathbf{u}_0 = \mathbf{0}$, and $\mathbf{r}/\lVert\mathbf{r}\rVert$ is $0/0$: NaN in floating point.
+      3. The lesson says exactly this: a camera looking straight down needs a different up hint, such as $(0, 0, -1)$.
+      4. A ignores the failure. B describes a sign problem, not this degenerate case. D is false: a rotation plus a translation is always invertible; the problem is that no rotation gets built at all.
+      5. So the answer is **C**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Let $M = T(4, 1)\,R(90°)$ in 2D homogeneous coordinates. Which statements about $M^{-1}$ are true? Select all that apply.
+    options:
+      - '$M^{-1} = R(-90°)\,T(-4, -1)$'
+      - '$M^{-1} = T(-4, -1)\,R(-90°)$'
+      - '$M^{-1} = M^\top$, because $M$ is built from a rotation'
+      - 'The rotation part of $M^{-1}$ is the transpose of the rotation part of $M$'
+      - '$M^{-1}$ sends the point $(4, 1)$ to the origin'
+    answer: [A, D, E]
+    solution: |
+      1. The inverse of a product reverses the order: $(TR)^{-1} = R^{-1}T^{-1} = R(-90°)\,T(-4, -1)$. A is true and B (same factors, wrong order) is false.
+      2. $R(-90°) = R(90°)^\top$, because rotations are orthogonal. D is true.
+      3. $M$ sends the origin to $(4, 1)$ (its last column), so $M^{-1}$ sends $(4, 1)$ back to the origin. E is true.
+      4. C is false: $M^\top$ would move the translation into the bottom row, which is not even a valid affine matrix. Only the $2 \times 2$ rotation block inverts by transposing; the translation must be undone separately, as in the lesson's view matrix.
+      5. So the answer is **A, D, E**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Rodrigues' formula $R = I + \sin\theta\,K + (1 - \cos\theta)K^2$ is used with the unit axis $\mathbf{k} = (1, 1, 1)/\sqrt3$ and $\theta = 120°$. What does this code print?
+    code: |
+      import numpy as np
+      k = np.ones(3) / np.sqrt(3)
+      K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+      t = 2 * np.pi / 3
+      R = np.eye(3) + np.sin(t) * K + (1 - np.cos(t)) * K @ K
+      print(np.round(R @ [1, 0, 0], 6) + 0.0)
+    options:
+      - '`[0. 0. 1.]`'
+      - '`[1. 0. 0.]`'
+      - '`[0.577 0.577 0.577]`'
+      - '`[0. 1. 0.]`'
+    answer: D
+    solution: |
+      1. A rotation by $120°$ about the diagonal $(1,1,1)$ is a third of a turn that cycles the three axes.
+      2. Evaluating the formula numerically gives $R = \begin{pmatrix} 0 & 0 & 1 \\ 1 & 0 & 0 \\ 0 & 1 & 0 \end{pmatrix}$ (up to rounding).
+      3. Its first column is the image of $(1, 0, 0)$: $(0, 1, 0)$. Positive angles turn anticlockwise looking down the axis, so $x \to y \to z \to x$.
+      4. `np.round(..., 6) + 0.0` removes rounding noise and negative zeros, and the program prints `[0. 1. 0.]`.
+      5. A is the image under the opposite rotation ($-120°$), where $x \to z$. B is no rotation. C projects the vector onto the axis instead of rotating it.
+      6. So the answer is **D**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which of these are real pitfalls named in the lesson? Select all that apply.
+    options:
+      - 'Quaternions cannot represent rotations about arbitrary axes, so they need Euler angles as a backup'
+      - '`np.cos(90)` is about $-0.448$, not 0, because NumPy works in radians'
+      - 'Copying a NumPy matrix straight into a GLSL buffer transposes it, because GLSL stores matrices column by column'
+      - 'Multiplying a rotation matrix by small rotations every frame slowly breaks its orthogonality'
+      - 'Euler angles can lose a degree of freedom (gimbal lock) when two axes line up'
+    answer: [B, C, D, E]
+    solution: |
+      1. B: NumPy's trigonometric functions take radians; 90 radians is not $90°$, and $\cos 90 = -0.448$. True.
+      2. C: NumPy is row-major and GLSL column-major, so an unconverted copy is the transpose. True.
+      3. D: rounding errors accumulate until the matrix shears; store the angle or a quaternion, or re-orthonormalise. True.
+      4. E: this is gimbal lock, the reason animation systems avoid Euler angles. True.
+      5. A is false: quaternions represent any rotation (they are the lesson's recommended alternative to Euler angles), and they interpolate smoothly.
+      6. So the answer is **B, C, D, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Rasterisation
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Bresenham's algorithm draws a line from pixel $(0, 0)$ to pixel $(5, 2)$. How many pixels does it light?
+    options:
+      - '3'
+      - '5'
+      - '6'
+      - '7'
+    answer: C
+    solution: |
+      1. The line is shallow: x changes by 5 and y by only 2, so x is the major axis.
+      2. Bresenham lights one pixel per step of the major axis, including both end points: $5 + 1 = 6$ pixels.
+      3. A counts the steps of the minor axis, which would leave gaps. B forgets one end point. D adds the two lengths, which would give a thicker, 4-connected line.
+      4. So the answer is **C**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      The edge function is $E_{ab}(\mathbf{p}) = (b_x - a_x)(p_y - a_y) - (b_y - a_y)(p_x - a_x)$. What is $E_{ab}(\mathbf{p})$ for $\mathbf{a} = (0, 0)$, $\mathbf{b} = (4, 0)$ and $\mathbf{p} = (1, 2)$?
+    options:
+      - '$8$'
+      - '$-8$'
+      - '$2$'
+      - '$0$'
+    answer: A
+    solution: |
+      1. $b_x - a_x = 4$, $p_y - a_y = 2$, $b_y - a_y = 0$, $p_x - a_x = 1$.
+      2. $E = 4 \cdot 2 - 0 \cdot 1 = 8$.
+      3. B has the sign flipped, as if the edge ran from $\mathbf{b}$ to $\mathbf{a}$. C forgets the edge length factor 4. D would mean $\mathbf{p}$ lies on the line $y = 0$, which it does not.
+      4. So the answer is **A**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about the barycentric coordinates $(\lambda_0, \lambda_1, \lambda_2)$ of a point $\mathbf{p}$ in a triangle are true? Select all that apply.
+    options:
+      - 'They always add up to 1'
+      - '$\lambda_1 = 1$ at vertex $\mathbf{v}_1$, and $\lambda_1 = 0$ on the edge opposite $\mathbf{v}_1$'
+      - '$\mathbf{p}$ is inside the triangle exactly when all three are non-negative'
+      - 'They are the distances from $\mathbf{p}$ to the three vertices'
+      - 'A colour at $\mathbf{p}$ is interpolated as $\lambda_0 c_0 + \lambda_1 c_1 + \lambda_2 c_2$'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: they are the three edge functions divided by the signed area, and those edge functions add up to the area, so the $\lambda_i$ add to 1. True.
+      2. B: each $\lambda_i$ is 1 at vertex $i$ and 0 on the opposite edge, where its edge function vanishes. True.
+      3. C: inside means all edge functions share the area's sign, that is all $\lambda_i \ge 0$. True.
+      4. E: this is how the rasteriser blends any vertex attribute. True.
+      5. D is false: they are weights (ratios of areas), not distances; distances do not add up to 1.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      With the OpenGL-style perspective matrix, what is the clip-space $w$ of a camera-space point at $z = -8$?
+    options:
+      - '$-8$'
+      - '$1$'
+      - '$8$'
+      - '$1/8$'
+    answer: C
+    solution: |
+      1. The bottom row of the matrix is $(0, 0, -1, 0)$, so $w_c = -z$.
+      2. With $z = -8$, $w_c = 8$: the distance in front of the camera.
+      3. A forgets the minus sign. B is $w$ before projection. D is the factor applied to $x$ and $y$ after the divide, not $w$ itself.
+      4. So the answer is **C**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A window is $W = 800$ by $H = 600$ pixels. The viewport transform is $x_p = \tfrac{x_n + 1}{2} W$, $y_p = \tfrac{1 - y_n}{2} H$. Where does the NDC point $(x_n, y_n) = (0.5, 0.5)$ land?
+    options:
+      - '$(600, 450)$'
+      - '$(600, 150)$'
+      - '$(400, 300)$'
+      - '$(200, 150)$'
+    answer: B
+    solution: |
+      1. $x_p = (0.5 + 1)/2 \times 800 = 0.75 \times 800 = 600$.
+      2. $y_p = (1 - 0.5)/2 \times 600 = 0.25 \times 600 = 150$.
+      3. The point is up and to the right in NDC (y up), so it lands right of centre and in the top half of the image (y down): $(600, 150)$.
+      4. A forgets the y flip. C is where the NDC origin lands. D gets x wrong by using $(1 - x_n)/2$.
+      5. So the answer is **B**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Why can the painter's algorithm (sort triangles far to near, then draw) fail or be costly? Select all that apply.
+    options:
+      - 'Two triangles that pass through each other are each in front at some pixels and behind at others'
+      - 'Three triangles can overlap cyclically, A in front of B in front of C in front of A'
+      - 'It cannot draw triangles that do not overlap at all'
+      - 'The triangles have to be sorted again every frame as the camera moves'
+      - 'It needs a depth value stored for every pixel'
+    answer: [A, B, D]
+    solution: |
+      1. A: no order of whole triangles can show an intersection; only a per-pixel decision can. True.
+      2. B: a cyclic overlap has no valid far-to-near order. True.
+      3. D: sorting costs time every frame. True.
+      4. C is false: non-overlapping triangles are drawn in any order without trouble.
+      5. E is false: a depth value per pixel is what the **z-buffer** stores; the painter's algorithm needs none.
+      6. So the answer is **A, B, D**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does this code (the lesson's Bresenham function) print?
+    code: |
+      def line_pixels(x0, y0, x1, y1):
+          dx, dy = abs(x1 - x0), -abs(y1 - y0)
+          sx = 1 if x0 < x1 else -1
+          sy = 1 if y0 < y1 else -1
+          err = dx + dy
+          pixels = []
+          while True:
+              pixels.append((x0, y0))
+              if x0 == x1 and y0 == y1:
+                  return pixels
+              e2 = 2 * err
+              if e2 >= dy:
+                  err += dy
+                  x0 += sx
+              if e2 <= dx:
+                  err += dx
+                  y0 += sy
+      print(line_pixels(0, 0, 5, 2))
+    options:
+      - '`[(0, 0), (1, 0), (2, 1), (3, 1), (4, 2), (5, 2)]`'
+      - '`[(0, 0), (1, 1), (2, 1), (3, 1), (4, 2), (5, 2)]`'
+      - '`[(0, 0), (1, 0), (2, 0), (3, 1), (4, 1), (5, 2)]`'
+      - '`[(0, 0), (2, 1), (5, 2)]`'
+    answer: A
+    solution: |
+      1. Start: `dx = 5`, `dy = -2`, `sx = sy = 1`, `err = 3`. Append `(0, 0)`.
+      2. `e2 = 6`: `6 >= -2`, so `err = 1`, `x0 = 1`; `6 <= 5` is false. Append `(1, 0)`.
+      3. `e2 = 2`: step x, `err = -1`, `x0 = 2`; `2 <= 5`, so `err = 4`, `y0 = 1`. Append `(2, 1)`.
+      4. `e2 = 8`: step x, `err = 2`, `x0 = 3`; `8 <= 5` false. Append `(3, 1)`.
+      5. `e2 = 4`: step x, `err = 0`, `x0 = 4`; `4 <= 5`, so `err = 5`, `y0 = 2`. Append `(4, 2)`.
+      6. `e2 = 10`: step x, `err = 3`, `x0 = 5`; no y step. Append `(5, 2)`, which is the end point, so return.
+      7. Check against the ideal line $y = 0.4x$: rounding $0, 0.4, 0.8, 1.2, 1.6, 2.0$ gives $0, 0, 1, 1, 2, 2$. That matches A.
+      8. B rounds $0.4$ up. C rounds $0.8$ down and $1.6$ down. D skips columns, leaving gaps.
+      9. So the answer is **A**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      The triangle has vertices $\mathbf{v}_0 = (0, 0)$, $\mathbf{v}_1 = (4, 0)$, $\mathbf{v}_2 = (0, 4)$. What are the barycentric coordinates $(\lambda_0, \lambda_1, \lambda_2)$ of $\mathbf{p} = (1, 1)$?
+    options:
+      - '$(0.25, 0.25, 0.5)$'
+      - '$(1/3, 1/3, 1/3)$'
+      - '$(0.5, 0.25, 0.25)$'
+      - '$(2, 1, 1)$'
+    answer: C
+    solution: |
+      1. Signed area: $E_{01}(\mathbf{v}_2) = (4 - 0)(4 - 0) - (0 - 0)(0 - 0) = 16$.
+      2. $E_{12}(\mathbf{p}) = (0 - 4)(1 - 0) - (4 - 0)(1 - 4) = -4 + 12 = 8$, so $\lambda_0 = 8/16 = 0.5$.
+      3. $E_{20}(\mathbf{p}) = (0 - 0)(1 - 4) - (0 - 4)(1 - 0) = 4$, so $\lambda_1 = 4/16 = 0.25$.
+      4. $E_{01}(\mathbf{p}) = 4 \cdot 1 - 0 \cdot 1 = 4$, so $\lambda_2 = 0.25$.
+      5. Check: $0.5(0,0) + 0.25(4,0) + 0.25(0,4) = (1, 1)$, and the weights add to 1.
+      6. A puts the large weight on the wrong vertex. B is the centroid $(4/3, 4/3)$, not $(1, 1)$. D gives the edge-function values without dividing by the area.
+      7. So the answer is **C**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      In the triangle $\mathbf{v}_0 = (0, 0)$, $\mathbf{v}_1 = (4, 0)$, $\mathbf{v}_2 = (0, 4)$, a grey value is stored at each vertex: $c_0 = 0$, $c_1 = 8$, $c_2 = 4$. The point $\mathbf{p} = (1, 1)$ has barycentric coordinates $(0.5, 0.25, 0.25)$. What is the interpolated value at $\mathbf{p}$?
+    options:
+      - '$3$'
+      - '$4$'
+      - '$2$'
+      - '$12$'
+    answer: A
+    solution: |
+      1. Interpolate with the barycentric weights: $c(\mathbf{p}) = \lambda_0 c_0 + \lambda_1 c_1 + \lambda_2 c_2$.
+      2. $c = 0.5 \cdot 0 + 0.25 \cdot 8 + 0.25 \cdot 4 = 0 + 2 + 1 = 3$.
+      3. B is the plain average of the three vertex values, which is right only at the centroid. C uses only the $\lambda_1 c_1$ term. D adds the vertex values without weights.
+      4. So the answer is **A**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Using the OpenGL-style perspective matrix with near plane $n = 1$ and far plane $f = 10$, what is the NDC depth $z_n$ of a camera-space point at $z = -5$? (The third row of the matrix gives $z_c = \frac{f + n}{n - f} z + \frac{2fn}{n - f}$, and $w_c = -z$.)
+    options:
+      - '$0.111$'
+      - '$0.778$'
+      - '$-0.111$'
+      - '$0.444$'
+    answer: B
+    solution: |
+      1. $\frac{f + n}{n - f} = \frac{11}{-9} = -1.222$ and $\frac{2fn}{n - f} = \frac{20}{-9} = -2.222$.
+      2. $z_c = -1.222 \cdot (-5) - 2.222 = 6.111 - 2.222 = 3.889$, and $w_c = 5$.
+      3. $z_n = 3.889 / 5 = 0.778$.
+      4. The point is only $4/9$ of the way from the near to the far plane, yet its NDC depth is already $0.778$, far past the middle of $[-1, 1]$: most depth precision is spent near the camera.
+      5. A is the NDC depth of a point at $z = -2$. C has the sign wrong. D is the naive linear guess $(5 - 1)/9 = 0.444$ with no perspective.
+      6. So the answer is **B**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      A screen-space segment runs from a near vertex ($w = 1$, texture coordinate $u = 0$) to a far vertex ($w = 2$, $u = 1$). Consider the pixel exactly halfway along the segment **on screen**, so its screen-space weights are $(0.5, 0.5)$. Which statements are true? Select all that apply.
+    options:
+      - 'Perspective-correct interpolation gives $u = 2/3$, because the far half looks smaller'
+      - 'Naive screen-space interpolation gives $u = 0.5$'
+      - 'Perspective-correct interpolation gives $u = 1/3$'
+      - 'If both vertices had the same $w$, both methods would give the same answer'
+      - 'The method works because $u/w$ and $1/w$ are affine in screen space even though $u$ is not'
+    answer: [B, C, D, E]
+    solution: |
+      1. Naive: $0.5 \cdot 0 + 0.5 \cdot 1 = 0.5$. B is true.
+      2. Correct: $u = \dfrac{0.5 \cdot 0/1 + 0.5 \cdot 1/2}{0.5 \cdot 1/1 + 0.5 \cdot 1/2} = \dfrac{0.25}{0.75} = 1/3$. C is true.
+      3. A is false: the near part of the segment covers more of the screen, so halfway across the screen is **less** than halfway along the surface, not more.
+      4. D: with equal $w_i$ the $1/w$ factors cancel and the formula reduces to ordinary interpolation. True.
+      5. E: this is the fact the lesson uses to justify the formula. True.
+      6. So the answer is **B, C, D, E**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      One pixel's depth starts at $+\infty$. Four fragments arrive at it in this order, and the depth test passes only if the new depth is **strictly smaller** than the stored one: red at depth 0.6, green at 0.3, blue at 0.45, yellow at 0.3. What colour and depth does the pixel end with?
+    options:
+      - 'Yellow, depth 0.3'
+      - 'Blue, depth 0.45'
+      - 'Green, depth 0.3'
+      - 'Red, depth 0.6'
+    answer: C
+    solution: |
+      1. Red: $0.6 < \infty$, so write red, depth 0.6.
+      2. Green: $0.3 < 0.6$, so write green, depth 0.3.
+      3. Blue: $0.45 < 0.3$ is false, so discard.
+      4. Yellow: $0.3 < 0.3$ is false (equal is not smaller), so discard.
+      5. The pixel ends green at depth 0.3.
+      6. A would need a "less or equal" test. B and D keep fragments that are farther than green, which a less-than test never allows; D is what you get if only the first write counted.
+      7. So the answer is **C**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A renderer computes the signed area $E_{01}(\mathbf{v}_2)$ of each screen-space triangle and culls triangles whose area is **negative** as back-facing. Which of these vertex lists is culled?
+    options:
+      - '$\mathbf{v}_0 = (0, 0)$, $\mathbf{v}_1 = (0, 4)$, $\mathbf{v}_2 = (4, 0)$'
+      - '$\mathbf{v}_0 = (0, 0)$, $\mathbf{v}_1 = (4, 0)$, $\mathbf{v}_2 = (0, 4)$'
+      - '$\mathbf{v}_0 = (4, 0)$, $\mathbf{v}_1 = (0, 4)$, $\mathbf{v}_2 = (0, 0)$'
+      - 'None of them, because they are the same triangle'
+    answer: A
+    solution: |
+      1. $E_{01}(\mathbf{v}_2) = (v_{1x} - v_{0x})(v_{2y} - v_{0y}) - (v_{1y} - v_{0y})(v_{2x} - v_{0x})$.
+      2. A: $(0 - 0)(0 - 0) - (4 - 0)(4 - 0) = -16$. Negative, so culled.
+      3. B: $(4)(4) - (0)(0) = 16$. Positive, drawn.
+      4. C: $(0 - 4)(0 - 0) - (4 - 0)(0 - 4) = 0 + 16 = 16$. Positive, drawn: C is B's order rotated by one place ($\mathbf{v}_1, \mathbf{v}_2, \mathbf{v}_0$ of B), which keeps the winding.
+      5. D is false: the three lists cover the same pixels, but the order of the vertices defines the winding, and culling depends on exactly that.
+      6. So the answer is **A**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about depth precision with a perspective projection are true? Select all that apply.
+    options:
+      - 'NDC depth is spread unevenly: much of the $[-1, 1]$ range is used up close to the near plane'
+      - 'Moving the far plane farther away hurts precision much more than moving the near plane closer'
+      - 'Moving the near plane much closer to the camera (say from 0.1 to 0.0001) makes depth precision worse for distant objects'
+      - 'Z-fighting is distant surfaces flickering because their depths round to the same stored value'
+      - 'NDC depth can be interpolated linearly with screen-space barycentrics without error'
+    answer: [A, C, D, E]
+    solution: |
+      1. A: with $n = 1$, $f = 10$, a point at $z = -5$ already has NDC depth $0.778$. True.
+      2. C and D: the lesson warns that a tiny near plane crushes the precision left for the far scene and causes z-fighting, the flicker of surfaces whose depths round to the same value. Both true.
+      3. B is false: precision is dominated by the near plane, because the mapping behaves like $1/z$. Pushing the far plane out costs relatively little.
+      4. E: NDC $z$ is affine in screen position, so linear interpolation with screen-space barycentrics is exact for it (unlike texture coordinates). True.
+      5. So the answer is **A, C, D, E**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A vertex has clip-space coordinates $(x_c, y_c, z_c, w_c) = (2, -1, 3, 2.5)$. Points inside the view frustum satisfy $-w_c \le x_c, y_c, z_c \le w_c$. What is true of this vertex?
+    options:
+      - 'It is inside the frustum'
+      - 'It is outside, to the right of the right plane'
+      - 'It is outside, in front of the near plane'
+      - 'It is outside, beyond the far plane'
+    answer: D
+    solution: |
+      1. x: $-2.5 \le 2 \le 2.5$, inside the left and right planes.
+      2. y: $-2.5 \le -1 \le 2.5$, inside the bottom and top planes.
+      3. z: $3 > 2.5$, so it fails $z_c \le w_c$.
+      4. In NDC that is $z_n = 3/2.5 = 1.2 > 1$. The far plane maps to $z_n = +1$, so the vertex lies beyond the far plane.
+      5. A ignores the z test. B is wrong because $x_c = 2$ is within $\pm 2.5$. C is wrong because the near plane maps to $z_n = -1$, the other end.
+      6. So the answer is **D**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Two triangles share an edge, and some pixel centres lie exactly on it. Which statements about filling them are true? Select all that apply.
+    options:
+      - 'Without a tie-break rule, a pixel on the shared edge can be drawn twice or not at all'
+      - 'The top-left rule assigns an on-edge pixel to the triangle only if the edge is a top or a left edge of that triangle'
+      - 'Drawing a pixel twice matters most when the triangles are transparent and blended'
+      - 'Testing pixel corners instead of pixel centres removes the need for a tie-break rule'
+      - 'A triangle whose signed area is 0 covers no pixels and can be skipped'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: if the inside test uses $\ge 0$ on both triangles, the shared pixel passes both; with $> 0$ it passes neither. True.
+      2. B: this is the rule GPUs use so that every pixel is drawn exactly once. True.
+      3. C: drawing an opaque pixel twice gives the same colour, but blending a transparent one twice darkens or brightens a visible line. True.
+      4. D is false: corners can lie on edges just as centres can; and the lesson warns that sampling corners shifts the image by half a pixel.
+      5. E: a zero area means a degenerate (flat) triangle; the lesson's filler returns immediately. True.
+      6. So the answer is **A, B, C, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Shading and lighting
+  # ------------------------------------------------------------------
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Light reaches a Lambertian surface at $45°$ from the normal. With unit vectors, what is $\max(0, \mathbf{N}\cdot\mathbf{L})$?
+    options:
+      - 'About $0.707$'
+      - '$0.5$'
+      - '$1$'
+      - '$45$'
+    answer: A
+    solution: |
+      1. For unit vectors, $\mathbf{N}\cdot\mathbf{L} = \cos\theta$, where $\theta$ is the angle between them.
+      2. $\cos 45° = 1/\sqrt2 \approx 0.707$, which is positive, so the clamp does nothing.
+      3. B is $\cos 60°$. C is head-on light. D confuses the angle with its cosine.
+      4. So the answer is **A**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A point light lights a surface from 2 m away. The surface is moved so that it is 6 m from the light (same angle). By what factor does the light arriving at the surface change?
+    options:
+      - 'It falls to $1/3$'
+      - 'It stays the same'
+      - 'It falls to $1/6$'
+      - 'It falls to $1/9$'
+    answer: D
+    solution: |
+      1. A point light obeys the inverse-square law: strength $\propto 1/d^2$.
+      2. The distance triples, so the strength changes by $1/3^2 = 1/9$.
+      3. A uses $1/d$. B treats the light as directional, like the sun. C divides by the new distance instead of comparing squares of the two distances.
+      4. So the answer is **D**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about the vectors and terms used in lighting are true? Select all that apply.
+    options:
+      - '$\mathbf{N}$, $\mathbf{L}$ and $\mathbf{V}$ all point away from the shaded point'
+      - 'The Lambertian diffuse term depends on $\mathbf{V}$'
+      - '$\mathbf{L}$ points towards the light'
+      - 'All three must be normalised for dot products to be cosines'
+      - 'A "light direction" in a scene file that points from the light into the scene can be used as $\mathbf{L}$ unchanged'
+    answer: [A, C, D]
+    solution: |
+      1. A and C: by convention all shading vectors point away from the surface point; $\mathbf{L}$ points to the light and $\mathbf{V}$ to the eye. True.
+      2. B is false: the diffuse term is $\max(0, \mathbf{N}\cdot\mathbf{L})$, with no $\mathbf{V}$; a matte surface looks the same from every angle.
+      3. D: $\mathbf{a}\cdot\mathbf{b} = \cos\theta$ only for unit vectors. True.
+      4. E is false: a direction from the light into the scene points the opposite way; the lesson says to negate it.
+      5. So the answer is **A, C, D**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      With $\mathbf{N} = (0, 1, 0)$ and $\mathbf{L} = (1, 1, 0)/\sqrt2$ (pointing towards the light), what is the mirror direction $\mathbf{R} = 2(\mathbf{N}\cdot\mathbf{L})\mathbf{N} - \mathbf{L}$?
+    options:
+      - '$(-0.707, 0.707, 0)$'
+      - '$(0.707, -0.707, 0)$'
+      - '$(0.707, 0.707, 0)$'
+      - '$(-0.707, -0.707, 0)$'
+    answer: A
+    solution: |
+      1. $\mathbf{N}\cdot\mathbf{L} = 1/\sqrt2 = 0.707$.
+      2. $2(\mathbf{N}\cdot\mathbf{L})\mathbf{N} = (0, 1.414, 0)$.
+      3. $\mathbf{R} = (0, 1.414, 0) - (0.707, 0.707, 0) = (-0.707, 0.707, 0)$: the light vector mirrored to the other side of the normal, still pointing away from the surface.
+      4. B points into the surface. C is $\mathbf{L}$ itself. D is $-\mathbf{L}$, the direction the light travels in.
+      5. So the answer is **A**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A matte red surface has albedo $\mathbf{k}_d = (0.8, 0.2, 0.2)$. It is lit head-on ($\mathbf{N}\cdot\mathbf{L} = 1$) by a pure blue light $\mathbf{c}_{\text{light}} = (0, 0, 1)$. What is the diffuse colour?
+    options:
+      - '$(0.8, 0.2, 1.2)$'
+      - '$(0.8, 0.2, 0.2)$'
+      - '$(0.4, 0.1, 0.6)$'
+      - '$(0, 0, 0.2)$'
+    answer: D
+    solution: |
+      1. The diffuse term is $\mathbf{k}_d \odot \mathbf{c}_{\text{light}} \max(0, \mathbf{N}\cdot\mathbf{L})$, a component-wise product.
+      2. $(0.8 \cdot 0,\ 0.2 \cdot 0,\ 0.2 \cdot 1) \cdot 1 = (0, 0, 0.2)$: a red object under blue light looks very dark blue.
+      3. A adds the colours instead of multiplying. B ignores the light's colour. C averages the albedo and the light.
+      4. So the answer is **D**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about flat, Gouraud and Phong shading are true? Select all that apply.
+    options:
+      - 'Phong shading means the same thing as the Phong reflection model'
+      - 'Flat shading evaluates lighting once per triangle with the face normal'
+      - 'Gouraud shading is what modern fragment shaders normally do'
+      - 'Gouraud shading evaluates lighting at the vertices and interpolates the resulting colours'
+      - 'Phong shading interpolates normals, renormalises them, and lights every pixel'
+    answer: [B, D, E]
+    solution: |
+      1. B, D and E are the lesson's three definitions. True.
+      2. A is false: Phong **shading** (where lighting is evaluated) and the Phong **reflection model** (the $\mathbf{R}\cdot\mathbf{V}$ specular formula) are different ideas by the same person; the lesson warns not to confuse them.
+      3. C is false: modern renderers light per pixel in the fragment shader, which is Phong shading.
+      4. So the answer is **B, D, E**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A point has $\mathbf{N} = (0, 0, 1)$. The light is in direction $\mathbf{L} = (0, 0, 1)$ and the viewer in direction $\mathbf{V} = (1, 0, 0)$. With Blinn-Phong shininess $s = 4$, what is $\max(0, \mathbf{N}\cdot\mathbf{H})^s$?
+    options:
+      - '$0.25$'
+      - '$0.707$'
+      - '$0$'
+      - '$0.5$'
+    answer: A
+    solution: |
+      1. $\mathbf{L} + \mathbf{V} = (1, 0, 1)$, of length $\sqrt2$, so $\mathbf{H} = (0.707, 0, 0.707)$.
+      2. $\mathbf{N}\cdot\mathbf{H} = 0.707$.
+      3. $0.707^4 = (0.5)^2 = 0.25$.
+      4. B forgets the exponent. C uses Phong's $\mathbf{R}\cdot\mathbf{V}$: here $\mathbf{R} = \mathbf{L} = (0,0,1)$ and $\mathbf{R}\cdot\mathbf{V} = 0$, which is a different model. D squares instead of raising to the 4th power.
+      5. So the answer is **A**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A surface point at the origin has normal $\mathbf{N} = (0, 0, 1)$ and grey albedo $k_d = 0.5$. A point light of intensity $I = 50$ sits at $(0, 3, 4)$ and its strength falls off as $I/d^2$. What is the diffuse value at the point?
+    options:
+      - '$10$'
+      - '$2$'
+      - '$1.6$'
+      - '$0.8$'
+    answer: D
+    solution: |
+      1. The vector to the light is $(0, 3, 4)$, so $d = 5$ and $\mathbf{L} = (0, 0.6, 0.8)$.
+      2. $\mathbf{N}\cdot\mathbf{L} = 0.8$.
+      3. Strength at the point: $I/d^2 = 50/25 = 2$.
+      4. Diffuse $= k_d \cdot 2 \cdot 0.8 = 0.5 \cdot 1.6 = 0.8$.
+      5. A divides by $d$ instead of $d^2$ and forgets the other factors ($50/5 = 10$). B is only the fall-off $I/d^2$. C forgets the albedo.
+      6. So the answer is **D**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      The light here is **below** the surface. What does this code print?
+    code: |
+      import numpy as np
+      N = np.array([0, 0, 1.0]); V = np.array([0, 0, 1.0])
+      L = np.array([0.6, 0, -0.8])
+      H = (L + V) / np.linalg.norm(L + V)
+      diff = max(0.0, N @ L)
+      spec = max(0.0, N @ H) ** 2
+      spec_guarded = spec if diff > 0 else 0.0
+      print(round(diff, 3), round(spec, 3), spec_guarded)
+    options:
+      - '`0.0 0.0 0.0`'
+      - '`0.0 0.1 0.0`'
+      - '`-0.8 0.1 0.1`'
+      - '`0.0 0.1 0.1`'
+    answer: B
+    solution: |
+      1. `N @ L` $= -0.8$, so `diff = max(0.0, -0.8) = 0.0`: the light is behind the surface.
+      2. `L + V` $= (0.6, 0, 0.2)$, of length $\sqrt{0.4} = 0.632$, so `H` $= (0.949, 0, 0.316)$.
+      3. `N @ H` $= 0.316$, which is **positive** even though the light is below the surface. Squared: `spec = 0.1`.
+      4. `spec_guarded` is set to `0.0` because `diff` is not positive.
+      5. The program prints `0.0 0.1 0.0`. This is the lesson's pitfall: $\mathbf{N}\cdot\mathbf{H}$ can be positive on the dark side, so the specular term must be zeroed there.
+      6. A assumes the half vector already guards against this. C forgets the clamp on the diffuse term. D forgets that the guard zeroes the specular term.
+      7. So the answer is **B**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Schlick's approximation is $F(\theta) = F_0 + (1 - F_0)(1 - \cos\theta)^5$ with $F_0 = \left(\frac{n_1 - n_2}{n_1 + n_2}\right)^2$. Which statements are true? Select all that apply.
+    options:
+      - 'For glass in air ($n = 1.5$), $F_0 = 0.04$'
+      - 'For water in air ($n = 1.33$), $F_0$ is about $0.02$'
+      - 'At normal incidence ($\theta = 0$), $F = F_0$'
+      - 'For glass, $F$ at $60°$ is about $0.52$, halfway between $F_0$ and 1'
+      - 'At grazing incidence ($\theta = 90°$), $F = 1$ for any $F_0$'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: $\left(\frac{1 - 1.5}{1 + 1.5}\right)^2 = (0.2)^2 = 0.04$. True.
+      2. B: $\left(\frac{0.33}{2.33}\right)^2 = 0.1416^2 \approx 0.020$. True.
+      3. C: $\cos 0 = 1$, so the second term vanishes and $F = F_0$. True.
+      4. E: $\cos 90° = 0$, so $F = F_0 + (1 - F_0) = 1$. True.
+      5. D is false: at $60°$, $(1 - 0.5)^5 = 0.03125$, so $F = 0.04 + 0.96 \times 0.03125 = 0.07$. The fifth power keeps $F$ small until close to grazing.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Light hits a plastic surface ($F_0 = 0.04$) at $60°$ from the normal. What fraction does Schlick's approximation say is reflected?
+    options:
+      - '$0.52$'
+      - '$0.04$'
+      - '$0.5$'
+      - '$0.07$'
+    answer: D
+    solution: |
+      1. $\cos 60° = 0.5$, so $(1 - \cos\theta)^5 = 0.5^5 = 0.03125$.
+      2. $F = 0.04 + 0.96 \times 0.03125 = 0.04 + 0.03 = 0.07$.
+      3. A uses $(1 - \cos\theta)$ without the fifth power: $0.04 + 0.96 \times 0.5$. B is the value at normal incidence only. C is $\cos 60°$ itself.
+      4. So the answer is **D**.
+
+  - id: q060
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      A shaded pixel has linear HDR value 3.0 (exposure 1). It goes through Reinhard tone mapping $\ell/(1 + \ell)$ and then the exact sRGB encoding. Which statements are true? Select all that apply.
+    options:
+      - 'Tone mapping must come after sRGB encoding'
+      - 'After tone mapping the value is $0.75$'
+      - 'After sRGB encoding the stored value is about $0.88$'
+      - 'Simply clipping 3.0 to 1.0 would turn every bright area into flat white'
+      - 'Reinhard''s operator maps large values exactly to 1'
+    answer: [B, C, D]
+    solution: |
+      1. B: $3/(1 + 3) = 0.75$. True.
+      2. C: $1.055 \times 0.75^{1/2.4} - 0.055 = 0.881$. True.
+      3. A is false: the order is shade in linear HDR, apply exposure, tone map to $[0, 1]$, **then** encode to sRGB.
+      4. D: clipping loses all detail above 1; that is why tone mapping compresses the range smoothly instead. True.
+      5. E is false: $\ell/(1 + \ell) < 1$ for every finite $\ell$; it approaches 1 but never reaches it.
+      6. So the answer is **B, C, D**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Energy-normalised Blinn-Phong multiplies the specular lobe by $\frac{s + 8}{8\pi}$. Compare a surface with $s = 56$ and one with $s = 8$, both viewed exactly at the highlight's peak ($\mathbf{N}\cdot\mathbf{H} = 1$). How many times brighter is the peak of the shinier surface?
+    options:
+      - '4 times'
+      - '7 times'
+      - 'The same brightness'
+      - '2 times'
+    answer: A
+    solution: |
+      1. At the peak $\max(0, \mathbf{N}\cdot\mathbf{H})^s = 1$ for any $s$, so the peak value is just the normalisation factor.
+      2. Ratio: $\frac{(56 + 8)/(8\pi)}{(8 + 8)/(8\pi)} = 64/16 = 4$.
+      3. This is the point of normalising: a narrower highlight must be brighter to reflect the same total energy.
+      4. B is the ratio of the exponents, $56/8$. C is what plain (unnormalised) Blinn-Phong gives, the energy-conservation flaw the lesson describes. D is the square root of the right ratio.
+      5. So the answer is **A**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      A low-polygon sphere is rendered with Gouraud shading and with Phong shading. Which statements are true? Select all that apply.
+    options:
+      - 'Gouraud''s interpolated colour can never exceed the brightest of the three vertex colours'
+      - 'Phong shading needs more vertices to show a highlight inside a triangle'
+      - 'Normals interpolated across a triangle are generally shorter than 1 and must be renormalised'
+      - 'Gouraud shading costs more than Phong shading because it interpolates colours'
+      - 'As the light moves, a Gouraud highlight jumps from vertex to vertex while a Phong-shaded one glides'
+    answer: [A, C, E]
+    solution: |
+      1. A: a barycentric blend is a weighted average with non-negative weights, so it stays between the smallest and largest vertex values. True.
+      2. C: the average of two different unit vectors is shorter than 1. True.
+      3. E: the lesson's flat/Gouraud/Phong comparison shows exactly this behaviour. True.
+      4. B is false: Phong shading lights every pixel, so a highlight inside a triangle appears without extra vertices; it is Gouraud that misses it.
+      5. D is false: Gouraud lights only the vertices, so it is the cheaper one.
+      6. So the answer is **A, C, E**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      The viewer lies in the plane of incidence, $20°$ away from the mirror direction $\mathbf{R}$. Phong's model uses the angle between $\mathbf{R}$ and $\mathbf{V}$. What is the angle between $\mathbf{N}$ and the half vector $\mathbf{H}$ used by Blinn-Phong?
+    options:
+      - '$20°$'
+      - '$40°$'
+      - '$0°$'
+      - '$10°$'
+    answer: D
+    solution: |
+      1. Measure angles from $\mathbf{N}$ in the plane of incidence. Let $\mathbf{L}$ be at angle $\alpha$ on one side; then $\mathbf{R}$ is at $\alpha$ on the other side.
+      2. $\mathbf{V}$ is $20°$ from $\mathbf{R}$, so it is at $\alpha \pm 20°$ on $\mathbf{R}$'s side. $\mathbf{H}$ bisects $\mathbf{L}$ and $\mathbf{V}$, so its angle from $\mathbf{N}$ is $\frac{(\alpha \pm 20°) - \alpha}{2} = \pm 10°$.
+      3. So $\mathbf{N}$ and $\mathbf{H}$ are $10°$ apart: half the angle Phong uses. This is why Blinn-Phong highlights are wider for the same exponent, and why the lesson multiplies $s$ by about 4 to match.
+      4. A assumes the two angles are equal. B doubles instead of halving. C would mean the viewer is exactly in the mirror direction.
+      5. So the answer is **D**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about physically based (microfacet) shading are true? Select all that apply.
+    options:
+      - 'Metals have no diffuse term and a coloured $F_0$'
+      - 'Dielectrics such as plastic have a diffuse base colour and $F_0 \approx 0.04$'
+      - 'In the Cook–Torrance form, the Fresnel term is evaluated with $\mathbf{N}\cdot\mathbf{V}$, ignoring $\mathbf{H}$'
+      - 'Raising the roughness widens the normal distribution $D$, playing the role of $1/s$'
+      - 'The geometry term $G$ models facets hiding (shadowing and masking) each other at grazing angles'
+    answer: [A, B, D, E]
+    solution: |
+      1. A and B: the lesson's metal/dielectric split. Gold's highlight is gold because its $F_0$ is coloured; plastic has a white highlight over a diffuse base colour. True.
+      2. D: a rough surface has facets tilted over a wider range, so the lobe is wider, as with a smaller shininess. True.
+      3. E: this is the geometry term. True.
+      4. C is false: the reflection towards $\mathbf{V}$ comes from facets whose normal is $\mathbf{H}$, so Fresnel is evaluated with $\mathbf{V}\cdot\mathbf{H}$.
+      5. So the answer is **A, B, D, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Textures
+  # ------------------------------------------------------------------
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A texture is 20 texels wide and 10 texels high, with $u$ across the columns and $v$ down the rows. Nearest filtering is used at $(u, v) = (0.3, 0.7)$. Which texel (row, column) is read?
+    options:
+      - '(row 7, column 6)'
+      - '(row 6, column 7)'
+      - '(row 3, column 14)'
+      - '(row 7, column 3)'
+    answer: A
+    solution: |
+      1. Column $= \lfloor u \cdot W \rfloor = \lfloor 0.3 \times 20 \rfloor = 6$.
+      2. Row $= \lfloor v \cdot H \rfloor = \lfloor 0.7 \times 10 \rfloor = 7$.
+      3. So the texel is (row 7, column 6).
+      4. B swaps row and column. C multiplies $u$ by the height and $v$ by the width. D reads $u$ as a column index without scaling by the width.
+      5. So the answer is **A**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      With the **repeat** wrap mode, $u \mapsto u - \lfloor u \rfloor$. What does $u = -0.25$ become?
+    options:
+      - '$0.25$'
+      - '$0$'
+      - '$-0.25$'
+      - '$0.75$'
+    answer: D
+    solution: |
+      1. $\lfloor -0.25 \rfloor = -1$ (floor rounds down, towards $-\infty$).
+      2. $-0.25 - (-1) = 0.75$.
+      3. Check: the tiles repeat every 1, so $-0.25$ is a quarter tile before the start of tile 0, which is the same as three quarters of the way through a tile.
+      4. A drops the sign, as truncation towards zero followed by an absolute value would. B is the clamp result. C leaves $u$ outside $[0, 1)$, which is what `int()` truncation gives: $-0.25 - 0$.
+      5. So the answer is **D**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about magnification and minification are true? Select all that apply.
+    options:
+      - 'Magnification means one texel covers many screen pixels'
+      - 'Bilinear filtering alone fixes minification aliasing, so mipmaps are only needed for magnification'
+      - 'Nearest filtering looks blocky under magnification, which suits pixel art'
+      - 'Minification means one screen pixel covers many texels'
+      - 'One nearest sample per pixel under strong minification can produce moiré and sparkle'
+    answer: [A, C, D, E]
+    solution: |
+      1. A and D are the definitions. True.
+      2. C: nearest filtering returns one texel per pixel, so each texel shows as a block when magnified; that keeps hard edges for pixel art. True.
+      3. E: sampling one texel out of many picks almost at random, giving noise and false patterns. True.
+      4. B is false: bilinear filtering blends only 4 texels, far fewer than the hundreds a minified pixel covers. Mipmaps are the fix for minification, not magnification.
+      5. So the answer is **A, C, D, E**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A full mipmap pyramid is built for a $256 \times 256$ texture, halving each level down to $1 \times 1$. How many levels does it have, counting level 0?
+    options:
+      - '8'
+      - '9'
+      - '256'
+      - '128'
+    answer: B
+    solution: |
+      1. The sizes are 256, 128, 64, 32, 16, 8, 4, 2, 1.
+      2. That is levels 0 to 8: $\log_2 256 + 1 = 9$ levels.
+      3. A forgets level 0 (or the $1 \times 1$ level). C and D confuse the number of levels with a texture size.
+      4. So the answer is **B**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      In a texture 8 texels wide, texel column $j$ covers $u \in [j/8, (j+1)/8)$. What is the $u$ coordinate of the **centre** of column 3?
+    options:
+      - '$0.375$'
+      - '$0.5$'
+      - '$0.4375$'
+      - '$0.3125$'
+    answer: C
+    solution: |
+      1. Texel centres follow the half-texel convention: $u = (j + 0.5)/W$.
+      2. $(3 + 0.5)/8 = 3.5/8 = 0.4375$.
+      3. A is the texel's left edge $3/8$. B is the right edge $4/8$. D is $2.5/8$, the centre of column 2.
+      4. So the answer is **C**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Textures are used for more than colour. Which statements are true? Select all that apply.
+    options:
+      - 'A normal map stores a perturbed normal per texel, with $[-1, 1]$ mapped to $[0, 1]$'
+      - 'An environment map is indexed by a direction rather than by $(u, v)$'
+      - 'A normal map should be gamma-decoded like a photograph before use'
+      - 'A shadow map stores the depth of the nearest surface as seen from the light'
+      - 'A procedural texture computes its value from a formula instead of reading an image'
+    answer: [A, B, D, E]
+    solution: |
+      1. A: that is how a normal's components in $[-1, 1]$ fit into an RGB image. True.
+      2. C is false: normal-map texels are data, not colour, so they are never gamma-decoded.
+      3. B: an environment map stores incoming light from every direction, often as a cube map. True.
+      4. D: it is the z-buffer rendered from the light; a fragment farther than the stored depth is in shadow. True.
+      5. E: Perlin noise and value noise are examples. True.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A $2 \times 2$ greyscale texture has row 0 = $(0, 0.4)$ and row 1 = $(0.8, 1)$. It is sampled with bilinear filtering (texel coordinates $x = uW - 0.5$, $y = vH - 0.5$) at $(u, v) = (0.375, 0.5)$. What value is returned?
+    options:
+      - '$0.55$'
+      - '$0.8$'
+      - '$0.1$'
+      - '$0.475$'
+    answer: D
+    solution: |
+      1. $x = 0.375 \cdot 2 - 0.5 = 0.25$ and $y = 0.5 \cdot 2 - 0.5 = 0.5$.
+      2. $j_0 = 0$, $i_0 = 0$, $f_x = 0.25$, $f_y = 0.5$.
+      3. Weights: $t_{00}$: $0.75 \cdot 0.5 = 0.375$; $t_{01}$: $0.25 \cdot 0.5 = 0.125$; $t_{10}$: $0.375$; $t_{11}$: $0.125$.
+      4. $c = 0.375 \cdot 0 + 0.125 \cdot 0.4 + 0.375 \cdot 0.8 + 0.125 \cdot 1 = 0 + 0.05 + 0.3 + 0.125 = 0.475$.
+      5. A is the average of all four texels, the value at the texture's centre $(0.5, 0.5)$. B is the nearest-filtering lookup: column $\lfloor 0.75 \rfloor = 0$, row $\lfloor 1.0 \rfloor = 1$, texel value 0.8, with no blending. C interpolates only along row 0 at $f_x = 0.25$.
+      6. So the answer is **D**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Mirrored repeat runs forwards on even tiles and backwards on odd tiles: $u \mapsto 1 - |(u \bmod 2) - 1|$. Which results are right? Select all that apply.
+    options:
+      - '$u = 1.3 \mapsto 0.3$'
+      - '$u = 1.3 \mapsto 0.7$'
+      - '$u = 3.8 \mapsto 0.2$'
+      - '$u = -0.4 \mapsto 0.4$'
+      - '$u = 2.25 \mapsto 0.75$'
+    answer: [B, C, D]
+    solution: |
+      1. B: $1.3 \bmod 2 = 1.3$; $1 - |0.3| = 0.7$. The tile from 1 to 2 is odd, so it runs backwards. True.
+      2. C: $3.8 \bmod 2 = 1.8$; $1 - |0.8| = 0.2$. Odd tile, backwards. True.
+      3. D: $-0.4 \bmod 2 = 1.6$ (the modulo of a negative number is positive here); $1 - |0.6| = 0.4$. The tile from $-1$ to 0 is odd, so it mirrors tile 0. True.
+      4. A is false: 0.3 is what plain **repeat** gives for 1.3.
+      5. E is false: $2.25 \bmod 2 = 0.25$; $1 - |-0.75| = 0.25$. The tile from 2 to 3 is even and runs forwards.
+      6. So the answer is **B, C, D**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A $256 \times 256$ texture is drawn on a surface where, from one pixel to the next, $\partial u/\partial x = 1/64$, $\partial v/\partial x = 0$, $\partial u/\partial y = 0$ and $\partial v/\partial y = 1/32$. Using the lesson's footprint $\rho$ (the larger of the two texel-space step lengths) and $\lambda = \log_2\rho$, which mip level is read?
+    options:
+      - 'Level 3'
+      - 'Level 2'
+      - 'Level 8'
+      - 'Level 2.5'
+    answer: A
+    solution: |
+      1. Step along x in texels: $\sqrt{(256/64)^2 + 0^2} = 4$.
+      2. Step along y in texels: $\sqrt{0^2 + (256/32)^2} = 8$.
+      3. $\rho = \max(4, 8) = 8$, so $\lambda = \log_2 8 = 3$.
+      4. B uses the smaller footprint, 4, which under-filters and leaves aliasing along y. C uses $\rho$ itself. D averages the two levels; the lesson takes the maximum (and anisotropic filtering, not averaging, is the better fix for unequal footprints).
+      5. So the answer is **A**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import numpy as np
+      u = np.array([-0.5, 1.75])
+      repeat = u - np.floor(u)
+      clamp = np.clip(u, 0, 1)
+      mirror = 1 - np.abs((u % 2) - 1)
+      print(repeat, clamp, mirror)
+    options:
+      - '`[0.5  0.75] [0. 1.] [0.5  0.25]`'
+      - '`[0.5  0.75] [0. 1.] [0.5  0.75]`'
+      - '`[-0.5  0.75] [0. 1.] [0.5  0.25]`'
+      - '`[0.5  0.75] [0.  0.75] [0.5  0.25]`'
+    answer: A
+    solution: |
+      1. Repeat: $\lfloor -0.5 \rfloor = -1$, so $-0.5 + 1 = 0.5$; $1.75 - 1 = 0.75$. Prints `[0.5  0.75]`.
+      2. Clamp: $-0.5 \to 0$ and $1.75 \to 1$. Prints `[0. 1.]`.
+      3. Mirror: $-0.5 \bmod 2 = 1.5$, so $1 - |0.5| = 0.5$; $1.75 \bmod 2 = 1.75$, so $1 - |0.75| = 0.25$. Prints `[0.5  0.25]`.
+      4. B treats mirror like repeat for 1.75, but the tile from 1 to 2 runs backwards. C forgets that `np.floor` rounds $-0.5$ down to $-1$. D leaves 1.75 unclamped.
+      5. So the answer is **A**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      For one pixel the sampler computes the mip level $\lambda = 2.3$ and uses trilinear filtering. Which statements are true? Select all that apply.
+    options:
+      - 'It weights level 2 by $0.3$ and level 3 by $0.7$'
+      - 'It samples bilinearly from level 2 and from level 3'
+      - 'It weights level 2 by $0.7$ and level 3 by $0.3$'
+      - 'It rounds $\lambda$ to 2 and uses one bilinear sample, so there can be a visible jump between levels'
+      - 'Each texel of level 2 already holds the average of a $4 \times 4$ block of original texels'
+    answer: [B, C, E]
+    solution: |
+      1. B: trilinear filtering blends bilinear samples from the two nearest levels, $\lfloor 2.3 \rfloor = 2$ and 3. True.
+      2. C: the blend weight is the fractional part, $0.3$, applied to the higher level: $(1 - 0.3)$ for level 2 and $0.3$ for level 3. True; A reverses them, so A is false.
+      3. E: level $\lambda$ averages $2^\lambda \times 2^\lambda$ original texels; $2^2 = 4$. True.
+      4. D is false: that describes plain bilinear mipmapping without the blend between levels; avoiding that jump is exactly what trilinear filtering is for.
+      5. So the answer is **B, C, E**.
+
+  - id: q076
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A screen-space edge runs from a near vertex ($w = 1$, $u = 0$) to a far vertex ($w = 3$, $u = 1$). What is the perspective-correct texture coordinate at the pixel halfway along the edge **on screen**?
+    options:
+      - '$0.5$'
+      - '$0.25$'
+      - '$0.75$'
+      - '$1/3$'
+    answer: B
+    solution: |
+      1. Screen weights are $(0.5, 0.5)$. Interpolate $u/w$ and $1/w$, then divide.
+      2. $\sum \lambda_i u_i/w_i = 0.5 \cdot 0 + 0.5 \cdot 1/3 = 1/6$.
+      3. $\sum \lambda_i / w_i = 0.5 \cdot 1 + 0.5 \cdot 1/3 = 2/3$.
+      4. $u = (1/6)/(2/3) = 0.25$: halfway across the screen is only a quarter of the way along the surface.
+      5. A is affine (screen-linear) interpolation, the warping the PlayStation was known for. C has the near and far ends swapped. D is the answer for $w$ values 1 and 2, not 1 and 3.
+      6. So the answer is **B**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A $1024 \times 1024$ RGBA texture uses 4 bytes per texel. Roughly how much memory does it take with a full mipmap pyramid (all levels down to $1 \times 1$)?
+    options:
+      - 'About 5.33 MiB'
+      - 'About 4 MiB'
+      - 'About 8 MiB'
+      - 'About 6 MiB'
+    answer: A
+    solution: |
+      1. Level 0 alone: $1024^2 \times 4 = 4{,}194{,}304$ bytes $= 4$ MiB.
+      2. Each further level has a quarter of the texels of the one before, so the pyramid is $1 + \tfrac14 + \tfrac1{16} + \dots \approx \tfrac43$ of level 0.
+      3. $4 \times \tfrac43 \approx 5.33$ MiB. (Exactly: $(4^{11} - 1)/3 = 1{,}398{,}101$ texels $\times 4 = 5{,}592{,}404$ bytes.)
+      4. B ignores the mipmaps. C assumes each level is half the size of the one before (it is a quarter, because both dimensions halve). D uses $1 + \tfrac12$.
+      5. So the answer is **A**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about mipmapping and its limits are true? Select all that apply.
+    options:
+      - 'Averaging a normal map in a mip pyramid shortens the normals, so they need renormalising'
+      - 'Mipmaps make the far floor look sharper than the 64-sample reference image'
+      - 'Mipmapping a texture of object IDs can create ID values that exist nowhere in the scene'
+      - 'On a floor seen at a glancing angle, a pixel''s footprint is a long thin ellipse, so a square mip footprint over-blurs it'
+      - 'Anisotropic filtering takes several mipmapped samples along the footprint''s long axis'
+    answer: [A, C, D, E]
+    solution: |
+      1. A: the average of different unit vectors is shorter than 1. True.
+      2. C: averaging IDs 3 and 7 gives 5, which may be a different object or none. True.
+      3. D: the mip level is chosen from the larger footprint, so the other direction is blurred more than necessary. True.
+      4. E: this is how anisotropic filtering keeps the far floor sharp as well as calm. True.
+      5. B is false: in the lesson's experiment the mipmap matches the reference closely but blurs slightly **more**, not less.
+      6. So the answer is **A, C, D, E**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      A texture is one row of four texels, $(0, 0, 0, 1)$. It is sampled bilinearly ($x = uW - 0.5$) at $u = 0$, its very left edge. Which statements are true? Select all that apply.
+    options:
+      - 'The sample lies half-way between the centres of texel $-1$ and texel 0'
+      - 'With repeat wrapping, texel $-1$ is texel 3, so the result is $0.5$'
+      - 'Both wrap modes give $0$, because $u = 0$ is inside the texture'
+      - 'With clamp-to-edge wrapping, texel $-1$ is texel 0, so the result is $0$'
+      - 'Without any wrapping code, NumPy raises an error when the sampler reads texel $-1$'
+    answer: [A, B, D]
+    solution: |
+      1. $x = 0 \cdot 4 - 0.5 = -0.5$, so $j_0 = -1$ and $f_x = 0.5$: halfway between texel $-1$ and texel 0. A is true.
+      2. B: with repeat the neighbour of the first column is the last column, value 1. Result $0.5 \cdot 1 + 0.5 \cdot 0 = 0.5$. True.
+      3. D: clamp maps $-1$ to 0, value 0. Result $0.5 \cdot 0 + 0.5 \cdot 0 = 0$. True.
+      4. C is false: the two modes disagree here, which is why seams appear when the wrap of the neighbours is wrong.
+      5. E is false: NumPy accepts negative indices and silently reads from the end of the array (`tex[-1]` is the last texel). That happens to match repeat here, but it hides the bug when clamp was intended. (Indices past the end, such as 4, do raise an error.)
+      6. So the answer is **A, B, D**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A one-row texture has values $(0, 1, 2, 3)$. A buggy bilinear sampler uses $x = uW$ instead of $x = uW - 0.5$. It is asked for $u = 0.375$, which is exactly the centre of texel 1. What does the buggy sampler return, and what should it return?
+    options:
+      - 'Returns 1; should return 1'
+      - 'Returns 0.5; should return 1'
+      - 'Returns 2; should return 1'
+      - 'Returns 1.5; should return 1'
+    answer: D
+    solution: |
+      1. Correct: $x = 0.375 \cdot 4 - 0.5 = 1.0$, so $j_0 = 1$, $f_x = 0$: exactly texel 1, value 1. At a texel centre bilinear filtering returns that texel.
+      2. Buggy: $x = 0.375 \cdot 4 = 1.5$, so $j_0 = 1$, $f_x = 0.5$: halfway between texels 1 and 2, value $1.5$.
+      3. The texture is shifted by half a texel, the lesson's "off-by-half texel" mistake.
+      4. A misses the bug. B shifts the wrong way. C is a nearest lookup of texel 2.
+      5. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Ray tracing
+  # ------------------------------------------------------------------
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A ray has origin $\mathbf{o} = (1, 2, 3)$ and unit direction $\mathbf{d} = (0, 0, -1)$. Which point is $\mathbf{r}(t)$ at $t = 4$?
+    options:
+      - '$(1, 2, 7)$'
+      - '$(4, 8, 12)$'
+      - '$(1, 2, -1)$'
+      - '$(0, 0, -4)$'
+    answer: C
+    solution: |
+      1. $\mathbf{r}(t) = \mathbf{o} + t\,\mathbf{d} = (1, 2, 3) + 4(0, 0, -1)$.
+      2. $= (1, 2, 3 - 4) = (1, 2, -1)$.
+      3. A moves the wrong way along the ray. B multiplies the origin by $t$. D forgets the origin.
+      4. So the answer is **C**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A ray starts at $\mathbf{o} = (0, 3, 0)$ with unit direction $\mathbf{d} = (0.6, -0.8, 0)$. Where does it hit the floor plane $y = -1$ (point $\mathbf{q} = (0, -1, 0)$, normal $\mathbf{n} = (0, 1, 0)$)?
+    options:
+      - 'At $t = 5$, the point $(5, -1, 0)$'
+      - 'At $t = 5$, the point $(3, -1, 0)$'
+      - 'At $t = 3.75$, the point $(2.25, 0, 0)$'
+      - 'It never hits the plane, because $t$ is negative'
+    answer: B
+    solution: |
+      1. $t = \dfrac{(\mathbf{q} - \mathbf{o})\cdot\mathbf{n}}{\mathbf{d}\cdot\mathbf{n}} = \dfrac{(0, -4, 0)\cdot(0, 1, 0)}{-0.8} = \dfrac{-4}{-0.8} = 5$.
+      2. The hit point is $\mathbf{o} + 5\mathbf{d} = (0, 3, 0) + (3, -4, 0) = (3, -1, 0)$, which indeed has $y = -1$.
+      3. A gets $t$ right but adds $t$ itself to x instead of $t \cdot d_x = 3$. C hits the plane $y = 0$ instead of $y = -1$. D gets the sign of $t$ wrong; numerator and denominator are both negative.
+      4. So the answer is **B**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements compare ray tracing with rasterisation correctly? Select all that apply.
+    options:
+      - 'Rasterisation loops over triangles and then over the pixels each one covers'
+      - 'Ray tracing loops over pixels and then over the objects each ray might hit'
+      - 'Ray tracing can ask whether a light is visible from a point by casting a shadow ray'
+      - 'A rasteriser naturally shows other objects reflected in a mirror, because it draws every triangle'
+      - 'A naive ray tracer that tests every ray against every object costs time proportional to rays times objects'
+    answer: [A, B, C, E]
+    solution: |
+      1. A and B: the lesson's side-by-side loops show that ray tracing turns rasterisation's loops inside out. True.
+      2. C: a shadow ray from the hit point towards the light answers "is the light visible?". True.
+      3. D is false: a rasteriser draws one triangle at a time and has no idea what the rest of the scene looks like from a point on a mirror; that is the picture Whitted's method made possible.
+      4. E: that is why bounding volume hierarchies are needed. True.
+      5. So the answer is **A, B, C, E**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A ray arrives at a mirror with direction $\mathbf{d} = (0.6, -0.8, 0)$. The mirror's normal is $\mathbf{N} = (0, 1, 0)$. Using $\mathbf{r} = \mathbf{d} - 2(\mathbf{d}\cdot\mathbf{N})\mathbf{N}$, what is the reflected direction?
+    options:
+      - '$(-0.6, 0.8, 0)$'
+      - '$(0.6, -0.8, 0)$'
+      - '$(0.6, 2.4, 0)$'
+      - '$(0.6, 0.8, 0)$'
+    answer: D
+    solution: |
+      1. $\mathbf{d}\cdot\mathbf{N} = -0.8$.
+      2. $\mathbf{r} = (0.6, -0.8, 0) - 2(-0.8)(0, 1, 0) = (0.6, -0.8 + 1.6, 0) = (0.6, 0.8, 0)$.
+      3. The ray keeps moving in $+x$ and bounces upwards, like a ball off the floor.
+      4. A reverses the whole direction (sends the ray back where it came from). B does not reflect at all. C uses $4(\mathbf{d}\cdot\mathbf{N})$ instead of $2(\mathbf{d}\cdot\mathbf{N})$, giving $-0.8 + 3.2 = 2.4$ and a vector that is not unit length.
+      5. So the answer is **D**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Light travels inside water ($n = 1.33$) towards the surface with air ($n = 1$). Beyond which angle from the normal does total internal reflection happen?
+    options:
+      - 'About $48.8°$'
+      - 'About $41.8°$'
+      - 'About $36.9°$'
+      - 'It never happens, because water is less dense than glass'
+    answer: A
+    solution: |
+      1. Snell's law $n_1\sin\theta_1 = n_2\sin\theta_2$ has no solution for $\theta_2$ once $\sin\theta_1 > n_2/n_1$.
+      2. Critical angle $\theta_c = \arcsin(1/1.33) = \arcsin(0.752) \approx 48.8°$.
+      3. B is the critical angle for glass, $\arcsin(1/1.5)$. C is $\arcsin(0.6)$, which has nothing to do with water. D is false: total internal reflection happens for any light going from a higher to a lower refractive index, water to air included.
+      4. So the answer is **A**.
+
+  - id: q086
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about Monte Carlo sampling in a ray tracer are true? Select all that apply.
+    options:
+      - 'The noise falls as $1/n$, so doubling the samples halves the noise'
+      - 'A soft shadow is estimated by casting shadow rays to random points on an area light and averaging'
+      - 'The estimate is unbiased (right on average) but noisy'
+      - 'Stratified (jittered) samples put one random sample in each cell of a grid, avoiding clumps and gaps'
+      - 'Jittering the primary rays inside each pixel anti-aliases object edges'
+    answer: [B, C, D, E]
+    solution: |
+      1. B: the brightness in the penumbra is the visible fraction of the lamp, an integral estimated by random shadow rays. True.
+      2. C: Monte Carlo estimates are unbiased but noisy. True.
+      3. D: that is the definition of stratified sampling in the lesson. True.
+      4. E: supersampling with random positions inside the pixel smooths jagged edges. True.
+      5. A is false: the standard error falls as $1/\sqrt{n}$, so halving the noise needs **four** times the samples.
+      6. So the answer is **B, C, D, E**.
+
+  - id: q087
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about bounding volume hierarchies (BVHs) are true? Select all that apply.
+    options:
+      - 'A ray that misses a box can skip every triangle inside it'
+      - 'With a well-built tree, the cost per ray grows roughly as $O(\log n)$ in the number of triangles'
+      - 'A BVH makes every ray-triangle test exact, so no epsilon is needed for shadow rays'
+      - 'The slab method intersects the ray with the pairs of planes bounding x, y and z and checks that the three $t$ intervals overlap'
+      - 'The surface area heuristic chooses where to split by estimating the expected cost of traversal'
+    answer: [A, B, D, E]
+    solution: |
+      1. A: this is the whole point of the hierarchy. True.
+      2. B: the lesson compares it with searching sorted data: about $O(\log n)$ instead of $O(n)$. True.
+      3. D: that is the slab method for axis-aligned boxes. True.
+      4. C is false: a BVH only decides which triangles to test. Rounding in the hit point is unchanged, so shadow acne still needs the $\varepsilon$ offset.
+      5. E: that is the surface area heuristic. True.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A ray starts at the origin with unit direction $\mathbf{d} = (0, 0, -1)$. A sphere has centre $(0, 0.6, -5)$ and radius 1. Using $b = \mathbf{oc}\cdot\mathbf{d}$, $c' = \lVert\mathbf{oc}\rVert^2 - r^2$ and $t = -b \pm \sqrt{b^2 - c'}$, what is the nearest hit distance?
+    options:
+      - '$t = 4$'
+      - '$t = 5.8$'
+      - '$t = 4.2$'
+      - 'The ray misses'
+    answer: C
+    solution: |
+      1. $\mathbf{oc} = \mathbf{o} - \mathbf{c} = (0, -0.6, 5)$.
+      2. $b = \mathbf{oc}\cdot\mathbf{d} = -5$ and $c' = 0.36 + 25 - 1 = 24.36$.
+      3. $\Delta = b^2 - c' = 25 - 24.36 = 0.64$, so $\sqrt\Delta = 0.8$.
+      4. The roots are $t = 5 \pm 0.8$: $4.2$ and $5.8$. Both are positive, so the nearest hit is $t = 4.2$.
+      5. A is the answer for a sphere centred on the ray, where $\Delta = 1$. B is the exit point. D is wrong because the ray passes 0.6 from the centre, inside the radius 1.
+      6. So the answer is **C**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      What does this code print? (It is the lesson's single-ray sphere test.)
+    code: |
+      import numpy as np
+      def hit_sphere(o, d, c, r, eps=1e-4):
+          oc = np.asarray(o, float) - c
+          b = oc @ d
+          disc = b * b - (oc @ oc - r * r)
+          if disc < 0:
+              return None
+          for t in (-b - np.sqrt(disc), -b + np.sqrt(disc)):
+              if t > eps:
+                  return t
+          return None
+      d = np.array([0, 0, -1.0])
+      print(hit_sphere([0, 0, -4.5], d, np.array([0, 0, -5.0]), 1.0))
+      print(hit_sphere([0, 0, -7.0], d, np.array([0, 0, -5.0]), 1.0))
+    options:
+      - |
+        `-0.5` then `-3.0`
+      - |
+        `0.5` then `1.0`
+      - |
+        `1.5` then `3.0`
+      - |
+        `1.5` then `None`
+    answer: D
+    solution: |
+      1. First call: the origin $(0, 0, -4.5)$ is inside the sphere. `oc` $= (0, 0, 0.5)$, `b` $= -0.5$, `disc` $= 0.25 - (0.25 - 1) = 1$.
+      2. The roots are $0.5 - 1 = -0.5$ and $0.5 + 1 = 1.5$. The first is not greater than `eps`, so the loop returns the exit point `1.5`.
+      3. Second call: the origin $(0, 0, -7)$ is beyond the sphere and the ray points further away. `oc` $= (0, 0, -2)$, `b` $= 2$, `disc` $= 4 - (4 - 1) = 1$.
+      4. The roots are $-2 - 1 = -3$ and $-2 + 1 = -1$. Both are behind the origin, so the loop finds nothing and the function returns `None`.
+      5. The program prints `1.5` and then `None`.
+      6. A returns negative roots, which the lesson says are not hits. B confuses the distance to the centre with a root. C takes the absolute value of a root behind the ray, which would draw the sphere behind the camera.
+      7. So the answer is **D**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      A ray in air hits flat glass ($n = 1.5$) at $30°$ from the normal. Which statements are true? Select all that apply.
+    options:
+      - 'The refracted ray makes about $19.5°$ with the normal'
+      - 'Total internal reflection can happen here if the angle is large enough'
+      - 'The ray bends towards the normal as it enters the denser medium'
+      - 'With $\eta = n_1/n_2$, the vector formula uses $\eta = 1/1.5$ here'
+      - 'The refracted angle is $45°$, because $\sin 30° \times 1.5 = 0.75$'
+    answer: [A, C, D]
+    solution: |
+      1. Snell: $\sin\theta_2 = \sin 30° / 1.5 = 0.5/1.5 = 0.333$, so $\theta_2 = 19.5°$. A is true.
+      2. C: $19.5° < 30°$, so the ray bends towards the normal. True.
+      3. D: going from air ($n_1 = 1$) into glass ($n_2 = 1.5$), $\eta = 1/1.5$. True.
+      4. B is false: total internal reflection needs $\eta > 1$, light going from a denser to a less dense medium; entering glass from air, $k$ is always positive.
+      5. E is false: it multiplies by 1.5 instead of dividing; and $\arcsin 0.75$ is $48.6°$, not $45°$. That would be the exit angle of light leaving glass at $30°$, the reverse direction.
+      6. So the answer is **A, C, D**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      A ray tracer shades glass as $F \cdot (\text{reflected}) + (1 - F) \cdot (\text{refracted})$ with Schlick's $F$ and $F_0 = 0.04$. Which statements are true? Select all that apply.
+    options:
+      - 'At the centre of a glass ball seen head-on ($\cos\theta = 1$), reflected white $(1, 1, 1)$ and refracted red $(0.5, 0, 0)$ give $(0.52, 0.04, 0.04)$'
+      - 'At the centre of the ball the reflection dominates, because $F_0$ is the largest value of $F$'
+      - 'At the rim of the ball, where rays arrive near grazing, the reflection dominates'
+      - 'The two weights $F$ and $1 - F$ must be renormalised because they can add to more than 1'
+      - 'When total internal reflection happens, $F$ is set to 1 and no refracted ray is traced'
+    answer: [A, C, E]
+    solution: |
+      1. A: $F = F_0 = 0.04$ head-on, so the colour is $0.04(1,1,1) + 0.96(0.5, 0, 0) = (0.52, 0.04, 0.04)$. True.
+      2. C: Schlick's $F$ rises to 1 at grazing angles, so the rim is a bright mirror. True.
+      3. E: with no refracted ray, all the light reflects; the lesson's tracer sets $F = 1$ where $k < 0$. True.
+      4. B is false: $F_0$ is the **smallest** value of $F$; the centre is a dim mirror.
+      5. D is false: $F + (1 - F) = 1$ always.
+      6. So the answer is **A, C, E**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A path-traced image uses 4 independent random samples per pixel. The renderer is changed to 100 samples per pixel. By roughly what factor does the noise (standard error) fall?
+    options:
+      - '25'
+      - '5'
+      - '2'
+      - '10'
+    answer: B
+    solution: |
+      1. Monte Carlo noise falls as $1/\sqrt{n}$.
+      2. The sample count grows by $100/4 = 25$, so the noise falls by $\sqrt{25} = 5$.
+      3. A assumes noise falls as $1/n$. C uses the ratio of square roots the wrong way ($\sqrt{4}$). D is $\sqrt{100}$, ignoring that we started from 4 samples, not 1.
+      4. So the answer is **B**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      A ray tracer shows speckles of false shadow on lit surfaces ("shadow acne"). Which statements about the cause and cure are true? Select all that apply.
+    options:
+      - 'Normalising the light vector cures it, because acne comes from unnormalised directions'
+      - 'Rounding can place the computed hit point a hair below the surface, so the shadow ray hits the same surface at a tiny $t$'
+      - 'Starting shadow and reflection rays at $\mathbf{p} + \varepsilon\mathbf{N}$ cures it'
+      - 'Refracted rays that go into the object should start at $\mathbf{p} - \varepsilon\mathbf{N}$, on the inside'
+      - 'Ignoring hits with $t < \varepsilon$ is a second guard'
+    answer: [B, C, D, E]
+    solution: |
+      1. B: this is the cause the lesson gives. True.
+      2. C: stepping off the surface along the normal moves the origin safely outside. True.
+      3. D: a refracted ray continues through the surface, so its origin must step to the inside; the lesson's tracer uses `P - EPS * n` for refraction. True.
+      4. E: the lesson's intersection functions only accept $t > \varepsilon$. True.
+      5. A is false: unnormalised directions cause wrong distances and shading, but the acne comes from the origin sitting on the wrong side of the surface.
+      6. So the answer is **B, C, D, E**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A ray has origin $(0, 0, 0)$ and direction $(1, 2, 0)$ (not normalised, so $t$ is a parameter, not a distance). An axis-aligned box spans $2 \le x \le 4$, $1 \le y \le 6$, $-1 \le z \le 1$. Using the slab method, at which $t$ does the ray enter the box?
+    options:
+      - '$t = 2$'
+      - '$t = 0.5$'
+      - '$t = 3$'
+      - 'It misses the box'
+    answer: A
+    solution: |
+      1. x slab: $t = 2/1 = 2$ to $4/1 = 4$, so $[2, 4]$.
+      2. y slab: $t = 1/2 = 0.5$ to $6/2 = 3$, so $[0.5, 3]$.
+      3. z slab: the direction has $d_z = 0$ and the origin's $z = 0$ lies between $-1$ and $1$, so the ray is always inside this slab: $(-\infty, \infty)$.
+      4. Overlap: entry is the largest start, $\max(2, 0.5) = 2$; exit is the smallest end, $\min(4, 3) = 3$. Since $2 < 3$, the ray hits, entering at $t = 2$ (the point $(2, 4, 0)$).
+      5. B is the entry of the y slab alone. C is the exit point. D would need the largest start to exceed the smallest end.
+      6. So the answer is **A**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Use the refraction formula $\mathbf{t} = \eta\,\mathbf{d} + (\eta\cos\theta_1 - \sqrt{k})\mathbf{N}$ with $\cos\theta_1 = -\mathbf{d}\cdot\mathbf{N}$ and $k = 1 - \eta^2(1 - \cos^2\theta_1)$. Which statements are true? Select all that apply.
+    options:
+      - 'For $\mathbf{d} = (0.6, -0.8, 0)$ entering glass with $\mathbf{N} = (0, 1, 0)$ and $\eta = 1/1.5$, $\mathbf{t} \approx (0.4, -0.917, 0)$'
+      - 'That refracted vector has length 1'
+      - 'For a ray leaving the glass you keep the outward normal and keep $\eta = 1/1.5$'
+      - 'A ray inside glass meeting the surface at $45°$ ($\eta = 1.5$) gives $k < 0$: total internal reflection'
+      - 'A ray inside glass meeting the surface at $30°$ escapes, at about $48.6°$ from the normal'
+    answer: [A, B, D, E]
+    solution: |
+      1. A: $\cos\theta_1 = 0.8$, $\eta = 2/3$, $k = 1 - \tfrac49(1 - 0.64) = 0.84$, $\sqrt{k} = 0.9165$. Then $\mathbf{t} = \tfrac23(0.6, -0.8, 0) + (\tfrac23 \cdot 0.8 - 0.9165)(0, 1, 0) = (0.4, -0.5333 - 0.3832, 0) = (0.4, -0.917, 0)$. True. Check with Snell: $\sin\theta_2 = 0.6/1.5 = 0.4$, the tangential component.
+      2. B: $0.4^2 + 0.917^2 = 0.16 + 0.84 = 1$. True.
+      3. D: $k = 1 - 2.25(1 - 0.5) = -0.125 < 0$. True; $45°$ is past glass's critical angle of $41.8°$.
+      4. E: $k = 1 - 2.25(1 - 0.75) = 0.4375 > 0$, and $\sin\theta_2 = 1.5 \sin 30° = 0.75$, so $\theta_2 = 48.6°$. True.
+      5. C is false: inside the ball the normal must be flipped to face the ray and $\eta$ inverted to $1.5$; otherwise refraction goes the wrong way.
+      6. So the answer is **A, B, D, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: The GPU pipeline
+  # ------------------------------------------------------------------
+  - id: q096
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      In the classic OpenGL/WebGL pipeline, which stage comes directly after the vertex shader?
+    options:
+      - 'The fragment shader'
+      - 'The rasteriser'
+      - 'The depth test'
+      - 'Primitive assembly, which groups vertices into triangles'
+    answer: D
+    solution: |
+      1. The order is: vertex fetch, vertex shader, primitive assembly, clipping, divide and viewport, rasteriser, fragment shader, per-fragment operations.
+      2. Directly after the vertex shader, the transformed vertices are grouped into triangles: primitive assembly.
+      3. A, B and C all come later: triangles must be assembled and clipped before the rasteriser can find their pixels, and the fragment shader and depth test act on those pixels.
+      4. So the answer is **D**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      In GLSL, which pairings of variable kind and example are right? Select all that apply.
+    options:
+      - 'Attribute: a vertex''s position `aPosition`, read from a buffer'
+      - 'Uniform: the view-projection matrix `uViewProj`, the same for every vertex in a draw call'
+      - 'Uniform: the per-vertex texture coordinate `aUV`'
+      - 'Varying: `vNormal`, written by the vertex shader and interpolated for the fragment shader'
+      - 'Attribute: a texture `uAlbedo`, which changes for every fragment'
+    answer: [A, B, D]
+    solution: |
+      1. A: attributes vary per vertex and come from buffers. True.
+      2. B: uniforms are constant for a whole draw call. True.
+      3. D: varyings are `out` in the vertex shader and `in` in the fragment shader, interpolated by the rasteriser. True.
+      4. C is false: texture coordinates differ per vertex, so `aUV` is an attribute.
+      5. E is false: a texture (`sampler2D`) is a uniform; it is the same texture for the whole draw call, even though each fragment samples it at a different place.
+      6. So the answer is **A, B, D**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which pairings of shading language and graphics API are right? Select all that apply.
+    options:
+      - 'GLSL for OpenGL and WebGL'
+      - 'HLSL for Direct3D'
+      - 'MSL for Metal'
+      - 'HLSL for WebGL'
+      - 'WGSL for WebGPU'
+    answer: [A, B, C, E]
+    solution: |
+      1. The lesson lists GLSL for OpenGL and WebGL, HLSL for Direct3D, MSL for Metal and WGSL for WebGPU. A, B, C and E are true.
+      2. D is false: WebGL uses GLSL (the lesson's shaders start with `#version 300 es`).
+      3. So the answer is **A, B, C, E**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Glowing particles and fire should simply **add** their light to what is already in the framebuffer. Which blend factors $(f_s, f_d)$ in $C_{\text{out}} = f_s C_{\text{src}} + f_d C_{\text{dst}}$ do that?
+    options:
+      - '`(ONE, ZERO)`'
+      - '`(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)`'
+      - '`(ONE, ONE)`'
+      - '`(ZERO, ONE)`'
+    answer: C
+    solution: |
+      1. Additive blending needs $C_{\text{out}} = C_{\text{src}} + C_{\text{dst}}$, so both factors are 1.
+      2. A replaces the destination (the default, no blending). B is the over operator for straight alpha. D keeps the destination and discards the source, drawing nothing.
+      3. So the answer is **C**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Which blend factors implement lesson 1's over operator for **premultiplied** alpha?
+    options:
+      - '`(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)`'
+      - '`(ONE, ONE_MINUS_SRC_ALPHA)`'
+      - '`(ONE, ONE)`'
+      - '`(ONE_MINUS_SRC_ALPHA, SRC_ALPHA)`'
+    answer: B
+    solution: |
+      1. Premultiplied over is $C'_{\text{out}} = C'_s + (1 - \alpha_s)C'_d$: the source colour already includes its alpha, so its factor is ONE.
+      2. That is `(ONE, ONE_MINUS_SRC_ALPHA)`.
+      3. A is over for **straight** alpha, which multiplies the source by alpha itself. C is additive blending. D swaps the factors, letting the destination show through the covered part.
+      4. So the answer is **B**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      A scene has opaque objects and some transparent glass panes blended with the over operator. Which practices does the lesson recommend? Select all that apply.
+    options:
+      - 'Draw transparent objects front to back so that early depth testing can skip hidden ones'
+      - 'Draw all opaque objects first'
+      - 'Draw the transparent objects afterwards, sorted back to front'
+      - 'Keep depth testing on for the transparent objects'
+      - 'Turn depth writing off for the transparent objects'
+    answer: [B, C, D, E]
+    solution: |
+      1. B: opaque objects fill the depth buffer first. True.
+      2. C: over depends on order, so transparent layers must be composited back to front: the painter's algorithm survives exactly here. True.
+      3. D: depth testing stays on, so glass behind an opaque wall is still hidden. True.
+      4. E: depth writes are turned off, so one pane does not block the panes behind it. True.
+      5. A is false: front-to-back order is the trick for **opaque** objects; for transparent ones it composites the layers in the wrong order.
+      6. So the answer is **B, C, D, E**.
+
+  - id: q102
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Why does a blur or bloom effect need a second rendering pass on the GPU?
+    options:
+      - 'A fragment shader cannot read the colours its neighbouring fragments are writing, so the image must first be rendered to a texture and read back in a second pass'
+      - 'Blurring needs double precision, which only the second pass has'
+      - 'The vertex shader must run twice to move the vertices for the blur'
+      - 'Blending is turned off during the first pass'
+    answer: A
+    solution: |
+      1. Every fragment is shaded independently; no fragment can read another fragment's result in the same pass. That independence is what lets thousands run at once.
+      2. A blur needs the neighbours' colours, so the scene is rendered to a texture first and a second pass reads that texture.
+      3. B and C invent requirements that do not exist. D confuses blending (combining with the framebuffer) with reading neighbours.
+      4. So the answer is **A**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      A fragment shader has an `if / else if / else` with three branches costing 10, 30 and 60 cycles. In one warp of 32 threads, 20 threads take the first branch and 12 take the third; none takes the second. How many cycles does the warp spend on the branches?
+    options:
+      - '100'
+      - '60'
+      - '29'
+      - '70'
+    answer: D
+    solution: |
+      1. In SIMT execution a warp runs every branch that at least one of its threads takes, with the other threads masked off.
+      2. The first and third branches are taken; the second is not, so it is skipped.
+      3. Cost $= 10 + 60 = 70$ cycles.
+      4. A charges for all three branches, including the one no thread takes. B charges only the most expensive branch. C is the per-thread average $(20 \cdot 10 + 12 \cdot 60)/32 = 28.75$, which is not how lock-step hardware executes.
+      5. So the answer is **D**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      A camera-space vertex $(2, 0, -4)$ is projected with a $90°$ field of view, aspect 1, near 1 and far 10, into a $400 \times 400$ window with depth range $[0, 1]$ (image convention, y down). What are its window coordinates $(x, y, \text{depth})$?
+    options:
+      - '$(300, 200, 0.667)$'
+      - '$(300, 200, 0.833)$'
+      - '$(600, 200, 0.833)$'
+      - '$(300, 100, 0.833)$'
+    answer: B
+    solution: |
+      1. With $c = 1/\tan 45° = 1$: $x_c = 2$, $y_c = 0$, $w_c = 4$, and $z_c = \tfrac{11}{-9}(-4) + \tfrac{20}{-9} = \tfrac{44 - 20}{9} = 2.667$.
+      2. Divide by $w$: NDC $= (0.5, 0, 0.667)$.
+      3. Viewport: $x = \tfrac{0.5 + 1}{2} \cdot 400 = 300$, $y = \tfrac{1 - 0}{2} \cdot 400 = 200$.
+      4. Window depth $= (z_n + 1)/2 = 1.667/2 = 0.833$.
+      5. A leaves the depth in NDC instead of mapping $[-1, 1]$ to $[0, 1]$. C forgets the perspective divide for x: with $x_n = x_c = 2$ it lands at $600$, off the right edge of the 400-pixel window. D moves the point vertically even though $y = 0$ is on the view axis.
+      6. So the answer is **B**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      A circle is anti-aliased in a shader with `1 - smoothstep(-px, px, d)`, where `d` is the signed distance to the circle (negative inside). What does this code print?
+    code: |
+      import numpy as np
+      def clamp(x, a, b): return np.minimum(np.maximum(x, a), b)
+      def smoothstep(e0, e1, x):
+          t = clamp((x - e0) / (e1 - e0), 0.0, 1.0)
+          return t * t * (3 - 2 * t)
+      px = 0.01
+      for d in [-0.02, 0.0, 0.005, 0.02]:
+          print(round(float(1 - smoothstep(-px, px, d)), 4))
+    options:
+      - |
+        `1.0`, `0.5`, `0.25`, `0.0` (one per line)
+      - |
+        `0.0`, `0.5`, `0.8438`, `1.0` (one per line)
+      - |
+        `1.0`, `0.5`, `0.1562`, `0.0` (one per line)
+      - |
+        `1.0`, `0.0`, `0.0`, `0.0` (one per line)
+    answer: C
+    solution: |
+      1. `d = -0.02`: `t = (-0.02 + 0.01)/0.02 = -0.5`, clamped to 0; smoothstep is 0, so coverage `1.0` (well inside).
+      2. `d = 0.0`: `t = 0.5`; $0.25 \cdot (3 - 1) = 0.5$, so coverage `0.5` (exactly on the edge).
+      3. `d = 0.005`: `t = 0.75`; $0.5625 \cdot 1.5 = 0.84375$, so coverage $1 - 0.84375 = 0.15625$, which prints as `0.1562` after rounding to 4 places.
+      4. `d = 0.02`: `t = 1.5`, clamped to 1; smoothstep is 1, so coverage `0.0` (outside).
+      5. A uses a straight linear ramp ($1 - t$ gives 0.25 at `t = 0.75`) instead of the smooth $t^2(3 - 2t)$. B prints smoothstep itself, forgetting `1 -`. D is a hard step with no anti-aliasing.
+      6. So the answer is **C**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      A fragment with straight colour $(1, 0, 0)$ and alpha $0.25$ is blended onto a framebuffer pixel $(0, 0, 1)$. Which statements are true? Select all that apply.
+    options:
+      - 'With `(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)` the result is $(0.25, 0, 0.75)$'
+      - 'With `(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)` the result is $(0.75, 0, 0.25)$'
+      - 'With `(ONE, ONE)` the result is $(1, 0, 1)$'
+      - 'With `(ONE, ZERO)` the result is $(1, 0, 0)$'
+      - 'With `(ONE, ONE_MINUS_SRC_ALPHA)` on this straight-alpha colour the result is $(1, 0, 0.75)$, too bright in red'
+    answer: [A, C, D, E]
+    solution: |
+      1. A: $0.25(1, 0, 0) + 0.75(0, 0, 1) = (0.25, 0, 0.75)$. True.
+      2. C: additive, $(1, 0, 0) + (0, 0, 1) = (1, 0, 1)$. True.
+      3. D: replace, the source alone. True.
+      4. E: $1 \cdot (1, 0, 0) + 0.75(0, 0, 1) = (1, 0, 0.75)$. This is premultiplied over applied to a straight colour: the lesson 1 mistake that makes edges too bright. True.
+      5. B is false: it swaps the weights, giving the source $1 - \alpha$ and the destination $\alpha$.
+      6. So the answer is **A, C, D, E**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      GPUs shade fragments in $2 \times 2$ quads. Which statements are true? Select all that apply.
+    options:
+      - 'Quads let `dFdx` and `dFdy` return differences between neighbouring fragments'
+      - 'The texture unit uses these differences of the texture coordinates to choose the mip level'
+      - 'At a triangle''s edge, "helper" fragments outside the triangle are computed and thrown away'
+      - 'Quads let one fragment read the final colour that its neighbour writes'
+      - 'A triangle that covers a single pixel still costs a whole quad, so very dense meshes shade inefficiently'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: the derivative functions subtract values across the quad. True.
+      2. B: these are the $\partial u/\partial x$ terms of lesson 5's mip-level formula. True.
+      3. C: the quad is shaded whole even where some fragments lie outside the triangle. True.
+      4. E: a one-pixel triangle wastes three of the four lanes. True.
+      5. D is false: derivatives compare values computed in lock step, such as texture coordinates; a fragment still cannot read the colour another fragment writes to the framebuffer.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      A triangle is clipped against a single plane with the Sutherland–Hodgman algorithm. Which statements are true? Select all that apply.
+    options:
+      - 'If one vertex is outside and two inside, the result has 4 vertices'
+      - 'The algorithm inserts a new vertex only where an edge goes from outside to inside, never from inside to outside'
+      - 'If two vertices are outside and one inside, the result has 3 vertices'
+      - 'If all three vertices are inside, the triangle is unchanged'
+      - 'A clipped quadrilateral is split back into two triangles for the rasteriser'
+    answer: [A, C, D, E]
+    solution: |
+      1. A: the two inside vertices are kept and two crossing edges each add an intersection point: $2 + 2 = 4$. True.
+      2. C: the one inside vertex is kept plus two intersection points: $1 + 2 = 3$. True.
+      3. D: nothing crosses the plane. True.
+      4. E: the lesson says a quadrilateral is split back into triangles. True.
+      5. B is false: an intersection point is inserted wherever an edge **crosses** the plane, in either direction; that is how both crossing edges contribute in A.
+      6. So the answer is **A, C, D, E**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      An edge runs from clip-space vertex $A = (1, 0, 1, 2)$ to $B = (-2, 0, -4, 1)$, written $(x, y, z, w)$. It is clipped against the near plane $z + w \ge 0$ by linear interpolation in clip space. What is the NDC $x$ coordinate ($x/w$) of the new vertex?
+    options:
+      - '$0.5$'
+      - '$-0.5$'
+      - '$-2$'
+      - '$-1/3$'
+    answer: D
+    solution: |
+      1. Signed distances to the plane: $d_A = z + w = 1 + 2 = 3$ (inside), $d_B = -4 + 1 = -3$ (outside).
+      2. The crossing is at $s = d_A/(d_A - d_B) = 3/6 = 0.5$ along the edge.
+      3. New vertex $= A + 0.5(B - A) = (1 - 1.5,\ 0,\ 1 - 2.5,\ 2 - 0.5) = (-0.5, 0, -1.5, 1.5)$. Check: $z + w = 0$, on the plane.
+      4. NDC $x = -0.5/1.5 = -1/3$ (and NDC $z = -1$, the near plane, as expected).
+      5. A is A's own NDC $x$, $1/2$. B is the clip-space $x$ before the divide. C is B's NDC $x$, $-2/1$, outside the screen.
+      6. So the answer is **D**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which statements about GPU performance are true? Select all that apply.
+    options:
+      - 'Early depth testing can discard hidden fragments before the fragment shader runs, if the shader does not change depth'
+      - 'Sorting opaque objects front to back helps early depth testing'
+      - 'GPUs hide memory latency mainly with large CPU-style caches rather than by switching warps'
+      - 'Deferred shading writes surface properties to a G-buffer first, then lights each screen pixel once'
+      - 'A shader that uses many registers can lower occupancy and run slower than its instruction count suggests'
+    answer: [A, B, D, E]
+    solution: |
+      1. A: early-z skips shading fragments that would fail the depth test. True.
+      2. B: near objects drawn first fill the depth buffer, so later, farther fragments are rejected early. True.
+      3. D: expensive lighting is then never spent on fragments that end up hidden. True.
+      4. E: registers are shared among resident warps, so heavy register use means fewer warps to switch between. True.
+      5. C is false: the lesson says a GPU keeps many warps resident and switches to another whenever one waits, instead of caching everything like a CPU.
+      6. So the answer is **A, B, D, E**.

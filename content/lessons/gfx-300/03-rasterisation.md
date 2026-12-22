@@ -222,7 +222,7 @@ for p in [(0, 0, -1), (1, 1, -1), (1, 1, -2), (2, 2, -10), (0, 0, -10)]:
 
 The point $(1, 1, -1)$ on the near plane lands at the corner $(1, 1)$ of NDC, while $(1, 1, -2)$, twice as
 far away, lands halfway to the centre: perspective. Notice also that NDC depth is not spread evenly:
-$z = -2$ already maps to $0.778$, more than halfway from $-1$ to $1$. Most depth precision is spent near
+$z = -2$ already maps to $0.111$ and $z = -5$ to $0.778$, more than halfway from $-1$ to $1$. Most depth precision is spent near
 the camera, which is why you should never set the near plane closer than you need.
 
 ## Visibility and the z-buffer

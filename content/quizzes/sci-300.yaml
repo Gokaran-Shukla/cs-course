@@ -1,0 +1,2223 @@
+module: sci-300
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Error, conditioning and stability
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A method computes $\hat y$ as an approximation to $y = f(x)$. What is the **backward error** of $\hat y$?
+    options:
+      - 'The difference $|\hat y - y|$ between the computed and the exact answer'
+      - 'The smallest change $|\delta x|$ in the input for which $f(x + \delta x) = \hat y$ exactly'
+      - 'The error made in the last step of the algorithm'
+      - 'The condition number of $f$ at $x$'
+    answer: B
+    solution: |
+      1. The lesson defines two ways of measuring how wrong $\hat y$ is: in the answer, or in the input.
+      2. The **backward error** asks: for which input would $\hat y$ be the exact answer? It is the smallest $|\delta x|$ with $f(x + \delta x) = \hat y$ (often divided by $|x|$). That is option B.
+      3. A is the **forward error**, measured in the answer space.
+      4. C is not a standard measure: errors from every step contribute, not just the last one.
+      5. D is the condition number, which links the two errors (forward $\lesssim \kappa \times$ backward) but is a property of the problem, not of the computed answer.
+      6. So the answer is **B**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What is the relative condition number $\kappa(x) = |x f'(x)/f(x)|$ of evaluating $f(x) = x^5$ (for any $x \ne 0$)?
+    options:
+      - '$1/5$'
+      - '$5x^4$'
+      - '$5$'
+      - '$x^5$'
+    answer: C
+    solution: |
+      1. $f'(x) = 5x^4$.
+      2. $\kappa = |x \cdot 5x^4 / x^5| = 5$, the same for every nonzero $x$.
+      3. So raising to the fifth power multiplies relative errors by 5: a $10^{-8}$ relative error in $x$ becomes about $5 \times 10^{-8}$ in $x^5$.
+      4. A is the condition number of $x^{1/5}$ (the inverse problem). B is the derivative itself, which measures *absolute* sensitivity, not relative. D is the function value.
+      5. So the answer is **C**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      You evaluate $e^{x}$ at $x = -40$ with a perfect algorithm, starting from an input that was rounded to double precision (relative error about $10^{-16}$). About how large a relative error should you expect in the result?
+    options:
+      - '$10^{-16}$'
+      - '$4 \times 10^{-15}$'
+      - '$4 \times 10^{-17}$'
+      - '$10^{-14}$, because exponentials are always ill conditioned'
+    answer: B
+    solution: |
+      1. For $f(x) = e^x$, $f'(x) = e^x$, so $\kappa = |x e^x / e^x| = |x| = 40$.
+      2. Rule of thumb: relative forward error $\lesssim \kappa \times$ relative backward error $= 40 \times 10^{-16} = 4 \times 10^{-15}$.
+      3. A ignores the conditioning: rounding the input alone already costs a factor $\kappa$.
+      4. C divides by $\kappa$ instead of multiplying.
+      5. D is not a calculation: the exponential is well conditioned when $|x|$ is moderate and only ill conditioned when $|x|$ is huge.
+      6. So the answer is **B**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which of these problems are **ill conditioned** (large relative condition number)? Select all that apply.
+    options:
+      - '$\ln x$ at $x = 1.0001$'
+      - '$x - 3$ at $x = 3.000001$'
+      - '$\sqrt{x}$ at $x = 10^{-10}$'
+      - '$\sin x$ at $x = 3.14159$'
+      - '$e^{x}$ at $x = 0.001$'
+    answer: [A, B, D]
+    solution: |
+      1. A: $\kappa = 1/|\ln x| = 1/\ln(1.0001) \approx 10^4$. Ill conditioned: about 4 digits are lost before any algorithm acts.
+      2. B: $\kappa = |x/(x - a)| = 3.000001/0.000001 \approx 3 \times 10^6$. This is catastrophic cancellation seen as a property of the problem.
+      3. C: $\kappa(\sqrt x) = 1/2$ for every $x > 0$, however small. Well conditioned.
+      4. D: $\kappa = |x\cot x|$, and $\cot x$ is huge near $\pi$ ($\sin x \approx 2.7 \times 10^{-6}$), so $\kappa \approx 10^6$. Ill conditioned.
+      5. E: $\kappa = |x| = 0.001$. Very well conditioned.
+      6. So the answer is **A, B, D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A backward-stable solver returns $\hat x$ for $A\mathbf x = \mathbf b$ with relative residual about $10^{-16}$, and `np.linalg.cond(A)` is about $10^{6}$. About how many significant digits of $\hat x$ can you trust?
+    options:
+      - '6'
+      - '16'
+      - '22'
+      - '10'
+    answer: D
+    solution: |
+      1. The residual $\mathbf b - A\hat x$ is a backward error: about $10^{-16}$ relative.
+      2. Forward error $\lesssim \kappa \times$ backward error $= 10^{6} \times 10^{-16} = 10^{-10}$.
+      3. A relative error of $10^{-10}$ means about **10** correct significant digits: 16 minus the $\log_{10}\kappa = 6$ digits that the conditioning costs.
+      4. A confuses the digits *lost* ($\log_{10}\kappa = 6$) with the digits kept. B ignores the conditioning (a small residual does not mean an accurate answer). C adds instead of subtracting.
+      5. So the answer is **D**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about the condition number $\kappa(A)$ of a square matrix (in the 2-norm) are true? Select all that apply.
+    options:
+      - '$\kappa(A) = \sigma_{\max}/\sigma_{\min}$, the ratio of the largest to the smallest singular value'
+      - 'A singular matrix has $\kappa(A) = \infty$'
+      - 'A tiny determinant shows that the matrix is ill conditioned'
+      - '`np.linalg.cond(A)` computes it'
+      - '$\kappa(A) \ge 1$ for every invertible matrix'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is the lesson's formula: how much $A$ stretches its most-stretched direction compared with its most-squashed one.
+      2. B is true: a singular matrix has $\sigma_{\min} = 0$.
+      3. C is false: $\det(0.1 I_{100}) = 10^{-100}$, yet $0.1 I$ has $\kappa = 1$, perfectly conditioned. The determinant scales with the size of the entries; the condition number does not.
+      4. D is true: that is the function the lesson uses.
+      5. E is true: $\sigma_{\max} \ge \sigma_{\min}$, so the ratio is at least 1 (equal to 1 for orthogonal matrices and multiples of $I$).
+      6. So the answer is **A, B, D, E**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import numpy as np
+      y_hat, x = 3.0001, 9.0
+      forward = abs(y_hat - np.sqrt(x)) / np.sqrt(x)
+      backward = abs(y_hat**2 - x) / x
+      print(round(backward / forward, 3))
+    options:
+      - '`0.5`'
+      - '`1.0`'
+      - '`2.0`'
+      - '`9.0`'
+    answer: C
+    solution: |
+      1. `forward` $= |3.0001 - 3|/3 = 0.0001/3 \approx 3.3333 \times 10^{-5}$.
+      2. `y_hat**2` $= 9.00060001$, so `backward` $= 0.00060001/9 \approx 6.6668 \times 10^{-5}$.
+      3. The ratio is $6.6668/3.3333 \approx 2.00003$, which rounds to `2.0` at three decimals.
+      4. This is the rule "forward $\approx \kappa \times$ backward" with $\kappa(\sqrt{\cdot}) = 1/2$: the backward error is twice the forward error.
+      5. A is $\kappa$ itself (forward over backward, the other way round). B would mean $\kappa = 1$. D is the input value.
+      6. So the answer is **C**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A method gives $F(h) = 1.16$, $F(h/2) = 1.04$ and $F(h/4) = 1.01$; the exact value is unknown. What order of convergence $p$ do these three values suggest?
+    options:
+      - '$p = 1$'
+      - '$p = 2$'
+      - '$p = 4$'
+      - '$p = 3$'
+    answer: B
+    solution: |
+      1. Without the exact answer, use $p \approx \log_2\dfrac{F(h) - F(h/2)}{F(h/2) - F(h/4)}$.
+      2. The differences are $1.16 - 1.04 = 0.12$ and $1.04 - 1.01 = 0.03$.
+      3. Their ratio is $0.12/0.03 = 4 = 2^2$, so $p = 2$.
+      4. A would need a ratio of 2, D a ratio of 8, C a ratio of 16. Reading the ratio 4 itself as the order gives C, a common slip.
+      5. So the answer is **B**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      For the same values $F(h) = 1.16$, $F(h/2) = 1.04$, $F(h/4) = 1.01$ with order $p = 2$, what does Richardson extrapolation $F(h/4) + \dfrac{F(h/4) - F(h/2)}{2^p - 1}$ give?
+    options:
+      - '$1.00$'
+      - '$1.02$'
+      - '$0.98$'
+      - '$1.0025$'
+    answer: A
+    solution: |
+      1. $F(h/4) - F(h/2) = 1.01 - 1.04 = -0.03$.
+      2. $2^p - 1 = 3$, so the correction is $-0.03/3 = -0.01$.
+      3. Improved value: $1.01 - 0.01 = 1.00$.
+      4. Check: the data fit $F(h) = 1 + 0.16(h/h_0)^2$ exactly ($0.16, 0.04, 0.01$ are divided by 4 each time), so the limit is exactly 1.
+      5. B adds the correction with the wrong sign ($1.01 + 0.01$). C uses $p = 1$, dividing by $2^1 - 1 = 1$ and over-correcting to $1.01 - 0.03$. D only guesses the next term of the sequence ($1 + 0.01/4$) without extrapolating to the limit.
+      6. So the answer is **A**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      The lesson solves $H\mathbf x = \mathbf b$ for Hilbert matrices $H$ of growing size with `np.linalg.solve`, where the exact solution is all ones. Which statements describe what the table shows? Select all that apply.
+    options:
+      - 'The relative residual stays near $10^{-16}$ for every size'
+      - 'The relative error grows roughly like $\kappa(H)\,\varepsilon$'
+      - 'A small residual proves that the computed solution is accurate'
+      - 'At $n = 14$, where $\kappa(H)$ exceeds $10^{16}$, essentially no digits of the solution are right'
+      - 'The growing error shows that `np.linalg.solve` is an unstable algorithm'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: `np.linalg.solve` is backward stable, so it always solves a nearby problem and the residual stays at rounding level.
+      2. B is true: the forward error follows $\kappa\varepsilon$, the best any stable method can do.
+      3. C is false: this is the lesson's central warning. The residual says the algorithm did its job; only the condition number tells you the accuracy.
+      4. D is true: with $\kappa \gtrsim 1/\varepsilon$, the bound $\kappa\varepsilon$ is of order 1, so no digits are guaranteed and none are right.
+      5. E is false: the error is exactly what the conditioning allows; the *problem* is ill conditioned, the algorithm is fine.
+      6. So the answer is **A, B, D**.
+
+  - id: q011
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Summing the Taylor series $e^{x} = \sum_k x^k/k!$ at $x = -20$ cancels huge terms. For which $k$ is the term $|x|^k/k!$ **largest** when $|x| = 20$? Select all that apply.
+    options:
+      - '$k = 18$'
+      - '$k = 19$'
+      - '$k = 20$'
+      - '$k = 21$'
+    answer: [B, C]
+    solution: |
+      1. Consecutive terms have ratio $t_{k}/t_{k-1} = 20/k$.
+      2. The terms grow while $20/k > 1$, i.e. up to $k = 19$, and from $k = 19$ to $k = 20$ the ratio is $20/20 = 1$: the two terms are **equal**.
+      3. So $20^{19}/19! = 20^{20}/20! \approx 4.31 \times 10^{7}$ are tied for the largest term, and for $k \ge 21$ the ratio $20/k < 1$ makes them shrink.
+      4. A ($k = 18$, about $4.09 \times 10^7$) is still on the way up; D ($k = 21$, about $4.10 \times 10^7$) is already on the way down.
+      5. Each of these terms carries a rounding error of about $4 \times 10^7 \times 10^{-16} \approx 10^{-8}$, far bigger than the answer $e^{-20} \approx 2 \times 10^{-9}$: that is why the direct series fails.
+      6. So the answer is **B, C**.
+
+  - id: q012
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      The integrals $I_n = \int_0^1 x^n e^{x-1}\,dx$ satisfy $I_n = 1 - nI_{n-1}$. If the starting value $I_0$ carries an absolute error $\delta$ and every later step is exact, what is the size of the error in $I_n$ computed by running the recurrence **upwards**?
+    options:
+      - '$n\,\delta$'
+      - '$\delta/n!$'
+      - '$2^n\,\delta$'
+      - '$n!\,\delta$'
+    answer: D
+    solution: |
+      1. Let $\hat I_{n} = I_n + e_n$. Then $\hat I_n = 1 - n\hat I_{n-1}$ gives $e_n = -n\,e_{n-1}$.
+      2. Unrolling, $e_n = (-1)^n\, n(n-1)\cdots 1\; e_0 = (-1)^n n!\,\delta$, so $|e_n| = n!\,\delta$.
+      3. With $\delta \approx 10^{-16}$, by $n = 15$ the error is $15! \times 10^{-16} \approx 1.3 \times 10^{-4}$, and by $n = 20$ ($20! \approx 2.4 \times 10^{18}$) it dwarfs the true value $I_{20} < 1/21$.
+      4. A would hold if each step *added* an error; here each step *multiplies* it. C is the growth of a recurrence with constant factor 2. B is what happens running **downwards**, $I_{n-1} = (1 - I_n)/n$, which is why the backward recurrence is stable.
+      5. So the answer is **D**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about computing the Bessel functions $J_n(1)$ from $J_{n+1}(x) = \frac{2n}{x}J_n(x) - J_{n-1}(x)$ are true? Select all that apply.
+    options:
+      - 'Running the recurrence upwards excites the growing solution $Y_n$, which swamps the decaying $J_n$'
+      - 'Running it downwards from arbitrary small values makes the wanted $J_n$ the growing solution, so the unwanted part dies out'
+      - 'Miller''s algorithm fixes the unknown overall scale with the identity $J_0(x) + 2\sum_{k\ge1}J_{2k}(x) = 1$'
+      - 'The upward recurrence fails because computing $J_{20}(1)$ is an ill-conditioned problem'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: rounding errors add a little of $Y_n$, which grows like $(2n/x)^n$ while $J_n$ decays, so the upward results become useless once $n > x$.
+      2. B is true: reversing the direction reverses the roles of the two solutions, so the wanted one dominates.
+      3. C is true: the downward run gives $J_n$ only up to a constant factor, and this normalisation identity fixes it.
+      4. D is false: the downward (Miller) algorithm computes the same values to about $10^{-15}$, so the *problem* is well conditioned. The upward *algorithm* is unstable.
+      5. So the answer is **A, B, C**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      You know $u = 10^{-10}$ exactly and compute $\ln(1 + u)$ two ways: `np.log(1 + u)` and `np.log1p(u)`. Running the code shows the first has relative error about $8 \times 10^{-8}$. Why?
+    options:
+      - '`np.log` is a less accurate implementation of the logarithm than `np.log1p`'
+      - 'Forming `1 + u` rounds $u$ to a multiple of $\varepsilon \approx 2.2 \times 10^{-16}$, a relative change of up to about $10^{-6}$ in $u$, and $\ln$ near 1 then passes that change through almost unchanged; `np.log1p` never forms $1 + u$'
+      - 'The value $10^{-10}$ cannot be stored as a double'
+      - '$\ln(1 + u)$ is an ill-conditioned function of $u$ for small $u$'
+    answer: B
+    solution: |
+      1. Doubles near 1 are spaced by $\varepsilon \approx 2.2 \times 10^{-16}$. The sum $1 + 10^{-10}$ is rounded to the nearest such double, which moves its fractional part $u$ by up to about $10^{-16}$: a **relative** change in $u$ of up to $10^{-6}$ (here it turns out to be $8 \times 10^{-8}$).
+      2. Seen as a function of $x = 1 + u$, $\ln x$ has $\kappa = 1/|\ln x| \approx 10^{10}$ near $x = 1$: the tiny rounding of $x$ is amplified into a large relative error in the answer.
+      3. Seen as a function of $u$, $\ln(1 + u)$ has $\kappa = |u/((1+u)\ln(1+u))| \approx 1$: well conditioned. `np.log1p(u)` works directly with $u$ and is accurate to full precision. So D is false.
+      4. A is wrong: `np.log` itself is accurate; it receives an input that has already lost information. C is wrong: $10^{-10}$ is stored with relative error about $10^{-16}$.
+      5. The cure is a better formulation, not a better logarithm.
+      6. So the answer is **B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Root finding
+  # ------------------------------------------------------------------
+  - id: q015
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Bisection starts from the bracket $[1, 3]$. How many steps are needed until the bracket is narrower than $10^{-6}$?
+    options:
+      - '20'
+      - '21'
+      - '6'
+      - '2,000,000'
+    answer: B
+    solution: |
+      1. After $n$ steps the width is $(3 - 1)/2^n = 2/2^n$.
+      2. We need $2/2^n < 10^{-6}$, i.e. $2^n > 2 \times 10^6$, so $n > \log_2(2 \times 10^6) \approx 20.93$.
+      3. The smallest whole number is $n = \lceil 20.93 \rceil = 21$.
+      4. A ($2^{20} \approx 1.05 \times 10^6$) leaves a width of about $1.9 \times 10^{-6}$, still too wide; it is the count for a bracket of width 1. C confuses the exponent of the tolerance with the step count. D is the number of tolerance-sized pieces, not the number of halvings.
+      5. So the answer is **B**.
+
+  - id: q016
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which pairings of a root-finding method with its convergence (near a simple root) are correct? Select all that apply.
+    options:
+      - 'Bisection: linear, the error bound halves each step'
+      - 'Newton: quadratic, the number of correct digits roughly doubles each step'
+      - 'Secant: order $(1 + \sqrt 5)/2 \approx 1.618$ (superlinear)'
+      - 'Fixed-point iteration $x = g(x)$: quadratic whenever $|g''(x^*)| < 1$'
+      - 'Brent''s method: guaranteed to converge once you have a bracket'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is correct: the bracket width is multiplied by exactly $\tfrac12$ per step.
+      2. B is correct: $e_{k+1} \approx \frac{|f''|}{2|f'|}e_k^2$.
+      3. C is correct: the secant method's order is the golden ratio.
+      4. D is wrong: fixed-point iteration is **linear** with factor $|g'(x^*)|$ when that is below 1. It is quadratic only in the special case $g'(x^*) = 0$, as for Newton.
+      5. E is correct: Brent keeps a bracket at all times and falls back to bisection when a fast step misbehaves.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q017
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which methods need a **bracket** $[a, b]$ with $f(a)f(b) < 0$ before they start? Select all that apply.
+    options:
+      - 'Bisection'
+      - 'Newton''s method'
+      - '`scipy.optimize.brentq`'
+      - 'The secant method'
+    answer: [A, C]
+    solution: |
+      1. A: bisection keeps a sign change at every step, so it must start with one.
+      2. B: Newton needs one starting guess and the derivative, not a bracket.
+      3. C: `brentq` keeps a bracket at all times (that is its guarantee) and raises an error if $f(a)$ and $f(b)$ have the same sign.
+      4. D: the secant method needs two starting points, but they need not bracket the root; it is only locally convergent.
+      5. So the answer is **A, C**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      The iteration $x_{k+1} = \cos x_k$ is started at $x_0 = 1$. Its fixed point is $x^* \approx 0.7391$. Which statements are true? Select all that apply.
+    options:
+      - 'It converges, because $|g''(x^*)| = |\sin x^*| \approx 0.674 < 1$'
+      - 'Near $x^*$ the error is multiplied by about $0.674$ each step'
+      - 'It converges quadratically, like Newton''s method'
+      - 'It solves the equation $\cos x - x = 0$'
+    answer: [A, B, D]
+    solution: |
+      1. Here $g(x) = \cos x$, so $g'(x) = -\sin x$ and $|g'(x^*)| = \sin(0.7391) \approx 0.674$.
+      2. A is true: a fixed-point iteration converges near $x^*$ when $|g'(x^*)| < 1$.
+      3. B is true: $x_{k+1} - x^* = g'(\xi_k)(x_k - x^*)$, so the error shrinks by about $0.674$ per step (linear convergence).
+      4. C is false: quadratic convergence needs $g'(x^*) = 0$; here it is $-0.674$.
+      5. D is true: $x = \cos x$ is the same equation as $\cos x - x = 0$, the one the lesson solves with `brentq`.
+      6. So the answer is **A, B, D**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Newton's method for $f(x) = x^2 - 2$ starts at $x_0 = 1$. What is $x_2$, after **two** steps?
+    options:
+      - '$1.5$'
+      - '$1.4142\ldots$'
+      - '$1.41\overline{6}$ (that is, $17/12$)'
+      - '$1.25$'
+    answer: C
+    solution: |
+      1. Newton's step is $x_{k+1} = x_k - f(x_k)/f'(x_k) = x_k - (x_k^2 - 2)/(2x_k)$.
+      2. Step 1: $x_1 = 1 - (1 - 2)/2 = 1 + 0.5 = 1.5$.
+      3. Step 2: $x_2 = 1.5 - (2.25 - 2)/3 = 1.5 - 0.08\overline{3} = 1.41\overline{6} = 17/12$.
+      4. A is $x_1$, one step only. B is the root $\sqrt 2$ itself, which Newton approaches but does not reach in two steps (error about $2.5 \times 10^{-3}$, then $2 \times 10^{-6}$, as the digits double). D is a bisection-style midpoint, not a Newton step.
+      5. So the answer is **C**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about bisection are true? Select all that apply.
+    options:
+      - 'It cannot find the root of $f(x) = x^2$ at $x = 0$, because $f$ does not change sign there'
+      - 'It uses only the sign of $f$, not its size'
+      - 'Reaching full double precision from a bracket of width 1 takes about 53 steps, whatever $f$ is'
+      - 'It needs the derivative $f''$'
+      - 'Once started from a valid bracket of a continuous $f$, it cannot fail'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: $x^2 \ge 0$ everywhere, so there is no bracket. This is one of its weaknesses.
+      2. B is true: it only checks which half keeps a sign change, which is both its robustness and its slowness.
+      3. C is true: one bit per step, and a double has a 53-bit significand: $\log_2(1/10^{-16}) \approx 53$.
+      4. D is false: no derivative is needed. That is Newton's requirement.
+      5. E is true: the intermediate value theorem guarantees a root in every bracket it keeps.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q021
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      x = 1.0
+      for k in range(3):
+          x = x - (x**3 - 2) / (3 * x**2)
+      print(round(x, 6))
+    options:
+      - '`1.333333`'
+      - '`1.263889`'
+      - '`1.259921`'
+      - '`1.259933`'
+    answer: D
+    solution: |
+      1. This is Newton's method for $f(x) = x^3 - 2$ (root $\sqrt[3]{2} \approx 1.259921$), with $f'(x) = 3x^2$.
+      2. $k = 0$: $x = 1 - (1 - 2)/3 = 1.333333$.
+      3. $k = 1$: $x^3 = 2.370370$, $3x^2 = 5.333333$, so $x = 1.333333 - 0.370370/5.333333 = 1.333333 - 0.069444 = 1.263889$.
+      4. $k = 2$: $x^3 = 2.018955$, $3x^2 = 4.792245$, so $x = 1.263889 - 0.018955/4.792245 = 1.263889 - 0.003955 = 1.259933$.
+      5. Three steps leave an error of about $1.2 \times 10^{-5}$ (the next step would square it to about $10^{-10}$), so the sixth decimal is still off: `1.259933`.
+      6. A is after one step and B after two. C is the exact cube root, which three steps do not yet reach to six decimals.
+      7. So the answer is **D**.
+
+  - id: q022
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Newton's method is applied to $f(x) = (x - 1)^2$, which has a **double** root at 1. What does this code print?
+    code: |
+      x = 2.0
+      for k in range(3):
+          x = x - (x - 1)**2 / (2 * (x - 1))
+      print(x)
+    options:
+      - '`1.0`'
+      - '`1.125`'
+      - '`1.00390625`'
+      - '`1.5`'
+    answer: B
+    solution: |
+      1. The step simplifies: $x - (x - 1)^2/(2(x - 1)) = x - (x - 1)/2$, so the error $x - 1$ is **halved** each step.
+      2. Start: error 1. After step 1: $x = 1.5$. After step 2: $x = 1.25$. After step 3: $x = 1.125$.
+      3. At a multiple root $f'(x^*) = 0$ too, and Newton degrades from quadratic to **linear** convergence (factor $1/2$ for a double root).
+      4. A assumes Newton finds the root exactly. C ($1 + 2^{-8}$) assumes the error is squared each step, as at a simple root. D is the value after one step.
+      5. So the answer is **B**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about stopping tests for root finding are true? Select all that apply.
+    options:
+      - 'For a slowly (linearly) converging method, a tiny step can leave a much larger error'
+      - 'A residual test $|f(x_k)| < \tau_f$ changes its meaning if $f$ is multiplied by a constant, although the root does not change'
+      - 'Every iteration loop should also have a maximum number of iterations'
+      - 'A small residual $|f(x_k)|$ always means $x_k$ is close to the root, however flat $f$ is'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: with contraction factor $C$, the remaining error is about $\text{step} \times C/(1 - C)$; for $C = 0.999$ that is about 1000 times the step.
+      2. B is true: multiply $f$ by $10^6$ and the same $x_k$ has a residual $10^6$ times larger, so the test depends on the scale of $f$.
+      3. C is true: without it, a non-converging iteration loops forever instead of reporting failure.
+      4. D is false: near a simple root $|x - x^*| \approx |f(x)|/|f'(x^*)|$, so a flat crossing (small $f'$), or a multiple root, can have a tiny residual far from the root.
+      5. So the answer is **A, B, C**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A fixed-point iteration converges linearly with contraction factor $C = 0.99$. Its last step had size $10^{-8}$. About how large is the remaining error?
+    options:
+      - '$10^{-8}$'
+      - '$10^{-10}$'
+      - '$10^{-6}$'
+      - '$10^{-16}$'
+    answer: C
+    solution: |
+      1. With $e_{k+1} \approx Ce_k$, the remaining error is the sum of all future steps: $\text{step}\,(C + C^2 + \dots) = \text{step}\times C/(1 - C)$.
+      2. $C/(1 - C) = 0.99/0.01 = 99$, so the error is about $99 \times 10^{-8} \approx 10^{-6}$.
+      3. A assumes the step equals the error, which only holds for fast methods. B multiplies by $0.01$ instead of dividing. D squares the step, as if convergence were quadratic.
+      4. Stopping on a small step is misleading for slow methods.
+      5. So the answer is **C**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      The secant method for $f(x) = x^2 - 2$ starts from $x_0 = 1$, $x_1 = 2$. What is $x_2$?
+    options:
+      - '$4/3 \approx 1.3333$'
+      - '$1.5$'
+      - '$1.4$'
+      - '$1.4167$'
+    answer: A
+    solution: |
+      1. Secant step: $x_2 = x_1 - f(x_1)\dfrac{x_1 - x_0}{f(x_1) - f(x_0)}$.
+      2. $f(x_0) = -1$, $f(x_1) = 2$, so $x_2 = 2 - 2 \cdot \dfrac{1}{2 - (-1)} = 2 - 2/3 = 4/3$.
+      3. B is the midpoint, a bisection step. C is $x_3$, the *next* secant iterate. D is $17/12$, Newton's second iterate from $x_0 = 1$.
+      4. So the answer is **A**.
+
+  - id: q026
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      You can evaluate $f$ only to an absolute accuracy of $\delta \approx 10^{-16}$. About how many correct digits can **any** method give for the root of $f(x) = (x - 1)^3$ (multiplied out as $x^3 - 3x^2 + 3x - 1$)?
+    options:
+      - 'About 16'
+      - 'About 8'
+      - 'About 5'
+      - 'About 3'
+    answer: C
+    solution: |
+      1. Near the root $f(x) = (x - 1)^3$, so $|f(x)| \le \delta$ wherever $|x - 1| \le \delta^{1/3}$.
+      2. Inside that band the computed sign of $f$ is meaningless, so the root is only determined to about $\delta^{1/3} = (10^{-16})^{1/3} \approx 4.6 \times 10^{-6}$.
+      3. That is about 5 correct digits, matching the lesson's band of width about $2 \times 10^{-5}$.
+      4. A is the accuracy of a simple root (uncertainty $\delta/|f'|$). B is the double-root case, $\sqrt{\delta}$. D underestimates: the cube root of $10^{-16}$ is $10^{-5.3}$, not $10^{-3}$.
+      5. So the answer is **C**.
+
+  - id: q027
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      The even bound states of a finite square well satisfy $z\tan z = \sqrt{z_0^2 - z^2}$. Which statements about solving this numerically are true? Select all that apply.
+    options:
+      - 'A sign change of $z\tan z - \sqrt{z_0^2 - z^2}$ across $z = \pi/2$ is caused by the pole of $\tan z$ and is not a root'
+      - 'Multiplying by $\cos z$ gives the smooth function $z\sin z - \sqrt{z_0^2 - z^2}\cos z$, whose sign changes are genuine roots'
+      - 'Knowing one root lies in each interval of known form gives brackets that `brentq` can use, so no state is missed or counted twice'
+      - 'Newton''s method started at $z = 0$ is guaranteed to find every bound state'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: $\tan z$ jumps from $+\infty$ to $-\infty$ at $\pi/2$, so the function changes sign without vanishing. A root finder given that bracket would return the pole.
+      2. B is true: $\cos z$ is finite, so multiplying removes the poles; the lesson does exactly this.
+      3. C is true: the graphical analysis gives one root per interval below $z_0$, which supplies a bracket for each state.
+      4. D is false: Newton finds at most one root from one start, and only if it starts close enough; it has no way to enumerate all roots.
+      5. So the answer is **A, B, C**.
+
+  - id: q028
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Apply **one** step of Newton's method for systems to $\mathbf F(x, y) = \bigl(x^2 + y^2 - 4,\; x - y\bigr)$ from $(x_0, y_0) = (1, 1)$. Where does it land?
+    options:
+      - '$(1.5, 1.5)$'
+      - '$(\sqrt 2, \sqrt 2)$'
+      - '$(2, 2)$'
+      - '$(1.25, 1.25)$'
+    answer: A
+    solution: |
+      1. The Jacobian is $J = \begin{pmatrix} 2x & 2y \\ 1 & -1 \end{pmatrix}$, which at $(1, 1)$ is $\begin{pmatrix} 2 & 2 \\ 1 & -1 \end{pmatrix}$.
+      2. $\mathbf F(1, 1) = (1 + 1 - 4,\; 0) = (-2, 0)$.
+      3. Solve $J\boldsymbol\delta = -\mathbf F = (2, 0)$: the second row gives $\delta_1 = \delta_2$, the first then $4\delta_1 = 2$, so $\boldsymbol\delta = (0.5, 0.5)$.
+      4. New point: $(1, 1) + (0.5, 0.5) = (1.5, 1.5)$.
+      5. B is the root itself, $(\sqrt 2, \sqrt 2)$, which Newton approaches over several steps. C takes twice the Newton step. D takes half of it.
+      6. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Interpolation and approximation
+  # ------------------------------------------------------------------
+  - id: q029
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Given $n + 1$ points $(x_j, y_j)$ with distinct nodes $x_j$, how many polynomials of degree **at most** $n$ pass through all of them?
+    options:
+      - 'Exactly one'
+      - 'None in general'
+      - 'Exactly $n + 1$'
+      - 'Infinitely many'
+    answer: A
+    solution: |
+      1. Existence: the Lagrange form $p(x) = \sum_j y_j\ell_j(x)$ is such a polynomial.
+      2. Uniqueness: if $p$ and $q$ both interpolate, $p - q$ has degree at most $n$ and vanishes at $n + 1$ distinct points, so it is the zero polynomial.
+      3. B is wrong because of the construction. D would be true if higher degrees were allowed (add any multiple of $\prod_j(x - x_j)$), but that has degree $n + 1$. C has no basis.
+      4. So the answer is **A**.
+
+  - id: q030
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about the Lagrange cardinal functions $\ell_j(x) = \prod_{k \ne j}\dfrac{x - x_k}{x_j - x_k}$ are true? Select all that apply.
+    options:
+      - '$\ell_j(x_j) = 1$'
+      - '$\ell_j(x_k) = 0$ for every node $x_k$ with $k \ne j$'
+      - 'Each $\ell_j$ is a polynomial of degree $n$ (for $n + 1$ nodes)'
+      - 'Evaluating $\sum_j y_j\ell_j(x)$ directly costs $O(n)$ per point'
+    answer: [A, B, C]
+    solution: |
+      1. A: at $x = x_j$ every factor is $(x_j - x_k)/(x_j - x_k) = 1$.
+      2. B: at $x = x_k$ the factor $(x - x_k)$ is zero.
+      3. C: the product has $n$ linear factors, so degree $n$.
+      4. D is false: there are $n + 1$ cardinal functions, each a product of $n$ factors, so direct evaluation costs $O(n^2)$ per point. The **barycentric** form brings this down to $O(n)$ once the weights are known.
+      5. So the answer is **A, B, C**.
+
+  - id: q031
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Why does the lesson advise against computing the interpolating polynomial by solving the Vandermonde system $V\mathbf c = \mathbf y$ for monomial coefficients? Select all that apply.
+    options:
+      - 'On equally spaced points in $[-1, 1]$, $\kappa(V)$ grows exponentially with the degree'
+      - 'High powers such as $x^{18}$ and $x^{20}$ look almost identical on the interval, so their coefficients are poorly determined'
+      - 'You lose about $\log_{10}\kappa(V)$ digits in the coefficients'
+      - 'The Vandermonde system can have several solutions for distinct nodes'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the lesson's table shows $\kappa(V)$ growing from modest values to astronomical ones as $n$ goes from 5 to 40.
+      2. B is the reason for A: nearly parallel columns make the matrix nearly singular.
+      3. C follows from lesson 1: forward error $\approx \kappa\varepsilon$.
+      4. D is false: for distinct nodes $V$ is invertible, so the solution is unique (the uniqueness of the interpolant). The trouble is conditioning, not uniqueness.
+      5. So the answer is **A, B, C**.
+
+  - id: q032
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What are the Chebyshev points $x_j = \cos(j\pi/n)$ for $n = 4$?
+    options:
+      - '$-1, -0.5, 0, 0.5, 1$'
+      - '$1, 0.9239, 0.7071, 0.3827, 0$'
+      - '$1, 0.5, 0, -0.5, -1$'
+      - '$1, 0.7071, 0, -0.7071, -1$'
+    answer: D
+    solution: |
+      1. $j = 0, 1, 2, 3, 4$ give angles $0, \pi/4, \pi/2, 3\pi/4, \pi$.
+      2. Their cosines are $1, 0.7071, 0, -0.7071, -1$.
+      3. The spacing is $0.29$ near the ends and $0.71$ in the middle: the points cluster near $\pm1$, which is the point of them.
+      4. A and C are equally spaced points (C in the descending order of the Chebyshev points). B uses angles $j\pi/8$, the wrong denominator.
+      5. So the answer is **D**.
+
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Piecewise-linear interpolation (`np.interp`) of $f(x) = \sin x$ on a grid of spacing $h = 0.1$. Using the bound $\tfrac{h^2}{8}\max|f''|$, what is the largest possible error?
+    options:
+      - '$1.25 \times 10^{-3}$'
+      - '$1.25 \times 10^{-2}$'
+      - '$5 \times 10^{-3}$'
+      - '$1.25 \times 10^{-4}$'
+    answer: A
+    solution: |
+      1. $f'' = -\sin x$, so $\max|f''| = 1$.
+      2. The bound is $h^2/8 = 0.01/8 = 1.25 \times 10^{-3}$.
+      3. B forgets to square $h$ ($0.1/8$). C divides by 2 instead of 8. D uses $h^2/80$.
+      4. So the answer is **A**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which pairings of a cubic-spline boundary condition with its meaning are correct? Select all that apply.
+    options:
+      - '`"not-a-knot"` (the SciPy default): the third derivative is also continuous at the second and second-last nodes'
+      - '`"natural"`: the second derivative $s''''$ is zero at both ends'
+      - '`"clamped"`: the slopes $s''$ at the ends are prescribed'
+      - '`"periodic"`: the spline is forced to be zero at both ends'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C are exactly the lesson's table.
+      2. D is wrong: `"periodic"` makes the values and derivatives match at the two ends (for periodic data such as an angle). It does not force them to zero.
+      3. So the answer is **A, B, C**.
+
+  - id: q035
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      from scipy.interpolate import BarycentricInterpolator
+      p = BarycentricInterpolator([0.0, 1.0, 2.0], [1.0, 3.0, 2.0])
+      print(float(p(3.0)))
+    options:
+      - '`2.0`'
+      - '`-2.0`'
+      - '`1.0`'
+      - '`4.0`'
+    answer: B
+    solution: |
+      1. Three points determine a quadratic. Write $p(x) = 1 + 2x + c\,x(x - 1)$, which already passes through $(0, 1)$ and $(1, 3)$.
+      2. $p(2) = 1 + 4 + 2c = 2$ gives $c = -1.5$.
+      3. Evaluate outside the data (extrapolation): $p(3) = 1 + 6 - 1.5 \cdot 3 \cdot 2 = 7 - 9 = -2$.
+      4. The data stay between 1 and 3, yet the extrapolated value is $-2$: interpolants are unreliable outside the data range.
+      5. A repeats the last data value. D continues the last slope linearly ($2 + 2$, wrong sign of the slope too). C has no basis.
+      6. So the answer is **B**.
+
+  - id: q036
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What are the barycentric weights $w_j = 1/\prod_{k \ne j}(x_j - x_k)$ for the nodes $0, 1, 2$?
+    options:
+      - '$w = (1, 1, 1)$'
+      - '$w = (2, -1, 2)$'
+      - '$w = (\tfrac12, 1, \tfrac12)$'
+      - '$w = (\tfrac12, -1, \tfrac12)$'
+    answer: D
+    solution: |
+      1. $w_0 = 1/[(0 - 1)(0 - 2)] = 1/2$.
+      2. $w_1 = 1/[(1 - 0)(1 - 2)] = 1/(-1) = -1$.
+      3. $w_2 = 1/[(2 - 0)(2 - 1)] = 1/2$.
+      4. B forgets to take reciprocals. C loses the sign of $(1 - 2)$. A ignores the products. (Only the ratios of the weights matter in the barycentric formula, so $(1, -2, 1)$ would also work, but none of the wrong options is proportional to the right one.)
+      5. So the answer is **D**.
+
+  - id: q037
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Runge's function $f(x) = 1/(1 + 25x^2)$ is interpolated on $[-1, 1]$ with increasing degree $n$. Which statements are true? Select all that apply.
+    options:
+      - 'On equally spaced nodes the maximum error grows exponentially with $n$, with oscillations near the ends'
+      - 'On Chebyshev points the maximum error falls geometrically, a straight line on a semi-log plot'
+      - 'The trouble comes from poles of $f$ at $x = \pm i/5$ in the complex plane, close to the interval'
+      - 'On equally spaced nodes, adding enough points always eventually makes the error small'
+      - 'The node polynomial $\prod_j (x - x_j)$ is much larger near the ends than in the middle for equally spaced nodes'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is the Runge phenomenon: the lesson's error passes $10^{14}$ at $n = 80$.
+      2. B is true: Chebyshev error reaches about $10^{-7}$ at $n = 80$, on a straight line in the semi-log plot.
+      3. C is true: $1 + 25x^2 = 0$ at $x = \pm i/5$, and these poles limit how well any polynomial can approximate $f$.
+      4. D is false: that is exactly what fails; more equispaced points make it worse.
+      5. E is true: $|\omega(x)|$ is about $2^n$ times larger near the ends, which drives the oscillations.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q038
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Chebyshev interpolation of the Lorentzian $1/(1 + 25x^2)$ converges like $\rho^{-n}$ with $\rho = 0.2 + \sqrt{1.04}$ (from its poles at $\pm i/5$). About how many extra degrees does each additional correct digit cost?
+    options:
+      - 'About 1'
+      - 'About 5'
+      - 'About 12'
+      - 'About 50'
+    answer: C
+    solution: |
+      1. $\rho = 0.2 + \sqrt{1.04} \approx 0.2 + 1.0198 = 1.2198$.
+      2. One more digit means dividing the error by 10: $\rho^{\Delta n} = 10$, so $\Delta n = \ln 10/\ln 1.2198 \approx 2.303/0.1987 \approx 11.6$.
+      3. About 12 degrees per digit, matching the slope of the lesson's semi-log plot.
+      4. A would need $\rho = 10$ (an entire-like function). B would need $\rho \approx 1.58$. D would need $\rho \approx 1.05$, poles much closer to the interval.
+      5. So the answer is **C**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      You differentiate a `CubicSpline` of smooth tabulated data (with good end conditions). Halving the grid spacing $h$ divides the error in the **derivative** by about how much?
+    options:
+      - '2'
+      - '4'
+      - '8'
+      - '16'
+    answer: C
+    solution: |
+      1. The spline itself has error $O(h^4)$; differentiating loses one power, so the derivative is $O(h^3)$ accurate.
+      2. Halving $h$ divides an $O(h^3)$ error by $2^3 = 8$.
+      3. D is the factor for the spline *values* ($h^4$). B is for piecewise-linear interpolation values ($h^2$). A is first order.
+      4. So the answer is **C**.
+
+  - id: q040
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      The Chebyshev interpolant of degree 20 of $f(x) = 1/(1 + x^2)$ on $[-1, 1]$ has maximum error about $9 \times 10^{-9}$. The poles at $\pm i$ give $\rho = 1 + \sqrt 2$. Roughly what maximum error do you expect at degree 30?
+    options:
+      - '$1.3 \times 10^{-9}$'
+      - '$2.7 \times 10^{-9}$'
+      - '$1.4 \times 10^{-12}$'
+      - '$8 \times 10^{-17}$'
+    answer: C
+    solution: |
+      1. For an analytic function the error falls geometrically, like $\rho^{-n}$, so ten more degrees divide it by $\rho^{10}$.
+      2. $\rho = 1 + \sqrt 2 \approx 2.414$ and $\rho^{10} \approx 6.7 \times 10^{3}$.
+      3. $9 \times 10^{-9}/6.7 \times 10^{3} \approx 1.4 \times 10^{-12}$. (Running `Chebyshev.interpolate` gives $9.2 \times 10^{-9}$ and $1.37 \times 10^{-12}$.)
+      4. A uses the Lorentzian's $\rho \approx 1.22$, whose poles at $\pm i/5$ are much closer. B assumes algebraic convergence like $n^{-3}$, which applies to functions with limited smoothness such as $|x|^3$. D falls below rounding level ($10^{-16}$), which no computation reaches.
+      5. So the answer is **C**.
+
+  - id: q041
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about spline interpolation in SciPy are true? Select all that apply.
+    options:
+      - '`CubicSpline` extrapolates outside the data by default; pass `extrapolate=False` to get `nan` there instead'
+      - '`PchipInterpolator` preserves the monotonicity of the data, at the cost of being only $C^1$ (continuous first derivative)'
+      - 'Natural end conditions ($s'''' = 0$) are the most accurate default and give $O(h^4)$ error right up to the ends'
+      - '`CubicSpline(x, y).derivative().roots()` finds the stationary points of the spline exactly, because the spline is a piecewise polynomial'
+      - 'A cubic spline has continuous first and second derivatives at every interior node'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is true: the lesson warns that `CubicSpline` extrapolates by default, and extrapolation is unreliable.
+      2. B is true: PCHIP chooses its slopes so it never overshoots monotone data (no unphysical wiggles), and gives up continuity of the second derivative to do so.
+      3. C is false: $s'' = 0$ is usually not true of the data, and it costs accuracy near the boundary, where the error is only $O(h^2)$. Not-a-knot is the better default.
+      4. D is true: the derivative of a piecewise cubic is a piecewise quadratic, whose roots can be computed exactly; the solar-spectrum example uses this to find the peak.
+      5. E is true: that is how a cubic spline is defined (a $C^2$ piecewise cubic).
+      6. So the answer is **A, B, D, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Numerical integration
+  # ------------------------------------------------------------------
+  - id: q042
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What does the composite trapezoid rule with $n = 2$ panels give for $\int_0^1 x^2\,dx$?
+    options:
+      - '$0.375$'
+      - '$1/3$'
+      - '$0.3125$'
+      - '$0.5$'
+    answer: A
+    solution: |
+      1. $h = 1/2$ and the nodes are $0, 0.5, 1$ with values $0, 0.25, 1$.
+      2. $T_2 = h\left[\tfrac12 f_0 + f_1 + \tfrac12 f_2\right] = 0.5\,[0 + 0.25 + 0.5] = 0.375$.
+      3. The exact value is $1/3 \approx 0.3333$ (B). The error formula agrees: $I - T = -\tfrac{(b-a)h^2}{12}f'' = -\tfrac{0.25 \cdot 2}{12} = -\tfrac1{24}$, and indeed $\tfrac13 - 0.375 = -\tfrac1{24}$. The chords of a convex function lie above the curve, so the rule overestimates.
+      4. C is the midpoint rule with 2 panels. D is the single-panel trapezoid rule $\tfrac12(0 + 1)$.
+      5. So the answer is **A**.
+
+  - id: q043
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which rules give $\int_0^2 x^3\,dx = 4$ **exactly** (apart from rounding)? Select all that apply.
+    options:
+      - 'Simpson''s rule with $n = 2$ panels'
+      - 'The trapezoid rule with $n = 2$ panels'
+      - 'The 2-point Gauss–Legendre rule'
+      - 'The midpoint rule with $n = 2$ panels'
+      - 'The 3-point Gauss–Legendre rule'
+    answer: [A, C, E]
+    solution: |
+      1. A: Simpson's rule is exact for cubics. Check: $\tfrac13[0 + 4 \cdot 1 + 8] = 4$.
+      2. B: the trapezoid rule is exact only up to degree 1. It gives $1 \cdot [0 + 1 + 4] = 5$.
+      3. C: $n$ Gauss points are exact up to degree $2n - 1 = 3$. With nodes $1 \pm 1/\sqrt3$ and weights 1 the sum is exactly 4.
+      4. D: the midpoint rule is exact only up to degree 1. It gives $1 \cdot [0.5^3 + 1.5^3] = 3.5$.
+      5. E: 3 Gauss points are exact up to degree 5, which includes cubics.
+      6. So the answer is **A, C, E**.
+
+  - id: q044
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about the composite Newton–Cotes rules are true? Select all that apply.
+    options:
+      - 'The midpoint rule''s error is about half the trapezoid rule''s, with the opposite sign'
+      - 'Simpson''s rule needs an even number of panels'
+      - 'Simpson''s rule has error $O(h^3)$, because it is built from parabolas'
+      - 'The trapezoid rule has error $O(h^2)$'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the errors are $-\tfrac{(b-a)h^2}{12}f''$ and $+\tfrac{(b-a)h^2}{24}f''$, which is why $\tfrac23 M + \tfrac13 T$ cancels the $h^2$ term.
+      2. B is true: its weights $1, 4, 2, 4, \dots, 4, 1$ fit parabolas over *pairs* of panels.
+      3. C is false: Simpson's rule is $O(h^4)$ and exact for cubics, a free extra order that comes from symmetry.
+      4. D is true: the trapezoid rule is second order.
+      5. So the answer is **A, B, D**.
+
+  - id: q045
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A 5-point Gauss–Legendre rule integrates exactly every polynomial of degree up to
+    options:
+      - '4'
+      - '5'
+      - '10'
+      - '9'
+    answer: D
+    solution: |
+      1. An $n$-point Gauss rule has $2n$ free parameters ($n$ nodes and $n$ weights).
+      2. That is enough to integrate every polynomial of degree up to $2n - 1$ exactly: here $2 \cdot 5 - 1 = 9$.
+      3. A is what any interpolatory rule on 5 *fixed* nodes achieves ($n - 1$). B is the number of points. C would need 11 parameters.
+      4. So the answer is **D**.
+
+  - id: q046
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      The midpoint rule with $n = 2$ panels is applied to $\int_0^1 x^2\,dx = 1/3$. The trapezoid rule with the same panels gives $0.375$. Which statement is correct?
+    options:
+      - 'The midpoint rule gives $0.375$ too, because both rules are second order'
+      - 'The midpoint rule gives $0.25$, with an error twice the trapezoid rule''s'
+      - 'The midpoint rule gives $0.34375$, with the same sign of error as the trapezoid rule'
+      - 'The midpoint rule gives $0.3125$, with an error of $-1/48$: half the size of the trapezoid error $+1/24$, and of opposite sign'
+    answer: D
+    solution: |
+      1. The panels are $[0, 0.5]$ and $[0.5, 1]$, with midpoints $0.25$ and $0.75$.
+      2. $M_2 = 0.5\,(0.25^2 + 0.75^2) = 0.5\,(0.0625 + 0.5625) = 0.3125$.
+      3. Errors: $M_2 - \tfrac13 = -\tfrac1{48} \approx -0.0208$ and $T_2 - \tfrac13 = +\tfrac1{24} \approx 0.0417$. The midpoint error is half as large and of opposite sign, as the error table predicts: $I - T = -\tfrac{(b-a)h^2}{12}f''$ and $I - M = +\tfrac{(b-a)h^2}{24}f''$.
+      4. Check: $\tfrac23 M_2 + \tfrac13 T_2 = \tfrac23(0.3125) + \tfrac13(0.375) = 0.3\overline{3}$, exact, as it must be because that combination is Simpson's rule.
+      5. A ignores that the two rules sample different points. B and C are arithmetic slips with the wrong sign or size of error.
+      6. So the answer is **D**.
+
+  - id: q047
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which habits does the lesson recommend for using `scipy.integrate.quad`? Select all that apply.
+    options:
+      - 'Read the returned error estimate and any `IntegrationWarning`'
+      - 'Tell it where the features are with `points=` (for finite intervals)'
+      - 'Use `quad` to integrate arrays of sampled data'
+      - 'For an integral that is tiny compared with the integrand, set `epsabs=0` so the relative tolerance controls the accuracy'
+    answer: [A, B, D]
+    solution: |
+      1. A: the returned number always looks plausible; a warning about the maximum number of subdivisions means it should not be trusted.
+      2. B: `points=[0.3]` put the narrow resonance in the lesson at a subinterval boundary and improved the result.
+      3. C is false: `quad` needs a callable it can evaluate anywhere. For samples use `simpson` or `trapezoid`.
+      4. D: the default absolute tolerance (about $1.5 \times 10^{-8}$) would otherwise let a tiny integral be returned with few or no correct digits.
+      5. So the answer is **A, B, D**.
+
+  - id: q048
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Simpson's rule with 100 panels has error $1 \times 10^{-8}$ on a smooth integrand. What error do you expect with 200 panels?
+    options:
+      - '$5 \times 10^{-9}$'
+      - '$2.5 \times 10^{-9}$'
+      - '$1.25 \times 10^{-9}$'
+      - '$6.25 \times 10^{-10}$'
+    answer: D
+    solution: |
+      1. Simpson's rule is fourth order: error $\propto h^4$.
+      2. Doubling the panels halves $h$, which divides the error by $2^4 = 16$.
+      3. $10^{-8}/16 = 6.25 \times 10^{-10}$.
+      4. A, B and C correspond to orders 1, 2 and 3.
+      5. So the answer is **D**.
+
+  - id: q049
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      For $\int_0^1 e^x\,dx = e - 1 \approx 1.718282$, the trapezoid rule gives $T_1 \approx 1.859141$ (one panel) and $T_2 \approx 1.753931$ (two panels). What is the first Romberg extrapolation $R_{1,1} = T_2 + (T_2 - T_1)/3$?
+    options:
+      - '$1.718861$'
+      - '$1.753931$'
+      - '$1.859141$'
+      - '$1.806536$'
+    answer: A
+    solution: |
+      1. $T_2 - T_1 = 1.753931 - 1.859141 = -0.105210$.
+      2. $R_{1,1} = 1.753931 - 0.105210/3 = 1.753931 - 0.035070 = 1.718861$.
+      3. Its error is about $5.8 \times 10^{-4}$, against $3.6 \times 10^{-2}$ for $T_2$: one extrapolation removed the $h^2$ term.
+      4. This equals Simpson's rule with two panels, $\tfrac16[1 + 4e^{0.5} + e] = 1.718861$: the first Romberg column is Simpson's rule.
+      5. B and C are just $T_2$ and $T_1$. D is their average, which is not an extrapolation at all.
+      6. So the answer is **A**.
+
+  - id: q050
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      This code applies the trapezoid rule to $\int_0^{2\pi}\cos^2 x\,dx = \pi$ with $n = 2$ and $n = 4$ panels. What does it print?
+    code: |
+      import numpy as np
+      f = lambda x: np.cos(x)**2
+      for n in [2, 4]:
+          x = np.linspace(0, 2*np.pi, n + 1)
+          y = f(x)
+          print(n, round((2*np.pi/n) * (y.sum() - 0.5*(y[0] + y[-1])), 6))
+    options:
+      - 'First line `2 3.141593`, second line `4 3.141593`'
+      - 'First line `2 3.141593`, second line `4 6.283185`'
+      - 'First line `2 6.283185`, second line `4 6.283185`'
+      - 'First line `2 6.283185`, second line `4 3.141593`'
+    answer: D
+    solution: |
+      1. $n = 2$: nodes $0, \pi, 2\pi$, where $\cos^2 = 1, 1, 1$. The bracket is $3 - 0.5(1 + 1) = 2$, times $h = \pi$: $2\pi \approx 6.283185$.
+      2. $n = 4$: nodes $0, \pi/2, \pi, 3\pi/2, 2\pi$, where $\cos^2 = 1, 0, 1, 0, 1$. The bracket is $3 - 1 = 2$, times $h = \pi/2$: $\pi \approx 3.141593$, exact.
+      3. Why: $\cos^2 x = \tfrac12 + \tfrac12\cos 2x$. With only 2 panels the samples of $\cos 2x$ are all 1, so the oscillation is mistaken for a constant (aliasing). With 4 panels the samples of $\cos 2x$ sum to zero and the rule is exact. For periodic integrands over a full period the trapezoid rule is exact for every mode it resolves, which is the root of its spectral accuracy.
+      4. A assumes both are exact. B swaps the two results. C assumes adding points does not help.
+      5. So the answer is **D**.
+
+  - id: q051
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about transforming integrals are true? Select all that apply.
+    options:
+      - 'The substitution $x = t^2$ turns $\int_0^1 g(x)/\sqrt x\,dx$ into the smooth integral $\int_0^1 2g(t^2)\,dt$'
+      - 'A substitution $x = \phi(t)$ always needs the Jacobian factor $\phi''(t)$ in the new integrand'
+      - 'Mapping Gauss–Legendre nodes from $[-1, 1]$ to $[a, b]$ needs no change to the weights'
+      - 'Writing $x^3/(e^x - 1)$ as $x^3e^{-x}/(1 - e^{-x})$ avoids overflow for large $x$'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: $dx = 2t\,dt$ and $\sqrt x = t$, so $\dfrac{g(t^2)}{t}\,2t\,dt = 2g(t^2)\,dt$.
+      2. B is true: $dx = \phi'(t)\,dt$. Forgetting it is one of the lesson's common mistakes.
+      3. C is false: the weights must be multiplied by $(b - a)/2$, the Jacobian of the linear map $x \mapsto \tfrac{a+b}2 + \tfrac{b-a}2 x$.
+      4. D is true: $e^x$ overflows for $x > 709$, while $e^{-x}$ just underflows harmlessly to 0. With `-np.expm1(-x)` in the denominator, small $x$ is accurate too.
+      5. So the answer is **A, B, D**.
+
+  - id: q052
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      The 2-point Gauss–Legendre rule (nodes $\pm 1/\sqrt3$, weights 1 on $[-1, 1]$) is mapped to $[0, 2]$ and applied to $\int_0^2 x^4\,dx = 6.4$. What does it give?
+    options:
+      - '$6.4$, exactly'
+      - '$4$'
+      - '$20/3 \approx 6.667$'
+      - '$56/9 \approx 6.222$'
+    answer: D
+    solution: |
+      1. On $[0, 2]$ the map is $x = 1 + t$ and the weight factor is $(b - a)/2 = 1$, so the nodes are $1 \pm a$ with $a = 1/\sqrt3$.
+      2. $(1 + a)^4 + (1 - a)^4 = 2(1 + 6a^2 + a^4) = 2\left(1 + 2 + \tfrac19\right) = \tfrac{56}{9} \approx 6.222$.
+      3. It is not exact: two Gauss points are exact only up to degree $2n - 1 = 3$, and $x^4$ has degree 4. So A is wrong.
+      4. B is the value for $x^3$ (where the rule *is* exact). C is Simpson's rule with 2 panels, $\tfrac13(0 + 4 + 16)$.
+      5. So the answer is **D**.
+
+  - id: q053
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      The midpoint rule applied directly to the pendulum-period integral, whose integrand blows up like $1/\sqrt{\theta_0 - \theta}$ at the upper limit, converges only like $n^{-1/2}$. If you go from $n = 100$ to $n = 10{,}000$ panels, by about what factor does the error shrink?
+    options:
+      - '10'
+      - '100'
+      - '$10^4$'
+      - '$10^8$'
+    answer: A
+    solution: |
+      1. An error proportional to $n^{-1/2}$ shrinks by $(10{,}000/100)^{1/2} = 100^{1/2} = 10$.
+      2. That matches the lesson: "a factor of about 3 per tenfold increase in work", and $\sqrt{10} \approx 3.16$, so two tenfold increases give 10.
+      3. B would follow from first-order convergence ($n^{-1}$), C from the midpoint rule's usual second order ($n^{-2}$), and D from fourth order. The singularity destroys the usual order.
+      4. The cure was the substitution $\sin(\theta/2) = k\sin\varphi$, after which the trapezoid rule converged geometrically.
+      5. So the answer is **A**.
+
+  - id: q054
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about integrals in many dimensions are true? Select all that apply.
+    options:
+      - 'A product rule with 10 points per direction in $d = 6$ dimensions needs $10^6$ evaluations'
+      - 'The Monte Carlo error $\sigma/\sqrt N$ does not depend on the dimension $d$'
+      - 'A tensor-product Gauss rule with 10 points per direction is a practical choice in $d = 30$'
+      - 'Quasi-Monte Carlo (such as Sobol points) can have error close to $1/N$ in moderate dimension'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: $n^d = 10^6$. This growth is the curse of dimensionality.
+      2. B is true: that is why Monte Carlo is the method of choice when $d$ is large.
+      3. C is false: $10^{30}$ evaluations is hopeless on any computer.
+      4. D is true: low-discrepancy points spread more evenly than random ones and do better than $1/\sqrt N$ when $d$ is moderate.
+      5. So the answer is **A, B, D**.
+
+  - id: q055
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Use the leading Euler–Maclaurin term $T_n - \int_a^b f\,dx \approx \dfrac{h^2}{12}\bigl[f'(b) - f'(a)\bigr]$ to predict the error of the trapezoid rule with $n = 10$ panels for $\int_0^1 e^x\,dx$.
+    options:
+      - '$-1.43 \times 10^{-3}$ (the rule underestimates)'
+      - '$+7.2 \times 10^{-4}$'
+      - '$+2.4 \times 10^{-7}$'
+      - '$+1.43 \times 10^{-3}$ (the rule overestimates)'
+    answer: D
+    solution: |
+      1. $h = 0.1$ and $f'(x) = e^x$, so $f'(1) - f'(0) = e - 1 \approx 1.71828$.
+      2. Predicted error: $\dfrac{0.01}{12} \times 1.71828 \approx 1.432 \times 10^{-3}$, positive, so $T_{10}$ is too large.
+      3. Running the rule gives $T_{10} - (e - 1) = 1.4317 \times 10^{-3}$: the one-term prediction is right to three digits. (A convex integrand lies below its chords, so overestimation makes sense.)
+      4. A has the wrong sign. B uses $h^2/24$, the midpoint rule's constant. C is the size of the *next* term, $\tfrac{h^4}{720}[f'''(1) - f'''(0)]$.
+      5. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Ordinary differential equations
+  # ------------------------------------------------------------------
+  - id: q056
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      The third-order equation $y''' = -y\,y'' + \sin t$ is rewritten as a first-order system $\mathbf y' = \mathbf f(t, \mathbf y)$. How many components does $\mathbf y$ need?
+    options:
+      - '3'
+      - '1'
+      - '2'
+      - '6'
+    answer: A
+    solution: |
+      1. Name the unknown and its derivatives up to one less than the order: $\mathbf y = (y, y', y'')$.
+      2. Then $(y)' = y'$, $(y')' = y''$, and $(y'')' = -y\,y'' + \sin t$: three first-order equations.
+      3. B ignores the derivatives. C would suit a second-order equation such as the pendulum, $\mathbf y = (\theta, \omega)$. D double counts.
+      4. So the answer is **A**.
+
+  - id: q057
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Forward Euler with $h = 0.1$ is applied to $y' = -2y$, $y(0) = 1$. What is the numerical value at $t = 0.2$ (after two steps)?
+    options:
+      - '$0.8$'
+      - '$0.6703$'
+      - '$0.6$'
+      - '$0.64$'
+    answer: D
+    solution: |
+      1. Each step is $y_{n+1} = y_n + h(-2y_n) = (1 - 0.2)\,y_n = 0.8\,y_n$.
+      2. Two steps: $y_2 = 0.8^2 = 0.64$.
+      3. B is the exact value $e^{-0.4} \approx 0.6703$; Euler's first-order error here is about $0.03$.
+      4. A is after one step. C subtracts $0.2$ twice, as if the slope stayed at its initial value $-2$.
+      5. So the answer is **D**.
+
+  - id: q058
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which pairings of an integrator with its cost and order are correct? Select all that apply.
+    options:
+      - 'Forward Euler: 1 evaluation of $\mathbf f$ per step, order 1'
+      - 'Classical RK4: 4 evaluations per step, order 4'
+      - 'Midpoint method (RK2): 1 evaluation per step, order 2'
+      - 'Dormand–Prince (`RK45`): order 5 with an embedded order-4 error estimate'
+    answer: [A, B, D]
+    solution: |
+      1. A matches the lesson's table.
+      2. B matches: four slopes $\mathbf k_1, \dots, \mathbf k_4$, error $O(h^4)$.
+      3. C is wrong: the midpoint method evaluates $\mathbf f$ twice per step (once for the half step, once at the midpoint).
+      4. D matches: 6 evaluations (7 with reuse), order 5, and the difference from the order-4 formula estimates the error for step-size control.
+      5. So the answer is **A, B, D**.
+
+  - id: q059
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about the classical RK4 method are true? Select all that apply.
+    options:
+      - 'Its local truncation error per step is $O(h^4)$'
+      - 'Halving $h$ doubles the work and divides the global error by about 16'
+      - 'For $\mathbf y'' = \mathbf f(t)$ alone (no dependence on $\mathbf y$), it reduces to Simpson''s rule'
+      - 'Like every method with local error $O(h^{p+1})$, it has global error $O(h^p)$'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: the **local** error is $O(h^5)$; the **global** error is $O(h^4)$ because $T/h$ steps each add a local error.
+      2. B is true: twice as many steps at four evaluations each, and $2^4 = 16$.
+      3. C is true: the lesson notes that RK4 for a pure quadrature is Simpson's rule ($\mathbf k_2 = \mathbf k_3$ there, giving weights $\tfrac16, \tfrac46, \tfrac16$).
+      4. D is true: this is the general link between local and global error, with $p = 4$ for RK4.
+      5. So the answer is **B, C, D**.
+
+  - id: q060
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Backward Euler with $h = 1$ is applied to $y' = -10y$, $y(0) = 1$. What is $y_1$?
+    options:
+      - '$-9$'
+      - '$1/11 \approx 0.0909$'
+      - '$e^{-10} \approx 4.5 \times 10^{-5}$'
+      - '$0.1$'
+    answer: B
+    solution: |
+      1. Backward Euler: $y_1 = y_0 + h(-10y_1)$, so $y_1(1 + 10h) = y_0$ and $y_1 = 1/11$.
+      2. In general $R(z) = 1/(1 - z)$ with $z = h\lambda = -10$: $R = 1/11$. The solution decays, even with a step five times the forward Euler stability limit.
+      3. A is forward Euler: $1 + h\lambda = 1 - 10 = -9$, an unstable, oscillating blow-up. C is the exact solution, which backward Euler with such a big step does not reproduce accurately (but it stays stable). D is $1/10$, an arithmetic slip.
+      4. So the answer is **B**.
+
+  - id: q061
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about `scipy.integrate.solve_ivp` are true? Select all that apply.
+    options:
+      - '`method="LSODA"` needs you to tell it whether the problem is stiff'
+      - '`"RK45"`, the default, is an explicit pair meant for non-stiff problems'
+      - '`"Radau"` and `"BDF"` are implicit methods for stiff problems'
+      - 'The default `rtol=1e-3` gives only about three correct digits, so you should set `rtol` and `atol` yourself'
+      - 'An `events` function marked `terminal = True` stops the integration when it crosses zero'
+    answer: [B, C, D, E]
+    solution: |
+      1. A is false: LSODA switches between stiff and non-stiff methods automatically, which is why the lesson recommends it "when you do not know".
+      2. B and C match the lesson's table.
+      3. D is true: the defaults ($10^{-3}$, $10^{-6}$) are loose. Tighten them and check that the reported digits do not change.
+      4. E is true: the baseball example stops when the height returns to zero (with `direction = -1`).
+      5. So the answer is **B, C, D, E**.
+
+  - id: q062
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Forward Euler is applied to $y' = -50y$. For which step sizes does the numerical solution **decay**? Select all that apply.
+    options:
+      - '$h = 0.01$'
+      - '$h = 0.03$'
+      - '$h = 0.039$'
+      - '$h = 0.05$'
+      - '$h = 0.041$'
+    answer: [A, B, C]
+    solution: |
+      1. Each step multiplies $y$ by $R = 1 + h\lambda = 1 - 50h$. Decay needs $|R| < 1$, i.e. $0 < h < 2/50 = 0.04$.
+      2. A: $R = 0.5$, smooth decay.
+      3. B: $R = -0.5$, decaying but oscillating in sign (an artefact, yet stable).
+      4. C: $R = -0.95$, decays very slowly while flipping sign.
+      5. D: $R = -1.5$, grows geometrically: unstable.
+      6. E: $R = -1.05$, just outside the limit, grows slowly: unstable.
+      7. So the answer is **A, B, C**.
+
+  - id: q063
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      f = lambda t, y: y
+      t, y, h = 0.0, 1.0, 0.1
+      y_new = y + h * f(t + h / 2, y + h / 2 * f(t, y))
+      print(round(y_new, 6))
+    options:
+      - '`1.1`'
+      - '`1.105171`'
+      - '`1.105`'
+      - '`1.11`'
+    answer: C
+    solution: |
+      1. This is one step of the midpoint method (RK2) for $y' = y$.
+      2. Inner slope: `f(t, y)` $= 1$, so the half step reaches $y + 0.05 \cdot 1 = 1.05$.
+      3. Midpoint slope: `f(0.05, 1.05)` $= 1.05$.
+      4. `y_new` $= 1 + 0.1 \times 1.05 = 1.105$, which prints as `1.105`.
+      5. It agrees with $1 + h + h^2/2$, the Taylor series of $e^{h}$ to second order, as an order-2 method should.
+      6. A is forward Euler ($1 + h$). B is $e^{0.1}$ to six decimals, which RK4 would match. D uses only the slope at the end of an Euler step, $f(t + h, 1.1) = 1.1$, instead of the midpoint slope.
+      7. So the answer is **C**.
+
+  - id: q064
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      The heat equation $u_t = Du_{xx}$ with $D = 0.5$ is discretised in space with $\Delta x = 0.01$ and integrated with forward Euler to $t = 1$. What is the smallest number of steps for which forward Euler is stable?
+    options:
+      - '100'
+      - '5,000'
+      - '20,000'
+      - '10,000'
+    answer: D
+    solution: |
+      1. The explicit limit is $h \le \Delta x^2/(2D) = 10^{-4}/1 = 10^{-4}$.
+      2. Reaching $t = 1$ therefore needs at least $1/10^{-4} = 10{,}000$ steps.
+      3. A uses $h = \Delta x$, ignoring the square. B uses $h = \Delta x^2/D = 2 \times 10^{-4}$, forgetting the factor 2. C uses $\Delta x^2/(4D)$, a step twice as small as needed.
+      4. This $O(\Delta x^{-2})$ cost is why implicit methods are standard for diffusion.
+      5. So the answer is **D**.
+
+  - id: q065
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about stiffness are true? Select all that apply.
+    options:
+      - 'A stiff problem is one whose solution changes rapidly everywhere'
+      - 'In a stiff linear system the eigenvalues span many orders of magnitude'
+      - 'An explicit method stays limited by the fastest mode even after that mode has decayed and no longer matters for accuracy'
+      - 'Halving $\Delta x$ in the method-of-lines heat equation cuts the forward Euler step limit by a factor of 4'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: once the fast modes have died out the solution is smooth; the difficulty is that explicit methods are still throttled by them.
+      2. B is true: the heat-equation matrix has eigenvalues from about $-\pi^2D$ to about $-4D/\Delta x^2$.
+      3. C is true: every $h\lambda$ must lie in the stability region, including the largest $|\lambda|$, forever.
+      4. D is true: the limit is $\Delta x^2/(2D)$.
+      5. So the answer is **B, C, D**.
+
+  - id: q066
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      This code was meant to be forward Euler for the oscillator $x'' = -x$ ($x' = v$, $v' = -x$). What does it print?
+    code: |
+      x, v, h = 1.0, 0.0, 0.1
+      for n in range(2):
+          x = x + h * v
+          v = v - h * x
+      print(round(x, 4), round(v, 4))
+    options:
+      - '`0.99 -0.199`'
+      - '`0.99 -0.2`'
+      - '`1.0 -0.2`'
+      - '`0.98 -0.199`'
+    answer: A
+    solution: |
+      1. Step 1: `x = 1.0 + 0.1*0.0 = 1.0`, then `v = 0.0 - 0.1*1.0 = -0.1`.
+      2. Step 2: `x = 1.0 + 0.1*(-0.1) = 0.99`, then `v = -0.1 - 0.1*0.99 = -0.199`. The second line uses the **new** `x`.
+      3. So it prints `0.99 -0.199`.
+      4. True forward Euler computes both updates from the old state: in step 2, `v = -0.1 - 0.1*1.0 = -0.2`, giving B. Mixing old and new values silently turned the code into **symplectic Euler**, a different (and for oscillators better behaved) method. This is common mistake 2 of the lesson.
+      5. C is the state after one forward Euler step plus a slip. D double counts the change in `x`.
+      6. So the answer is **A**.
+
+  - id: q067
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      RK4 is stable for real $\lambda < 0$ when $h \le 2.785/|\lambda|$. A system has eigenvalues $-1$ and $-1000$, and you need the solution at $t = 10$. At least how many RK4 steps does stability force on you?
+    options:
+      - 'About 5,000'
+      - 'About 360'
+      - 'About 36,000'
+      - 'About 3,600'
+    answer: D
+    solution: |
+      1. Every $h\lambda$ must lie in the stability region, so the fastest eigenvalue decides: $h \le 2.785/1000 = 0.002785$.
+      2. Steps to reach $t = 10$: $10/0.002785 \approx 3{,}591$, about 3,600, even though the fast mode $e^{-1000t}$ has vanished after $t \approx 0.01$.
+      3. A is forward Euler's limit ($2/1000$, so 5,000 steps). B is off by a factor of 10. C is off by a factor of 10 the other way.
+      4. With $4$ evaluations per step that is over 14,000 evaluations; an implicit method could take steps sized for the slow mode alone.
+      5. So the answer is **D**.
+
+  - id: q068
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about velocity Verlet for $\ddot{\mathbf x} = \mathbf a(\mathbf x)$ are true? Select all that apply.
+    options:
+      - 'It is second order and needs one force evaluation per step'
+      - 'It is time reversible and symplectic'
+      - 'Its energy error grows linearly with time, just like RK4''s, only faster'
+      - 'Its energy error stays bounded, oscillating at $O(h^2)$, for very long times'
+      - 'RK4''s energy error can be smaller than Verlet''s at first, yet drift without bound'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is true: the force at $\mathbf x_{n+1}$ is reused as the force at the start of the next step.
+      2. B is true: it exactly preserves phase-space volume and runs backwards by flipping the sign of $h$.
+      3. C is false: that describes general-purpose methods. Verlet follows a slightly modified Hamiltonian exactly, so its energy does not drift.
+      4. D is true, for the reason in step 3.
+      5. E is true: in the lesson's pendulum run, RK4's error is smaller per step but grows linearly, while Verlet's stays at the same small level.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q069
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Forward Euler with $h = 0.1$ integrates the undamped oscillator $x'' = -4x$ (so $\lambda = \pm 2i$). Each step multiplies the amplitude $\sqrt{x^2 + (v/2)^2}$ by $|1 + h\lambda| = \sqrt{1 + h^2\omega^2}$. By about what factor has the amplitude grown after 100 steps?
+    options:
+      - 'About 1.0, because the step is small'
+      - 'About 1.2'
+      - 'About 7.1'
+      - 'About 50'
+    answer: C
+    solution: |
+      1. $h\omega = 0.2$, so each step multiplies the amplitude by $\sqrt{1 + 0.04} = \sqrt{1.04}$.
+      2. After 100 steps: $(\sqrt{1.04})^{100} = 1.04^{50} \approx 7.1$. Running the iteration confirms $7.107$.
+      3. The true amplitude stays 1: purely imaginary $h\lambda$ lies outside forward Euler's stability disc $|1 + z| \le 1$ for every $h > 0$, so the error grows geometrically.
+      4. A ignores the compounding. B is $1.04^{5}$, about one tenth of the steps. D is $1.04^{100} \approx 50.5$, forgetting the square root in the growth factor.
+      5. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Direct linear solvers
+  # ------------------------------------------------------------------
+  - id: q070
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      About how many floating-point operations does LU factorisation of a dense $3000 \times 3000$ matrix need?
+    options:
+      - '$1.8 \times 10^{10}$'
+      - '$2.7 \times 10^{10}$'
+      - '$1.8 \times 10^{7}$'
+      - '$5.4 \times 10^{10}$'
+    answer: A
+    solution: |
+      1. LU costs about $\tfrac23 n^3$ flops.
+      2. $n^3 = 2.7 \times 10^{10}$, so $\tfrac23 n^3 = 1.8 \times 10^{10}$.
+      3. B is $n^3$, without the $\tfrac23$. C is $2n^2$, the cost of a pair of triangular solves. D is $2n^3$, the cost of forming the inverse.
+      4. So the answer is **A**.
+
+  - id: q071
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Solve $\begin{pmatrix} 2 & 1 \\ 0 & 4 \end{pmatrix}\mathbf x = \begin{pmatrix} 5 \\ 8 \end{pmatrix}$ by back substitution.
+    options:
+      - '$\mathbf x = (2, 1.5)$'
+      - '$\mathbf x = (2.5, 2)$'
+      - '$\mathbf x = (1.5, 1.5)$'
+      - '$\mathbf x = (1.5, 2)$'
+    answer: D
+    solution: |
+      1. Last equation first: $4x_2 = 8$, so $x_2 = 2$.
+      2. Then $2x_1 + x_2 = 5$, so $x_1 = (5 - 2)/2 = 1.5$.
+      3. A swaps the components. B forgets to subtract $u_{12}x_2$ ($x_1 = 5/2$). C slips on $x_2$.
+      4. So the answer is **D**.
+
+  - id: q072
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about solving $A\mathbf x = \mathbf b$ with a dense matrix are true? Select all that apply.
+    options:
+      - 'Computing `np.linalg.inv(A) @ b` is slower and less accurate than `np.linalg.solve(A, b)`'
+      - 'With many right-hand sides and one matrix, factorise once and reuse the factors'
+      - 'After the factorisation, each pair of triangular solves costs about $2n^2$ flops'
+      - 'Forming $A^{-1}$ costs about the same as one LU factorisation'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the inverse costs about $2n^3$ flops (three times LU) and gives a less accurate answer.
+      2. B is true: `lu_factor` once, then `lu_solve` for each right-hand side.
+      3. C is true: forward and back substitution cost about $n^2$ each.
+      4. D is false: forming the inverse costs about $2n^3$, three times the $\tfrac23 n^3$ of LU.
+      5. So the answer is **A, B, C**.
+
+  - id: q073
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      In Gaussian elimination with **partial pivoting**, which entry becomes the pivot at step $k$?
+    options:
+      - 'The smallest nonzero entry in column $k$, to keep the numbers small'
+      - 'Always the diagonal entry $a_{kk}$'
+      - 'The entry of largest magnitude in column $k$, on or below the diagonal'
+      - 'The entry of largest magnitude anywhere in the remaining submatrix'
+    answer: C
+    solution: |
+      1. Partial pivoting swaps rows so that the pivot is the largest entry (in absolute value) of the current column, among rows $k$ and below.
+      2. Then every multiplier satisfies $|\ell_{ik}| \le 1$, which stops tiny pivots from amplifying rounding errors. The factorisation becomes $PA = LU$.
+      3. A would create huge multipliers, the very failure pivoting prevents. B is elimination *without* pivoting. D is **complete** pivoting, which also swaps columns and is rarely needed.
+      4. So the answer is **C**.
+
+  - id: q074
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which matrices have a Cholesky factorisation $A = LL^\top$ (that is, are symmetric positive definite)? Select all that apply.
+    options:
+      - '$\begin{pmatrix} 2 & -1 \\ -1 & 2 \end{pmatrix}$'
+      - '$\begin{pmatrix} 1 & 2 \\ 2 & 1 \end{pmatrix}$'
+      - '$\begin{pmatrix} 4 & 2 \\ 2 & 3 \end{pmatrix}$'
+      - '$\begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$'
+      - '$\begin{pmatrix} 1 & 1 \\ 0 & 1 \end{pmatrix}$'
+    answer: [A, C]
+    solution: |
+      1. A symmetric $2 \times 2$ matrix is positive definite exactly when $a_{11} > 0$ and $\det > 0$.
+      2. A: $2 > 0$ and $\det = 4 - 1 = 3 > 0$. SPD (eigenvalues 1 and 3).
+      3. B: $\det = 1 - 4 = -3 < 0$. Not SPD (eigenvalues 3 and $-1$); Cholesky would fail.
+      4. C: $4 > 0$ and $\det = 12 - 4 = 8 > 0$. SPD.
+      5. D: $a_{11} = 0$, and the eigenvalues are $\pm 1$. Not SPD.
+      6. E: not symmetric, so the question does not even apply.
+      7. So the answer is **A, C**.
+
+  - id: q075
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about sparse and banded systems are true? Select all that apply.
+    options:
+      - 'The best way to build a large sparse matrix is to fill a dense array element by element in a loop'
+      - 'A tridiagonal system can be solved in $O(n)$ operations'
+      - 'LU factorisation of the 2D Laplacian creates fill-in: new nonzeros inside the band'
+      - 'Convert sparse matrices to CSR or CSC format before solving'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: a dense $250{,}000^2$ matrix needs 500 GB. Assemble coordinate lists or use `diags`/`kron`, then convert once.
+      2. B is true: the Thomas algorithm touches only the three diagonals, about $8n$ flops.
+      3. C is true: the lesson's $50 \times 50$ grid example had about ten times as many nonzeros in $L$ and $U$ as in $A$.
+      4. D is true: `spsolve` and `splu` work on compressed column or row formats.
+      5. So the answer is **B, C, D**.
+
+  - id: q076
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Gaussian elimination **without** pivoting factorises $A = \begin{pmatrix} 2 & 1 \\ 6 & 8 \end{pmatrix}$ as $A = LU$. What are the multiplier $\ell_{21}$ and the entry $u_{22}$?
+    options:
+      - '$\ell_{21} = 1/3$, $u_{22} = 7.67$'
+      - '$\ell_{21} = 3$, $u_{22} = 8$'
+      - '$\ell_{21} = 6$, $u_{22} = 2$'
+      - '$\ell_{21} = 3$, $u_{22} = 5$'
+    answer: D
+    solution: |
+      1. The multiplier is $\ell_{21} = a_{21}/a_{11} = 6/2 = 3$.
+      2. Subtract 3 times row 1 from row 2: $u_{22} = 8 - 3 \cdot 1 = 5$.
+      3. So $L = \begin{pmatrix} 1 & 0 \\ 3 & 1 \end{pmatrix}$, $U = \begin{pmatrix} 2 & 1 \\ 0 & 5 \end{pmatrix}$, and $LU$ reproduces $A$.
+      4. A divides the wrong way ($a_{11}/a_{21}$). B forgets to update $u_{22}$. C uses $a_{21}$ itself as the multiplier ($8 - 6 = 2$).
+      5. So the answer is **D**.
+
+  - id: q077
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      The system $\begin{pmatrix} 10^{-17} & 1 \\ 1 & 2 \end{pmatrix}\mathbf x = \begin{pmatrix} 1 \\ 3 \end{pmatrix}$ has solution very close to $(1, 1)$. What does this elimination **without pivoting** print?
+    code: |
+      import numpy as np
+      A = np.array([[1e-17, 1.0], [1.0, 2.0]])
+      b = np.array([1.0, 3.0])
+      l = A[1, 0] / A[0, 0]
+      u22 = A[1, 1] - l * A[0, 1]
+      x2 = (b[1] - l * b[0]) / u22
+      x1 = (b[0] - x2) / A[0, 0]
+      print(x1, x2)
+    options:
+      - '`1.0 1.0`'
+      - '`0.0 1.0`'
+      - '`nan nan`'
+      - '`1e+17 1.0`'
+    answer: B
+    solution: |
+      1. `l = 1/1e-17 = 1e17`, a huge multiplier.
+      2. `u22 = 2 - 1e17`. Doubles near $10^{17}$ are spaced 16 apart, so the 2 is lost: `u22 = -1e17`.
+      3. `x2 = (3 - 1e17)/(-1e17)`: again the 3 is lost, so `x2 = 1.0`.
+      4. `x1 = (1 - 1.0)/1e-17 = 0.0`. It prints `0.0 1.0`, so $x_1$ is completely wrong.
+      5. The matrix is well conditioned ($\kappa \approx 6$); the failure is the algorithm's. With partial pivoting (`np.linalg.solve`) the answer is `[1. 1.]`, option A.
+      6. C would need a division of zero by zero. D confuses the multiplier with $x_1$.
+      7. So the answer is **B**.
+
+  - id: q078
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A least-squares problem has $\kappa(A) = 10^{7}$. About how many correct digits can you expect from the normal equations $A^\top A\mathbf x = A^\top\mathbf b$, and from QR?
+    options:
+      - 'Normal equations about 9, QR about 9'
+      - 'Normal equations about 2, QR about 2'
+      - 'Normal equations about 0, QR about 16'
+      - 'Normal equations about 2, QR about 9'
+    answer: D
+    solution: |
+      1. $\kappa(A^\top A) = \kappa(A)^2 = 10^{14}$, so the normal equations lose about 14 of 16 digits: about 2 remain.
+      2. QR solves $R\mathbf x = Q^\top\mathbf b$, a triangular system with condition $\kappa(A) = 10^7$: it loses about 7 digits and keeps about 9.
+      3. A ignores the squaring. B assumes QR squares the condition number too. C ignores conditioning for QR and over-counts the loss for the normal equations.
+      4. So the answer is **D**.
+
+  - id: q079
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about factorisations in NumPy and SciPy are true? Select all that apply.
+    options:
+      - '`cho_factor` needs pivoting to be stable on a symmetric positive definite matrix'
+      - '`scipy.linalg.lu(A)` returns `P, L, U` with `A = P @ L @ U`'
+      - '`lu_factor` followed by repeated `lu_solve` reuses one factorisation for many right-hand sides'
+      - '`np.linalg.cholesky` raises `LinAlgError` when the matrix is not positive definite'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: Cholesky of an SPD matrix is stable as it stands, with no pivoting.
+      2. B is true: SciPy's convention is $A = PLU$, the transpose of the textbook $PA = LU$.
+      3. C is true: that is the reuse pattern behind implicit time steps.
+      4. D is true: the factorisation fails exactly when the matrix is not SPD, which makes it the cheapest test.
+      5. So the answer is **B, C, D**.
+
+  - id: q080
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      You want to solve $\begin{pmatrix} 4 & 1 & 0 \\ 2 & 5 & 1 \\ 0 & 3 & 6 \end{pmatrix}\mathbf x = \mathbf b$ with `scipy.linalg.solve_banded((1, 1), ab, b)`. Which `ab` is correct (a `0` marks an unused slot)?
+    options:
+      - '`[[1, 1, 0], [4, 5, 6], [0, 2, 3]]`'
+      - '`[[2, 3, 0], [4, 5, 6], [0, 1, 1]]`'
+      - '`[[4, 5, 6], [1, 1, 0], [2, 3, 0]]`'
+      - '`[[0, 1, 1], [4, 5, 6], [2, 3, 0]]`'
+    answer: D
+    solution: |
+      1. With one superdiagonal and one subdiagonal, `ab` has 3 rows: row 0 the superdiagonal **shifted right**, row 1 the diagonal, row 2 the subdiagonal **shifted left**.
+      2. Superdiagonal $(1, 1)$ goes in `ab[0, 1:]`, so row 0 is `[0, 1, 1]`.
+      3. Diagonal $(4, 5, 6)$ is row 1.
+      4. Subdiagonal $(2, 3)$ goes in `ab[2, :-1]`, so row 2 is `[2, 3, 0]`.
+      5. Solving with this `ab` and $\mathbf b = (1, 2, 3)$ gives $(0.1875, 0.25, 0.375)$, the same as `np.linalg.solve`.
+      6. A shifts the two off-diagonals the wrong way. B swaps the superdiagonal and subdiagonal (and shifts them wrongly). C puts the diagonal in row 0.
+      7. So the answer is **D**.
+
+  - id: q081
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Conjugate gradients reduces the error by a factor of about $(\sqrt\kappa - 1)/(\sqrt\kappa + 1)$ per iteration. For an SPD matrix with $\kappa = 10^4$, about how many iterations are needed to reduce the error by a factor of $10^6$?
+    options:
+      - 'About 70'
+      - 'About 690'
+      - 'About 69,000'
+      - 'About 20'
+    answer: B
+    solution: |
+      1. $\sqrt\kappa = 100$, so the factor per step is $99/101 \approx 0.9802$.
+      2. We need $0.9802^k = 10^{-6}$: $k = \ln(10^{-6})/\ln(0.9802) \approx -13.82/-0.0200 \approx 690$.
+      3. Rule of thumb: about $\tfrac{\sqrt\kappa}{2}\ln(10^6) \approx 50 \times 13.8$, the same answer. The iteration count grows like $\sqrt\kappa$, which is why preconditioning (shrinking $\kappa$) matters.
+      4. A is too optimistic by a factor of 10. C would follow from a factor $(\kappa - 1)/(\kappa + 1) \approx 0.9998$ per step, i.e. $\kappa$ in place of $\sqrt\kappa$. D is $\log_2(10^6)$, the count for halving the error every step.
+      5. So the answer is **B**.
+
+  - id: q082
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements are true? Select all that apply.
+    options:
+      - '$\det(0.1\,I_{100}) = 10^{-100}$, yet $0.1\,I_{100}$ is perfectly conditioned ($\kappa = 1$)'
+      - 'Preconditioning changes the solution of $A\mathbf x = \mathbf b$ that conjugate gradients converges to'
+      - 'Conjugate gradients needs only matrix-vector products with $A$, never a factorisation'
+      - 'For the 2D Poisson matrix $\kappa \propto 1/h^2$, so the number of unpreconditioned CG iterations grows like $1/h$'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: the determinant scales with the size of the entries, while the condition number measures sensitivity. Never test singularity with the determinant.
+      2. B is false: a preconditioner only makes the iteration converge faster; the limit is still the solution of the original system.
+      3. C is true: that is why CG suits huge sparse matrices; each iteration costs $O(\text{nnz})$ and nothing is filled in.
+      4. D is true: iterations scale like $\sqrt\kappa \propto 1/h$.
+      5. So the answer is **A, C, D**.
+
+  - id: q083
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      The lesson builds the 2D Laplacian on an $n \times n$ grid as `sp.kron(I, T) + sp.kron(T, I)`, with `T` the $n \times n$ tridiagonal matrix `[-1, 2, -1]`. How many nonzeros does the result have for $n = 50$?
+    options:
+      - '12,500'
+      - '12,300'
+      - '7,500'
+      - '2,500'
+    answer: B
+    solution: |
+      1. `T` has $3n - 2 = 148$ nonzeros, so each Kronecker product has $n(3n - 2) = 7{,}400$ nonzeros.
+      2. Both products have nonzeros on the main diagonal ($n^2 = 2{,}500$ entries), where they add rather than creating new entries. The off-diagonal parts do not overlap.
+      3. Total: $2 \times 7{,}400 - 2{,}500 = 12{,}300 = 5n^2 - 4n$. Running the code gives `A.nnz == 12300`.
+      4. A is $5n^2$, forgetting that boundary rows have fewer than five neighbours. C is $3n^2$, as if each row had only three nonzeros like the 1D matrix. D counts only the diagonal.
+      5. That is about 0.2% of the $2500^2$ entries, the sparsity the lesson exploits.
+      6. So the answer is **B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Eigenvalue algorithms
+  # ------------------------------------------------------------------
+  - id: q084
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Why do numerical libraries **not** compute eigenvalues as roots of the characteristic polynomial $\det(A - \lambda I)$? Select all that apply.
+    options:
+      - 'Because $\det(A - \lambda I)$ cannot be evaluated on a computer at all'
+      - 'Computing the polynomial''s coefficients is itself unstable'
+      - 'Polynomial roots can be extremely sensitive to the coefficients, even when the eigenvalues are well conditioned'
+      - 'There is no formula for the roots of a general polynomial of degree 5 or more, so an iterative method is needed anyway'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: a determinant can be computed (from an LU factorisation, for example); the problem is that this route to eigenvalues is unstable and wasteful.
+      2. B and C are the lesson's two reasons; Wilkinson's polynomial from lesson 1 is the classic example of C.
+      3. D is the Abel–Ruffini theorem: every eigenvalue algorithm must be iterative.
+      4. Libraries go the other way: `np.roots` computes polynomial roots as eigenvalues of the companion matrix.
+      5. So the answer is **B, C, D**.
+
+  - id: q085
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      You need all eigenvalues and eigenvectors of a dense, real **symmetric** $500 \times 500$ matrix. Which function should you call?
+    options:
+      - '`np.linalg.eigh`'
+      - '`np.linalg.eig`'
+      - '`np.roots(np.poly(A))`'
+      - '`scipy.sparse.linalg.eigs`'
+    answer: A
+    solution: |
+      1. `eigh` is made for symmetric (Hermitian) matrices: it is faster and more accurate than `eig`, and returns real eigenvalues sorted in ascending order with orthonormal eigenvectors.
+      2. B works but may return complex numbers with tiny imaginary parts, unsorted values and eigenvectors that are not exactly orthogonal.
+      3. C goes through the characteristic polynomial, which is unstable.
+      4. D is for a *few* eigenvalues of a large *sparse*, general matrix (and `eigsh` would be the symmetric version).
+      5. So the answer is **A**.
+
+  - id: q086
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about power iteration $\mathbf x \leftarrow A\mathbf x/\lVert A\mathbf x\rVert$ are true? Select all that apply.
+    options:
+      - 'It needs only matrix-vector products with $A$'
+      - 'It converges linearly, with ratio $|\lambda_2/\lambda_1|$ per step'
+      - 'It finds the eigenvalue of smallest magnitude'
+      - 'The normalisation in each step prevents overflow or underflow'
+      - 'If the two largest eigenvalues are $5$ and $-5$, the iterates do not settle on one eigenvector'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is true, which is why it suits huge operators such as web-page ranking.
+      2. B is true: the other components die away like $|\lambda_i/\lambda_1|^k$, the slowest being $i = 2$.
+      3. C is false: it finds the **dominant** eigenvalue (largest magnitude). Inverse iteration is needed for small ones.
+      4. D is true: without it $\lVert A^k\mathbf x\rVert$ grows or shrinks like $|\lambda_1|^k$.
+      5. E is true: $|\lambda_2/\lambda_1| = 1$, so the two components never separate; the iterate alternates between two directions.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q087
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      What is the Rayleigh quotient $\rho(\mathbf x) = \dfrac{\mathbf x^\top A\mathbf x}{\mathbf x^\top\mathbf x}$ for $A = \begin{pmatrix} 2 & 1 \\ 1 & 3 \end{pmatrix}$ and $\mathbf x = (1, 1)$?
+    options:
+      - '$7$'
+      - '$3.5$'
+      - '$3.618$'
+      - '$2.5$'
+    answer: B
+    solution: |
+      1. $A\mathbf x = (2 + 1, 1 + 3) = (3, 4)$, so $\mathbf x^\top A\mathbf x = 3 + 4 = 7$.
+      2. $\mathbf x^\top\mathbf x = 2$, so $\rho = 7/2 = 3.5$.
+      3. The largest eigenvalue is $(5 + \sqrt5)/2 \approx 3.618$ (C); the Rayleigh quotient of an approximate eigenvector is a good estimate of it, and for a symmetric matrix it always lies between the smallest and largest eigenvalues.
+      4. A forgets to divide by $\mathbf x^\top\mathbf x$. D is the average of the diagonal, the trace over 2.
+      5. So the answer is **B**.
+
+  - id: q088
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Inverse iteration with shift $\sigma = 5$ is applied to a symmetric matrix with eigenvalues $1, 4, 7, 10$, from a random start. Which statements are true? Select all that apply.
+    options:
+      - 'It converges to the eigenvector with eigenvalue 4'
+      - 'The eigenvector error shrinks by about $|4 - 5|/|7 - 5| = 1/2$ per step'
+      - 'One LU factorisation of $A - 5I$ can be reused for every step'
+      - 'It converges to the eigenvector with eigenvalue 10, the largest'
+    answer: [A, B, C]
+    solution: |
+      1. $(A - \sigma I)^{-1}$ has eigenvalues $1/(\lambda_i - 5) = -\tfrac14, -1, \tfrac12, \tfrac15$. The largest in magnitude is $-1$, from $\lambda = 4$, the eigenvalue **closest to the shift**. So A is true and D is false.
+      2. B is true: the ratio is (distance to closest)/(distance to next closest) $= 1/2$.
+      3. C is true: the shift is fixed, so factorise once with `lu_factor` and call `lu_solve` each step. (Rayleigh quotient iteration, which changes the shift, needs a new factorisation each step.)
+      4. So the answer is **A, B, C**.
+
+  - id: q089
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Power iteration is applied to a symmetric matrix with eigenvalues $-10$, $9$ and $2$. What happens?
+    options:
+      - 'It converges to the eigenvector of $-10$ (the iterate flips sign each step), with error ratio $0.9$ per step'
+      - 'It converges to the eigenvector of $9$, the largest positive eigenvalue'
+      - 'It cannot converge, because the dominant eigenvalue is negative'
+      - 'It converges to the eigenvector of $-10$ with error ratio $0.2$ per step'
+    answer: A
+    solution: |
+      1. Power iteration picks the eigenvalue of largest **magnitude**: $|-10| = 10$.
+      2. Each multiplication by $A$ multiplies that component by $-10$, so the normalised vector flips sign every step; its direction (up to sign) still converges, and the Rayleigh quotient converges to $-10$.
+      3. The error ratio is $|\lambda_2/\lambda_1| = 9/10 = 0.9$, so convergence is slow.
+      4. B ignores magnitude. C confuses a negative eigenvalue with a tie in magnitude (a $\pm$ pair would prevent convergence). D uses the third eigenvalue, $2/10$.
+      5. So the answer is **A**.
+
+  - id: q090
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      What does this unshifted QR algorithm print?
+    code: |
+      import numpy as np
+      Ak = np.array([[2.0, 1.0], [1.0, 2.0]])
+      for k in range(50):
+          Q, R = np.linalg.qr(Ak)
+          Ak = R @ Q
+      print(np.round(np.diag(Ak), 6))
+    options:
+      - '`[1. 3.]`'
+      - '`[3. 1.]`'
+      - '`[2. 2.]`'
+      - '`[2.5 1.5]`'
+    answer: B
+    solution: |
+      1. Each step $A_{k+1} = R_kQ_k = Q_k^\top A_kQ_k$ is a similarity transformation, so the eigenvalues stay those of $A$: $2 \pm 1 = 3$ and $1$.
+      2. For a symmetric matrix the iterates converge to a diagonal matrix with the eigenvalues ordered by decreasing magnitude.
+      3. The off-diagonal entry shrinks by $|\lambda_2/\lambda_1| = 1/3$ per step, so after 50 steps it is about $10^{-24}$ and the diagonal is `[3. 1.]` to six decimals.
+      4. A has the right values in the wrong order. C is the starting diagonal. D keeps the trace 4 but not the eigenvalues; a converged diagonal must show the eigenvalues themselves, 3 and 1.
+      5. So the answer is **B**.
+
+  - id: q091
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      Which ingredients turn the bare QR algorithm into the practical method used by `eig` and `eigh`? Select all that apply.
+    options:
+      - 'First reduce the matrix to Hessenberg form (tridiagonal if symmetric) by orthogonal similarity transformations'
+      - 'Replace each QR step by an $O(n)$ step on the full dense matrix'
+      - 'Use shifts $\mu_k$ close to an eigenvalue, factorising $A_k - \mu_kI$'
+      - 'Deflate: once the last off-diagonal entry is negligible, continue on the smaller matrix'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: after the reduction each QR step costs $O(n^2)$ (or $O(n)$ for tridiagonal) instead of $O(n^3)$, and the form is preserved.
+      2. B is false: a QR step on a full dense matrix costs $O(n^3)$; the speed-up comes from the reduction in A, not from a cheaper step on the full matrix.
+      3. C is true: shifts make the last off-diagonal entry vanish quadratically or cubically, like Rayleigh quotient iteration.
+      4. D is true: each converged eigenvalue is removed, and the work continues on a smaller block.
+      5. With all three, two or three iterations per eigenvalue suffice and the total cost is $O(n^3)$.
+      6. So the answer is **A, C, D**.
+
+  - id: q092
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      A $4 \times 4$ Jordan block with eigenvalue 1 is perturbed in one entry by $10^{-16}$ (rounding level). About how far can the eigenvalues move?
+    options:
+      - '$10^{-16}$'
+      - '$10^{-4}$'
+      - '$10^{-8}$'
+      - '$4 \times 10^{-16}$'
+    answer: B
+    solution: |
+      1. For an $n \times n$ Jordan block, a perturbation $\epsilon$ moves the eigenvalues by about $\epsilon^{1/n}$.
+      2. Here $(10^{-16})^{1/4} = 10^{-4}$: rounding alone can shift them in the fourth decimal.
+      3. A is Weyl's bound, valid for **symmetric** matrices but not for this defective one. C is $\epsilon^{1/2}$, the $2 \times 2$ case. D scales $\epsilon$ by $n$.
+      4. The lesson's example with $\epsilon = 10^{-12}$ moved the eigenvalues by $10^{-3} = (10^{-12})^{1/4}$.
+      5. So the answer is **B**.
+
+  - id: q093
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Solve the generalised problem $K\mathbf v = \lambda M\mathbf v$ with $K = \begin{pmatrix} 2 & -1 \\ -1 & 2 \end{pmatrix}$ (eigenvalues 1 and 3) and $M = 2I$. What does `scipy.linalg.eigh(K, M)` return as eigenvalues?
+    options:
+      - '$0.5$ and $1.5$'
+      - '$2$ and $6$'
+      - '$1$ and $3$'
+      - '$0.25$ and $0.75$'
+    answer: A
+    solution: |
+      1. With $M = 2I$ the equation is $K\mathbf v = 2\lambda\mathbf v$, so $2\lambda$ must be an eigenvalue of $K$: $2\lambda \in \{1, 3\}$.
+      2. Hence $\lambda = 0.5$ and $1.5$, and the code returns `[0.5 1.5]`.
+      3. Physically, doubling every mass halves $\omega^2$ (and divides each frequency by $\sqrt2$).
+      4. B multiplies instead of dividing. C ignores $M$. D divides by $M^2 = 4$.
+      5. So the answer is **A**.
+
+  - id: q094
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Rayleigh quotient iteration on a symmetric matrix has eigenvalue errors $10^{-1}$ and then $10^{-3}$. Assuming its usual convergence rate, what error do you expect at the next step?
+    options:
+      - '$10^{-5}$'
+      - '$10^{-9}$'
+      - '$10^{-6}$'
+      - '$10^{-27}$'
+    answer: B
+    solution: |
+      1. For symmetric matrices Rayleigh quotient iteration converges **cubically**: $e_{k+1} \approx Ce_k^3$, the number of digits triples.
+      2. From $10^{-1}$ to $10^{-3}$: $C(10^{-1})^3 = 10^{-3}$ gives $C \approx 1$.
+      3. Next: $(10^{-3})^3 = 10^{-9}$.
+      4. A assumes linear convergence with factor $10^{-2}$. C assumes quadratic convergence (digits double). D cubes $10^{-9}$, skipping a step (and in practice rounding stops the error near $10^{-16}$ anyway).
+      5. So the answer is **B**.
+
+  - id: q095
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the accuracy and output of eigenvalue routines are true? Select all that apply.
+    options:
+      - 'By Weyl''s theorem, a symmetric perturbation $E$ moves each eigenvalue of a symmetric matrix by at most $\lVert E\rVert_2$'
+      - 'By the Bauer–Fike theorem, eigenvalues of a diagonalisable matrix move by at most about $\kappa(V)\lVert E\rVert$, where $V$ is the eigenvector matrix'
+      - '`np.linalg.eig` returns the eigenvalues sorted in ascending order'
+      - 'For a degenerate eigenvalue, any orthonormal basis of its eigenspace is a valid answer, so solvers may return different combinations'
+      - 'The eigenvectors returned by `eigh` are the rows `V[i, :]`'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: symmetric eigenvalues are perfectly conditioned.
+      2. B is true: nearly parallel eigenvectors make $\kappa(V)$ huge, and then eigenvalues can be very sensitive.
+      3. C is false: `eig` does not sort at all; `eigh` sorts ascending.
+      4. D is true: the square drum's degenerate pairs $(1,2)$ and $(2,1)$ came back as an arbitrary orthonormal pair.
+      5. E is false: eigenvectors are the **columns** `V[:, i]`.
+      6. So the answer is **A, B, D**.
+
+  - id: q096
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      A symmetric matrix has eigenvalues $1$, $2$ and $4$. You run inverse iteration with shift $\sigma = 2.1$, but your starting vector happens to be exactly orthogonal to the eigenvector of $2$ (for example, because of a symmetry). In exact arithmetic, what happens?
+    options:
+      - 'It still converges to the eigenvector of 2, because inverse iteration amplifies that component most'
+      - 'It diverges, because $A - 2.1I$ is nearly singular'
+      - 'It converges to the eigenvector of 1, the nearest eigenvalue whose eigenvector is present in the start'
+      - 'It converges to the eigenvector of 4, the largest eigenvalue'
+    answer: C
+    solution: |
+      1. Inverse iteration multiplies each eigenvector component by $1/(\lambda_i - \sigma)$; a component that is exactly zero stays zero for ever.
+      2. Without the $\lambda = 2$ component, the largest factor among the rest is $1/|1 - 2.1| = 1/1.1$, against $1/|4 - 2.1| = 1/1.9$. So the iteration converges to the eigenvector of 1, silently.
+      3. A is wrong: it can only amplify a component that is there. B is wrong: the near singularity is harmless (the lesson explains the solve error lies along the wanted eigenvector), and normalisation prevents growth. D is what *power* iteration would find.
+      4. This is the lesson's warning about starting from $(1, \dots, 1)$ for an antisymmetric mode: start from a random vector.
+      5. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 8: The fast Fourier transform
+  # ------------------------------------------------------------------
+  - id: q097
+    lesson: 8
+    level: basic
+    type: single
+    q: |
+      What is the DFT $X_k = \sum_j x_je^{-2\pi ijk/n}$ of $\mathbf x = (1, 1, 1, 1)$, as `np.fft.fft` computes it?
+    options:
+      - '$(1, 1, 1, 1)$'
+      - '$(4, 0, 0, 0)$'
+      - '$(1, 0, 0, 0)$'
+      - '$(0, 0, 0, 4)$'
+    answer: B
+    solution: |
+      1. $X_0 = \sum_j x_j = 4$: the zero-frequency bin holds the sum (the mean times $n$).
+      2. For $k \ne 0$ the terms $e^{-2\pi ijk/4}$ are equally spaced points on the unit circle that sum to 0.
+      3. C is the result with the $1/n$ on the forward transform, which `np.fft` does not use (it puts $1/n$ on the inverse). A treats the DFT as the identity. D puts the constant in the wrong bin.
+      4. So the answer is **B**.
+
+  - id: q098
+    lesson: 8
+    level: basic
+    type: multi
+    q: |
+      A signal has content up to 20 kHz and nothing above. Which sampling rates capture it without aliasing? Select all that apply.
+    options:
+      - '44.1 kHz'
+      - '32 kHz'
+      - '48 kHz'
+      - '30 kHz'
+      - '96 kHz'
+    answer: [A, C, E]
+    solution: |
+      1. The Nyquist frequency is half the sampling rate, and it must exceed the highest frequency present, 20 kHz. So the rate must exceed 40 kHz.
+      2. A: Nyquist 22.05 kHz. Fine (that is why audio CDs use 44.1 kHz).
+      3. B: Nyquist 16 kHz. Content between 16 and 20 kHz folds down.
+      4. C: Nyquist 24 kHz. Fine.
+      5. D: Nyquist 15 kHz. Aliases.
+      6. E: Nyquist 48 kHz. Fine.
+      7. So the answer is **A, C, E**.
+
+  - id: q099
+    lesson: 8
+    level: basic
+    type: single
+    q: |
+      What does `np.fft.fftfreq(8, d=0.125)` return?
+    options:
+      - '`[ 0.  1.  2.  3. -4. -3. -2. -1.]`'
+      - '`[0. 1. 2. 3. 4. 5. 6. 7.]`'
+      - '`[-4. -3. -2. -1.  0.  1.  2.  3.]`'
+      - '`[0.    0.125 0.25  0.375 0.5   0.625 0.75  0.875]`'
+    answer: A
+    solution: |
+      1. The record lasts $T = 8 \times 0.125 = 1$ s, so bin $k$ is $k/T = k$ Hz.
+      2. Bins $k < n/2$ are positive frequencies $0, 1, 2, 3$; bins above $n/2$ are **negative** frequencies $k - n$: $-3, -2, -1$; the bin $k = n/2$ is reported as $-4$.
+      3. B ignores negative frequencies. C is the `fftshift`-ed order, used only for display. D returns sample times, not frequencies.
+      4. So the answer is **A**.
+
+  - id: q100
+    lesson: 8
+    level: basic
+    type: multi
+    q: |
+      Which statements about the DFT and `np.fft` are true? Select all that apply.
+    options:
+      - 'The FFT is less accurate than multiplying by the DFT matrix'
+      - '`np.fft.fft` puts no factor on the forward transform and $1/n$ on the inverse'
+      - 'For a real signal, $X_{n-k} = \overline{X_k}$, so half of the spectrum is redundant'
+      - '`np.fft.rfft` of 8 real samples returns 5 values'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: the FFT's rounding error grows like $\varepsilon\log n$, and the lesson's timing run showed it *more* accurate than the matrix product, as well as much faster.
+      2. B is true: that is NumPy's convention.
+      3. C is true: conjugate symmetry of the DFT of real data.
+      4. D is true: `rfft` returns $k = 0, \dots, n/2$, that is $8/2 + 1 = 5$ values.
+      5. So the answer is **B, C, D**.
+
+  - id: q101
+    lesson: 8
+    level: intermediate
+    type: single
+    q: |
+      You sample $3\sin(2\pi \cdot 50\,t)$ at 1000 Hz for exactly 1 s ($n = 1000$) and compute `np.fft.fft`. What is $|X_k|$ in the 50 Hz bin?
+    options:
+      - '3'
+      - '3000'
+      - '1500'
+      - '750'
+    answer: C
+    solution: |
+      1. The lesson's table: a sine $A\sin(2\pi ft)$ that fits a whole number of cycles gives $|X_k| = An/2$ in bin $f$.
+      2. $3 \times 1000/2 = 1500$ (the other 1500 sits in the $-50$ Hz bin). Running the code gives $1500.0$ up to rounding.
+      3. To read the amplitude back, scale by $2/n$: $2 \times 1500/1000 = 3$.
+      4. A forgets that `np.fft` has no $1/n$ on the forward transform. B forgets that the energy splits between $+50$ and $-50$ Hz. D halves twice.
+      5. So the answer is **C**.
+
+  - id: q102
+    lesson: 8
+    level: basic
+    type: multi
+    q: |
+      Which statements about spectral leakage are true? Select all that apply.
+    options:
+      - 'A tone that fits a whole number of cycles into the record produces no leakage'
+      - 'A Hann window, which goes to zero at both ends, removes the jump in the periodic extension and greatly reduces leakage'
+      - 'A window makes spectral peaks narrower'
+      - 'Without a window, leakage from a strong tone falls off only like $1/|f - f_0|$'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: then the periodic extension of the record has no jump. (The lesson notes 50 Hz in 1 s would have been such a lucky case.)
+      2. B is true: in the lesson's example the window lowered the leakage near 80 Hz from about $8 \times 10^{-3}$ to about $10^{-5}$.
+      3. C is false: the price of a window is a *wider* peak, about twice as wide for Hann.
+      4. D is true: that slow decay is what buried the weak line.
+      5. So the answer is **A, B, D**.
+
+  - id: q103
+    lesson: 8
+    level: intermediate
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      print(np.fft.fft([1.0, 2.0, 3.0, 4.0]))
+    options:
+      - '`[10.+0.j -2.-2.j -2.+0.j -2.+2.j]`'
+      - '`[10.+0.j  2.+2.j  2.+0.j  2.-2.j]`'
+      - '`[10.+0.j -2.+2.j -2.+0.j -2.-2.j]`'
+      - '`[ 2.5+0.j  -0.5+0.5j -0.5+0.j  -0.5-0.5j]`'
+    answer: C
+    solution: |
+      1. With $n = 4$, $e^{-2\pi i k j/4} = (-i)^{jk}$.
+      2. $X_0 = 1 + 2 + 3 + 4 = 10$.
+      3. $X_1 = 1 + 2(-i) + 3(-1) + 4(i) = (1 - 3) + (-2 + 4)i = -2 + 2i$.
+      4. $X_2 = 1 - 2 + 3 - 4 = -2$.
+      5. $X_3 = \overline{X_1} = -2 - 2i$, by conjugate symmetry of a real signal.
+      6. A uses the $+$ sign in the exponent (that is the inverse transform's sign, without its $1/n$). B gets the signs of the real parts wrong. D divides by $n$, which `np.fft.fft` does not do.
+      7. So the answer is **C**.
+
+  - id: q104
+    lesson: 8
+    level: intermediate
+    type: multi
+    q: |
+      Sampled at 100 Hz (Nyquist frequency 50 Hz), which pure tones show up at **45 Hz** in the spectrum? Select all that apply.
+    options:
+      - '55 Hz'
+      - '145 Hz'
+      - '105 Hz'
+      - '245 Hz'
+      - '195 Hz'
+    answer: [A, B, D]
+    solution: |
+      1. At the sample times, frequency $f$ is indistinguishable from $f \pm 100$ Hz and from $-f$. Fold any frequency into $[0, 50]$ by subtracting multiples of 100 and taking the absolute value.
+      2. A: $|55 - 100| = 45$. Yes.
+      3. B: $145 - 100 = 45$. Yes.
+      4. C: $105 - 100 = 5$. It appears at 5 Hz.
+      5. D: $245 - 200 = 45$. Yes.
+      6. E: $|195 - 200| = 5$. It appears at 5 Hz.
+      7. Running `rfft` on each tone confirms peaks at 45, 45, 5, 45 and 5 Hz.
+      8. So the answer is **A, B, D**.
+
+  - id: q105
+    lesson: 8
+    level: intermediate
+    type: single
+    q: |
+      You convolve a 1000-sample signal with a 50-sample instrument response using FFTs. To get the **linear** (not circular) convolution, to what length must both signals at least be zero-padded?
+    options:
+      - '1049'
+      - '1000'
+      - '1050'
+      - '2000'
+    answer: A
+    solution: |
+      1. The linear convolution of lengths $n_a$ and $n_b$ has $n_a + n_b - 1$ samples: $1000 + 50 - 1 = 1049$.
+      2. The FFT computes **circular** convolution of whatever length it is given; any length of at least 1049 keeps the tail from wrapping onto the beginning.
+      3. B (no padding) is the lesson's broken example: the first 49 samples come out wrong. C would also work but is not the minimum. D works too but wastes effort.
+      4. So the answer is **A**.
+
+  - id: q106
+    lesson: 8
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the radix-2 Cooley–Tukey FFT are true? Select all that apply.
+    options:
+      - 'Library FFTs such as `np.fft` only work when $n$ is a power of 2'
+      - 'With $m = n/2$, $X_k = E_k + \omega_n^kO_k$ and $X_{k+m} = E_k - \omega_n^kO_k$, where $E$ and $O$ are DFTs of the even and odd samples'
+      - 'The step uses $\omega_n^{k+m} = -\omega_n^k$'
+      - 'There are $\log_2 n$ levels, each costing $O(n)$, for a total of $O(n\log n)$'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: libraries also split by factors 3, 5, 7, ... and handle large primes with special algorithms; they are merely fastest when $n$ has small prime factors (`next_fast_len`).
+      2. B is the butterfly formula.
+      3. C is true: $\omega_n^{m} = e^{-\pi i} = -1$, which is why the same products $\omega_n^kO_k$ serve both halves.
+      4. D is true: halving down to length 1 takes $\log_2 n$ levels of $n/2$ butterflies each.
+      5. So the answer is **B, C, D**.
+
+  - id: q107
+    lesson: 8
+    level: advanced
+    type: single
+    q: |
+      What does this print?
+    code: |
+      import numpy as np
+      a = np.array([1.0, 2.0, 3.0])
+      b = np.array([1.0, 1.0, 0.0])
+      print(np.round(np.fft.ifft(np.fft.fft(a) * np.fft.fft(b)).real, 6))
+    options:
+      - '`[1. 3. 5.]`'
+      - '`[4. 3. 5.]`'
+      - '`[1. 3. 5. 3.]`'
+      - '`[4. 3. 5. 3.]`'
+    answer: B
+    solution: |
+      1. Multiplying length-3 DFTs and inverting gives the **circular** convolution $c_j = \sum_\ell a_\ell b_{(j - \ell) \bmod 3}$, of length 3.
+      2. $c_0 = a_0b_0 + a_1b_2 + a_2b_1 = 1 + 0 + 3 = 4$.
+      3. $c_1 = a_0b_1 + a_1b_0 + a_2b_2 = 1 + 2 + 0 = 3$.
+      4. $c_2 = a_0b_2 + a_1b_1 + a_2b_0 = 0 + 2 + 3 = 5$.
+      5. The linear convolution is `[1, 3, 5, 3]` (C); its last sample, 3, has wrapped around onto the first, $1 + 3 = 4$.
+      6. A is the first three samples of the linear convolution, as if nothing wrapped. C and D have length 4, but the inverse FFT of a length-3 product has length 3.
+      7. So the answer is **B**.
+
+  - id: q108
+    lesson: 8
+    level: advanced
+    type: single
+    q: |
+      The periodic heat equation $u_t = Du_{xx}$ on $[0, 2\pi)$ with $D = 0.5$ starts from $u = \sin x + \sin 3x$. Solving it exactly in Fourier space, what are the amplitudes of the two modes at $t = 1$?
+    options:
+      - '$\sin x$: $e^{-0.5} \approx 0.607$; $\sin 3x$: $e^{-4.5} \approx 0.011$'
+      - '$\sin x$: $e^{-0.5} \approx 0.607$; $\sin 3x$: $e^{-1.5} \approx 0.223$'
+      - '$\sin x$: $e^{-1} \approx 0.368$; $\sin 3x$: $e^{-9} \approx 1.2 \times 10^{-4}$'
+      - 'Both stay at 1, because the FFT method conserves amplitude'
+    answer: A
+    solution: |
+      1. In Fourier space each mode obeys $\hat u_t = -D\kappa^2\hat u$, so $\hat u(t) = e^{-D\kappa^2t}\hat u(0)$, exact for any $t$.
+      2. $\kappa = 1$: $e^{-0.5 \cdot 1 \cdot 1} = e^{-0.5} \approx 0.607$.
+      3. $\kappa = 3$: $e^{-0.5 \cdot 9 \cdot 1} = e^{-4.5} \approx 0.0111$. High wavenumbers die much faster: this separation of time scales is what made the heat equation stiff in lesson 5.
+      4. B forgets to square $\kappa$. C uses $D = 1$. D confuses the heat equation with the free Schrödinger equation, whose modes only change phase.
+      5. So the answer is **A**.
+
+  - id: q109
+    lesson: 8
+    level: advanced
+    type: multi
+    q: |
+      Which statements about solving the periodic Poisson equation $\nabla^2\varphi = f$ with the FFT are true? Select all that apply.
+    options:
+      - 'A periodic solution exists only if $f$ has zero mean'
+      - '$\varphi$ is defined only up to a constant, so the code sets the $\boldsymbol\kappa = 0$ coefficient to zero'
+      - 'For a right-hand side made of one Fourier mode that the grid resolves, the answer is exact to rounding'
+      - 'The same plain FFT solver also works for grounded walls ($\varphi = 0$ on the boundary)'
+      - 'On an $n \times n$ grid the solve costs $O(n^2\log n)$: two FFTs and a division'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: the $\boldsymbol\kappa = 0$ equation reads $0 \cdot \hat\varphi_0 = \hat f_0$, which needs $\hat f_0 = 0$ (total charge zero, or a neutralising background).
+      2. B is true: $\hat\varphi_0$ is undetermined, so the code chooses zero mean (after replacing $|\boldsymbol\kappa|^2 = 0$ by 1 to avoid $0/0$).
+      3. C is true: the lesson's single-mode test gave an error of about $10^{-18}$.
+      4. D is false: the plain FFT assumes periodicity. Simple walls need sine or cosine transforms instead.
+      5. E is true, faster than any sparse direct solver, but only for these simple geometries.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q110
+    lesson: 8
+    level: advanced
+    type: single
+    q: |
+      For a transform of length $n = 2^{20} \approx 10^6$, by about what factor does the operation count $n\log_2 n$ of the FFT beat the $n^2$ of the direct DFT?
+    options:
+      - 'About 20'
+      - 'About $10^6$'
+      - 'About 52,000'
+      - 'About $10^{12}$'
+    answer: C
+    solution: |
+      1. The ratio is $\dfrac{n^2}{n\log_2 n} = \dfrac{n}{\log_2 n} = \dfrac{2^{20}}{20} = \dfrac{1{,}048{,}576}{20} \approx 52{,}000$.
+      2. That is the difference between the lesson's "about an hour" and "a few milliseconds" (constants and hardware aside).
+      3. A is $\log_2 n$ itself. B is $n$, forgetting the $\log_2 n$ in the FFT's cost. D is $n^2$, the direct operation count, not a ratio.
+      4. So the answer is **C**.

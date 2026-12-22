@@ -1,0 +1,2135 @@
+module: sec-311
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Classical ciphers and why they break
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Encrypt `HELLO` with the shift (Caesar) cipher and key $k = 3$, numbering A = 0, ..., Z = 25 and using $c_i = (m_i + k) \bmod 26$.
+    options:
+      - '`EBIIL`'
+      - '`LIPPS`'
+      - '`KHOOR`'
+      - '`KHOOU`'
+    answer: C
+    solution: |
+      1. Shift each letter forward by 3 places: H (7) becomes 10 = K, E (4) becomes 7 = H, L (11) becomes 14 = O twice, O (14) becomes 17 = R.
+      2. The ciphertext is `KHOOR`.
+      3. A shifts backwards by 3, which is decryption, not encryption. B shifts by 4. D shifts the last letter by 6 instead of 3, an arithmetic slip.
+      4. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements agree with Kerckhoffs's principle? Select all that apply.
+    options:
+      - 'A cipher should stay secure even if the attacker knows the algorithm.'
+      - 'A key is easier to replace than an algorithm when it leaks, so only the key should need to be secret.'
+      - 'Keeping the algorithm secret is the main source of a cipher''s security.'
+      - 'Publishing an algorithm lets experts look for weaknesses before the enemy does.'
+    answer: [A, B, D]
+    solution: |
+      1. Kerckhoffs's principle: the cipher must stay secure when everything except the key is public. A states exactly this.
+      2. B is one of the practical reasons the lesson gives: a short key is easy to change, an algorithm built into hardware and software is not.
+      3. D is the other reason: public algorithms are studied by many experts, so weaknesses are found early.
+      4. C is the opposite of the principle ("security through obscurity"), which the lesson calls insecurity that nobody has looked at yet.
+      5. So the answer is **A, B and D**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about the standard attack models are correct? Select all that apply.
+    options:
+      - 'In a known-plaintext attack the attacker has plaintext–ciphertext pairs but did not choose the plaintexts.'
+      - 'In a chosen-plaintext attack the attacker obtains encryptions of plaintexts of their choice.'
+      - 'In a chosen-ciphertext attack the attacker may ask for the decryption of the target ciphertext itself.'
+      - 'Ciphertext-only is the weakest attacker of the four.'
+      - 'A cipher that resists ciphertext-only attack automatically resists chosen-plaintext attack.'
+    answer: [A, B, D]
+    solution: |
+      1. A: known plaintext means the pairs are given (weather reports, file headers), not chosen. Correct.
+      2. B: that is the definition of chosen plaintext. Correct.
+      3. C is wrong: the decryption oracle answers anything **except** the target, otherwise the game would be trivial.
+      4. D: the table lists the models from weakest (ciphertext-only) to strongest (chosen-ciphertext). Correct.
+      5. E is wrong: a stronger attacker can break a cipher that a weaker one cannot, so resisting the weakest attacker says nothing about the stronger ones.
+      6. So the answer is **A, B and D**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      How many keys does the monoalphabetic substitution cipher on the 26-letter alphabet have, roughly, as a power of 2?
+    options:
+      - '$2^{26}$'
+      - '$2^{5}$'
+      - '$2^{128}$'
+      - '$2^{88}$'
+    answer: D
+    solution: |
+      1. A key is a permutation of 26 letters, so there are $26! \approx 4.03 \times 10^{26}$ keys.
+      2. $\log_2(26!) \approx 88.4$, so $26! \approx 2^{88}$.
+      3. A is the number of subsets of the alphabet, not of permutations. C is the modern target for a key space, which $26!$ falls short of. B is about the number of keys of a shift cipher ($26 \approx 2^{4.7}$).
+      4. So the answer is **D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      The affine cipher encrypts $x \mapsto (a x + b) \bmod 26$, with $\gcd(a, 26) = 1$ and $0 \le b < 26$. How many keys $(a, b)$ are there?
+    options:
+      - '676'
+      - '26'
+      - '312'
+      - '338'
+    answer: C
+    solution: |
+      1. The valid $a$ are the numbers in $0..25$ coprime to $26 = 2 \cdot 13$: there are $\varphi(26) = 12$ of them (the odd numbers except 13).
+      2. $b$ can be any of 26 values, so there are $12 \times 26 = 312$ keys.
+      3. A counts all $26 \times 26$ pairs, including $a$ that share a factor with 26, for which encryption is not one-to-one. B counts only the shifts. D uses 13 values of $a$ (all odd numbers, wrongly including 13).
+      4. So the answer is **C**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      A long ciphertext has index of coincidence about 0.038. Which of these could have produced it? Select all that apply.
+    options:
+      - 'Uniformly random letters'
+      - 'A Vigenère encryption of English with a long random key'
+      - 'A substitution-cipher encryption of English'
+      - 'English plaintext'
+    answer: [A, B]
+    solution: |
+      1. The IC is the chance that two letters picked at random are equal. For uniform letters it is $1/26 \approx 0.038$, so A fits.
+      2. Vigenère with a long key mixes many shifts and flattens the histogram, pushing the IC towards $1/26$, so B fits.
+      3. A substitution only relabels letters, so the multiset of counts and the IC stay at the English value of about 0.066: C does not fit.
+      4. English plaintext itself has IC about 0.066: D does not fit.
+      5. So the answer is **A and B**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      With the affine cipher and key $(a, b) = (5, 8)$, what does the letter H encrypt to?
+    options:
+      - '`R`'
+      - '`Q`'
+      - '`P`'
+      - '`M`'
+    answer: A
+    solution: |
+      1. H is letter number 7.
+      2. Compute $5 \cdot 7 + 8 = 43$, and $43 \bmod 26 = 17$.
+      3. Letter 17 is R (A = 0, ..., Q = 16, R = 17).
+      4. B is off by one (letter 16). C forgets to add $b$ correctly ($35 + 6$). D adds the key parts without multiplying: $7 + 5 = 12$ = M.
+      5. So the answer is **A**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A text of 10 letters has observed counts $O = (6, 4)$ for two letter classes whose expected counts are $E = (5, 5)$. What is Pearson's statistic $\chi^2 = \sum (O_i - E_i)^2 / E_i$?
+    options:
+      - '2'
+      - '0.2'
+      - '0'
+      - '0.4'
+    answer: D
+    solution: |
+      1. First class: $(6 - 5)^2 / 5 = 1/5 = 0.2$.
+      2. Second class: $(4 - 5)^2 / 5 = 1/5 = 0.2$.
+      3. Sum: $\chi^2 = 0.4$.
+      4. A forgets to divide by $E_i$ ($1 + 1$). B counts only one class. C sums the signed differences $(+1) + (-1)$ without squaring.
+      5. So the answer is **D**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which values of $a$ give a valid affine cipher $x \mapsto (a x + b) \bmod 26$? Select all that apply.
+    options:
+      - '$a = 13$'
+      - '$a = 7$'
+      - '$a = 4$'
+      - '$a = 25$'
+      - '$a = 11$'
+    answer: [B, D, E]
+    solution: |
+      1. Encryption is one-to-one exactly when $\gcd(a, 26) = 1$, so $a$ must be odd and not 13.
+      2. A: $\gcd(13, 26) = 13$; for example A (0) and C (2) both map to $b$, because $13 \cdot 2 = 26 \equiv 0$. Invalid.
+      3. B: $\gcd(7, 26) = 1$, inverse 15 ($7 \cdot 15 = 105 = 4 \cdot 26 + 1$). Valid.
+      4. C: $\gcd(4, 26) = 2$; $x$ and $x + 13$ give the same letter. Invalid.
+      5. D: $25 \equiv -1$, its own inverse. Valid. E: $\gcd(11, 26) = 1$, inverse 19. Valid.
+      6. So the answer is **B, D and E**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What is the index of coincidence $\mathrm{IC} = \sum n_i(n_i - 1) / (N(N-1))$ of the text `AABBC`?
+    options:
+      - '0.4'
+      - '0.2'
+      - '0.36'
+      - '0.066'
+    answer: B
+    solution: |
+      1. Counts: $n_A = 2$, $n_B = 2$, $n_C = 1$, and $N = 5$.
+      2. Numerator: $2 \cdot 1 + 2 \cdot 1 + 1 \cdot 0 = 4$. Denominator: $5 \cdot 4 = 20$.
+      3. $\mathrm{IC} = 4 / 20 = 0.2$.
+      4. A divides by $N(N-1)/2 = 10$, mixing ordered and unordered pairs. C uses $\sum n_i^2 / N^2 = 9/25$, which draws with replacement, so a letter can be "paired" with itself. D is the English value, which a 5-letter text has no reason to match.
+      5. So the answer is **B**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Encrypt `ATTACK` with the Vigenère cipher and key `LEMON` ($c_i = (m_i + k_{i \bmod L}) \bmod 26$).
+    options:
+      - '`LXFOPV`'
+      - '`LXFOPK`'
+      - '`LFXOPV`'
+      - '`PXFOLV`'
+    answer: A
+    solution: |
+      1. Pair the letters with the key, repeating it: A+L, T+E, T+M, A+O, C+N, K+L.
+      2. A (0) + L (11) = 11 = L. T (19) + E (4) = 23 = X. T (19) + M (12) = 31 mod 26 = 5 = F.
+      3. A (0) + O (14) = 14 = O. C (2) + N (13) = 15 = P. K (10) + L (11) = 21 = V.
+      4. Result: `LXFOPV`. B forgets to wrap the key round for the sixth letter. C swaps the two key letters E and M. D swaps the first and fifth letters.
+      5. So the answer is **A**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      def shift(text, k):
+          return "".join(chr((ord(ch) - 65 + k) % 26 + 65) if "A" <= ch <= "Z" else ch
+                         for ch in text.upper())
+
+      print(shift("Zoo 9!", 3))
+    options:
+      - '`Crr 9!`'
+      - '`CRR 9!`'
+      - '`]RR 9!`'
+      - '`CRR <!`'
+    answer: B
+    solution: |
+      1. `text.upper()` turns `"Zoo 9!"` into `"ZOO 9!"`, so the output is all upper case.
+      2. `Z`: `ord("Z") - 65 = 25`, `25 + 3 = 28`, `28 % 26 = 2`, `chr(67)` is `C`.
+      3. `O`: `14 + 3 = 17`, `chr(82)` is `R`, twice.
+      4. Space, `9` and `!` fail the test `"A" <= ch <= "Z"` and are copied unchanged.
+      5. The output is `CRR 9!`. A forgets the upper-casing. C forgets `% 26`, giving `chr(93)` = `]`. D shifts the digit, which the code does not do.
+      6. So the answer is **B**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      In a Vigenère ciphertext, three repeated trigrams appear at distances 15, 35 and 50 letters apart. By Kasiski's method, what is the largest key length consistent with all three repeats?
+    options:
+      - '10'
+      - '15'
+      - '5'
+      - '100'
+    answer: C
+    solution: |
+      1. If a plaintext word repeats at the same key position, the distance between the repeats is a multiple of the key length $L$.
+      2. So $L$ must divide 15, 35 and 50, hence divide $\gcd(15, 35, 50) = 5$.
+      3. The largest such length is 5 (the only other candidate is 1, which would be a plain shift cipher).
+      4. A divides 50 but not 15 or 35. B divides 15 but not 35 or 50. D is a common multiple, but key lengths must be divisors, not multiples, of the distances.
+      5. So the answer is **C**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      You split a Vigenère ciphertext into $L$ columns for $L = 1, \dots, 24$. The average column IC is about 0.066 for $L = 7$, 14 and 21, and about 0.04 for every other $L$. Which conclusions are justified? Select all that apply.
+    options:
+      - 'The key length is most likely 7.'
+      - 'The key length is most likely 21, because it gives English-like columns too.'
+      - 'With $L = 14$, every column is still encrypted with a single shift.'
+      - 'With $L = 7$, each column can be broken separately as a shift cipher using $\chi^2$.'
+      - 'The key must consist of 7 different letters.'
+    answer: [A, C, D]
+    solution: |
+      1. Columns have English-like IC exactly when each contains a single shift, which happens when $L$ is a multiple of the true key length. The smallest such value, 7, is the key length: A is justified.
+      2. B is the mistake the lesson warns about: multiples of the true length also give good columns, so pick the smallest.
+      3. C: with $L = 14$, column $j$ holds positions $j, j + 14, \dots$, all shifted by key letter $j \bmod 7$, so each is a single shift. Justified.
+      4. D: each of the 7 columns is a shift cipher, which $\chi^2$ breaks. Justified.
+      5. E is not justified: a key such as `LEMONLE` has length 7 with repeated letters; the IC test measures length, not distinctness.
+      6. So the answer is **A, C and D**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      An affine cipher $x \mapsto (a x + b) \bmod 26$ sends E to Y and N to T. What is the key $(a, b)$?
+    options:
+      - '$(11, 6)$'
+      - '$(5, 8)$'
+      - '$(11, 20)$'
+      - '$(15, 6)$'
+    answer: A
+    solution: |
+      1. In numbers: $4a + b \equiv 24$ and $13a + b \equiv 19 \pmod{26}$.
+      2. Subtract to remove $b$: $(4 - 13)a \equiv 24 - 19$, that is $17a \equiv 5$ (since $-9 \equiv 17$).
+      3. $\gcd(17, 26) = 1$ and $17^{-1} \equiv 23$ because $17 \cdot 23 = 391 = 15 \cdot 26 + 1$. So $a \equiv 5 \cdot 23 = 115 \equiv 11$.
+      4. Then $b \equiv 24 - 4 \cdot 11 = -20 \equiv 6$. Check: N gives $13 \cdot 11 + 6 = 149 \equiv 19$ = T.
+      5. B is the key from the lesson's exercise (E to C, T to Z), not this one. C uses $b = 24 - 4 = 20$, forgetting to multiply by $a$. D uses 15, which is $7^{-1}$, a wrong inverse.
+      6. So the answer is **A**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Each rule below encrypts a letter $x \in \{0, \dots, 25\}$ with a key $k \in \{0, \dots, 25\}$. Which rules are correct ciphers, meaning every ciphertext letter decrypts uniquely for every key? Select all that apply.
+    options:
+      - '$x \mapsto (x + k) \bmod 26$'
+      - '$x \mapsto (3x + k) \bmod 26$'
+      - '$x \mapsto (x^2 + k) \bmod 26$'
+      - '$x \mapsto (13x + k) \bmod 26$'
+      - '$x \mapsto (25x + k) \bmod 26$'
+    answer: [A, B, E]
+    solution: |
+      1. Correctness needs encryption to be one-to-one for each key; adding $k$ never matters, so look at the part in $x$.
+      2. A is the shift cipher: a bijection. B is affine with $\gcd(3, 26) = 1$ (inverse 9): a bijection.
+      3. C fails: $1^2 = 1$ and $25^2 = 625 = 24 \cdot 26 + 1 \equiv 1$, so B and Z encrypt to the same letter and decryption is ambiguous.
+      4. D fails: $13 \cdot 0 \equiv 13 \cdot 2 \equiv 0$, so A and C collide; only two values $\{0, 13\}$ are ever produced before adding $k$.
+      5. E is affine with $25 \equiv -1$, which is invertible (its own inverse): a bijection.
+      6. So the answer is **A, B and E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Perfect secrecy and stream ciphers
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What is $1011 \oplus 0110$ (bitwise XOR of 4-bit strings)?
+    options:
+      - '$1111$'
+      - '$0010$'
+      - '$1101$'
+      - '$0001$'
+    answer: C
+    solution: |
+      1. XOR each position: $1 \oplus 0 = 1$, $0 \oplus 1 = 1$, $1 \oplus 1 = 0$, $1 \oplus 0 = 1$.
+      2. The result is $1101$.
+      3. A is the bitwise OR. B is the bitwise AND. D is $1011 + 0110 = 10001$ in binary with the carry dropped (ordinary addition, not addition modulo 2 per bit).
+      4. So the answer is **C**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A one-time pad encrypts the byte `0x4D` (the letter M) with the key byte `0xA5`. What is the ciphertext byte?
+    options:
+      - '`0xF2`'
+      - '`0x05`'
+      - '`0xED`'
+      - '`0xE8`'
+    answer: D
+    solution: |
+      1. In binary, `0x4D` = `0100 1101` and `0xA5` = `1010 0101`.
+      2. XOR: `0100 ^ 1010 = 1110` (E) and `1101 ^ 0101 = 1000` (8), so the result is `0xE8`.
+      3. Decryption checks it: `0xE8 ^ 0xA5 = 0x4D`.
+      4. A is the sum `0x4D + 0xA5 = 0xF2` (no carry out), not the XOR. C is the bitwise OR. B is the bitwise AND.
+      5. So the answer is **D**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements are definitions of perfect secrecy, or equivalent to it, as shown in the lesson? Select all that apply.
+    options:
+      - 'For every message distribution, $\Pr[M = m \mid C = c] = \Pr[M = m]$ whenever $\Pr[C = c] > 0$.'
+      - 'For all messages $m_0, m_1$ and every ciphertext $c$, $\Pr_K[E_K(m_0) = c] = \Pr_K[E_K(m_1) = c]$.'
+      - 'The ciphertext hides the length of the message.'
+      - 'No attacker can compute the key from one ciphertext.'
+    answer: [A, B]
+    solution: |
+      1. A is Shannon's definition: seeing $c$ does not change the attacker's beliefs about $M$.
+      2. B is the perfect-indistinguishability form, proved equivalent with Bayes' rule.
+      3. C is wrong: perfect secrecy is defined for messages of one fixed length; the one-time pad reveals the length.
+      4. D is much weaker: a cipher can hide its key and still leak the message (a substitution cipher's key is hard to compute from a short text, yet frequencies leak).
+      5. So the answer is **A and B**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      A cipher uses 80-bit keys to encrypt 100-bit messages. Which conclusions follow from Shannon's key-length theorem and its proof? Select all that apply.
+    options:
+      - 'It cannot be perfectly secret.'
+      - 'For a ciphertext $c$, some message cannot be the decryption of $c$ under any key.'
+      - 'It is insecure in practice.'
+      - 'At most $2^{80}$ messages are consistent with any one ciphertext.'
+    answer: [A, B, D]
+    solution: |
+      1. Perfect secrecy needs $|\mathcal{K}| \ge |\mathcal{M}|$, but $2^{80} < 2^{100}$: A follows.
+      2. The proof: $c$ decrypts to at most $|\mathcal{K}| = 2^{80}$ messages, so D follows, and since there are $2^{100}$ messages, some message is ruled out by $c$: B follows.
+      3. C does not follow. Failing perfect secrecy only says the ciphertext carries *some* information in principle; practical security is a separate, computational question (modern ciphers all fail perfect secrecy).
+      4. So the answer is **A, B and D**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      In ASCII, a space is `0x20`. What is `ord("A") ^ 0x20` as a character?
+    options:
+      - '`a`'
+      - '`A`'
+      - '`!`'
+      - '`B`'
+    answer: A
+    solution: |
+      1. `ord("A")` is `0x41` = `0100 0001`.
+      2. XOR with `0x20` = `0010 0000` sets bit 5, giving `0110 0001` = `0x61`, which is `a`.
+      3. This is why, in $m_1 \oplus m_2$, a letter usually means one message had a space there: XOR with a space flips the case.
+      4. B would need XOR with 0. C is `0x21`, which is `0x01 ^ 0x20`. D is `0x42`, which would need XOR with `0x03`.
+      5. So the answer is **A**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      You need a one-time pad key in Python. Which sources are appropriate? Select all that apply.
+    options:
+      - '`secrets.token_bytes(n)`'
+      - '`os.urandom(n)`'
+      - '`random.getrandbits(8 * n)`'
+      - 'SHA-256 of the current time in nanoseconds'
+    answer: [A, B]
+    solution: |
+      1. A and B draw from the operating system's cryptographic random number generator, which is what a key needs.
+      2. C uses Python's Mersenne Twister: 624 outputs of 32 bits determine all later ones, so it is predictable.
+      3. D is deterministic from a guessable input: an attacker can try the few billion plausible timestamps.
+      4. So the answer is **A and B**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Two messages were encrypted with the same pad. At one position the ciphertext bytes are $c_1 = $ `0x3C` and $c_2 = $ `0x2A`, and you know that $m_1$ has `a` (`0x61`) there. What is $m_2$ at that position?
+    options:
+      - '`0x16`'
+      - '`0x5D`, the character `]`'
+      - '`0x4B`, the character `K`'
+      - '`0x77`, the character `w`'
+    answer: D
+    solution: |
+      1. With a reused pad, $c_1 \oplus c_2 = m_1 \oplus m_2$, so $m_2 = c_1 \oplus c_2 \oplus m_1$.
+      2. `0x3C ^ 0x2A = 0x16`.
+      3. `0x16 ^ 0x61 = 0x77`, which is `w`.
+      4. A stops at $c_1 \oplus c_2 = m_1 \oplus m_2$. B is `0x3C ^ 0x61`, which is the key byte $k = c_1 \oplus m_1$, not $m_2$. C is `0x2A ^ 0x61`, which XORs $m_1$ into the wrong ciphertext and means nothing.
+      5. So the answer is **D**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A one-time-pad ciphertext encrypts `PAY 0100`. Without the key, the attacker wants the receiver to read `PAY 9100`. What must they XOR into the ciphertext byte that encrypts the digit `0`?
+    options:
+      - '`0x39`'
+      - '`0x09`'
+      - '`0x30`'
+      - 'Nothing works without the key.'
+    answer: B
+    solution: |
+      1. The receiver computes $c \oplus k$. Replacing $c$ by $c \oplus \Delta$ gives $m \oplus \Delta$.
+      2. To turn `0` (`0x30`) into `9` (`0x39`), use $\Delta = $ `0x30 ^ 0x39 = 0x09`.
+      3. This is malleability: the pad gives no integrity.
+      4. A XORs in the target character itself: `0x30 ^ 0x39 = 0x09`, a tab, not `9`. C XORs in the old character: `0x30 ^ 0x30 = 0x00`. D is wrong because XOR edits need no key.
+      5. So the answer is **B**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A distinguisher outputs 1 with probability 0.45 on outputs of a generator $G$ and with probability 0.60 on truly random strings. What is its advantage?
+    options:
+      - '0.15'
+      - '-0.15'
+      - '0.45'
+      - '1.05'
+    answer: A
+    solution: |
+      1. $\mathrm{Adv} = \bigl|\Pr[A(G(S)) = 1] - \Pr[A(R) = 1]\bigr| = |0.45 - 0.60|$.
+      2. That is $0.15$. A distinguisher that says 1 *less* often on $G$'s output is just as useful: flip its answer.
+      3. B forgets the absolute value. C reports one probability only. D adds the probabilities.
+      4. So the answer is **A**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      An LFSR has 4-bit state $s_0 s_1 s_2 s_3 = 1001$ and feedback $s_{t+4} = s_t \oplus s_{t+1}$. At each step it outputs $s_0$, shifts left and appends the feedback bit. What are its first 8 output bits?
+    options:
+      - '`1001 0011`'
+      - '`1001 1010`'
+      - '`1001 1101`'
+      - '`1001 0110`'
+    answer: B
+    solution: |
+      1. The first four outputs are the initial state: `1001`.
+      2. $s_4 = s_0 \oplus s_1 = 1 \oplus 0 = 1$. $s_5 = s_1 \oplus s_2 = 0 \oplus 0 = 0$.
+      3. $s_6 = s_2 \oplus s_3 = 0 \oplus 1 = 1$. $s_7 = s_3 \oplus s_4 = 1 \oplus 1 = 0$.
+      4. Output: `1001 1010` (running the lesson's `lfsr` function with `taps=[0, 1]` gives the same).
+      5. A, C and D get one or more recurrence bits wrong, for example by XORing the wrong positions or forgetting that $s_4$ is used in $s_7$.
+      6. So the answer is **B**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      A stream cipher computes the keystream as $G(k, \text{nonce})$. Which statements are true? Select all that apply.
+    options:
+      - 'The nonce may be sent in the clear.'
+      - 'A nonce must never repeat under the same key.'
+      - 'The nonce must be kept as secret as the key.'
+      - 'Reusing a nonce gives the attacker $m_1 \oplus m_2$.'
+      - 'The stream cipher makes it impossible to modify messages undetected.'
+    answer: [A, B, D]
+    solution: |
+      1. A: the nonce only makes keystreams differ; security rests on the key, so it is public.
+      2. B and D: a repeated nonce repeats the keystream, and $c_1 \oplus c_2 = m_1 \oplus m_2$, a two-time pad.
+      3. C is wrong: secrecy of the nonce is not needed.
+      4. E is wrong: stream ciphers are malleable like the pad; integrity needs a MAC.
+      5. So the answer is **A, B and D**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      def xor(a, b):
+          return bytes(x ^ y for x, y in zip(a, b))
+
+      k = bytes([7, 1, 2, 9, 4])
+      c1 = xor(b"hello", k)
+      c2 = xor(b"world", k)
+      print(xor(c1, c2) == xor(b"hello", b"world"), xor(xor(c1, c2), b"hello"))
+    options:
+      - '`False b''world''`'
+      - '`True b''hello''`'
+      - '`True b''world''`'
+      - '`True` followed by 5 random-looking bytes'
+    answer: C
+    solution: |
+      1. `c1 = hello ^ k` and `c2 = world ^ k` (byte by byte).
+      2. `xor(c1, c2)` = `hello ^ k ^ world ^ k` = `hello ^ world`, since `k ^ k = 0`. The comparison prints `True`.
+      3. `xor(hello ^ world, hello)` = `world`, so the second value is `b'world'`.
+      4. A wrongly expects the key to survive the XOR. B confuses which message is recovered. D expects key material, but the key cancels completely.
+      5. So the answer is **C**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A one-bit "pad" uses a faulty key: $\Pr[K = 1] = 0.75$, $\Pr[K = 0] = 0.25$. The message bit is uniform, $\Pr[M = 0] = \Pr[M = 1] = 0.5$, and $C = M \oplus K$. You observe $C = 1$. What is $\Pr[M = 0 \mid C = 1]$?
+    options:
+      - '0.5'
+      - '0.25'
+      - '0.75'
+      - '1'
+    answer: C
+    solution: |
+      1. $C = 1$ happens when $M = 0, K = 1$ (probability $0.5 \cdot 0.75 = 0.375$) or $M = 1, K = 0$ (probability $0.5 \cdot 0.25 = 0.125$).
+      2. So $\Pr[C = 1] = 0.5$, and by Bayes $\Pr[M = 0 \mid C = 1] = 0.375 / 0.5 = 0.75$.
+      3. The posterior differs from the prior 0.5, so this pad is **not** perfectly secret: the proof needs a uniform key.
+      4. A is the answer for a uniform key. B is $\Pr[M = 1 \mid C = 1]$. D would need a key that is always 1.
+      5. So the answer is **C**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which of these ciphers are perfectly secret? Select all that apply.
+    options:
+      - 'A shift cipher used to encrypt a single letter, with the key uniform on $\{0, \dots, 25\}$'
+      - 'A one-time pad on $n$-bit strings whose key is uniform over the *non-zero* strings only'
+      - 'A Vigenère cipher with a uniform 3-letter key, encrypting 6-letter messages'
+      - 'A letter-by-letter pad $c_i = (m_i + k_i) \bmod 26$ with a uniform key as long as the message, used once'
+    answer: [A, D]
+    solution: |
+      1. A: for any letters $m, c$, exactly one key $k = c - m$ works, so $\Pr[E_K(m) = c] = 1/26$ for every $m$. Perfectly secret.
+      2. B: $E_K(m) = m$ would need $K = 0$, which is excluded, so the ciphertext $c = m$ has probability 0 for message $m$ but $1/(2^n - 1)$ for others. Seeing $c$ rules out $m = c$: not perfectly secret.
+      3. C: $26^3 < 26^6$ keys, so by Shannon's theorem it cannot be perfectly secret.
+      4. D is the one-time pad over $\mathbb{Z}_{26}$: each $c$ arises from each $m$ under exactly one key, all equally likely. Perfectly secret.
+      5. So the answer is **A and D**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      An $n$-bit LFSR encrypts by XOR. The attacker knows neither the taps nor the initial state, but obtains keystream bits through known plaintext. Roughly how many consecutive keystream bits are enough to recover the whole generator by linear algebra or Berlekamp–Massey?
+    options:
+      - '$n$'
+      - '$2n$'
+      - '$2^n - 1$'
+      - '$n^2$'
+    answer: B
+    solution: |
+      1. With known taps, $n$ bits suffice: they are the state.
+      2. Unknown taps add $n$ unknown coefficients. Each further output bit gives one linear equation over $\mathbb{F}_2$ in the taps, so about $n$ more bits (about $2n$ in total) give enough equations; Berlekamp–Massey finds the shortest LFSR from about twice its length.
+      3. A is enough only when the taps are known. C is the period of a maximal LFSR, far more than needed. D overestimates: the system is linear with $n$ unknowns.
+      4. So the answer is **B**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which statements about LFSRs as cryptographic generators are true? Select all that apply.
+    options:
+      - 'A well-chosen LFSR''s output passes simple statistical tests such as balanced bits and runs.'
+      - 'With public taps, $n$ consecutive output bits of an $n$-bit LFSR reveal its state.'
+      - 'A 128-bit LFSR is secure because its period can be $2^{128} - 1$.'
+      - 'Its output obeys a linear recurrence over $\mathbb{F}_2$, which is exactly what makes it predictable.'
+    answer: [A, B, D]
+    solution: |
+      1. A: the lesson's 16-bit example has about half ones and full period; LFSRs pass simple tests.
+      2. B: the first $n$ outputs of the lesson's LFSR are the initial state itself.
+      3. C is wrong: a long period is not security; 128 known bits reveal the state and all later output.
+      4. D: linearity is the fatal flaw; passing statistical tests does not mean no efficient distinguisher exists.
+      5. So the answer is **A, B and D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Block ciphers and modes
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What is the block length of AES?
+    options:
+      - '64 bits'
+      - '256 bits'
+      - '56 bits'
+      - '128 bits'
+    answer: D
+    solution: |
+      1. AES has a 128-bit block, with keys of 128, 192 or 256 bits.
+      2. A is the block length of DES (and of the lesson's TOY64). B is the largest AES **key** length. C is the DES key length.
+      3. So the answer is **D**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements follow from the definition of a block cipher $E : \{0,1\}^\ell \times \{0,1\}^n \to \{0,1\}^n$? Select all that apply.
+    options:
+      - 'For each key $k$, $E_k$ is a permutation of $\{0,1\}^n$.'
+      - 'There is an efficient inverse $D_k = E_k^{-1}$.'
+      - 'For a fixed key, two different plaintext blocks may encrypt to the same block.'
+      - 'The ciphertext block is longer than the plaintext block.'
+    answer: [A, B]
+    solution: |
+      1. A and B are part of the definition: each $E_k$ is one-to-one and onto, with an efficient inverse.
+      2. C contradicts "one-to-one": a permutation never maps two inputs to one output.
+      3. D is wrong: input and output are both $n$ bits.
+      4. So the answer is **A and B**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A 13-byte message is padded with PKCS#7 for a block size of 8 bytes. What padding is appended?
+    options:
+      - 'Three bytes, each `0x03`'
+      - 'Three bytes, each `0x00`'
+      - 'One byte `0x03`'
+      - 'Eleven bytes, each `0x0B`'
+    answer: A
+    solution: |
+      1. The next multiple of 8 above 13 is 16, so $r = 16 - 13 = 3$ bytes are needed.
+      2. PKCS#7 appends $r$ bytes, each of value $r$: `03 03 03`.
+      3. B is zero padding, which is ambiguous when the message ends in zeros. C writes the count once instead of $r$ times. D pads to 24 bytes, more than needed.
+      4. So the answer is **A**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      One Feistel round maps $(L, R) \mapsto (L_1, R_1) = (R,\; L \oplus F(R))$. What is its inverse?
+    options:
+      - '$(L_1, R_1) \mapsto (L_1 \oplus F(R_1),\; R_1)$'
+      - '$(L_1, R_1) \mapsto (R_1 \oplus F(L_1),\; L_1)$'
+      - '$(L_1, R_1) \mapsto (F^{-1}(R_1),\; L_1)$'
+      - '$(L_1, R_1) \mapsto (R_1,\; L_1 \oplus F(R_1))$'
+    answer: B
+    solution: |
+      1. From $L_1 = R$ we get $R = L_1$.
+      2. From $R_1 = L \oplus F(R) = L \oplus F(L_1)$ we get $L = R_1 \oplus F(L_1)$.
+      3. So the inverse is $(L_1, R_1) \mapsto (R_1 \oplus F(L_1), L_1)$. It never inverts $F$, which is why $F$ need not be invertible.
+      4. A applies $F$ to the wrong half. C needs $F^{-1}$, which may not exist. D is just another forward round, which does not undo the first in general.
+      5. So the answer is **B**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which operations can process all the blocks of a message in parallel? Select all that apply.
+    options:
+      - 'ECB encryption'
+      - 'CBC encryption'
+      - 'CBC decryption'
+      - 'CTR encryption'
+    answer: [A, C, D]
+    solution: |
+      1. A: ECB encrypts each block independently.
+      2. B: CBC encryption needs $C_{i-1}$ before computing $C_i = E_k(P_i \oplus C_{i-1})$, so it is sequential.
+      3. C: CBC decryption $P_i = D_k(C_i) \oplus C_{i-1}$ uses only ciphertext blocks, all known in advance, so it parallelises.
+      4. D: CTR keystream blocks $E_k(\text{nonce} \,\|\, i)$ are independent.
+      5. So the answer is **A, C and D**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about ECB mode are true? Select all that apply.
+    options:
+      - 'It is deterministic: the same key and message always give the same ciphertext.'
+      - 'Equal plaintext blocks anywhere in a message give equal ciphertext blocks.'
+      - 'With AES as the block cipher, ECB is IND-CPA secure.'
+      - 'ECB needs a random IV for each message.'
+    answer: [A, B]
+    solution: |
+      1. A: $C_i = E_k(P_i)$ uses no randomness.
+      2. B: equal $P_i$ give equal $C_i$, which is how the penguin and the 2013 password database leaked.
+      3. C is false: no deterministic scheme is IND-CPA secure, whatever the block cipher.
+      4. D is false: ECB has no IV at all; that is part of the problem.
+      5. So the answer is **A and B**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A toy Feistel cipher has 4-bit halves and round function $F(x) = x \oplus 0110$ in every round. Start from $(L, R) = (1010, 0011)$. What is $(L, R)$ after **two** rounds of $(L, R) \mapsto (R, L \oplus F(R))$?
+    options:
+      - '$(0011, 1111)$'
+      - '$(1111, 0101)$'
+      - '$(1010, 0011)$'
+      - '$(1111, 1010)$'
+    answer: D
+    solution: |
+      1. Round 1: $F(0011) = 0011 \oplus 0110 = 0101$; new $R = 1010 \oplus 0101 = 1111$; new $L = 0011$. State $(0011, 1111)$.
+      2. Round 2: $F(1111) = 1111 \oplus 0110 = 1001$; new $R = 0011 \oplus 1001 = 1010$; new $L = 1111$. State $(1111, 1010)$.
+      3. A is the state after one round. B forgets to apply $F$ in round 2 and XORs with the constant alone. C assumes two rounds undo each other, which a Feistel round does not do in general.
+      4. (This $F$ is affine, so the whole cipher is affine: a known-plaintext attack would break it, as lesson 1 showed for linear ciphers.)
+      5. So the answer is **D**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A 24-byte message consists of 8 bytes `X`, the same 8 bytes `X` again, then 8 different bytes `Y`. It is PKCS#7-padded and encrypted in ECB mode with an 8-byte block cipher. How many ciphertext blocks are there, and how many of them are distinct?
+    options:
+      - '3 blocks, 3 distinct'
+      - '3 blocks, 2 distinct'
+      - '4 blocks, 3 distinct'
+      - '4 blocks, 4 distinct'
+    answer: C
+    solution: |
+      1. 24 is a multiple of 8, so PKCS#7 adds a full block of eight `0x08` bytes: 4 blocks `X, X, Y, pad`.
+      2. ECB encrypts each block independently, so the two `X` blocks give the same ciphertext block; `Y` and the padding block differ from `X` and from each other.
+      3. So there are 4 blocks with 3 distinct values.
+      4. A and B forget the full padding block. D forgets that ECB maps equal blocks to equal blocks.
+      5. So the answer is **C**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      With a block size of 8 bytes, which of these final blocks (in hex) carry **valid** PKCS#7 padding? Select all that apply.
+    options:
+      - '`41 42 43 44 45 46 02 02`'
+      - '`41 42 43 44 45 03 03 03`'
+      - '`41 42 43 44 45 46 03 03`'
+      - '`08 08 08 08 08 08 08 08`'
+      - '`41 42 43 44 45 46 47 00`'
+    answer: [A, B, D]
+    solution: |
+      1. Unpadding reads the last byte $r$, requires $1 \le r \le 8$, and requires the last $r$ bytes all to equal $r$.
+      2. A: $r = 2$, and the last two bytes are `02 02`. Valid.
+      3. B: $r = 3$, and the last three bytes are `03 03 03`. Valid.
+      4. C: $r = 3$, but the third-to-last byte is `46`, not `03`. Invalid.
+      5. D: $r = 8$ and all eight bytes are `08`: the full block added to a message that was already a multiple of 8. Valid.
+      6. E: $r = 0$ is never produced by PKCS#7, which always adds at least one byte. Invalid.
+      7. So the answer is **A, B and D**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      In CBC mode, plaintext block $P_3$ has the character `?` (`0x3F`) at byte position $j$. The attacker wants it to decrypt as `;` (`0x3B`). What should they change?
+    options:
+      - 'XOR `0x04` into byte $j$ of $C_3$'
+      - 'XOR `0x3B` into byte $j$ of $C_2$'
+      - 'XOR `0x04` into byte $j$ of $C_2$'
+      - 'XOR `0x02` into byte $j$ of $C_2$'
+    answer: C
+    solution: |
+      1. CBC decryption computes $P_3 = D_k(C_3) \oplus C_2$, so XORing $\Delta$ into byte $j$ of $C_2$ XORs $\Delta$ into byte $j$ of $P_3$.
+      2. The needed difference is `0x3F ^ 0x3B = 0x04`.
+      3. The cost: $P_2 = D_k(C_2) \oplus C_1$ becomes garbage, which the lesson's attack absorbs by sacrificing a block.
+      4. A edits $C_3$, which garbles all of $P_3$ instead of flipping one byte. B XORs in the target character instead of the difference, so the byte becomes `0x3F ^ 0x3B = 0x04`, a control character. D is the difference for `?` to `=` (`0x3F ^ 0x3D = 0x02`), not `;`.
+      5. So the answer is **C**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A CBC ciphertext is sent as $(\mathrm{IV}, C_1, C_2, C_3)$. An attacker flips bit 0 of the IV in transit. What happens on decryption?
+    options:
+      - 'Bit 0 of $P_1$ flips, and $P_2$, $P_3$ are unchanged.'
+      - '$P_1$ becomes garbage and $P_2$ gets one flipped bit.'
+      - 'Every plaintext block becomes garbage.'
+      - 'Decryption fails because the IV is checked.'
+    answer: A
+    solution: |
+      1. $P_1 = D_k(C_1) \oplus \mathrm{IV}$, so flipping an IV bit flips the same bit of $P_1$, and $D_k(C_1)$ is unchanged.
+      2. $P_2 = D_k(C_2) \oplus C_1$ and $P_3 = D_k(C_3) \oplus C_2$ do not involve the IV, so they are unchanged.
+      3. B describes flipping a bit of $C_1$, not of the IV. C would need errors to propagate, which CBC decryption does not do. D is wrong: plain CBC has no integrity check at all.
+      4. So the answer is **A**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      In CTR mode, an attacker flips bit 5 of ciphertext block $C_3$. Which statements describe the decryption? Select all that apply.
+    options:
+      - 'Bit 5 of $P_3$ flips.'
+      - '$P_1$, $P_2$ and $P_4$ are unaffected.'
+      - '$P_3$ becomes unpredictable garbage.'
+      - 'Bit 5 of $P_4$ flips as well.'
+    answer: [A, B]
+    solution: |
+      1. CTR decrypts $P_i = C_i \oplus E_k(\text{nonce} \,\|\, i)$. The keystream does not depend on the ciphertext.
+      2. So flipping a bit of $C_3$ flips exactly the same bit of $P_3$: A is true and C is false.
+      3. Other blocks use other ciphertext blocks and their own keystream blocks, so they are unchanged: B is true and D is false.
+      4. This is why the lesson calls CTR even easier to edit than CBC: no block is garbled at all.
+      5. So the answer is **A and B**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      In the IND-CPA game against a **deterministic** encryption scheme, the attacker asks for the encryption $c_0$ of $m_0$, submits $(m_0, m_1)$ with $m_0 \ne m_1$, receives $c^\ast$, and outputs $b' = 0$ exactly when $c^\ast = c_0$. What is its advantage?
+    options:
+      - '1/2'
+      - '1'
+      - 'Negligible, if the block cipher is a secure PRP'
+      - '0'
+    answer: B
+    solution: |
+      1. If $b = 0$, then $c^\ast = E_k(m_0) = c_0$ always, so $b' = 0$: $\Pr[b' = 1 \mid b = 0] = 0$.
+      2. If $b = 1$, then $c^\ast = E_k(m_1) \ne c_0$ because encryption under one key is one-to-one, so $b' = 1$: $\Pr[b' = 1 \mid b = 1] = 1$.
+      3. Advantage $= |1 - 0| = 1$, the maximum.
+      4. A confuses advantage with a success probability of guessing. C is wrong: the attack never touches the block cipher, so its strength is irrelevant. D would mean the attacker learns nothing.
+      5. So the answer is **B**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A 64-bit Feistel cipher has only **one** round: $(L, R) \mapsto (R,\; L \oplus F(R))$ with a secret pseudorandom $F$. A distinguisher queries one input and outputs 1 if the left half of the output equals the right half of the input. What is its PRP advantage, approximately?
+    options:
+      - 'About $2^{-32}$'
+      - 'About $1/2$'
+      - 'Exactly 0, because $F$ is pseudorandom'
+      - 'About $1 - 2^{-32}$'
+    answer: D
+    solution: |
+      1. Against the one-round cipher, the left output half **is** $R$, so the test always passes: probability 1.
+      2. Against a uniformly random 64-bit permutation, the left 32 bits of the output match a fixed 32-bit value with probability about $2^{-32}$.
+      3. Advantage $\approx 1 - 2^{-32}$, essentially 1: one round copies half the input unchanged, whatever $F$ is.
+      4. A is the probability in the random world, not the advantage. B has no basis. C ignores that the round function never touches the copied half. (Luby and Rackoff showed that 3 rounds with pseudorandom $F$ are needed for a secure PRP.)
+      5. So the answer is **D**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      A server decrypts CBC ciphertexts sent by anyone. Which behaviours give an attacker a **padding oracle**? Select all that apply.
+    options:
+      - 'Answering "bad padding" for padding errors and "bad data" for other failures'
+      - 'Taking measurably longer to reject a ciphertext whose padding is valid'
+      - 'Checking a MAC over the ciphertext in constant time first, and returning one generic error before any decryption or unpadding'
+      - 'Closing the connection only when the padding is invalid'
+    answer: [A, B, D]
+    solution: |
+      1. A padding oracle is any observable behaviour that depends on whether the padding was valid; Vaudenay showed it decrypts any CBC ciphertext byte by byte.
+      2. A reveals it through the error message; B through timing; D through connection behaviour. All three leak.
+      3. C is the encrypt-then-MAC defence: forged ciphertexts are rejected before padding is ever examined, and all failures look the same.
+      4. So the answer is **A, B and D**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A system uses CTR mode and chooses each message's nonce uniformly at random from 64 bits. After roughly how many messages under one key does a repeated nonce become likely?
+    options:
+      - '$2^{64}$'
+      - '$2^{16}$'
+      - '$2^{32}$'
+      - 'Never, if the nonces are random'
+    answer: C
+    solution: |
+      1. By the birthday bound (lesson 4), among $q$ random values from a set of size $N = 2^{64}$, a collision is likely once $q \approx \sqrt{N}$.
+      2. $\sqrt{2^{64}} = 2^{32}$ messages, about four billion, which a busy server can reach.
+      3. A repeat gives a two-time pad, $c_1 \oplus c_2 = m_1 \oplus m_2$.
+      4. A is the cost of hitting one *specific* nonce, not any repeat. B is far too small. D ignores the birthday paradox.
+      5. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Hash functions and MACs
+  # ------------------------------------------------------------------
+  - id: q049
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about collisions of a hash function $H : \{0,1\}^\ast \to \{0,1\}^{256}$ are true? Select all that apply.
+    options:
+      - 'Collisions must exist, because there are infinitely many inputs and only $2^{256}$ digests.'
+      - 'A collision is a pair $x \ne x''$ with $H(x) = H(x'')$.'
+      - 'Collision resistance means that collisions are infeasible to *find*.'
+      - 'SHA-256 is collision resistant because it has no collisions.'
+    answer: [A, B, C]
+    solution: |
+      1. A: by the pigeonhole principle, many inputs share each digest.
+      2. B is the definition of a collision.
+      3. C: the security property is computational: collisions exist, nobody can find one.
+      4. D is false for the reason in A: SHA-256 certainly has collisions; none is known.
+      5. So the answer is **A, B and C**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      For which hash functions are practical collisions publicly known, so that they must not be used where collisions matter? Select all that apply.
+    options:
+      - 'MD5'
+      - 'SHA-256'
+      - 'SHA-1'
+      - 'SHA3-256'
+    answer: [A, C]
+    solution: |
+      1. MD5 collisions have been practical since 2004; the lesson's opening story used one to fake a certificate signature.
+      2. SHA-1 collisions became practical in 2017.
+      3. SHA-256 (SHA-2) and SHA3-256 are the safe defaults; no collisions are known.
+      4. So the answer is **A and C**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A hash has 160-bit digests and no known weaknesses. About how many evaluations does a generic collision search need?
+    options:
+      - '$2^{80}$'
+      - '$2^{160}$'
+      - '$2^{40}$'
+      - '160'
+    answer: A
+    solution: |
+      1. By the birthday bound, collisions appear after about $\sqrt{N} = \sqrt{2^{160}} = 2^{80}$ evaluations.
+      2. B is the generic **preimage** cost. C halves the exponent twice. D confuses bits with work.
+      3. So the answer is **A**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In $\mathrm{HMAC}(k, m) = H\bigl((k \oplus \mathrm{opad}) \,\|\, H((k \oplus \mathrm{ipad}) \,\|\, m)\bigr)$, which byte values are repeated to form ipad and opad?
+    options:
+      - 'ipad `0x5c`, opad `0x36`'
+      - 'ipad `0x36`, opad `0x5c`'
+      - 'ipad `0x00`, opad `0xff`'
+      - 'ipad `0x80`, opad `0x00`'
+    answer: B
+    solution: |
+      1. HMAC uses $\mathrm{ipad} = $ `0x36` repeated $b$ times and $\mathrm{opad} = $ `0x5c` repeated $b$ times, where $b$ is the hash's block size (64 bytes for SHA-256).
+      2. A swaps them; swapped constants give a different function, not HMAC. C and D are not the HMAC constants (`0x80` followed by zeros is Merkle–Damgård padding).
+      3. So the answer is **B**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A Merkle tree commits to 1024 leaves (a perfect binary tree). How many sibling hashes does an inclusion proof for one leaf contain?
+    options:
+      - '1024'
+      - '512'
+      - '32'
+      - '10'
+    answer: D
+    solution: |
+      1. A perfect binary tree with $1024 = 2^{10}$ leaves has height 10.
+      2. The proof supplies one sibling per level on the path from the leaf to the root: 10 hashes. The verifier hashes up the path and compares with the root.
+      3. A would mean sending every leaf. B is the number of leaf pairs. C is $\sqrt{1024}$, unrelated to the tree.
+      4. So the answer is **D**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which of these can only be computed by someone holding a secret key? Select all that apply.
+    options:
+      - 'HMAC-SHA256 tag of a message'
+      - 'SHA-256 digest of a file'
+      - 'CBC-MAC of a fixed-length message'
+      - 'A published SHA3-256 checksum of a download'
+    answer: [A, C]
+    solution: |
+      1. A and C are MACs: their whole point is that only key holders can produce valid tags.
+      2. B and D are unkeyed hashes: anyone can compute them, so they protect only if the attacker cannot change the published value.
+      3. So the answer is **A and C**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      You draw $q = 2^{17}$ values uniformly from $N = 2^{32}$ possibilities. Using $1 - e^{-q^2/(2N)}$, about how likely is at least one collision?
+    options:
+      - 'About 39%'
+      - 'About $2^{-15}$'
+      - 'About 3%'
+      - 'About 86%'
+    answer: D
+    solution: |
+      1. $q^2 / (2N) = 2^{34} / 2^{33} = 2$.
+      2. $1 - e^{-2} \approx 1 - 0.135 = 0.865$, about 86%.
+      3. A is the value for $q = 2^{16}$ ($q^2/(2N) = 1/2$). C has no basis. B is $q/N$, the chance of hitting one fixed value, which ignores the pairs.
+      4. So the answer is **D**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      SHA-256 is truncated to 32 bits. About how many random inputs give a 50% chance of a collision?
+    options:
+      - 'About 65,500'
+      - 'About 2,150,000,000'
+      - 'About 77,000'
+      - 'About 4,300,000,000'
+    answer: C
+    solution: |
+      1. Collision probability reaches about 1/2 at $q \approx \sqrt{2 \ln 2 \cdot N} \approx 1.18\sqrt{N}$.
+      2. With $N = 2^{32}$, $\sqrt{N} = 65{,}536$ and $1.18 \times 65{,}536 \approx 77{,}000$, as in the lesson's experiment.
+      3. A is $\sqrt{N}$ without the factor 1.18. B is $N/2$, the preimage-style estimate. D is $N$ itself.
+      4. So the answer is **C**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      SHA-256 pads a message of $n$ bytes with a `0x80` byte, then zero bytes, then the 8-byte bit length, up to a multiple of 64 bytes. How many 64-byte blocks does it process for a **56-byte** message?
+    options:
+      - '1'
+      - '2'
+      - '3'
+      - '0, because 56 < 64'
+    answer: B
+    solution: |
+      1. The padding needs at least $1 + 8 = 9$ bytes, so the padded length is the smallest multiple of 64 that is at least $n + 9$.
+      2. $56 + 9 = 65 > 64$, so the padded message is 128 bytes: 2 blocks.
+      3. A would be right for $n \le 55$ ($55 + 9 = 64$). C would need $n + 9 > 128$, that is $n \ge 120$. D is wrong: every message, even the empty one, gets at least one block.
+      4. So the answer is **B**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import hashlib
+
+      h = hashlib.sha256(b"abc")
+      print(len(h.hexdigest()), h.digest_size, hashlib.sha512().digest_size)
+    options:
+      - '`32 32 64`'
+      - '`64 256 512`'
+      - '`64 32 64`'
+      - '`256 32 64`'
+    answer: C
+    solution: |
+      1. SHA-256 outputs 256 bits = 32 bytes, so `digest_size` is `32`.
+      2. `hexdigest()` writes each byte as two hex characters: `64` characters.
+      3. SHA-512 outputs 512 bits = `64` bytes.
+      4. A gives the hex length in bytes. B reports bits, but `digest_size` is in bytes. D gives the bit length as the hex length.
+      5. So the answer is **C**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import hashlib, hmac
+
+      key, msg = b"secret", b"amount=10"
+      k = key.ljust(64, b"\x00")
+
+      inner = hashlib.sha256(bytes(x ^ 0x36 for x in k) + msg).digest()
+      good = hashlib.sha256(bytes(x ^ 0x5c for x in k) + inner).digest()
+
+      inner2 = hashlib.sha256(bytes(x ^ 0x5c for x in k) + msg).digest()
+      bad = hashlib.sha256(bytes(x ^ 0x36 for x in k) + inner2).digest()
+
+      t = hmac.new(key, msg, hashlib.sha256).digest()
+      print(good == t, bad == t)
+    options:
+      - '`True True`'
+      - '`True False`'
+      - '`False True`'
+      - '`False False`'
+    answer: B
+    solution: |
+      1. `k` is the key padded with zeros to SHA-256's 64-byte block, as HMAC specifies for short keys.
+      2. `good` follows the formula exactly: inner hash with `k ^ ipad` (`0x36`), outer hash with `k ^ opad` (`0x5c`). It equals the `hmac` module's tag: `True`.
+      3. `bad` swaps ipad and opad. The two constants are different, so the hash inputs differ and the result is a different 32-byte value: `False`.
+      4. A assumes the order of the constants does not matter. C and D assume the hand-written formula disagrees with the library, but HMAC has "no magic".
+      5. So the answer is **B**.
+
+  - id: q060
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about hash-function security properties are true? Select all that apply.
+    options:
+      - 'An algorithm that finds second preimages can be used to find collisions.'
+      - 'A length-extension attack on SHA-256 does not contradict its collision resistance.'
+      - 'A generic preimage search on an $n$-bit hash takes about $2^n$ evaluations.'
+      - 'Second-preimage resistance implies collision resistance.'
+    answer: [A, B, C]
+    solution: |
+      1. A: pick any $x$, find its second preimage $x'$; then $(x, x')$ is a collision. So collision resistance implies second-preimage resistance.
+      2. B: length extension computes $H(M \,\|\, \mathrm{pad} \,\|\, S)$ from $H(M)$, which is a different digest from $H(M)$, not a collision.
+      3. C: each try hits the target with probability $2^{-n}$, so about $2^n$ tries.
+      4. D is the reverse implication, which fails: collisions can be easy (birthday attack on short hashes, or a broken design) while second preimages stay hard.
+      5. So the answer is **A, B and C**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      A service authenticates requests with the tags below, for a secret key $k$. Which are vulnerable to a length-extension forgery? Select all that apply.
+    options:
+      - '$\mathrm{SHA256}(k \,\|\, m)$'
+      - '$\mathrm{SHA512}(k \,\|\, m)$'
+      - '$\mathrm{SHA3\text{-}256}(k \,\|\, m)$'
+      - '$\mathrm{HMAC\text{-}SHA256}(k, m)$'
+      - '$\mathrm{MD5}(k \,\|\, m)$'
+    answer: [A, B, E]
+    solution: |
+      1. SHA-256, SHA-512 and MD5 are Merkle–Damgård hashes: the digest **is** the final chaining state, so from $H(k \,\|\, m)$ and the length of $k \,\|\, m$ an attacker computes $H(k \,\|\, m \,\|\, \mathrm{pad} \,\|\, S)$. A, B and E are vulnerable.
+      2. C: SHA-3 does not output its whole internal state, so its digest cannot be extended.
+      3. D: HMAC's outer hash hides the inner state, which defeats length extension even with SHA-256 inside.
+      4. So the answer is **A, B and E**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      The lesson's toy Merkle–Damgård hash uses 8-byte blocks and this padding function. What does the code print?
+    code: |
+      def md_pad(n):                    # padding for an n-byte message
+          return b"\x80" + b"\x00" * ((-(n + 9)) % 8) + (8 * n).to_bytes(8, "big")
+
+      print(len(md_pad(36)), len(md_pad(39)), len(md_pad(40)))
+    options:
+      - '`12 9 16`'
+      - '`12 9 8`'
+      - '`4 1 8`'
+      - '`12 17 16`'
+    answer: A
+    solution: |
+      1. The pad is 1 byte `0x80`, then $z = (-(n + 9)) \bmod 8$ zero bytes, then 8 length bytes: $9 + z$ bytes in total.
+      2. $n = 36$: $-(45) \bmod 8 = 3$ (since $-45 = -6 \cdot 8 + 3$), so $9 + 3 = 12$. Then $36 + 12 = 48$, a multiple of 8.
+      3. $n = 39$: $-(48) \bmod 8 = 0$, so 9 bytes; $39 + 9 = 48$.
+      4. $n = 40$: $-(49) \bmod 8 = 7$, so 16 bytes; $40 + 16 = 56$.
+      5. B forgets that the pad is never shorter than 9 bytes. C counts only the `0x80` and zero bytes, not the 8 length bytes. D thinks $n = 39$ needs an extra block, but $39 + 9$ fits exactly.
+      6. In the length-extension example, the 12-byte "glue" for $n = 36$ is exactly what the forger inserts before the suffix.
+      7. So the answer is **A**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      A server checks 32-byte HMAC tags with `==`, which stops at the first differing byte, and the attacker can measure the timing precisely. About how many verification attempts does a byte-by-byte attack need in the worst case?
+    options:
+      - '$2^{256}$'
+      - '$256^{32}$'
+      - '$32$'
+      - '$256 \times 32 = 8192$'
+    answer: D
+    solution: |
+      1. For each position, try all 256 values of that byte; the one whose rejection takes slightly longer has the correct byte.
+      2. Fix it and move to the next: $32$ positions $\times$ 256 values $= 8192$ attempts (more in practice, to average out noise).
+      3. A and B are the same number ($256^{32} = 2^{256}$): the cost of guessing the whole tag without the timing leak. C forgets that each byte has 256 candidates.
+      4. The fix is `hmac.compare_digest`, which takes the same time whatever the inputs.
+      5. So the answer is **D**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      A webhook receiver verifies HMAC-SHA256 tags correctly, but an attacker who recorded one genuine (body, tag) pair resends it an hour later. Which measures stop this replay? Select all that apply.
+    options:
+      - 'A timestamp inside the authenticated body, with old messages rejected'
+      - 'A unique event identifier inside the authenticated body, with identifiers already seen rejected'
+      - 'A longer HMAC key'
+      - 'Comparing tags with `hmac.compare_digest`'
+    answer: [A, B]
+    solution: |
+      1. A replayed message is genuine, so its tag verifies; only freshness information inside the MACed data can reveal that it is old.
+      2. A and B put freshness inside the authenticated body, where the attacker cannot change it without breaking the tag.
+      3. C strengthens forgery resistance, but the replayed tag is not forged. D stops timing leaks, not replays.
+      4. So the answer is **A and B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Authenticated encryption
+  # ------------------------------------------------------------------
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      What extra power does the IND-CCA game give the attacker compared with IND-CPA?
+    options:
+      - 'It may ask for the decryption of the challenge ciphertext $c^\ast$.'
+      - 'It may ask for decryptions of any ciphertexts except the challenge $c^\ast$, before and after seeing it.'
+      - 'It learns the key after the challenge.'
+      - 'It may choose the key.'
+    answer: B
+    solution: |
+      1. IND-CCA is the IND-CPA game plus a decryption oracle that answers anything except $c^\ast$.
+      2. A would make the game trivial: the attacker would just decrypt the challenge.
+      3. C and D are not part of any of these games; they would make every scheme insecure.
+      4. So the answer is **B**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      In the lesson's definition, a scheme is **authenticated encryption** when it is:
+    options:
+      - 'IND-CPA secure and has ciphertext integrity (INT-CTXT)'
+      - 'IND-CPA secure and uses a block cipher'
+      - 'Built from any cipher and any MAC'
+      - 'Deterministic and has ciphertext integrity'
+    answer: A
+    solution: |
+      1. AE = IND-CPA confidentiality plus INT-CTXT: no new ciphertext decrypts successfully.
+      2. Bellare and Namprempre's theorem then gives IND-CCA security.
+      3. B lacks integrity (CBC with AES is IND-CPA but malleable). C is false: the order of composition matters. D contradicts IND-CPA, which deterministic schemes cannot meet.
+      4. So the answer is **A**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      With an IND-CPA cipher and a secure MAC under independent keys, which combinations are **not** generically secure? Select all that apply.
+    options:
+      - 'MAC-then-encrypt'
+      - 'Encrypt-and-MAC'
+      - 'Encrypt-then-MAC'
+      - 'A standard AEAD scheme such as ChaCha20-Poly1305'
+    answer: [A, B]
+    solution: |
+      1. MAC-then-encrypt makes the receiver decrypt and unpad before checking anything, which gave padding oracles (POODLE, Lucky Thirteen). Not generically secure.
+      2. Encrypt-and-MAC puts a deterministic MAC on the plaintext, so equal messages get equal tags: it is not even IND-CPA. Not generically secure.
+      3. Encrypt-then-MAC is the generically secure composition.
+      4. ChaCha20-Poly1305 is a vetted AEAD, in effect encrypt-then-MAC.
+      5. So the answer is **A and B**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which facts about AES-GCM and ChaCha20-Poly1305 are stated in the lesson? Select all that apply.
+    options:
+      - 'Both use 96-bit nonces.'
+      - 'Both are, in effect, encrypt-then-MAC.'
+      - 'Poly1305 computes modulo the prime $2^{130} - 5$.'
+      - 'Both tolerate nonce reuse as long as the messages differ.'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C are stated directly: 96-bit nonces, CTR-style encryption followed by a polynomial MAC over the ciphertext, and Poly1305's prime $2^{130} - 5$ (GHASH works in the field with $2^{128}$ elements).
+      2. D is dangerously false: nonce reuse leaks the XOR of plaintexts and the MAC key. Only misuse-resistant schemes such as AES-GCM-SIV lose little on reuse.
+      3. So the answer is **A, B and C**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Why should an encrypt-then-MAC scheme derive separate keys for encryption and for the MAC?
+    options:
+      - 'To make the tag shorter'
+      - 'Because using one key for two jobs can break constructions that are secure with independent keys'
+      - 'Because a MAC key must be longer than an encryption key'
+      - 'Because the receiver needs to know which key decrypts'
+    answer: B
+    solution: |
+      1. The generic security proof assumes independent keys. Sharing one key can create interactions between the two algorithms; CBC encryption with CBC-MAC under one key is the classic disaster.
+      2. The standard fix is to derive $k_E$ and $k_M$ from one master key with a key-derivation function (HKDF), as the lesson's example does with HMAC and labels.
+      3. A, C and D are not reasons: tag length, key length and which key decrypts have nothing to do with key separation.
+      4. So the answer is **B**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which protections does a standard AEAD scheme such as AES-GCM **not** give on its own? Select all that apply.
+    options:
+      - 'Protection against replay of a whole sealed message'
+      - 'Hiding the length of the message'
+      - 'Key commitment (a ciphertext cannot open validly under two different keys)'
+      - 'Detection of a modified ciphertext'
+    answer: [A, B, C]
+    solution: |
+      1. A: AEAD protects one message; protocols add sequence numbers in the associated data to stop replay, reordering and dropping.
+      2. B: ciphertext length follows plaintext length, which can leak secrets (for example through compression).
+      3. C: standard GCM and ChaCha20-Poly1305 are not key-committing, which has broken some multi-recipient systems.
+      4. D is exactly what AEAD *does* give: any modification makes decryption fail.
+      5. So the answer is **A, B and C**.
+
+  - id: q071
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      The POODLE attack (2014) recovered session cookies from SSL 3.0 connections. Which design choice did it exploit?
+    options:
+      - 'Encrypt-then-MAC with a weak MAC'
+      - 'A short block cipher key'
+      - 'MAC-then-encrypt, with padding not covered by the MAC'
+      - 'Reuse of GCM nonces'
+    answer: C
+    solution: |
+      1. SSL 3.0 MACed the plaintext, then padded and encrypted, and the padding was not authenticated.
+      2. Modified ciphertexts were decrypted and their padding checked before any integrity check, so the server's accept/reject behaviour was an oracle revealing one cookie byte per about 256 requests.
+      3. A is the opposite design, which prevents this. B and D are unrelated: the cipher and MAC were fine, and SSL 3.0 did not use GCM.
+      4. So the answer is **C**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A polynomial MAC uses $p = 101$, secret point $r = 7$ and mask $s = 13$. For a two-block message $(m_1, m_2) = (3, 5)$, the tag is $t = (m_1 r^2 + m_2 r + s) \bmod 101$. What is $t$?
+    options:
+      - '81'
+      - '195'
+      - '94'
+      - '77'
+    answer: C
+    solution: |
+      1. $m_1 r^2 = 3 \cdot 49 = 147$ and $m_2 r = 5 \cdot 7 = 35$.
+      2. $147 + 35 + 13 = 195$, and $195 - 101 = 94$.
+      3. With Horner's rule as in the lesson: $(0 + 3) \cdot 7 = 21$, $(21 + 5) \cdot 7 = 182 \equiv 81$, then $81 + 13 = 94$.
+      4. A forgets to add the mask $s$. B forgets to reduce modulo 101. D uses the blocks in the wrong order: $5 \cdot 49 + 3 \cdot 7 + 13 = 279 \equiv 77$.
+      5. So the answer is **C**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Two ways of encoding several fields before MACing them. What does the code print?
+    code: |
+      def enc_plain(*fields):
+          return b"".join(fields)
+
+      def enc_len(*fields):
+          return b"".join(len(f).to_bytes(4, "big") + f for f in fields)
+
+      print(enc_plain(b"ab", b"c") == enc_plain(b"a", b"bc"),
+            enc_len(b"ab", b"c") == enc_len(b"a", b"bc"))
+    options:
+      - '`True False`'
+      - '`False False`'
+      - '`True True`'
+      - '`False True`'
+    answer: A
+    solution: |
+      1. `enc_plain` concatenates: both calls give `b"abc"`, so the first comparison is `True`. A MAC over this encoding gives the same tag to two different field lists.
+      2. `enc_len` prefixes each field with its 4-byte length: the first call gives `00 00 00 02 a b 00 00 00 01 c`, the second `00 00 00 01 a 00 00 00 02 b c`. They differ: `False`.
+      3. B misses the ambiguity of plain concatenation. C and D misread what the length prefix does.
+      4. So the answer is **A**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Unauthenticated CTR mode faces a CCA attacker holding the challenge $c^\ast = E_k(m_b)$. What is the simplest attack the lesson describes?
+    options:
+      - 'Ask for the decryption of $c^\ast$ directly.'
+      - 'Flip the first bit of $c^\ast$, ask for the decryption of the result, and flip that bit back in the answer.'
+      - 'Ask for $2^{64}$ encryptions and look for a repeated nonce.'
+      - 'Brute-force the key with the decryption oracle.'
+    answer: B
+    solution: |
+      1. CTR is malleable: flipping ciphertext bit $i$ flips plaintext bit $i$.
+      2. The modified $c'$ differs from $c^\ast$, so the oracle must decrypt it, returning $m_b$ with its first bit flipped. Flipping it back gives $m_b$, and comparing with $m_0, m_1$ gives $b$. One query, advantage 1.
+      3. A is forbidden by the game. C and D are far more expensive and unnecessary.
+      4. So the answer is **B**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which steps belong in a correct `open` (decrypt) function of an encrypt-then-MAC AEAD? Select all that apply.
+    options:
+      - 'Recompute the tag over an unambiguous encoding of the associated data, nonce and ciphertext.'
+      - 'Compare tags in constant time.'
+      - 'Decrypt first, then check the tag on the recovered plaintext.'
+      - 'Return different errors for "bad tag" and "bad padding" to help debugging.'
+      - 'Use a MAC key that is separate from the encryption key.'
+    answer: [A, B, E]
+    solution: |
+      1. A: the tag must cover everything the receiver uses, encoded so different inputs cannot give the same bytes.
+      2. B: constant-time comparison avoids a timing oracle.
+      3. E: the keys must be independent (derived separately from a master key).
+      4. C is MAC-then-decrypt thinking: releasing or processing plaintext before verification recreates oracles.
+      5. D creates exactly the kind of oracle the lesson warns about; all failures must look the same.
+      6. So the answer is **A, B and E**.
+
+  - id: q076
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A sender reuses a nonce with a one-block polynomial MAC $t = (m r + s) \bmod 101$. You see $(m_1, t_1) = (10, 8)$ and $(m_2, t_2) = (3, 91)$. What is the secret point $r$? (Note $7^{-1} \equiv 29 \pmod{101}$.)
+    options:
+      - '17'
+      - '40'
+      - '29'
+      - '12'
+    answer: A
+    solution: |
+      1. Both tags use the same $s$, so subtracting cancels it: $t_1 - t_2 \equiv (m_1 - m_2) r$.
+      2. $t_1 - t_2 = 8 - 91 = -83 \equiv 18$ and $m_1 - m_2 = 7$, so $r \equiv 18 \cdot 7^{-1} = 18 \cdot 29 = 522 \equiv 522 - 505 = 17$.
+      3. Check: $10 \cdot 17 = 170$ and $3 \cdot 17 = 51$; with $s = 40$, $210 \bmod 101 = 8$ and $91 \bmod 101 = 91$. Both tags match.
+      4. B is the mask $s \equiv t_1 - m_1 r = 8 - 170 \equiv 40$, not $r$. C is $7^{-1}$ itself. D comes from dividing $-83$ by 7 without reducing modulo 101 first ($83/7 \approx 12$).
+      5. So the answer is **A**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A Carter–Wegman polynomial MAC works modulo $p = 2^{130} - 5$, and messages have at most $L = 2^{20}$ blocks. Using the lesson's bound $L/p$, about how likely is a single forgery attempt to succeed?
+    options:
+      - '$2^{-130}$'
+      - '$2^{-20}$'
+      - '$2^{-110}$'
+      - '$2^{-150}$'
+    answer: C
+    solution: |
+      1. A forgery corresponds to a root of a non-zero polynomial of degree at most $L$; such a polynomial has at most $L$ roots among $p$ field elements.
+      2. So the chance is at most about $L/p = 2^{20} / 2^{130} = 2^{-110}$.
+      3. A ignores the message length. B is $1/L$, upside down. D multiplies instead of dividing.
+      4. So the answer is **C**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      An AES-GCM implementation reuses one nonce for two messages under the same key. Which consequences does the lesson describe? Select all that apply.
+    options:
+      - 'The attacker learns the XOR of the two plaintexts.'
+      - 'The attacker can solve for the GHASH authentication key $r$.'
+      - 'Once $r$ is known, the attacker can also forge messages under other nonces it has seen tags for.'
+      - 'The attacker recovers the AES key.'
+    answer: [A, B, C]
+    solution: |
+      1. A: GCM encrypts in CTR mode, so a repeated nonce repeats the keystream.
+      2. B: subtracting the two tags cancels the per-nonce mask and leaves a polynomial equation in $r$, which can be solved (Joux's "forbidden attack").
+      3. C: in GCM, $r = \mathrm{AES}_k(0^{128})$ is the same for every nonce, so each other (nonce, message, tag) seen reveals that nonce's mask, and forgeries follow.
+      4. D is not a consequence: the attack yields $r$ and masks, not $k$ itself.
+      5. So the answer is **A, B and C**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A sender picks 96-bit nonces uniformly at random and sends $2^{32}$ messages under one key. Using $q^2/(2N)$, about how likely is a repeated nonce?
+    options:
+      - 'About $2^{-64}$'
+      - 'About 39%'
+      - 'About $2^{-33}$'
+      - 'About $2^{-96}$'
+    answer: C
+    solution: |
+      1. $q = 2^{32}$ and $N = 2^{96}$, so $q^2/(2N) = 2^{64} / 2^{97} = 2^{-33}$; for such a small value, the collision probability is about the same.
+      2. This is why the lesson says random 96-bit nonces are fine up to about $2^{32}$ messages per key; the risk grows with $q^2$.
+      3. A is $q/N$, the chance that one new nonce equals a single fixed earlier one. B is the value at $q = 2^{48}$. D is the chance of guessing one specific nonce.
+      4. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Public-key cryptography
+  # ------------------------------------------------------------------
+  - id: q080
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      With symmetric keys only, how many keys are needed for every pair among 100 people to share its own secret key?
+    options:
+      - '100'
+      - '4950'
+      - '9900'
+      - '10000'
+    answer: B
+    solution: |
+      1. One key per unordered pair: $\binom{100}{2} = 100 \cdot 99 / 2 = 4950$.
+      2. A gives each person one key, which they would share with everyone. C counts ordered pairs, so each key twice. D counts $100^2$, including pairs of a person with themselves.
+      3. So the answer is **B**.
+
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      In Diffie–Hellman with public $p = 23$ and $g = 5$, Alice's secret is $a = 6$. What does she send?
+    options:
+      - '7'
+      - '6'
+      - '8'
+      - '11'
+    answer: C
+    solution: |
+      1. Alice sends $A = g^a \bmod p = 5^6 \bmod 23$.
+      2. $5^2 = 25 \equiv 2$, so $5^6 = (5^2)^3 \equiv 2^3 = 8$.
+      3. A multiplies instead of exponentiating: $5 \cdot 6 = 30 \equiv 7$. B sends the secret itself, which must never be sent. D is $5^9 \bmod 23$, a different exponent.
+      4. So the answer is **C**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about the DL, CDH and DDH problems are true? Select all that apply.
+    options:
+      - 'An algorithm that solves DL can be used to solve CDH.'
+      - 'An algorithm that solves CDH can be used to solve DDH.'
+      - 'DDH is the strongest of the three assumptions.'
+      - 'CDH is harder to solve than DL.'
+    answer: [A, B, C]
+    solution: |
+      1. A: from $g^a$ find $a$, then compute $(g^b)^a = g^{ab}$.
+      2. B: given $(g^a, g^b, Z)$, compute $g^{ab}$ and compare with $Z$.
+      3. C: since DDH is the easiest *problem* to solve, assuming it is hard is the strongest *assumption*.
+      4. D is backwards: solving DL solves CDH, so CDH is at most as hard as DL, not harder.
+      5. So the answer is **A, B and C**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      In RSA key generation, how is the private exponent $d$ computed from $e$?
+    options:
+      - '$d = e^{-1} \bmod n$'
+      - '$d = e^{-1} \bmod p$'
+      - '$d = n - e$'
+      - '$d = e^{-1} \bmod \varphi(n)$, with $\varphi(n) = (p-1)(q-1)$'
+    answer: D
+    solution: |
+      1. Decryption works because $ed \equiv 1 \pmod{\varphi(n)}$: then $m^{ed} \equiv m \pmod n$ by Fermat's little theorem and the CRT.
+      2. So $d = e^{-1} \bmod \varphi(n)$, computed with the extended Euclidean algorithm, which needs $p$ and $q$: that is the trapdoor.
+      3. A inverts modulo the wrong number (anyone could compute it, since $n$ is public). C has no basis. B works only modulo $p$ and would not decrypt modulo $n$.
+      4. So the answer is **D**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about public-key encryption are true? Select all that apply.
+    options:
+      - 'Anyone who has the public key can encrypt.'
+      - 'To be IND-CPA secure, encryption must be randomised.'
+      - 'The attacker needs an encryption oracle to run a chosen-plaintext attack.'
+      - 'Decryption needs the secret key.'
+    answer: [A, B, D]
+    solution: |
+      1. A and D are the definition: $\mathrm{Enc}$ uses $pk$, which is published; $\mathrm{Dec}$ uses $sk$.
+      2. B: the attacker can encrypt guesses itself, so a deterministic scheme fails exactly as in lesson 3's theorem.
+      3. C is false: with the public key in hand, the attacker *is* its own encryption oracle.
+      4. So the answer is **A, B and D**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which points lie on the curve $y^2 = x^3 + 2x + 2$ over $\mathbb{F}_{17}$? Select all that apply.
+    options:
+      - '$(5, 1)$'
+      - '$(6, 3)$'
+      - '$(5, 2)$'
+      - '$(0, 6)$'
+      - '$(1, 1)$'
+    answer: [A, B, D]
+    solution: |
+      1. Compare $y^2$ with $x^3 + 2x + 2$, both modulo 17.
+      2. A: $125 + 10 + 2 = 137 = 8 \cdot 17 + 1 \equiv 1$, and $1^2 = 1$. On the curve.
+      3. B: $216 + 12 + 2 = 230 = 13 \cdot 17 + 9 \equiv 9$, and $3^2 = 9$. On the curve.
+      4. C: the right side is 1 again (same $x$ as A), but $2^2 = 4$. Not on the curve.
+      5. D: $0 + 0 + 2 = 2$, and $6^2 = 36 = 2 \cdot 17 + 2 \equiv 2$. On the curve.
+      6. E: $1 + 2 + 2 = 5$, but $1^2 = 1$. Not on the curve.
+      7. So the answer is **A, B and D**.
+
+  - id: q086
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Diffie–Hellman with $p = 23$, $g = 5$: Alice's secret is $a = 4$ and Bob's is $b = 9$. What is the shared key?
+    options:
+      - '13'
+      - '4'
+      - '11'
+      - '36'
+    answer: A
+    solution: |
+      1. $A = 5^4 \bmod 23 = 625 \bmod 23 = 4$ (since $27 \cdot 23 = 621$).
+      2. $B = 5^9 \bmod 23 = 11$ ($5^8 = (5^4)^2 \equiv 16$, and $16 \cdot 5 = 80 \equiv 11$).
+      3. Alice computes $B^a = 11^4 \bmod 23$: $11^2 = 121 \equiv 6$, $6^2 = 36 \equiv 13$. Bob gets the same from $A^b = 4^9$. The key is 13 (equivalently $5^{36} = 5^{36 \bmod 22} = 5^{14} \equiv 13$).
+      4. B and C are the public values $A$ and $B$, which Eve sees. D is $ab$ without exponentiating.
+      5. So the answer is **A**.
+
+  - id: q087
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      An RSA key uses $p = 11$, $q = 17$ and $e = 7$. What is $d$?
+    options:
+      - '107'
+      - '23'
+      - '7'
+      - '160'
+    answer: B
+    solution: |
+      1. $n = 187$ and $\varphi(n) = 10 \cdot 16 = 160$. $\gcd(7, 160) = 1$, so $e$ is valid.
+      2. $d = 7^{-1} \bmod 160$. Since $7 \cdot 23 = 161 = 160 + 1$, $d = 23$.
+      3. A is $7^{-1} \bmod 187$, inverting modulo $n$ instead of $\varphi(n)$. C is $e$ itself. D is $\varphi(n)$.
+      4. So the answer is **B**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      With the textbook RSA public key $(n, e) = (187, 7)$, encrypt the message $m = 88$.
+    options:
+      - '55'
+      - '88'
+      - '616'
+      - '11'
+    answer: D
+    solution: |
+      1. $c = 88^7 \bmod 187$. Square and multiply: $88^2 = 7744 = 41 \cdot 187 + 77$, so $88^2 \equiv 77$.
+      2. $88^4 \equiv 77^2 = 5929 = 31 \cdot 187 + 132 \equiv 132$.
+      3. $88^7 = 88^4 \cdot 88^2 \cdot 88 \equiv 132 \cdot 77 \cdot 88$. $132 \cdot 77 = 10164 = 54 \cdot 187 + 66$, and $66 \cdot 88 = 5808 = 31 \cdot 187 + 11$. So $c = 11$.
+      4. Check with $d = 23$: $11^{23} \bmod 187 = 88$.
+      5. A is $88 \cdot 7 \bmod 187$, multiplication instead of a power. B is the plaintext. C is $88 \cdot 7$ unreduced.
+      6. So the answer is **D**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      On $y^2 = x^3 + 2x + 2$ over $\mathbb{F}_{17}$, compute $2G$ for $G = (5, 1)$.
+    options:
+      - '$(6, 14)$'
+      - '$(6, 3)$'
+      - '$(10, 6)$'
+      - '$(5, 16)$'
+    answer: B
+    solution: |
+      1. Doubling uses $\lambda = (3x_1^2 + a)(2y_1)^{-1} = (75 + 2) \cdot 2^{-1}$. $77 \equiv 9$ and $2^{-1} \equiv 9 \pmod{17}$, so $\lambda = 81 \equiv 13$.
+      2. $x_3 = \lambda^2 - 2x_1 = 169 - 10 = 159 \equiv 6$ (since $9 \cdot 17 = 153$).
+      3. $y_3 = \lambda(x_1 - x_3) - y_1 = 13 \cdot (5 - 6) - 1 = -14 \equiv 3$.
+      4. So $2G = (6, 3)$, which is on the curve ($3^2 = 9$ and $6^3 + 12 + 2 = 230 \equiv 9$).
+      5. A forgets the final reflection in the $x$-axis and gets $-2G$. C is $3G$. D is $-G$.
+      6. So the answer is **B**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Baby-step giant-step solves $g^x = h$ in a group of order $q = 10^6$ with $m = \lceil \sqrt{q} \rceil$. How many baby steps are stored, and about how many group operations does the whole search take in the worst case?
+    options:
+      - '1000 stored, about 2000 operations'
+      - '1000 stored, about $10^6$ operations'
+      - '$10^6$ stored, about $10^6$ operations'
+      - '500 stored, about 1000 operations'
+    answer: A
+    solution: |
+      1. $m = \lceil \sqrt{10^6} \rceil = 1000$. The table holds $g^j$ for $0 \le j < 1000$.
+      2. Giant steps $h, h g^{-m}, h g^{-2m}, \dots$ take at most $m = 1000$ more steps, since $x = i m + j$ with $0 \le i < m$.
+      3. Total: about $2m = 2000$ operations instead of $10^6$ for brute force.
+      4. B keeps the table but still searches like brute force. C stores every power, which is brute force. D halves $m$ for no reason; with $m = 500$ the decomposition $x = im + j$ would not cover all $x < 10^6$.
+      5. So the answer is **A**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      An attacker holds a textbook RSA ciphertext $c = m^e \bmod n$ and the public key $(n, e)$, but not $d$. Which of these can they compute? Select all that apply.
+    options:
+      - 'A valid encryption of $2m \bmod n$, as $c \cdot 2^e \bmod n$'
+      - 'A valid encryption of $m^2 \bmod n$, as $c^2 \bmod n$'
+      - 'The message $m$, for a 2048-bit $n$ and random $m$'
+      - 'A valid encryption of $m + 1$, as $c + 1 \bmod n$'
+    answer: [A, B]
+    solution: |
+      1. A: $c \cdot 2^e = m^e 2^e = (2m)^e \bmod n$. Malleability.
+      2. B: $c^2 = (m^e)^2 = (m^2)^e \bmod n$.
+      3. C: recovering a random $m$ means inverting RSA, believed as hard as factoring.
+      4. D: $c + 1 = m^e + 1$, which is not $(m+1)^e$ in general. RSA is multiplicatively, not additively, malleable.
+      5. So the answer is **A and B**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Textbook RSA with $e = 3$ and a 2048-bit modulus encrypts a short message and gives $c = 4913$. What is $m$?
+    options:
+      - '1637'
+      - 'It cannot be found without factoring $n$.'
+      - '70'
+      - '17'
+    answer: D
+    solution: |
+      1. $n$ has 2048 bits, so $4913 < n$; for any $m < n^{1/3}$, $m^3 < n$ and no reduction happens: $c = m^3$ as an ordinary integer.
+      2. The integer cube root of 4913 is 17, since $17^3 = 4913$.
+      3. A divides by 3 instead of taking a cube root. B misses the small-message attack, which needs no factoring. C is about $\sqrt{4913}$, a square root.
+      4. Padding (RSA-OAEP) prevents this by making the encoded message large and random.
+      5. So the answer is **D**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Two devices with poor randomness published RSA moduli $n_1 = 391$ and $n_2 = 493$. What is the factorisation of $n_2$?
+    options:
+      - '$17 \times 29$'
+      - '$13 \times 37$'
+      - '$23 \times 21$'
+      - 'It needs a factoring algorithm such as the number field sieve.'
+    answer: A
+    solution: |
+      1. Compute $\gcd(391, 493)$ with Euclid: $493 = 391 + 102$, $391 = 3 \cdot 102 + 85$, $102 = 85 + 17$, $85 = 5 \cdot 17$. So the gcd is 17.
+      2. A shared prime factors both moduli: $493 / 17 = 29$ (and $391 = 17 \times 23$).
+      3. B: $13 \times 37 = 481$, not 493. C: 21 is not prime, and $23 \times 21 = 483$. D misses the gcd shortcut, which surveys of internet keys used to factor thousands of real moduli.
+      4. So the answer is **A**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which choices give about 128-bit security, according to the lesson's table? Select all that apply.
+    options:
+      - 'AES-128'
+      - 'RSA with a 3072-bit modulus'
+      - 'An elliptic-curve group of about $2^{256}$ elements'
+      - 'RSA with a 2048-bit modulus'
+      - 'A 256-bit hash output, for collision resistance'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: a 128-bit key costs about $2^{128}$ to search.
+      2. B: the number field sieve makes RSA and finite-field DH need 3072 bits for 128-bit security.
+      3. C: the best ECDLP attack is generic, about $\sqrt{2^{256}} = 2^{128}$ steps.
+      4. D: a 2048-bit modulus gives only about 112-bit security.
+      5. E: by the birthday bound, collisions in a 256-bit hash take about $2^{128}$ evaluations.
+      6. So the answer is **A, B, C and E**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      On the toy curve $y^2 = x^3 + 2x + 2$ over $\mathbb{F}_{17}$ with generator $G = (5, 1)$ of order 19, Alice's ECDH secret is 2 and Bob's is 7. Some multiples: $5G = (9, 16)$, $7G = (0, 6)$, $9G = (7, 6)$, $14G = (9, 1)$. What is the shared point?
+    options:
+      - '$(7, 6)$'
+      - '$(9, 16)$'
+      - '$(0, 6)$'
+      - '$(9, 1)$'
+    answer: D
+    solution: |
+      1. Alice sends $2G$, Bob sends $7G$. Alice computes $2 \cdot (7G)$ and Bob computes $7 \cdot (2G)$; both equal $(2 \cdot 7)G = 14G$.
+      2. From the list, $14G = (9, 1)$. (Running the lesson's `mul` function confirms it.)
+      3. A is $9G = (2 + 7)G$: adding the secrets instead of multiplying. B is $5G = (7 - 2)G$. C is $7G$, Bob's public value, which an eavesdropper sees.
+      4. Note that $5G = (9, 16)$ and $14G = (9, 1)$ are negatives, as $5 + 14 = 19$.
+      5. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Digital signatures and protocols
+  # ------------------------------------------------------------------
+  - id: q096
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which properties does a secure digital signature scheme provide? Select all that apply.
+    options:
+      - 'Integrity: a changed message no longer verifies.'
+      - 'Anyone with the public key can verify.'
+      - 'Non-repudiation: the signer cannot plausibly deny signing to a third party.'
+      - 'Confidentiality of the signed message.'
+    answer: [A, B, C]
+    solution: |
+      1. A: a valid signature on a different message would be a forgery.
+      2. B: verification uses only $pk$.
+      3. C: only the private-key holder can sign, so a valid signature proves authorship to anyone.
+      4. D is false: signatures do not hide the message; encryption does that.
+      5. So the answer is **A, B and C**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements comparing MACs and digital signatures are true? Select all that apply.
+    options:
+      - 'Anyone who can verify a MAC tag can also create one.'
+      - 'A signature can be verified by anyone holding the public key.'
+      - 'A signature scheme needs a secret shared between signer and verifier.'
+      - 'MACs are usually much faster than signatures.'
+    answer: [A, B, D]
+    solution: |
+      1. A: MAC verification recomputes the tag with the shared key, so verifiers can also tag.
+      2. B: signatures split the key: private for signing, public for verifying.
+      3. C is false: the verifier needs only the public key; nothing secret is shared.
+      4. D: MACs use fast symmetric primitives; signatures use public-key arithmetic.
+      5. So the answer is **A, B and D**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A Schnorr signature on $m$ is $(R, s)$ with $c = H(R \,\|\, m)$, and the public key is $y = g^x$. What equation does the verifier check?
+    options:
+      - '$g^s = R + y^c$'
+      - '$g^s = R \cdot y^c$'
+      - '$g^s = R \cdot c^y$'
+      - '$s = k + c x$'
+    answer: B
+    solution: |
+      1. The signer computed $s = k + cx$ with $R = g^k$, so $g^s = g^k \cdot (g^x)^c = R \cdot y^c$.
+      2. A adds where the group operation multiplies. C swaps base and exponent. D is the signer's equation, which the verifier cannot check because it involves the secrets $k$ and $x$.
+      3. So the answer is **B**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      How does the existential forgery against textbook RSA signatures ($\sigma = m^d \bmod n$) work?
+    options:
+      - 'Factor $n$ and compute $d$.'
+      - 'Pick any $\sigma$ and set $m = \sigma^e \bmod n$; the pair $(m, \sigma)$ verifies.'
+      - 'Ask the signer to sign $m$ and reuse the signature on $2m$.'
+      - 'Find a hash collision.'
+    answer: B
+    solution: |
+      1. Verification checks $\sigma^e \equiv m \pmod n$. Defining $m$ as $\sigma^e$ makes this true by construction, with no key and no signatures.
+      2. EUF-CMA counts any new valid pair as a break, even if the attacker cannot choose $m$.
+      3. A is infeasible for real moduli. C does not verify: $\sigma^e = m \ne 2m$. D concerns hash-then-sign, and textbook RSA has no hash.
+      4. So the answer is **B**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      What does **forward secrecy** mean for a protocol such as TLS 1.3?
+    options:
+      - 'Messages are delivered in order.'
+      - 'Signatures cannot be forged.'
+      - 'The server can decrypt future sessions in advance.'
+      - 'If a long-term private key is stolen later, previously recorded sessions stay confidential.'
+    answer: D
+    solution: |
+      1. Forward secrecy protects past sessions against a later compromise of long-term keys; TLS 1.3 gets it from ephemeral Diffie–Hellman shares deleted after use.
+      2. A is what sequence numbers give. C is not a security property. B is signature unforgeability.
+      3. So the answer is **D**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      A browser receives a certificate chain for `shop.example`. Which checks must it perform? Select all that apply.
+    options:
+      - 'Each certificate''s signature verifies under the next certificate''s public key, ending at a trusted root.'
+      - 'Every certificate is within its validity dates.'
+      - 'The leaf certificate''s name matches `shop.example`.'
+      - 'Intermediate certificates are allowed to act as CAs.'
+      - 'The server''s public key is longer than the root''s.'
+    answer: [A, B, C, D]
+    solution: |
+      1. A, B, C and D are all in the lesson's list: signatures along the chain to a trusted root, validity dates, a name match for the leaf, and the CA flag where needed. Skipping any one of them has broken real implementations.
+      2. E is not a check: key lengths are not compared between certificates.
+      3. So the answer is **A, B, C and D**.
+
+  - id: q102
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      What does the Fiat–Shamir transform do to turn the Schnorr identification protocol into a signature scheme?
+    options:
+      - 'It replaces the verifier''s random challenge by $c = H(R \,\|\, m)$.'
+      - 'It encrypts the response $s$.'
+      - 'It makes the nonce $k$ public.'
+      - 'It replaces the group by an elliptic curve.'
+    answer: A
+    solution: |
+      1. In the interactive protocol the verifier sends a random challenge after seeing the commitment $R$. Hashing the commitment and the message produces that challenge without interaction, and binds the signature to $m$.
+      2. B is unnecessary: $s$ reveals nothing about $x$ while $k$ is secret. C would leak the key ($x = (s - k)c^{-1}$). D changes the group, not the interaction.
+      3. So the answer is **A**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Textbook RSA signatures with $n = 3233$, $e = 17$. You obtained genuine signatures $\sigma_2 = 1027$ on $m = 2$ and $\sigma_3 = 1857$ on $m = 3$. What is a valid signature on $m = 6$?
+    options:
+      - '2884'
+      - '830'
+      - '6'
+      - '2902'
+    answer: D
+    solution: |
+      1. $\sigma_2 \sigma_3 = 2^d 3^d = 6^d \pmod n$, so the product of the signatures signs the product of the messages.
+      2. $1027 \cdot 1857 = 1{,}907{,}139 = 589 \cdot 3233 + 2902$, so $\sigma_6 = 2902$.
+      3. Running `pow(2902, 17, 3233)` gives 6, confirming the forgery.
+      4. A adds the signatures, but RSA is multiplicative. C is the message, not a signature. B subtracts them.
+      5. So the answer is **D**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      A toy Schnorr group uses $p = 23$, $q = 11$ and $g = 4$ (which has order 11 mod 23). The secret key is $x = 3$. To sign, the signer picks nonce $k = 5$ and the hash gives $c = 7$. What is the signature $(R, s)$, with $R = g^k \bmod p$ and $s = (k + cx) \bmod q$?
+    options:
+      - '$(12, 4)$'
+      - '$(12, 26)$'
+      - '$(12, 3)$'
+      - '$(5, 4)$'
+    answer: A
+    solution: |
+      1. $R = 4^5 \bmod 23 = 1024 \bmod 23 = 12$ (since $44 \cdot 23 = 1012$).
+      2. $s = 5 + 7 \cdot 3 = 26$, and $26 \bmod 11 = 4$.
+      3. Check: $g^s = 4^4 = 256 \equiv 3$, and $R \cdot y^c = 12 \cdot 18^7 \bmod 23 = 3$ with $y = 4^3 \bmod 23 = 18$. It verifies.
+      4. B forgets to reduce $s$ modulo $q$. C reduces modulo $p = 23$ instead of the group order $q = 11$. D sends the nonce $k$ instead of $R = g^k$, which would reveal $x$.
+      5. So the answer is **A**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      In the toy group of the previous question ($q = 11$), an attacker learns that a signature with $c = 7$ and $s = 4$ used nonce $k = 5$. Using $x = (s - k) c^{-1} \bmod q$ and $7^{-1} \equiv 8 \pmod{11}$, what secret key do they recover?
+    options:
+      - '6'
+      - '4'
+      - '3'
+      - '10'
+    answer: C
+    solution: |
+      1. $s - k = 4 - 5 = -1 \equiv 10 \pmod{11}$.
+      2. $x = 10 \cdot 8 = 80 = 7 \cdot 11 + 3 \equiv 3$. Check: $5 + 7 \cdot 3 = 26 \equiv 4 = s$.
+      3. A uses $s + k$ instead of $s - k$. B multiplies by $c$ instead of $c^{-1}$: $(-1) \cdot 7 \equiv 4$. D divides $s$ alone by $c$, forgetting $k$: $4 \cdot 8 = 32 \equiv 10$.
+      4. A leaked nonce gives away the key, so $k$ must be as secret as $x$.
+      5. So the answer is **C**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      Mallory runs a man-in-the-middle attack on **unauthenticated** Diffie–Hellman between Alice and Bob, replacing each public value with her own. Which statements are true? Select all that apply.
+    options:
+      - 'Mallory shares one key with Alice.'
+      - 'Mallory shares another key with Bob.'
+      - 'Alice and Bob end up with the same key as each other.'
+      - 'Mallory must solve a discrete logarithm to read the traffic.'
+    answer: [A, B]
+    solution: |
+      1. Alice computes a key from Mallory's value $M_2$ and her own secret, which Mallory can also compute from $A$ and her secret: A is true.
+      2. Likewise Bob's key is shared with Mallory: B is true.
+      3. C is false: Alice and Bob have different keys, and Mallory decrypts, reads, re-encrypts and forwards.
+      4. D is false: Mallory knows her own exponents; no hard problem is involved. The fix is to sign the transcript.
+      5. So the answer is **A and B**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Two Schnorr signatures in the group of order $q = 11$ share the same $R$. The first has $c_1 = 7$, $s_1 = 4$; the second has $c_2 = 2$, $s_2 = 0$. Using $5^{-1} \equiv 9 \pmod{11}$, what is the secret key $x$?
+    options:
+      - '9'
+      - '5'
+      - '4'
+      - '3'
+    answer: D
+    solution: |
+      1. Equal $R = g^k$ means the same nonce $k$, so $s_1 - s_2 \equiv (c_1 - c_2)x \pmod q$.
+      2. $s_1 - s_2 = 4$ and $c_1 - c_2 = 5$, so $x \equiv 4 \cdot 5^{-1} = 4 \cdot 9 = 36 \equiv 3$.
+      3. Check: $k = s_1 - c_1 x = 4 - 21 \equiv 5$, and $s_2 = 5 + 2 \cdot 3 = 11 \equiv 0$. Consistent.
+      4. A is $5^{-1}$ itself. C is $s_1 - s_2$ without dividing. B is $c_1 - c_2$, or the nonce $k$, not the key.
+      5. So the answer is **D**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Match TLS 1.3 handshake features to their jobs. Which pairings are correct? Select all that apply.
+    options:
+      - 'Fresh ephemeral key shares: forward secrecy'
+      - 'Signature over the transcript hash: authenticates the server and blocks downgrade of negotiated choices'
+      - 'Random nonces in the hellos: a recorded handshake cannot be replayed'
+      - 'Finished MACs: encrypt the application data'
+    answer: [A, B, C]
+    solution: |
+      1. A: the long-term key only signs; session keys come from $g^{ab}$ with $a, b$ deleted afterwards.
+      2. B: the signature covers everything negotiated so far, so the attacker cannot swap key shares or algorithm choices.
+      3. C: fresh nonces make every transcript unique.
+      4. D is wrong: the Finished MACs confirm that both sides derived the same keys from the same transcript; application data is encrypted with the AEAD under derived keys.
+      5. So the answer is **A, B and C**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Schemes such as Ed25519 (and RFC 6979 for ECDSA) derive the signing nonce deterministically, $k = \mathrm{PRF}_x(m)$. Which statements are true? Select all that apply.
+    options:
+      - 'Signing the same message twice gives the same nonce, which leaks nothing.'
+      - 'Different messages get unrelated nonces, so the reused-nonce attack cannot happen.'
+      - 'The nonce no longer has to be secret, because it is deterministic.'
+      - 'Computing $k = H(m)$ without the secret key would be just as safe.'
+      - 'It removes the dependence on a good random number generator at signing time.'
+    answer: [A, B, E]
+    solution: |
+      1. A: two signatures with the same $k$ on the **same** message are identical, so the subtraction attack gives $0 = 0 \cdot x$ and reveals nothing.
+      2. B: a PRF keyed with $x$ gives independent-looking nonces for different messages.
+      3. E: this is the point: no fresh randomness, so a broken generator cannot leak the key.
+      4. C is false: anyone who learns $k$ computes $x = (s - k)c^{-1}$.
+      5. D is false: anyone could compute $H(m)$, hence $k$, hence $x$. The secret key in the PRF is essential.
+      6. So the answer is **A, B and E**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      In which key-exchange designs could a thief who steals the server's long-term private key next year decrypt sessions recorded today? Select all that apply.
+    options:
+      - 'RSA key transport: the client encrypts the session key under the server''s RSA public key (older TLS)'
+      - 'Diffie–Hellman with static key pairs that are never replaced'
+      - 'TLS 1.3 with fresh ephemeral X25519 shares that are deleted after use, and the server signing the transcript'
+      - 'Ephemeral Diffie–Hellman in which the server''s long-term key is used only to sign'
+    answer: [A, B]
+    solution: |
+      1. A: the stolen RSA key decrypts the recorded encrypted session keys, so there is no forward secrecy.
+      2. B: with static DH keys, the thief computes the same shared secret from the recorded public value and the stolen private key.
+      3. C and D are the same idea: session keys come from ephemeral secrets that no longer exist; the long-term key only authenticated the handshake, so stealing it later does not help decrypt.
+      4. So the answer is **A and B**.
