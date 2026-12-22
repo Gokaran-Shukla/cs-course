@@ -1,0 +1,2196 @@
+module: dist-400
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Impossibility results: FLP and CAP
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Which statement is the **precise** content of the FLP theorem (Fischer, Lynch and Paterson, 1985)?
+    options:
+      - 'Consensus is impossible in any distributed system in which one process may crash'
+      - 'No consensus protocol can be safe when messages may be lost'
+      - 'No deterministic consensus protocol guarantees termination in the asynchronous model if even one process may crash'
+      - 'Consensus needs at least $3f+1$ processes to tolerate $f$ crashes'
+    answer: C
+    solution: |
+      1. FLP's model is asynchronous (no bound on message delays or relative speeds), processes are deterministic, messages are never lost, and at most one process may crash.
+      2. The theorem says no protocol in that model is **totally correct despite one fault**: agreement and non-triviality can hold, but some admissible run never decides. That is option C.
+      3. A is the popular slogan the lesson warns against: consensus is solvable with timing assumptions, failure detectors or coins, and safety alone is always achievable.
+      4. B is wrong twice over: FLP's network never loses messages, and the theorem is about termination, not safety.
+      5. D mixes in the Byzantine bound from lesson 2; FLP says nothing about $3f+1$.
+      6. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which of these are **assumptions of the FLP model**? Select all that apply.
+    options:
+      - 'Message delays are bounded after an unknown global stabilisation time'
+      - 'Processes may flip coins to choose their next step'
+      - 'Every message sent to a non-faulty process is eventually received'
+      - 'Each process is a deterministic state machine'
+      - 'There is no bound on how long a message takes to arrive'
+    answer: [C, D, E]
+    solution: |
+      1. An admissible FLP run delivers every message to every non-faulty process eventually, so C is part of the model (the network is reliable, just slow).
+      2. "Asynchronous" means exactly E: nothing bounds message delay or how many steps one process takes before another moves.
+      3. D is essential: processes are deterministic state machines.
+      4. B is wrong: coin flips are the randomisation escape. Ben-Or's protocol is not covered by FLP.
+      5. A is wrong: a bound that holds after an unknown GST is partial synchrony (Dwork, Lynch and Stockmeyer), another escape from FLP.
+      6. So the answer is **C, D, E**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Let $V(C)$ be the set of decision values reachable from configuration $C$. When is $C$ **bivalent**?
+    options:
+      - 'When two processes in $C$ have already decided different values'
+      - 'When $V(C) = \{0, 1\}$, whether or not anyone has decided yet'
+      - 'When no process in $C$ has decided yet'
+      - 'When $V(C)$ is empty, so the protocol is blocked'
+    answer: B
+    solution: |
+      1. The lesson defines valence through the future: $C$ is bivalent if $V(C) = \{0,1\}$, and $v$-valent if $V(C) = \{v\}$.
+      2. So B is the definition. Valence is a property of the tree of possible futures, not of any local state.
+      3. A describes an agreement violation, not bivalence; in a correct protocol it never happens.
+      4. C confuses valence with knowledge: a configuration can be univalent while nobody has decided.
+      5. D is the "blocked" case (as with protocol A after a crash), which is neither bivalent nor univalent.
+      6. So the answer is **B**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In the FLP proof, the adversary builds an admissible run in which nobody ever decides. How many processes **crash** in that run?
+    options:
+      - 'Exactly one, which the adversary chooses at the start'
+      - 'One crash per stage of the construction'
+      - 'At most $f$, where $f$ is the fault bound'
+      - 'None: every process takes infinitely many steps'
+    answer: D
+    solution: |
+      1. The construction keeps processes in a round-robin queue and, at each stage, delivers the oldest message to the process at the head of the queue.
+      2. Every process therefore takes infinitely many steps and every message is delivered: the run is admissible and contains **no crash**.
+      3. The *possibility* of a crash is what forces the protocol to move on without hearing from someone (Lemma 2 and the case $p' = p$ of Lemma 3); the adversary only controls timing.
+      4. A and B describe a run with crashes, which is the common misreading the lesson lists as mistake 2. C uses a parameter FLP does not have: the model allows at most one crash.
+      5. So the answer is **D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which of these are among the **three standard escapes** from FLP that the lesson describes? Select all that apply.
+    options:
+      - 'Making the network reliable so that no message is ever lost'
+      - 'Partial synchrony: delays are bounded after an unknown global stabilisation time'
+      - 'Failure detectors, such as the eventual leader oracle $\Omega$'
+      - 'Adding replicas until $n \ge 3f+1$'
+      - 'Randomisation: processes may flip coins'
+    answer: [B, C, E]
+    solution: |
+      1. The lesson's table lists three exits, each weakening one FLP assumption: partial synchrony (B), failure detectors (C) and randomisation (E).
+      2. Paxos and Raft use B (safe always, live after GST); $\Omega$ is the weakest detector that solves consensus; Ben-Or uses coins.
+      3. D is wrong: FLP holds for any $n \ge 2$ with one crash; more replicas do not restore guaranteed termination. $3f+1$ is the Byzantine bound.
+      4. A is wrong: FLP's network is already reliable. The theorem holds even in that friendly world.
+      5. So the answer is **B, C, E**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In Gilbert and Lynch's formulation of CAP, what does **C** (consistency) mean?
+    options:
+      - 'The service implements an atomic (linearizable) read/write register'
+      - 'All replicas eventually hold the same value once updates stop'
+      - 'Every read returns a value causally consistent with the reader''s own writes'
+      - 'Every transaction keeps the database invariants true'
+    answer: A
+    solution: |
+      1. The lesson defines C as **atomic** (linearizable) consistency: every execution is equivalent to a sequential one that respects real-time order.
+      2. B is eventual consistency, much weaker; Dynamo-style stores provide it during partitions.
+      3. C is a causal guarantee; the lesson notes causal consistency is achievable while always available, so it cannot be the C of CAP.
+      4. D is the C of ACID transactions, an unrelated meaning of the same letter.
+      5. So the answer is **A**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Lemma 1 of the FLP proof (commutativity) says two schedules $\sigma_1, \sigma_2$ applicable to $C$ can be applied in either order with the same result. Under which condition?
+    options:
+      - 'When $\sigma_1$ and $\sigma_2$ deliver the same messages'
+      - 'When no process takes a step in both $\sigma_1$ and $\sigma_2$'
+      - 'When both schedules are finite and of equal length'
+      - 'When $C$ is univalent'
+    answer: B
+    solution: |
+      1. An event of process $p$ reads only $p$'s state and a message addressed to $p$, and changes only $p$'s state and the buffer (removing that message, adding new ones).
+      2. If the two schedules involve disjoint sets of processes, they read disjoint parts of the configuration, and adding messages to a multiset is order-independent, so the "diamond" closes. That is B.
+      3. A is not enough: two events of the same process can see each other's effects, which is exactly why the case $p' = p$ of Lemma 3 needs a different argument.
+      4. C and D are irrelevant: length and valence play no role in commutativity.
+      5. So the answer is **B**.
+
+  - id: q008
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Lesson 1 warns against mixing up bounds from different models. Which statements are correct? Select all that apply.
+    options:
+      - 'Crash-tolerant consensus under partial synchrony is solvable iff $n \ge 2f+1$'
+      - 'Synchronous crash consensus needs $f+1$ replicas'
+      - 'Byzantine consensus under partial synchrony needs $n \ge 3f+1$'
+      - 'Every deterministic synchronous crash-consensus algorithm has a run that needs at least $f+1$ rounds (for $f < n - 1$)'
+      - 'FLP is avoided by any protocol with $n \ge 3f+1$'
+    answer: [A, C, D]
+    solution: |
+      1. A and C are the Dwork, Lynch and Stockmeyer results quoted in the escape table: $2f+1$ for crashes, $3f+1$ for Byzantine faults under partial synchrony.
+      2. D is the Fischer-Lynch and Dolev-Strong lower bound; FloodSet meets it.
+      3. B is wrong: $f+1$ is a number of **rounds** (a time bound), not a number of replicas. This is exactly the mixing the lesson warns about.
+      4. E is wrong: FLP concerns deterministic protocols in the asynchronous model; no replica count escapes it.
+      5. So the answer is **A, C, D**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      The lesson's two toy protocols broadcast inputs and decide the minimum of the values held. Protocol A waits for all 3 values; protocol B waits for 2 of 3. With inputs `(0, 1, 1)`, what does exhaustive search report?
+    options:
+      - 'Both protocols are 0-valent and never disagree'
+      - 'A is bivalent and can disagree; B is 0-valent but one crash blocks it'
+      - 'A is 0-valent and never disagrees but one crash blocks it; B is bivalent and two processes can decide differently'
+      - 'A is 1-valent; B is 0-valent'
+    answer: C
+    solution: |
+      1. Protocol A decides only after hearing all three values, so every live process ends with $\min\{0,1,1\} = 0$: $V(C) = \{0\}$, no disagreement. But if one process crashes, the others never collect 3 values: one crash blocks it.
+      2. Protocol B decides after 2 values. Process 0 may hear $\{0, 1\}$ and decide 0 while process 1 hears $\{1, 1\}$ and decides 1: $V(C) = \{0, 1\}$ and agreement fails. A crash cannot block it, since 2 values always arrive.
+      3. The search output agrees: A gives `V(C) = [0], disagreement False, one crash can block True`; B gives `V(C) = [0, 1], disagreement True, one crash can block False`.
+      4. A and B swap or miss the two failure modes; D gets A's valence wrong (the minimum is 0).
+      5. This is FLP in miniature: waiting for everyone loses liveness, not waiting loses safety.
+      6. So the answer is **C**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Ben-Or's protocol runs with $n = 7$ processes tolerating $f = 3$ crashes. In each phase a process waits for as many messages as it safely can. How many reports does it wait for in phase 1, how many identical reports $v$ make it **propose** $v$, and how many proposals of $v$ make it **decide** $v$?
+    options:
+      - 'Waits for 4; proposes on 3 equal reports; decides on 1 proposal'
+      - 'Waits for 7; proposes on 4 equal reports; decides on 4 proposals'
+      - 'Waits for 4; proposes on 3 equal reports; decides on 3 proposals'
+      - 'Waits for 4; proposes on 4 equal reports; decides on 4 proposals'
+    answer: D
+    solution: |
+      1. A process can wait for at most $n - f = 7 - 3 = 4$ messages, since up to 3 senders may have crashed.
+      2. The propose rule needs **more than $n/2$ of all $n$ processes**: more than $3.5$, so at least 4 reports of $v$. With only 4 heard, all four must agree.
+      3. The decide rule needs $f + 1 = 4$ proposals of $v$.
+      4. A and C count the majority over $n - f$ heard ("3 of 4"), which is the lesson's mistake 6, and decide on too few proposals: deciding on 1 or 3 is unsafe because another process hearing a different 4 could miss them all.
+      5. B waits for 7 messages, which blocks for ever if any process crashes.
+      6. So the answer is **D**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Run FloodSet (each live process broadcasts its set $W$ every round, then decides $\min W$) with $n = 4$, inputs `(0, 1, 1, 1)`, for **2 rounds**. Process 0 crashes in round 1 after sending only to process 1; process 1 crashes in round 2 after sending only to process 2. What do the surviving processes decide?
+    code: |
+      print(floodset((0, 1, 1, 1), {0: (1, {1}), 1: (2, {2})}, 2))
+    options:
+      - '`{2: 0, 3: 1}`'
+      - '`{2: 0, 3: 0}`'
+      - '`{2: 1, 3: 1}`'
+      - '`{1: 0, 2: 0, 3: 1}`'
+    answer: A
+    solution: |
+      1. Start: $W_0 = \{0\}$, $W_1 = W_2 = W_3 = \{1\}$.
+      2. Round 1: process 0 sends $\{0\}$ only to process 1, then crashes. Processes 1, 2, 3 broadcast $\{1\}$. After merging: $W_1 = \{0, 1\}$, $W_2 = W_3 = \{1\}$.
+      3. Round 2: process 1 sends $\{0, 1\}$ only to process 2, then crashes. Processes 2 and 3 broadcast $\{1\}$. After merging: $W_2 = \{0, 1\}$, $W_3 = \{1\}$.
+      4. Survivors decide: process 2 decides $\min\{0,1\} = 0$, process 3 decides 1. Running the lesson's code prints `{2: 0, 3: 1}`. This is the whisper chain: with $f = 2$ crashes, 2 rounds contain no clean round.
+      5. B is what happens with 3 rounds: round 3 is clean, process 2 passes 0 to process 3 and both decide 0.
+      6. C forgets that the 0 reached process 2. D lists process 1, which crashed.
+      7. So the answer is **A**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      A Dynamo-style store keeps each key on $N = 6$ replicas, writes wait for $W$ replies and reads for $R$. A partition splits the replicas **3 against 3**. With which settings can **both** sides complete reads and writes? Select all that apply.
+    options:
+      - '$R = 2$, $W = 2$'
+      - '$R = 3$, $W = 4$'
+      - '$R = 3$, $W = 3$'
+      - '$R = 1$, $W = 3$'
+      - '$R = 4$, $W = 4$'
+    answer: [A, C, D]
+    solution: |
+      1. A side with $k$ reachable replicas can read iff $k \ge R$ and write iff $k \ge W$. Each side has $k = 3$, so both sides work iff $\max(R, W) \le 3$.
+      2. A: $\max = 2 \le 3$, works. C: $\max = 3$, works. D: $\max = 3$, works.
+      3. B: $W = 4 > 3$, no side can write. E: neither reads nor writes complete on either side.
+      4. Notice that every working setting has $R + W \le 6 = N$ (4, 6 and 4), so read and write quorums need not intersect and a read may miss the latest write. The settings with $R + W > N$ (B: 7, E: 8) are exactly the ones that lose availability. That is CAP for quorum systems: $k \ge W$ and $N - k \ge R$ force $R + W \le N$.
+      5. So the answer is **A, C, D**.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      In Lemma 2 (a bivalent initial configuration exists), the proof finds neighbours $C_0$ (0-valent) and $C_1$ (1-valent) that differ only in the input of process $p$, then takes a deciding schedule $\sigma$ from $C_0$ in which $p$ takes no step. Why does $\sigma$ lead to the **same decision** from $C_1$?
+    options:
+      - 'Because $C_0$ and $C_1$ have the same valence'
+      - 'Because $p$ crashes in both configurations, so its messages are lost'
+      - 'Because the other processes start in identical states, $p$ never moves in $\sigma$, so every other process passes through identical states'
+      - 'Because the decision rule always takes the minimum input'
+    answer: C
+    solution: |
+      1. $C_0$ and $C_1$ differ only in $p$'s internal state (its input). The buffer starts empty in both.
+      2. $\sigma$ contains no step of $p$, so $p$'s differing state is never read and $p$ sends nothing. Every other process receives the same messages and goes through the same states, reaching the same decision $v$.
+      3. If $v = 1$ then $C_0$ is not 0-valent; if $v = 0$ then $C_1$ is not 1-valent: the contradiction.
+      4. A is false by assumption: they have opposite valences. B is wrong: FLP never loses messages, and $p$ simply takes no step in $\sigma$. D refers to the lesson's toy protocol, not to an arbitrary protocol $P$.
+      5. So the answer is **C**.
+
+  - id: q014
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about CAP and its limits are correct? Select all that apply.
+    options:
+      - 'Even without partitions, Attiya and Welch showed a linearizable register cannot make both reads and writes faster than the message delay $d$'
+      - 'CAP lets a designer pick any two of C, A and P, including dropping P in a real network'
+      - 'CAP''s availability is total: every request received by a non-failed node must eventually get a response'
+      - 'A majority-quorum system that serves only the majority side of a partition is "CP", yet highly available in the everyday sense'
+      - 'CAP implies that causal consistency cannot be provided by always-available replicas'
+    answer: [A, C, D]
+    solution: |
+      1. C: the Gilbert and Lynch definition of A requires a response from every non-failed node, which is much stronger than everyday availability.
+      2. D follows: refusing the minority side violates CAP's total A, but most clients, on the majority side, are served.
+      3. A is the latency trade-off behind the "else" of PACELC.
+      4. E is wrong: CAP forbids only linearizability plus total availability under partitions. The lesson cites Mahajan, Alvisi and Dahlin: causal consistency (and little stronger) is achievable while always available.
+      5. B is wrong: partitions happen in real networks, so P is not optional. The real choice is what to do during a partition.
+      6. So the answer is **A, C, D**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A student changes Ben-Or's propose rule from "more than $n/2$ of **all** processes reported $v$" to "more than half of the $n-f$ reports **I heard** are $v$". With $n = 5$, $f = 2$, why can this break agreement?
+    options:
+      - 'Because the coin flip may then be biased'
+      - 'Because a process may hear fewer than $n - f$ reports'
+      - 'Because two processes that hear different sets of 3 reports can see majorities for different values and propose 0 and 1 in the same round'
+      - 'Because the decide rule then needs $2f+1$ proposals instead of $f+1$'
+    answer: C
+    solution: |
+      1. With inputs, say, `0, 0, 1, 1, 1`, process $a$ may hear reports from three processes holding `0, 0, 1` (2 of 3 are 0) and process $b$ from three holding `1, 1, 1`.
+      2. Under the student's rule $a$ proposes 0 and $b$ proposes 1. The original rule needs at least 3 identical reports out of all 5, and two sets of 3 out of 5 intersect, so two different values can never both reach the threshold.
+      3. With conflicting proposals, one process can collect $f + 1 = 3$ proposals of 1 and decide 1 while another adopts 0 and later decides 0: agreement breaks. This is the lesson's mistake 6.
+      4. A is unrelated: the coin is fair in both versions. B is wrong: every process still waits for exactly $n - f$ reports. D is invented: the decide threshold does not change.
+      5. So the answer is **C**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      In Lemma 3's case $p' = p$, the proof takes a deciding schedule $\sigma$ from $C_0$ in which $p$ takes no step and sets $A = \sigma(C_0)$. It shows $e(A) = \sigma(D_0)$ is 0-valent and $e(e'(A)) = \sigma(D_1)$ is 1-valent. What is the contradiction?
+    options:
+      - '$A$ can reach both a 0-valent and a 1-valent configuration, so it is bivalent; but a process has already decided in $A$, so $A$ is univalent'
+      - '$e$ and $e''$ commute, so $D_0 = D_1$'
+      - '$p$ must have crashed in $A$, so $e$ is not applicable'
+      - '$\sigma$ cannot be finite, because the protocol never decides'
+    answer: A
+    solution: |
+      1. Since $\sigma$ contains no step of $p$, Lemma 1 lets it commute with $e$ and with $e' e$ (both steps of $p$). That gives $e(A) = \sigma(D_0)$ and $e(e'(A)) = \sigma(D_1)$.
+      2. A successor of a 0-valent configuration is 0-valent, and likewise for 1, so $A$ reaches both kinds: $A$ is bivalent.
+      3. But $\sigma$ was chosen so that some process has decided in $A$, and in a correct protocol a configuration with a decision is univalent. Contradiction, as A says.
+      4. B is the argument of the *other* case ($p' \ne p$); here $e$ and $e'$ are both steps of $p$ and need not commute.
+      5. C is wrong: $p$ merely takes no step in $\sigma$; it has not crashed, and $e$ stays applicable because messages are never lost. D is wrong: $\sigma$ exists and is finite because $P$ tolerates the crash of $p$.
+      6. So the answer is **A**.
+
+  - id: q017
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the structure of the FLP proof are correct? Select all that apply.
+    options:
+      - 'Lemma 3 relies on the network being able to lose the message $m$ of the event $e$'
+      - 'Lemma 2 walks along a chain of initial configurations in which neighbours differ in the input of exactly one process'
+      - 'The proof shows that Paxos can decide two different values'
+      - 'Lemma 3 shows that from a bivalent $C$, for any applicable event $e$, some configuration reached by a schedule ending with $e$ is bivalent'
+      - 'The final construction delivers the oldest pending message to the process at the head of a round-robin queue, which makes the infinite run admissible'
+    answer: [B, D, E]
+    solution: |
+      1. B: Lemma 2's chain $(0,\dots,0), (1,0,\dots,0), \dots, (1,\dots,1)$ forces a 0-valent and a 1-valent neighbour pair, which a crash of the differing process makes indistinguishable.
+      2. D: that is Lemma 3, stated with $\mathcal{D} = e(\mathcal{C})$.
+      3. E: round-robin turns and oldest-first delivery give every process infinitely many steps and deliver every message, so the never-deciding run is admissible.
+      4. A is wrong: Lemma 3 relies on $m$ being **delayed** arbitrarily, not lost. FLP's messages are never lost; $e$ stays applicable to every configuration in $\mathcal{C}$.
+      5. C is wrong: FLP is about termination. Paxos is safe on every schedule; it is liveness that FLP limits.
+      6. So the answer is **B, D, E**.
+
+  - id: q018
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      For $n = 4$ and $f = 2$, exhaustive search finds a FloodSet disagreement with 2 rounds but none with 3 rounds, over all inputs and crash patterns. Which fact explains why 3 rounds suffice?
+    options:
+      - 'With 3 rounds, every process receives every message in every round'
+      - 'Among $f + 1 = 3$ rounds at most $f = 2$ contain a crash, so some round is clean; after it all live sets are equal and stay equal'
+      - 'With 3 rounds a crashed process can resend its last message'
+      - 'The minimum of the inputs never changes after round 2'
+    answer: B
+    solution: |
+      1. Each crash happens in one round, so 2 crashes touch at most 2 of the 3 rounds. At least one round is **clean**.
+      2. In a clean round every live process sends its set to every other, so all live sets become the union of everyone's sets: equal.
+      3. After that, any message carries a subset of the common set, so no live process learns anything new, and all decide the same minimum.
+      4. A is false: in rounds with a crash, the crashing process reaches only some receivers. C is false: a crashed process takes no further part. D is false: the whisper chain shows a process can learn the minimum late (process 2 learns 0 only in round 2).
+      5. So the answer is **B**.
+
+  - id: q019
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      For protocol A (wait for all 3 values), the search for Lemma 2's witness finds **no** bivalent initial configuration; instead `(1, 1, 0)` is 0-valent and `(1, 1, 1)` is 1-valent, differing in process 2. Why does this **not** contradict Lemma 2?
+    options:
+      - 'Because the chain was walked in the wrong order'
+      - 'Because protocol A violates agreement'
+      - 'Because Lemma 2 only applies to protocols with more than 3 processes'
+      - 'Because Lemma 2 assumes the protocol is totally correct despite one fault, and protocol A blocks when process 2 crashes, so the deciding run without process 2 that the proof needs does not exist'
+    answer: D
+    solution: |
+      1. Lemma 2's proof crashes the differing process $p$ and uses a run *without* $p$ that still decides. That run exists only if the protocol tolerates a crash.
+      2. Crash process 2 in either `(1, 1, 0)` or `(1, 1, 1)` and the search gives valence `set()`: nobody can ever collect three values, so nobody decides.
+      3. So protocol A is not totally correct despite one fault, the hypothesis of Lemma 2 fails, and no contradiction arises. This is why A is safe but not live.
+      4. A is wrong: any chain from all zeros to all ones works in the proof. B is wrong: protocol A never disagrees. C is wrong: FLP holds for any $n \ge 2$.
+      5. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Byzantine fault tolerance
+  # ------------------------------------------------------------------
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What is a **Byzantine failure**?
+    options:
+      - 'A node that stops and never sends another message'
+      - 'A node whose messages are delayed beyond any timeout'
+      - 'An arbitrary deviation from the protocol: the node may send anything, to anyone, at any time, including different messages to different nodes, possibly colluding with other faulty nodes'
+      - 'A node that restarts and loses its in-memory state'
+    answer: C
+    solution: |
+      1. The lesson defines a Byzantine failure as arbitrary behaviour, including **equivocation** (telling different nodes different things) and **collusion** among faulty nodes. That is C.
+      2. A is a crash-stop failure, the polite failure of dist-301.
+      3. B is a timing (performance) problem; a slow but correct node is not Byzantine.
+      4. D is a crash-recovery failure.
+      5. So the answer is **C**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which requirements belong to the **Byzantine generals problem** (conditions IC1 and IC2)? Select all that apply.
+    options:
+      - 'All loyal lieutenants obey the same order'
+      - 'If the commander is loyal, every loyal lieutenant obeys the order it sent'
+      - 'If the commander is a traitor, the loyal lieutenants must identify it'
+      - 'Traitorous lieutenants must obey the same order as loyal ones'
+      - 'Even if the commander is a traitor, the loyal lieutenants agree with each other'
+    answer: [A, B, E]
+    solution: |
+      1. IC1 (agreement): all loyal lieutenants obey the same order. That is A, and it holds whoever the traitors are, so E is a restatement of IC1 for the case of a traitorous commander.
+      2. IC2 (validity): if the commander is loyal, loyal lieutenants obey its order. That is B.
+      3. C is not required: the loyal lieutenants need only agree, not detect who lied (often they cannot).
+      4. D is impossible to require: traitors do whatever they like, so the conditions only constrain loyal generals.
+      5. So the answer is **A, B, E**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Without signatures, what is the **smallest number of generals** for which Byzantine agreement can tolerate $f = 2$ traitors?
+    options:
+      - '5'
+      - '6'
+      - '7'
+      - '4'
+    answer: C
+    solution: |
+      1. Pease, Shostak and Lamport's bound: without signatures no algorithm works with $n \le 3f$.
+      2. With $f = 2$: $n \le 6$ fails, so we need $n \ge 3f + 1 = 7$. $OM(2)$ achieves it with 7 generals.
+      3. A (5) is $2f + 1$, the crash-fault majority bound; majorities of 5 can intersect in one node, which may be a liar.
+      4. B (6) is $3f$, exactly where the hexagon argument (three groups of 2) still applies.
+      5. D (4) tolerates only one traitor.
+      6. So the answer is **C**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A client of a PBFT service with $f$ possibly faulty replicas sends a request. How many **matching replies** must it collect before trusting the result?
+    options:
+      - '1, the first reply'
+      - '$f + 1$'
+      - '$2f + 1$'
+      - '$3f + 1$, one from every replica'
+    answer: B
+    solution: |
+      1. At most $f$ replicas are faulty, so among $f + 1$ matching replies at least one comes from a correct replica, which executed the request in the agreed order.
+      2. A is the lesson's mistake 6: the first reply may come from a faulty replica.
+      3. C is the quorum size for protocol phases, more than the client needs (a client needs one correct witness, not intersection).
+      4. D would block for ever if a single replica crashes.
+      5. So the answer is **B**.
+
+  - id: q024
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about **oral** and **signed** messages are correct? Select all that apply.
+    options:
+      - 'Signatures remove the need for synchronous rounds in Byzantine broadcast'
+      - 'With oral messages the receiver knows who sent a message, but a node can lie when relaying a claim about what someone else said'
+      - 'With signatures, Byzantine broadcast in the synchronous model works for any $f < n$'
+      - 'With signed messages a traitor cannot forge a loyal node''s statement'
+      - 'With signed messages a traitor can no longer lie about its own value'
+    answer: [B, C, D]
+    solution: |
+      1. B is the lesson's definition of oral messages: channels authenticate the sender, but relayed claims are unverifiable.
+      2. D is the point of signatures: statements of loyal nodes become unforgeable evidence.
+      3. C is the Dolev-Strong result: $f + 1$ synchronous rounds for any number of traitors $f < n$.
+      4. E is wrong: a traitor can still sign whatever it likes about its own value (and sign different values for different nodes); it just cannot fabricate others' statements.
+      5. A is wrong: Dolev-Strong still needs synchrony, and under partial synchrony $n \ge 3f + 1$ holds even with signatures.
+      6. So the answer is **B, C, D**.
+
+  - id: q025
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A PBFT deployment has $n = 4$ replicas numbered 0 to 3. After a series of view changes the replicas are in **view 9**. Which replica is the primary?
+    options:
+      - 'Replica 0'
+      - 'Replica 2'
+      - 'Replica 3'
+      - 'Replica 1'
+    answer: D
+    solution: |
+      1. In view $v$ the primary is replica $v \bmod n$.
+      2. $9 \bmod 4 = 1$ (since $9 = 2 \cdot 4 + 1$), so replica 1 is primary.
+      3. A would be view 8 or 0; B would be $9 \bmod 7$, using the wrong $n$; C would be view 7 or 11.
+      4. So the answer is **D**.
+
+  - id: q026
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Compared with crash fault tolerance (Raft), which costs does Byzantine fault tolerance (PBFT) pay? Select all that apply.
+    options:
+      - '$3f + 1$ replicas instead of $2f + 1$'
+      - '$O(n^2)$ normal-case messages per decision instead of $O(n)$'
+      - 'Three phases to commit instead of two message rounds'
+      - 'It can only run in a fully synchronous network'
+      - 'MACs or signatures on every message'
+    answer: [A, B, C, E]
+    solution: |
+      1. The lesson's cost table lists A (replicas), B (messages, because every backup sends prepares and commits to all), C (pre-prepare, prepare, commit) and E (cryptography; PBFT uses MACs on the normal path to keep it cheap).
+      2. D is wrong: PBFT is safe under full asynchrony and live under partial synchrony, exactly like Paxos.
+      3. The lesson also names a hidden fifth cost: faults must be independent, which may require diverse implementations.
+      4. So the answer is **A, B, C, E**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      How many messages does $OM(1)$ send with $n = 5$ generals (commander plus 4 lieutenants)?
+    options:
+      - '8'
+      - '20'
+      - '9'
+      - '16'
+    answer: D
+    solution: |
+      1. Step 1: the commander sends its value to each of the $n - 1 = 4$ lieutenants: 4 messages.
+      2. Step 2: each of the 4 lieutenants acts as commander in $OM(0)$, sending to the other $n - 2 = 3$ lieutenants: $4 \times 3 = 12$ messages.
+      3. Total: $4 + 12 = 16$. The lesson's `run_om` counter gives 16 for $n = 5$, $m = 1$.
+      4. A counts only $2(n-1)$; B is $n(n-1)$, as if the commander also received relays; C is the count for $n = 4$ ($3 + 3 \cdot 2 = 9$).
+      5. So the answer is **D**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      With $n = 8$ replicas under partial synchrony, let $f$ be the largest tolerable number of Byzantine faults. What is the smallest quorum size $q$ such that any two quorums share at least $f + 1$ replicas and $q \le n - f$?
+    options:
+      - '$q = 5$'
+      - '$q = 6$'
+      - '$q = 7$'
+      - '$q = 4$'
+    answer: B
+    solution: |
+      1. $f = \lfloor (n-1)/3 \rfloor = \lfloor 7/3 \rfloor = 2$.
+      2. Two quorums of size $q$ overlap in at least $2q - n$ replicas. Need $2q - 8 \ge 3$, so $q \ge 5.5$, hence $q = 6$ (the formula $\lceil (n + f + 1)/2 \rceil = \lceil 11/2 \rceil = 6$).
+      3. Check liveness: $q = 6 = n - f$, so the 6 correct replicas can always form a quorum.
+      4. A ($q = 5 = 2f + 1$) is right only when $n = 3f + 1 = 7$; with 8 replicas, two quorums of 5 overlap in only 2, which may both be faulty. D is a bare majority. C ($q = 7 > n - f$) could block if 2 replicas are silent.
+      5. So the answer is **B**.
+
+  - id: q029
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Two quorums of size $q$ among $n$ replicas, up to $f$ of them Byzantine, are guaranteed to share at least $2q - n - f$ correct replicas. Which settings guarantee **at least one correct replica** in every intersection? Select all that apply.
+    options:
+      - '$n = 10$, $f = 3$, $q = 6$'
+      - '$n = 7$, $f = 2$, $q = 4$'
+      - '$n = 4$, $f = 1$, $q = 3$'
+      - '$n = 5$, $f = 1$, $q = 4$'
+      - '$n = 7$, $f = 2$, $q = 5$'
+    answer: [C, D, E]
+    solution: |
+      1. Compute $2q - n - f$ for each.
+      2. C: $6 - 4 - 1 = 1$. Safe.
+      3. E: $10 - 7 - 2 = 1$. Safe.
+      4. B: $8 - 7 - 2 = -1$, so 0 correct replicas guaranteed. Unsafe: the lesson's simulation with quorum $2f$ found violations.
+      5. D: $8 - 5 - 1 = 2$. Safe (more than needed).
+      6. A: $12 - 10 - 3 = -1$, so 0. Unsafe; with $n = 10$, $f = 3$ the quorum must be 7.
+      7. So the answer is **C, D, E**.
+
+  - id: q030
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Dolev-Strong with $n = 4$: the sender (node 0) and node 1 are Byzantine ($f = 2$); nodes 2 and 3 are correct. The sender signs "retreat" for nodes 2 and 3. Then in round 2, node 1 shows **only node 2** a chain for "attack" signed by `(0, 1)`. The protocol is run for **2 rounds** (one too few). What do the correct nodes output?
+    options:
+      - 'Both output "retreat"'
+      - 'Node 2 outputs "sender faulty" and node 3 outputs "retreat"'
+      - 'Both output "sender faulty"'
+      - 'Node 2 outputs "attack" and node 3 outputs "retreat"'
+    answer: B
+    solution: |
+      1. Round 1: nodes 2 and 3 accept `("retreat", (0,))` and extract "retreat". Each relays it for round 2.
+      2. Round 2: node 2 accepts `("attack", (0, 1))`, which has 2 distinct signers, the sender first, and not node 2: it extracts "attack". Since round 2 is the last round, it does not relay.
+      3. Node 3 never hears of "attack". After the last round node 2 holds two values and outputs "sender faulty"; node 3 holds one and outputs "retreat". Agreement fails, as the lesson's run shows: `{2: 'SENDER FAULTY', 3: 'retreat'}`.
+      4. C is the outcome with $f + 1 = 3$ rounds: node 2 relays the chain in round 3, node 3 extracts "attack" too, and both output "sender faulty".
+      5. A ignores the whisper; D ignores that node 2 also extracted "retreat".
+      6. So the answer is **B**.
+
+  - id: q031
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's count of PBFT normal-case messages (pre-prepare $n-1$, prepare $(n-1)^2$, commit $n(n-1)$, replies $n$), how many messages does one request cost when $f = 2$?
+    options:
+      - '28'
+      - '91'
+      - '190'
+      - '49'
+    answer: B
+    solution: |
+      1. $n = 3f + 1 = 7$.
+      2. Pre-prepare: $6$. Prepare: $6 \times 6 = 36$. Commit: $7 \times 6 = 42$. Replies: $7$.
+      3. Total: $6 + 36 + 42 + 7 = 91$. The lesson's `pbft_costs(2)` prints 91.
+      4. A is the total for $f = 1$ ($n = 4$); C is for $f = 3$ ($n = 10$); D is just $n^2$.
+      5. So the answer is **B**.
+
+  - id: q032
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      PBFT with $f = 1$: a new primary collects three VIEW-CHANGE messages. Each maps a sequence number to a prepared certificate `(view, digest)`:
+      `m1 = {1: (0, "a"), 3: (2, "x")}`, `m2 = {1: (2, "b"), 2: (1, "c")}`, `m3 = {3: (1, "y"), 5: (0, "z")}`.
+      What does the new primary re-propose for sequence numbers 1 to 5?
+    options:
+      - '`{1: "a", 2: "c", 3: "y", 4: "null", 5: "z"}`'
+      - '`{1: "b", 2: "c", 3: "x", 5: "z"}`'
+      - '`{1: "b", 2: "c", 3: "x", 4: "null", 5: "z"}`'
+      - 'Nothing: three messages are not enough for $f = 1$'
+    answer: C
+    solution: |
+      1. $2f + 1 = 3$ messages were collected, enough to proceed, so D is wrong.
+      2. Sequence 1: certificates `(0, "a")` and `(2, "b")`; the highest view is 2, so "b".
+      3. Sequence 2: only `(1, "c")`, so "c".
+      4. Sequence 3: `(2, "x")` and `(1, "y")`; highest view 2, so "x".
+      5. Sequence 4: no certificate at all, so a no-op, "null". Sequence 5: "z".
+      6. A takes the first certificate seen instead of the highest view (like taking the most-reported value, which Byzantine replicas could fake). B forgets that every number up to the highest must be filled, so the gap at 4 becomes a null request.
+      7. So the answer is **C**.
+
+  - id: q033
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      In the hexagon proof $p_0 - q_0 - r_0 - p_1 - q_1 - r_1 - p_0$ (subscript = input), the final step looks at the adjacent pair $r_0, p_1$. Which triangle does it compare them with?
+    options:
+      - 'The triangle with $p$ Byzantine, playing $p_0$ towards $q$ and $p_1$ towards $r$, and inputs 0 for $q$ and $r$'
+      - 'The triangle with $q$ Byzantine, playing $q_0$ towards $r$ and $q_1$ towards $p$, with inputs $r = 0$ and $p = 1$'
+      - 'The triangle with $r$ Byzantine, playing $r_0$ towards $p$ and $r_1$ towards $q$'
+      - 'A triangle in which all three nodes are correct'
+    answer: B
+    solution: |
+      1. In the hexagon, $r_0$'s neighbours are $q_0$ and $p_1$, and $p_1$'s neighbours are $r_0$ and $q_1$. So the node "between" them in a triangle is $q$, which must imitate $q_0$ to $r$ and $q_1$ to $p$.
+      2. With $q$ Byzantine and inputs $r = 0$, $p = 1$, the correct $r$ and $p$ see exactly what $r_0$ and $p_1$ see in the hexagon. Earlier steps showed $r_0$ decides 0 and $p_1$ decides 1, so two correct nodes disagree.
+      3. A is the triangle used in step 1 (for $q_0, r_0$); C is used in step 2 (for $p_1, q_1$). D cannot happen: with all nodes correct the hexagon is not a valid view of any triangle.
+      4. So the answer is **B**.
+
+  - id: q034
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      The lesson's simulation shows PBFT with quorum $2f$ (instead of $2f+1$) out of $3f + 1$ replicas lets correct replicas commit different requests at one sequence number. Which statements explain this? Select all that apply.
+    options:
+      - 'With quorum $2f$ correct replicas send more than one PREPARE per sequence number'
+      - 'Quorums of $2f$ cannot be formed when $f$ replicas are silent'
+      - 'Two quorums of size $2f$ overlap in at least $2(2f) - (3f+1) = f - 1$ replicas, which may all be faulty'
+      - 'A Byzantine primary can equivocate, sending digest A to some replicas and digest B to others'
+      - 'Byzantine replicas can send PREPARE and COMMIT votes for both digests'
+    answer: [C, D, E]
+    solution: |
+      1. C: the overlap $f - 1$ is less than $f + 1$, so the intersection may contain no correct replica, and the "a correct replica would have prepared two digests" argument fails.
+      2. D and E are the attack in the simulation: an equivocating primary splits the correct replicas, and Byzantine replicas vote for both sides, so each side reaches its (too small) quorum.
+      3. A is wrong: correct replicas follow the protocol whatever the quorum size, sending at most one PREPARE per view and sequence number.
+      4. B is wrong: smaller quorums are *easier* to form; $2f \le n - f = 2f + 1$. The problem is safety, not liveness.
+      5. So the answer is **C, D, E**.
+
+  - id: q035
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A consortium wants a PBFT ledger that survives **three** simultaneously compromised replicas and, independently, **one** replica down for maintenance. Following the lesson's sizing method, how many replicas, what quorum, and how many matching replies must a client wait for?
+    options:
+      - '$n = 10$, quorum 7, client waits for 4'
+      - '$n = 9$, quorum 6, client waits for 4'
+      - '$n = 13$, quorum 9, client waits for 5'
+      - '$n = 13$, quorum 7, client waits for 1'
+    answer: C
+    solution: |
+      1. A replica that is down behaves like a silent Byzantine one, so count it in $f$: $f = 3 + 1 = 4$.
+      2. Replicas: $n = 3f + 1 = 13$. Quorum: $2f + 1 = 9$. Client: $f + 1 = 5$ matching replies.
+      3. A sizes for $f = 3$ only, forgetting the maintenance replica. B uses $2f + 1$ replicas with $f = 4$, the crash bound. D uses a bare majority quorum (7 of 13 overlap in only 1 replica) and trusts a single reply.
+      4. So the answer is **C**.
+
+  - id: q036
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      In Dolev-Strong with $f = 2$ traitors run for $f + 1 = 3$ rounds, why can the traitors not whisper a new value to one correct node in **round 3**?
+    options:
+      - 'Because correct nodes ignore all messages in the last round'
+      - 'Because the sender signs only once'
+      - 'Because round 3 messages are delivered to everyone automatically'
+      - 'Because a round-3 chain needs 3 distinct signers, so one is correct, and a correct signer relayed the value to everyone in an earlier round'
+    answer: D
+    solution: |
+      1. A chain accepted in round $r$ must carry exactly $r$ distinct valid signatures, starting with the sender's.
+      2. With only 2 traitors, a 3-signature chain must include a correct node $j$. Node $j$ signed in some round $r' \le 2$ and then relayed to all, so every correct node already extracted that value by round $r' + 1 \le 3$.
+      3. So the "late whisper" reaches nobody new; all correct extracted sets stay equal.
+      4. A is false: correct nodes do accept chains in round $f + 1$ (they just do not relay them). B is irrelevant: a traitorous sender may sign several values. C is false: the network sends only what nodes choose to send.
+      5. So the answer is **D**.
+
+  - id: q037
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which statements about BFT protocols after PBFT, and about the $3f+1$ bound, are correct? Select all that apply.
+    options:
+      - 'Under partial synchrony, Byzantine consensus needs $n \ge 3f + 1$ even with signatures'
+      - 'Four replicas running identical software with the same bug count as four independent faults'
+      - 'HotStuff has replicas send votes only to the leader, which combines $2f+1$ of them into one threshold signature, making each phase linear'
+      - 'Tendermint keeps one fixed proposer for the whole life of the chain'
+      - 'Zyzzyva has replicas execute the primary''s order speculatively, with clients detecting inconsistency'
+    answer: [A, C, E]
+    solution: |
+      1. C describes HotStuff (Yin, Malkhi, Reiter, Gueta and Abraham, 2019), which also pipelines phases and has a linear view change.
+      2. A is the Dwork, Lynch and Stockmeyer note: a node can wait for only $n - f$ replies, which must contain more correct nodes than faulty ones.
+      3. E describes Zyzzyva's speculation, fast when nobody misbehaves.
+      4. B is wrong: identical replicas fail identically, so a common bug is **one** fault. The $f$ in $3f+1$ counts independent faults, which is why deployments seek diversity.
+      5. D is wrong: Tendermint rotates the proposer every height and gossips votes.
+      6. So the answer is **A, C, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: CRDTs and local-first software
+  # ------------------------------------------------------------------
+  - id: q038
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      In **strong eventual consistency** (SEC), what does **strong convergence** require?
+    options:
+      - 'Replicas agree on every update through consensus before applying it'
+      - 'Replicas converge if updates stop for long enough'
+      - 'Any two replicas that have delivered the same set of updates are in equal states, with no rollback'
+      - 'Every replica applies updates in the same total order'
+    answer: C
+    solution: |
+      1. SEC has two parts: eventual delivery (every update reaches every correct replica) and strong convergence: the same **set** of delivered updates implies the same state, with no rollback and no conflict resolution by consensus. That is C.
+      2. A is the opposite of SEC: CRDTs avoid consensus so that a disconnected replica can keep working.
+      3. B is plain eventual consistency, which says nothing about how replicas converge.
+      4. D is state machine replication; CRDT replicas may apply concurrent updates in different orders.
+      5. So the answer is **C**.
+
+  - id: q039
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      The proof of the SEC theorem gives each property of a state-based CRDT a job. Which pairings are correct? Select all that apply.
+    options:
+      - 'Idempotence of merge: a state delivered twice does no harm'
+      - 'Commutativity of merge: the order in which states are merged does not matter'
+      - 'Associativity of merge: the grouping of merges, and so the gossip topology, does not matter'
+      - 'Inflationary updates: a local update is never undone by merging with an older state'
+      - 'Idempotence of merge: concurrent updates are always kept rather than one being lost'
+    answer: [A, B, C, D]
+    solution: |
+      1. The lesson reads the proof "backwards" into four design rules: commutativity makes order irrelevant (B), associativity makes grouping irrelevant (C), idempotence makes duplicates harmless (A), and inflation ($u(s) \ge s$) guarantees a merge with an older state cannot undo an update (D).
+      2. E is wrong: whether concurrent updates are both kept is a matter of **semantics** chosen by the designer. An LWW-Register has an idempotent merge and still loses one of two concurrent writes.
+      3. So the answer is **A, B, C, D**.
+
+  - id: q040
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Three G-Counter replicas hold the vectors `(2, 0, 1)`, `(0, 1, 0)` and `(1, 0, 3)`. A fourth replica merges all three (in any order, possibly with duplicates). What **value** does it then report?
+    options:
+      - '8'
+      - '6'
+      - '3'
+      - '11'
+    answer: B
+    solution: |
+      1. G-Counter merge is the element-wise maximum.
+      2. Entry 0: $\max(2, 0, 1) = 2$. Entry 1: $\max(0, 1, 0) = 1$. Entry 2: $\max(1, 0, 3) = 3$. Merged state `(2, 1, 3)`.
+      3. The value is the sum of entries: $2 + 1 + 3 = 6$. The lesson's exhaustive check reaches `(2, 1, 3)` in every delivery order.
+      4. A sums all nine entries ($3 + 1 + 4$), counting updates seen through earlier merges twice, the summing-merge bug. D sums the vectors with a duplicate delivery of the first, the lesson's `(5, 1, 5)`. C is just the largest single entry.
+      5. So the answer is **B**.
+
+  - id: q041
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Both devices see "milk" in a shared shopping set. Then, concurrently, you remove "milk" on your phone while your partner adds "milk" again on the laptop. After the devices merge, what do a **2P-Set** and an **OR-Set** contain?
+    options:
+      - 'Both contain "milk"'
+      - 'Neither contains "milk"'
+      - 'The 2P-Set contains "milk"; the OR-Set does not'
+      - 'The 2P-Set is empty; the OR-Set contains "milk"'
+    answer: D
+    solution: |
+      1. A 2P-Set keeps an added set $A$ and a removed set $R$; the value is $A \setminus R$. Once "milk" is in $R$ it can never come back, so the partner's re-add is lost: empty.
+      2. An OR-Set gives every add a fresh tag. The phone's remove deletes only the tag it had **observed**; the laptop's concurrent add has a new tag that the remove never saw, so "milk" survives: add wins.
+      3. The lesson's run prints `TwoPSet: phone [], laptop []` and `ORSet: phone ['milk'], laptop ['milk']`.
+      4. A and B ignore the difference in semantics; C has the two designs backwards. Both designs converge, which shows that convergence alone says nothing about meaning.
+      5. So the answer is **D**.
+
+  - id: q042
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      An LWW-Register merges two states `(timestamp, value)` by keeping the one with the larger timestamp, keeping the left argument on a tie. What goes wrong, and what is the fix?
+    options:
+      - 'Merge is not idempotent; fix it by summing timestamps'
+      - 'Merge is not commutative when timestamps tie, so replicas can keep different values for ever; fix it by comparing `(timestamp, replica id)` pairs'
+      - 'Merge is not associative; fix it by using wall-clock time'
+      - 'Nothing goes wrong: ties cannot happen'
+    answer: B
+    solution: |
+      1. With `a = (1, "x")` and `b = (1, "y")`, `merge(a, b) = a` but `merge(b, a) = b`. Commutativity fails, so two replicas that swap states each keep their own value.
+      2. Breaking ties with the writer's replica id makes timestamps unique and totally ordered; merge becomes `max` on a total order, a semilattice join. The lesson's checker finds no counterexample for the fixed version.
+      3. A is wrong: the merge is idempotent (`merge(a, a) = a`), and summing timestamps would break idempotence.
+      4. C is wrong: the law that fails is commutativity, and wall-clock time does not prevent ties (it adds clock-skew problems, the lesson's mistake 3).
+      5. D is wrong: two replicas can easily write with the same timestamp.
+      6. So the answer is **B**.
+
+  - id: q043
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      What does an **operation-based** CRDT need for correctness? Select all that apply.
+    options:
+      - 'Each effect is idempotent, so duplicates are harmless'
+      - 'Effects of concurrent operations commute'
+      - 'Every operation is delivered to every replica exactly once'
+      - 'All replicas apply all operations in one total order'
+      - 'Operations are delivered after all operations that causally precede them'
+    answer: [B, C, E]
+    solution: |
+      1. The lesson lists **reliable causal delivery** (exactly once, after causal predecessors: C and E) and **commutativity of concurrent effects** (B).
+      2. Exactly once matters because effects are usually not idempotent: an increment applied twice counts twice. So A is not something op-based designs provide; it is the reason they need C.
+      3. Causal order matters because an effect can refer to an earlier operation, as a remove names the tags of an add.
+      4. D is too strong: a total order would need consensus, and concurrent operations may be applied in different orders precisely because they commute.
+      5. So the answer is **B, C, E**.
+
+  - id: q044
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Why do **delta-state** CRDTs not need causal delivery, even though they send small updates like operation-based CRDTs?
+    options:
+      - 'Because each delta is itself an element of the state lattice, so deltas can be merged, duplicated and reordered freely'
+      - 'Because deltas are always applied by a central server'
+      - 'Because deltas carry a version vector that forces causal order'
+      - 'Because deltas are sent only when no concurrent updates exist'
+    answer: A
+    solution: |
+      1. In a delta-state CRDT (Almeida, Shoker and Baquero) an update produces a delta $\delta \le$ the new state, a lattice element.
+      2. Joining deltas uses the same commutative, associative, idempotent merge as whole states, so order and duplication do not matter, while the bandwidth is close to that of operations.
+      3. B contradicts the decentralised design. C describes how op-based systems obtain causal delivery, which deltas avoid. D is not a restriction delta CRDTs have.
+      4. So the answer is **A**.
+
+  - id: q045
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Kleppmann, Wiggins, van Hardenberg and McGranaghan list seven ideals of **local-first software**. Which of these are among them? Select all that apply.
+    options:
+      - 'Works offline'
+      - 'Fast: no network round trip for any edit'
+      - 'Data outlives the vendor (long-lived)'
+      - 'Every edit is confirmed by a central server before it is shown'
+      - 'Private, for example with end-to-end encryption'
+    answer: [A, B, C, E]
+    solution: |
+      1. The seven ideals are: fast, multi-device, offline, collaborative, long-lived, private and user-controlled.
+      2. A, B, C and E are in the list.
+      3. D contradicts "fast" and "offline": local-first applications accept any edit immediately on the user's device and synchronise later through CRDTs, with servers as optional helpers.
+      4. So the answer is **A, B, C, E**.
+
+  - id: q046
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      States are pairs of integers in `0..2`. For which merge functions does the lesson's checker `check_semilattice` find **no** counterexample (commutative, associative and idempotent on all states)? Select all that apply.
+    options:
+      - 'Element-wise maximum'
+      - 'Element-wise sum'
+      - 'Element-wise minimum'
+      - 'Rounded element-wise average `(x + y) // 2`'
+      - 'Always return the left argument'
+    answer: [A, C]
+    solution: |
+      1. Element-wise max passes: max is commutative, associative and idempotent. It is the G-Counter's merge.
+      2. Element-wise min passes too: it is the join of the reversed order. (A CRDT using it would need updates that only decrease entries, so that they are inflationary in that order.)
+      3. Sum fails idempotence: `(0, 1) + (0, 1) = (0, 2)`. A re-sent state is counted twice.
+      4. Rounded average is commutative and idempotent but not associative: the checker reports `(0, 0), (0, 0), (0, 2)`, since $((0+0)//2 + 2)//2 = 1$ while $(0 + (0+2)//2)//2 = 0$.
+      5. "Left argument" is idempotent and associative but not commutative: `merge((0,0),(0,1)) = (0,0)` but the reverse gives `(0,1)`.
+      6. So the answer is **A, C**.
+
+  - id: q047
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A PN-Counter with three replicas stores two G-Counters $P$ (increments) and $N$ (decrements). Replica 1 holds $P = (3, 1, 0)$, $N = (0, 2, 1)$; replica 2 holds $P = (2, 4, 0)$, $N = (1, 0, 1)$. After they merge, what value does the counter report?
+    options:
+      - '3'
+      - '7'
+      - '11'
+      - '5'
+    answer: A
+    solution: |
+      1. Merge each G-Counter element-wise by maximum.
+      2. $P = (\max(3,2), \max(1,4), \max(0,0)) = (3, 4, 0)$, so $\sum P = 7$.
+      3. $N = (\max(0,1), \max(2,0), \max(1,1)) = (1, 2, 1)$, so $\sum N = 4$.
+      4. Value $= 7 - 4 = 3$.
+      5. B reports only the increments, $\sum P = 7$, forgetting $N$. C adds the decrements instead of subtracting them ($7 + 4$). D merges by element-wise **sum** ($P = (5, 5, 0)$, $N = (1, 2, 2)$, value $10 - 5 = 5$), which double-counts history the replicas share. Only the element-wise maximum respects idempotence.
+      6. So the answer is **A**.
+
+  - id: q048
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      RGA ids are `(counter, replica)`, compared as pairs; the children of a reference are visited in **decreasing** id order, each followed by its own descendants, and deleted characters are hidden. Starting from Alice's text "ab" (`a` = `(1, "a")`, `b` = `(2, "a")` inserted after `a`), these operations happen:
+      Alice inserts `X` with id `(3, "a")` after `b`; Bob inserts `Y` with id `(3, "b")` after `b`, then `Z` with id `(4, "b")` after `Y`; Bob deletes `a`. What text do all replicas show?
+    options:
+      - '`bXYZ`'
+      - '`bYZX`'
+      - '`abYZX`'
+      - '`bYXZ`'
+    answer: B
+    solution: |
+      1. The tree: root has child `a`; `a` has child `b`; `b` has children `X (3,"a")` and `Y (3,"b")`; `Y` has child `Z (4,"b")`.
+      2. Traverse depth first. `a` is deleted (hidden), then `b` is shown.
+      3. Children of `b` in decreasing id order: `(3,"b") > (3,"a")` because `"b" > "a"` breaks the counter tie. So `Y` first, then its descendant `Z`, then `X`.
+      4. Text: `b` + `Y` + `Z` + `X` = `bYZX`. The lesson's `rga_text` gives this in every causal delivery order.
+      5. A orders the children by increasing id. C forgets the deletion of `a`. D interleaves the concurrent runs, which RGA avoids because `Z` hangs off `Y`.
+      6. So the answer is **B**.
+
+  - id: q049
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      The quantity of eggs is 6. Offline, one family member sets it to 12 and another to 10. In which design does the merged result show **16**?
+    options:
+      - 'An LWW-Register per item'
+      - 'A multi-value register per item'
+      - 'A 2P-Set of quantities'
+      - 'A PN-Counter per item, recording changes as increments and decrements'
+    answer: D
+    solution: |
+      1. The PN-Counter records the two changes as deltas, $+6$ and $+4$, and adds both: $6 + 6 + 4 = 16$. Both intentions count, but the sum is probably not what anyone meant.
+      2. A, the LWW-Register, keeps the write with the larger `(timestamp, replica)`: 12 or 10, losing the other.
+      3. B, the MV-Register, keeps both concurrent values $\{10, 12\}$ and lets the app ask the user.
+      4. C is not one of the lesson's designs for quantities and would not produce 16.
+      5. All designs converge; which one is right depends on what "set the quantity" means to users.
+      6. So the answer is **D**.
+
+  - id: q050
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `ORSet` class, what does the last line print?
+    code: |
+      r1, r2 = ORSet("r1"), ORSet("r2")
+      r1.add("x")          # tag ("r1", 1)
+      r2.merge(r1)
+      r2.remove("x")       # concurrent with the next line
+      r1.add("x")          # tag ("r1", 2)
+      r1.merge(r2); r2.merge(r1)
+      r2.remove("x")
+      r1.merge(r2)
+      print(r1.value(), r2.value())
+    options:
+      - '`{''x''} {''x''}`'
+      - '`set() {''x''}`'
+      - '`set() set()`'
+      - '`{''x''} set()`'
+    answer: C
+    solution: |
+      1. `r1.add("x")`: r1 has `("x", ("r1",1))`. r2 merges and sees it.
+      2. `r2.remove("x")` marks tag `("r1",1)` removed at r2 (the only tag it observed).
+      3. Concurrently `r1.add("x")` creates tag `("r1",2)`.
+      4. After the two merges both replicas have adds `{("r1",1), ("r1",2)}` and removed `{("r1",1)}`: "x" is present thanks to the unobserved tag (add wins).
+      5. Now `r2.remove("x")` observes both tags and removes both. `r1.merge(r2)` brings that removal to r1.
+      6. Both replicas have every tag of "x" removed, so both print `set()`. Running the code prints `set() set()`.
+      7. A stops reasoning after step 4. B and D forget that the second remove is merged into r1 (or that it observed tag 2).
+      8. So the answer is **C**.
+
+  - id: q051
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      An invariant is **I-confluent** if merging any two states that each satisfy it (and diverged from a common state) always gives a state that satisfies it. Which invariants are I-confluent under the given operations and merge? Select all that apply.
+    options:
+      - 'A set (merged by union) contains each element at most once'
+      - 'A bank balance (merged by applying both replicas'' withdrawals) never goes below zero'
+      - 'A G-Counter that only increments never has a negative value'
+      - 'At most 10 seats are booked, when each replica checks the limit locally before booking'
+      - 'Every element of a grow-only set is lowercase, when each replica refuses uppercase adds locally'
+    answer: [A, C, E]
+    solution: |
+      1. A: a union never contains an element twice, so the invariant survives any merge.
+      2. C: entries only grow from 0 and merge takes maxima, so the value stays non-negative.
+      3. E: each replica's set is all lowercase, and the union of two all-lowercase sets is all lowercase.
+      4. B fails: from 100, two replicas each withdraw 70 (each locally fine), and the merge is $-40$.
+      5. D fails the same way: each replica books up to the limit separately, and together they exceed it. Such invariants need consensus, escrow, or dropping the invariant.
+      6. So the answer is **A, C, E**.
+
+  - id: q052
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      In the lesson's delivery experiment, three replica states `(2, 0, 1)`, `(0, 1, 0)` and `(1, 0, 3)` are delivered in every order, with the first one duplicated. A G-Counter (max) merge always ends at `(2, 1, 3)`, but a summing merge always ends at `(5, 1, 5)`. Why is the summing result too large even in entries where no state was duplicated?
+    options:
+      - 'Because the order of delivery differed between runs'
+      - 'Because an update can arrive twice indirectly: replica 0 already merged one of replica 2''s increments and replica 2 one of replica 0''s, so summing counts those again'
+      - 'Because the initial state `(0, 0, 0)` was added in'
+      - 'Because summing is not commutative'
+    answer: B
+    solution: |
+      1. Entry 0: replica 0 did 2 increments; replica 2 has seen 1 of them. Summing gives $2 + 0 + 1 = 3$, plus 2 more from the duplicated first state: 5. The true count is 2.
+      2. Entry 2: replica 2 did 3 increments; replica 0 has seen 1 of them. Summing gives $1 + 0 + 3 = 4$, plus 1 from the duplicate: 5. The true count is 3.
+      3. So updates are double-counted both through the explicit duplicate and through **earlier merges** that already contain them. Max is idempotent, so it counts each update once however it arrives.
+      4. A is wrong: the summing result is the same in every order (sum is commutative and associative), it is just wrong. C adds zeros. D is false.
+      5. So the answer is **B**.
+
+  - id: q053
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      An op-based set applies a **naive** remove that only deletes the `(element, tag)` pairs currently present. The remove of tag `t1` (prepared at a replica that had seen the add) is delivered **before** the add of `"milk"` with tag `t1`. What is the set afterwards, and what is the root cause?
+    options:
+      - '`set()`; remove is idempotent'
+      - '`{"milk"}`, because the network lost the remove'
+      - '`set()`, because adds and removes commute'
+      - '`{"milk"}`: the remove found nothing to delete, then the add resurrected the element; op-based CRDTs need causal delivery so that a remove never overtakes the add it names'
+    answer: D
+    solution: |
+      1. Remove first: the state has no `("milk", "t1")` pair, so the naive remove does nothing.
+      2. Add second: `("milk", "t1")` is inserted, so "milk" is in the set. The lesson prints `reordered, naive : {'milk'}`, while causal order gives `set()`.
+      3. Remembering removed tags fixes this particular race, but in general op-based designs require causal delivery from the messaging layer.
+      4. A and C claim the empty set, which only the causal order or the tag-remembering version produce. B blames message loss, but both messages were delivered; the problem is their order.
+      5. So the answer is **D**.
+
+  - id: q054
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the RGA sequence CRDT are correct? Select all that apply.
+    options:
+      - 'Logoot and LSEQ, which use dense fractional positions, never interleave concurrent runs'
+      - 'A new character''s counter is one more than the largest counter its replica has seen, so a fresh insert after `ref` lands immediately after `ref`'
+      - 'Deleting a character removes it from the structure, so later inserts referring to it are rejected'
+      - 'Concurrent inserts after the same reference are ordered by id identically at every replica'
+      - 'A run of characters typed one after another by one user stays contiguous, because each character hangs off the previous one'
+    answer: [B, D, E]
+    solution: |
+      1. B: Lamport-style counters give a new insert a larger id than anything its author saw after `ref`, so with decreasing-id order it comes first among `ref`'s children: right where the user typed.
+      2. D: ids are totally ordered pairs, so every replica sorts siblings the same way, and the text depends only on the set of operations (with causal delivery).
+      3. E: in the lesson's example Bob's `12` and Alice's `XY` stay intact (`a12XY`).
+      4. C is wrong: deletion leaves a **tombstone**; the character stays in the structure (hidden), so concurrent inserts that refer to it still have a place.
+      5. A is wrong: the lesson says Logoot and LSEQ **can** interleave concurrent runs (Kleppmann and colleagues studied this in 2019; Fugue is designed to minimise it).
+      6. So the answer is **B, D, E**.
+
+  - id: q055
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      An OR-Set's set of removed tags (tombstones) grows without bound. Why is garbage-collecting tombstones described as "a coordination problem in disguise"?
+    options:
+      - 'Because tombstones are encrypted'
+      - 'Because a tombstone can be dropped safely only once every replica has seen the removal; otherwise a replica that has not could reintroduce the tag through a merge, and knowing that all replicas have seen it requires hearing from all of them'
+      - 'Because removing a tombstone is not idempotent'
+      - 'Because tombstones must be ordered by consensus before any merge'
+    answer: B
+    solution: |
+      1. If replica A forgets tag $t$'s tombstone while replica B still holds the add of $t$ without the removal, merging B's state into A brings $t$ back with no record that it was removed: the element reappears.
+      2. So a tombstone can go only when the removal is known everywhere, which means collecting acknowledgements from all replicas: a form of coordination that an always-available replica cannot rely on.
+      3. A is irrelevant. C is not the issue. D is wrong: ordinary merges need no consensus; only safe deletion of metadata does.
+      4. So the answer is **B**.
+
+  - id: q056
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      The SEC proof shows by induction that a replica's state equals $s_0 \sqcup \bigsqcup_{e \in H(r)} x_e$. At which step is the **inflationary** property $u(s) \ge s$ used?
+    options:
+      - 'At a merge, to reorder the joins'
+      - 'At the start, to show $s = s_0$'
+      - 'At a local update: since $x_e = u(s) \ge s$, we have $x_e = s \sqcup x_e$, so the new state equals the old join with $x_e$ added'
+      - 'Never; inflation is only needed for liveness'
+    answer: C
+    solution: |
+      1. On a local update the new state is $x_e = u(s)$. To keep the formula, we need $x_e = s \sqcup x_e$, which holds exactly because $x_e \ge s$ (in a semilattice $a \le b \iff a \sqcup b = b$).
+      2. Without inflation an update could move the state below $s$, and a later merge with an older state would undo it.
+      3. A uses commutativity, associativity and idempotence, not inflation. B is the base case, which needs nothing. D is wrong: inflation is used in the safety (convergence) proof.
+      4. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Distributed transactions: Spanner and Calvin
+  # ------------------------------------------------------------------
+  - id: q057
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What does **strict serializability** (Google's "external consistency") add to serializability?
+    options:
+      - 'Each transaction sees only committed data'
+      - 'Transactions on different keys never conflict'
+      - 'Writes are replicated to a majority before commit'
+      - 'The equivalent serial order must respect real time: if $T_1$ committed before $T_2$ started, $T_1$ comes first'
+    answer: D
+    solution: |
+      1. Serializability asks for **some** equivalent serial order. Strict serializability requires that order to be consistent with real time, as D says.
+      2. Without it, a serial order may place a later transaction before an earlier one: the audit can legally read the past (the "stale read" anomaly).
+      3. A is "read committed", a much weaker isolation level. B is false in general. C is about durability and replication, not about the ordering condition.
+      4. So the answer is **D**.
+
+  - id: q058
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In a **conflict graph**, when is there an edge $T_i \to T_j$?
+    options:
+      - 'When an operation of $T_i$ precedes an operation of $T_j$ on the same key and at least one of the two is a write'
+      - 'When $T_i$ started before $T_j$'
+      - 'When $T_i$ and $T_j$ read the same key'
+      - 'When $T_i$ and $T_j$ touch different keys'
+    answer: A
+    solution: |
+      1. Two operations **conflict** if they are by different transactions, on the same key, and at least one is a write. The edge goes from the transaction whose operation came first.
+      2. The schedule is conflict-serializable iff the graph is acyclic; a topological order is then an equivalent serial order.
+      3. B is real-time order, which conflict graphs ignore. C is wrong: two reads never conflict. D describes independent operations.
+      4. So the answer is **A**.
+
+  - id: q059
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      TrueTime's `TT.now()` returns $[\textit{earliest}, \textit{latest}]$. When does `TT.after(t)` return true?
+    options:
+      - 'When $t < \textit{latest}$'
+      - 'When $t < \textit{earliest}$, so $t$ has definitely passed'
+      - 'When $t > \textit{latest}$'
+      - 'When $t$ lies inside the interval'
+    answer: B
+    solution: |
+      1. The interval is guaranteed to contain the absolute time. If $t < \textit{earliest}$, then $t$ is below every possible current time: it has definitely passed.
+      2. A is too weak: $t$ might still be in the future if it lies inside the interval. C is the condition for `TT.before(t)` (definitely not yet arrived). D is exactly the uncertain case where neither call returns true.
+      3. So the answer is **B**.
+
+  - id: q060
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Spanner prevents deadlocks with **wound-wait**. What happens when a transaction requests a lock held by another?
+    options:
+      - 'An older requester aborts (wounds) the younger holder; a younger requester waits'
+      - 'The younger requester aborts the older holder; an older requester waits'
+      - 'The requester always waits, and a timeout breaks deadlocks'
+      - 'The requester always aborts itself'
+    answer: A
+    solution: |
+      1. Wound-wait, as the lesson states: "an older transaction aborts a younger lock holder, a younger one waits".
+      2. Waits then only go from younger to older transactions, so no cycle of waits can form, and the oldest transaction always makes progress.
+      3. B reverses the rule, which would let young transactions starve old ones. C is timeout-based detection, not wound-wait. D would make progress depend on luck.
+      4. So the answer is **A**.
+
+  - id: q061
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which mechanisms does **Spanner** combine for read-write transactions? Select all that apply.
+    options:
+      - 'Each shard replicated by a Paxos group whose leader holds a lock table'
+      - 'Two-phase locking'
+      - 'A sequencing layer that fixes a global order of transactions per 10 ms epoch'
+      - 'Two-phase commit across the participant groups, with prepare and commit records logged through Paxos'
+      - 'Multi-version storage, with every committed transaction given a timestamp'
+    answer: [A, B, D, E]
+    solution: |
+      1. Spanner shards data into tablets, each replicated by a Paxos group (A); the leader runs two-phase locking (B); commit across shards is two-phase commit whose records are made durable through Paxos (D); and MVCC with commit timestamps serves reads (E).
+      2. C is **Calvin's** sequencing layer, the alternative design that removes two-phase commit.
+      3. So the answer is **A, B, D, E**.
+
+  - id: q062
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Why does **Calvin** need no two-phase commit?
+    options:
+      - 'Because it uses atomic clocks to timestamp commits'
+      - 'Because every transaction touches only one partition'
+      - 'Because a global order of transactions is agreed before execution and every partition executes deterministically, so no partition can decide to abort on its own'
+      - 'Because it gives up serializability'
+    answer: C
+    solution: |
+      1. Two-phase commit exists because participants can each abort non-deterministically (deadlock, timeout, crash).
+      2. Calvin agrees on one global input order first, then every partition locks and executes in that order with a deterministic scheduler. A logical abort ("insufficient funds") is computed identically everywhere, so there is nothing to vote on.
+      3. A describes Spanner's TrueTime. B is false: Calvin handles multi-partition transactions by exchanging reads. D is false: Calvin is strictly serializable.
+      4. So the answer is **C**.
+
+  - id: q063
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which are **costs or limits** of Calvin's deterministic design? Select all that apply.
+    options:
+      - 'Read and write sets must be known before a transaction is sequenced'
+      - 'Every transaction waits for its epoch to be replicated, even if it touches one key'
+      - 'No interactive transactions: the whole transaction is submitted at once'
+      - 'A slow transaction delays every later conflicting one (head-of-line blocking)'
+      - 'Every server needs a GPS receiver or atomic clock'
+    answer: [A, B, C, D]
+    solution: |
+      1. The lesson lists four prices of determinism: A (sets up front, with OLLP for data-dependent cases), B (sequencing latency), C (stored procedures only) and D (head-of-line blocking).
+      2. E is Spanner's requirement for TrueTime. Calvin orders transactions with sequencers and needs no synchronised clocks.
+      3. So the answer is **A, B, C, D**.
+
+  - id: q064
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Build the conflict graph of this schedule (operations in execution order) and give the equivalent serial order, or say there is none.
+    code: |
+      schedule = [("T1", "r", "x"), ("T2", "w", "x"), ("T3", "r", "y"),
+                  ("T2", "w", "y"), ("T3", "w", "z"), ("T1", "r", "z")]
+    options:
+      - 'There is a cycle, so no serial order exists'
+      - '`T1, T2, T3`'
+      - '`T3, T2, T1`'
+      - '`T3, T1, T2`'
+    answer: D
+    solution: |
+      1. Key x: `T1 r x` before `T2 w x` gives $T_1 \to T_2$.
+      2. Key y: `T3 r y` before `T2 w y` gives $T_3 \to T_2$.
+      3. Key z: `T3 w z` before `T1 r z` gives $T_3 \to T_1$.
+      4. Edges $\{T_1 \to T_2, T_3 \to T_1, T_3 \to T_2\}$ have no cycle. $T_3$ has no incoming edge, then $T_1$, then $T_2$: the only topological order is `T3, T1, T2`.
+      5. A is wrong: there is no cycle. B violates $T_3 \to T_1$ and $T_3 \to T_2$. C violates $T_1 \to T_2$.
+      6. So the answer is **D**.
+
+  - id: q065
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A coordinator's clock reads 250 and TrueTime's error bound is $\varepsilon = 7$. It picks the smallest commit timestamp the start rule allows. At what local clock reading may it release the commit, and how long is the commit wait in local time?
+    options:
+      - 'At 257; it waits 7'
+      - 'At 264; it waits 14'
+      - 'At 250; no wait is needed'
+      - 'At 271; it waits 21'
+    answer: B
+    solution: |
+      1. `TT.now()` at local 250 is $[243, 257]$. The start rule needs $s \ge \textit{latest}$, so $s = 257$.
+      2. `TT.after(257)` holds when $\textit{earliest} = \textit{local} - 7 > 257$, so the boundary is local $257 + 7 = 264$.
+      3. The wait is $264 - 250 = 14 = 2\varepsilon$, matching the lesson's exercise.
+      4. A stops when the local clock reaches $s$, but then $\textit{earliest} = 250 < s$: the timestamp may still be in the future. C skips commit wait, which reintroduces the stale-order anomaly. D adds an extra $\varepsilon$.
+      5. So the answer is **B**.
+
+  - id: q066
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A Spanner replica has applied Paxos writes up to timestamp 120. Two transactions are prepared but not yet committed here, with prepare timestamps 115 and 110. With integer timestamps, what is the highest timestamp at which it can serve a snapshot read without waiting?
+    options:
+      - '109'
+      - '114'
+      - '120'
+      - '110'
+    answer: A
+    solution: |
+      1. $t_{\text{safe}} = \min(t^{\text{Paxos}}_{\text{safe}}, t^{\text{TM}}_{\text{safe}})$.
+      2. $t^{\text{Paxos}}_{\text{safe}} = 120$.
+      3. $t^{\text{TM}}_{\text{safe}}$ is just below the **smallest** prepare timestamp of the pending transactions: $110 - 1 = 109$, because the transaction prepared at 110 may commit with timestamp 110 or more.
+      4. $\min(120, 109) = 109$.
+      5. B uses the larger prepare timestamp (115) and could miss the other transaction. C ignores prepared transactions. D includes the risky timestamp 110 itself.
+      6. So the answer is **A**.
+
+  - id: q067
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      With multi-version storage `versions = {"savings": [(10, 500), (30, 400)], "current": [(10, 0), (30, 100)], "loan": [(40, 7)]}` (each pair is `(commit timestamp, value)`), what does a snapshot read at timestamp **35** return?
+    options:
+      - '`{"savings": 500, "current": 0}`'
+      - '`{"savings": 400, "current": 100, "loan": 7}`'
+      - '`{"savings": 400, "current": 100}`'
+      - '`{"savings": 400, "current": 0}`'
+    answer: C
+    solution: |
+      1. For each key, take the latest version with timestamp $\le 35$.
+      2. savings: versions at 10 and 30, so 400. current: versions at 10 and 30, so 100. loan: only a version at 40, which is not visible: omitted.
+      3. Result `{"savings": 400, "current": 100}`, total 500. Because the transfer wrote both accounts with one timestamp (30), every snapshot sees both writes or neither.
+      4. A is the snapshot at a timestamp below 30. B includes the loan written at 40, in the snapshot's future. D mixes a new and an old version, exactly the audit anomaly MVCC with a single commit timestamp prevents.
+      5. So the answer is **C**.
+
+  - id: q068
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Calvin's global order is `t1, t2, t3, t4, t5` with these read and write sets. Under deterministic locking a transaction may run once every **earlier conflicting** transaction has finished (two transactions conflict if one writes a key the other reads or writes). Which transactions may run **at the very start**? Select all that apply.
+    code: |
+      t1: reads {x},    writes {x}
+      t2: reads {x, y}, writes {y}
+      t3: reads {y},    writes {x}
+      t4: reads {z},    writes {z}
+      t5: reads {x, z}, writes {z}
+    options:
+      - '`t1`'
+      - '`t2`'
+      - '`t3`'
+      - '`t4`'
+      - '`t5`'
+    answer: [A, D]
+    solution: |
+      1. `t1` is first in the order: nothing earlier, so it may run.
+      2. `t2` reads x, which `t1` writes: it conflicts with `t1` and must wait.
+      3. `t3` writes x, which `t1` reads and writes: it must wait for `t1` (and it also conflicts with `t2` on y).
+      4. `t4` touches only z, and no earlier transaction touches z: it may run at once. This is why the lesson's Calvin replicas sometimes run `t4` first.
+      5. `t5` reads x (written by `t1` and `t3`) and writes z (touched by `t4`): it must wait.
+      6. So the answer is **A, D**.
+
+  - id: q069
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Use the lesson's latency model: one-way delays EU-AS 75 ms, EU-AM 40 ms, AS-AM 60 ms; a Paxos write by a leader costs the round trip to its nearest other replica (EU 80 ms, AS 120 ms, AM 80 ms); $\varepsilon = 4$ ms; within a region 0.5 ms one way. Now the **American** leader coordinates a transaction writing all three shards, and the client is in America. About how long does commit take?
+    options:
+      - 'About 351 ms'
+      - 'About 241 ms'
+      - 'About 321 ms'
+      - 'About 329 ms'
+    answer: C
+    solution: |
+      1. Prepare via Europe: $40 + 80 + 40 = 160$ ms. Prepare via Asia: $60 + 120 + 60 = 240$ ms. The slowest participant decides: 240 ms.
+      2. Commit record: the American leader's Paxos write, 80 ms, with commit wait $2\varepsilon = 8$ ms hidden inside it: 80 ms.
+      3. Client round trip within America: $2 \times 0.5 = 1$ ms.
+      4. Total $240 + 80 + 1 = 321$ ms. The lesson's code with `coord = "AM"` gives 321.
+      5. A is the lesson's answer for a European coordinator. B forgets the commit record. D adds the 8 ms commit wait on top of the Paxos write ($240 + 80 + 8 + 1$) instead of overlapping the two.
+      6. So the answer is **C**.
+
+  - id: q070
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's simulation **without** commit wait, about a third of transaction pairs get $s_2 \le s_1$ although $T_2$ started after $T_1$ became visible. In the printed example A's clock is about right and B's is about 4 ms slow. What is the mechanism?
+    options:
+      - 'Server B''s clock runs behind A''s by more than the real-time gap between the two commits, so B''s `latest` is still below $s_1$'
+      - 'Paxos reorders the commit records'
+      - 'The client sends $T_2$ before $T_1$ is visible'
+      - 'TrueTime''s interval does not contain the absolute time'
+    answer: A
+    solution: |
+      1. Without commit wait $T_1$ is visible right after $s_1 = t_1 + \text{off}_A + \varepsilon$ is chosen. $T_2$ starts shortly afterwards on B and gets $s_2 = t_2 + \text{off}_B + \varepsilon$.
+      2. If $\text{off}_B$ is smaller than $\text{off}_A$ by more than $t_2 - t_1$, then $s_2 < s_1$: B's slow clock hands the later transaction the smaller timestamp.
+      3. A snapshot read between $s_2$ and $s_1$ would see $T_2$ but not $T_1$, the audit anomaly. With commit wait the simulation finds 0 bad pairs.
+      4. B is wrong: Paxos preserves the log order within a group, and these are different servers. C contradicts the setup. D is wrong: the simulation keeps clock errors within $\varepsilon$, and the anomaly still occurs.
+      5. So the answer is **A**.
+
+  - id: q071
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Spanner's external-consistency proof chains four inequalities to get $s_1 < s_2$. Which step uses the **start rule** ($s \ge$ `TT.now().latest` when the commit request arrives)?
+    options:
+      - '$s_1 < t_{\text{abs}}(e_1^{\text{commit}})$'
+      - '$t_{\text{abs}}(e_1^{\text{commit}}) < t_{\text{abs}}(e_2^{\text{start}})$'
+      - '$t_{\text{abs}}(e_2^{\text{start}}) \le t_{\text{abs}}(e_2^{\text{server}})$'
+      - '$t_{\text{abs}}(e_2^{\text{server}}) \le s_2$'
+    answer: D
+    solution: |
+      1. The start rule makes $s_2 \ge \textit{latest} \ge t_{\text{abs}}(e_2^{\text{server}})$, because the TrueTime interval contains the absolute time. That is D.
+      2. A comes from **commit wait**: the commit becomes visible only when `TT.after(s_1)` holds, so $s_1 < \textit{earliest} \le t_{\text{abs}}$.
+      3. B is the assumption ($T_1$ committed before $T_2$ started).
+      4. C is causality: the commit request reaches the server after the transaction started.
+      5. So the answer is **D**.
+
+  - id: q072
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Initially $x = y = 0$. Which histories are **strictly serializable**? Select all that apply.
+    options:
+      - '$T_1$ writes $x = 1$ and commits; afterwards $T_2$ starts and reads $x = 1$'
+      - '$T_1$ writes $x = 1$ and commits; afterwards $T_2$ starts and reads $x = 0$'
+      - '$T_1$ and $T_2$ overlap in time; $T_1$ writes $x = 1$ and $T_2$ reads $x = 0$'
+      - '$T_1$ and $T_2$ overlap; $T_1$ reads $x = 0$ and writes $y = 1$; $T_2$ reads $y = 0$ and writes $x = 1$'
+      - '$T_1$ writes $x = 1$ and $y = 1$ and commits; afterwards $T_2$ reads $x = 1$ and $y = 0$'
+    answer: [A, C]
+    solution: |
+      1. A: order $T_1, T_2$ explains the read and respects real time. Strictly serializable.
+      2. B: only the order $T_2, T_1$ explains $x = 0$, but $T_1$ committed before $T_2$ started. Serializable, not strictly: the stale read.
+      3. C: the order $T_2, T_1$ explains the read, and since they overlap, real time imposes no order. Strictly serializable.
+      4. D: write skew. In $T_1, T_2$ the read of $y$ would see 1; in $T_2, T_1$ the read of $x$ would see 1. Not even serializable (the conflict graph has a cycle).
+      5. E: $T_2$ sees half of $T_1$. No serial order explains it: not serializable. A brute-force check over both orders confirms all five verdicts.
+      6. So the answer is **A, C**.
+
+  - id: q073
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which changes to Spanner's commit protocol could let a transaction that **starts after** another one commits get a **smaller** timestamp? Select all that apply.
+    options:
+      - 'Choosing the commit timestamp from `TT.now().earliest` instead of `latest`'
+      - 'Overlapping commit wait with the Paxos write of the commit record'
+      - 'Skipping commit wait because $\varepsilon$ is small'
+      - 'Serving read-only transactions at `TT.now().latest` without locks'
+      - 'A server whose real clock error exceeds the advertised $\varepsilon$'
+    answer: [A, C, E]
+    solution: |
+      1. A breaks the start rule: $s_2$ may then be below the absolute time of $T_2$'s commit request, so a server with a slow clock can undercut $s_1$ (the lesson's mistake 3).
+      2. C removes the step $s_1 < t_{\text{abs}}(e_1^{\text{commit}})$; any wait shorter than the rule requires reintroduces the anomaly when clocks disagree by more than the gap between commits.
+      3. E invalidates the premise that the interval contains the absolute time; the guarantee silently breaks.
+      4. B is harmless: the commit is still not visible until `TT.after(s)`; Spanner does exactly this to hide the wait.
+      5. D is Spanner's lock-free snapshot read, which is externally consistent by the same argument.
+      6. So the answer is **A, C, E**.
+
+  - id: q074
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      In the lesson's simulation, 200 "classic" replicas (each running the five transactions in some serializable order chosen by lock races) reach 16 different final states, while 200 Calvin replicas, which interleave non-conflicting transactions differently, all reach the same state. What explains the difference?
+    options:
+      - 'Calvin replicas execute every transaction serially, one at a time'
+      - 'Calvin replicas use synchronised clocks'
+      - 'Classic replicas are not serializable'
+      - 'Every Calvin replica processes the same input log with a deterministic scheduler, so conflicting transactions always run in the global order; only commuting transactions are interleaved differently'
+    answer: D
+    solution: |
+      1. Each classic replica is serializable, but different replicas may pick different serial orders, so their states differ. Classic replication must therefore ship results or run consensus on each commit.
+      2. Calvin fixes the order of conflicting transactions in advance. Non-conflicting ones (like `t4`) may run at different times on different replicas, but they commute, so the final state is identical: `{'x': 21, 'y': 22, 'z': 27}` on every replica.
+      3. A is the lesson's mistake 6: Calvin runs non-conflicting transactions in parallel. B is Spanner's mechanism, not Calvin's. C is false: every classic replica executes a serial order.
+      4. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Specifying systems with TLA+
+  # ------------------------------------------------------------------
+  - id: q075
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      In a TLA+ action such as `FillSmall == small' = 3 /\ big' = big`, what does the **primed** variable `small'` denote?
+    options:
+      - 'The value of `small` in the new state, after the step'
+      - 'The value of `small` in the initial state'
+      - 'The derivative of `small` over time'
+      - 'A second, independent copy of `small` used only for checking'
+    answer: A
+    solution: |
+      1. An action is a predicate on **pairs** of states: unprimed variables refer to the old state and primed ones to the new state.
+      2. So `small' = 3` says the step fills the small jug, and `big' = big` says the big jug is unchanged.
+      3. B is what `Init` constrains. C is a calculus notation, not TLA+. D is invented.
+      4. So the answer is **A**.
+
+  - id: q076
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A TLA+ specification has the form $\mathit{Init} \land \Box[\mathit{Next}]_v$. What does $[\mathit{Next}]_v$ allow at each step, and why?
+    options:
+      - 'Only `Next` steps, so the system always makes progress'
+      - 'Any step at all, so the specification is easy to satisfy'
+      - 'A `Next` step or a stuttering step that leaves $v$ unchanged, so that a step of some other component is a valid step of this specification'
+      - 'Only steps that change every variable'
+    answer: C
+    solution: |
+      1. $[\mathit{Next}]_v$ is defined as $\mathit{Next} \lor (v' = v)$: a real step or a stuttering step.
+      2. Stuttering makes specifications composable: when another part of a larger system moves, this component's variables do not change, and that must still be a behaviour of its spec.
+      3. A is wrong: stuttering is always allowed, which is why progress needs fairness. B ignores `Next`. D is unrelated.
+      4. So the answer is **C**.
+
+  - id: q077
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about TLA+ notation are correct? Select all that apply.
+    options:
+      - '`Next` written as a disjunction of actions means all of those actions happen in every step'
+      - '`/\` means "and" and `\/` means "or"'
+      - '`small'' = 3` assigns 3 to `small` immediately, like an assignment statement in Python'
+      - '`==` defines a name'
+      - '`UNCHANGED <<x, y>>` says that `x` and `y` keep their values in this step'
+    answer: [B, D, E]
+    solution: |
+      1. B, D and E are exactly as the lesson explains the DieHard module.
+      2. A is wrong: a disjunction means **one** of the actions happens in each step, chosen non-deterministically. That is how a spec describes everything a system might do.
+      3. C is wrong: `small' = 3` is a predicate relating the old and new state, not an imperative assignment. It can appear as a condition and be read in either direction.
+      4. So the answer is **B, D, E**.
+
+  - id: q078
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A TLA+ action mentions `x'` and `y'` but never mentions `z'`. What does that action allow `z` to do?
+    options:
+      - '`z` keeps its old value, as in a program'
+      - '`z` must become 0'
+      - 'The action is disabled'
+      - '`z` may take **any** value in the new state, which silently weakens the specification'
+    answer: D
+    solution: |
+      1. An action is a formula; a variable it does not constrain is unconstrained in the next state.
+      2. So `z'` may be anything. TLC usually reports this as an error, but in a proof it silently weakens the spec. The lesson's mistake 1 advises ending actions with `UNCHANGED` for every other variable.
+      3. A is the programmer's intuition that the lesson warns against. B and C have no basis in the semantics.
+      4. So the answer is **D**.
+
+  - id: q079
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      The model checker is asked to verify the invariant `NotSolved == big /= 4` for the DieHard jugs (3 and 5 gallons). It reports a violation with a trace. How many steps (after `Init`) does the trace have, and why is no shorter solution possible?
+    options:
+      - '4 steps; the checker stops at the first state it sees'
+      - '6 steps; the search is breadth-first, so the first violating state found is at minimum depth'
+      - '6 steps; depth-first search always finds the shortest path'
+      - '8 steps; TLC explores states in random order'
+    answer: B
+    solution: |
+      1. The trace is `FillBig, BigToSmall, EmptySmall, BigToSmall, FillBig, BigToSmall`, ending at `small = 3`, `big = 4`: six steps.
+      2. The checker explores states breadth-first, level by level, so the first state violating the invariant is at the smallest possible depth. The "violation" is a shortest solution to the puzzle.
+      3. A is too short: no 4-step sequence reaches 4 gallons. C names the wrong search: depth-first search does not guarantee shortest traces. D is wrong on both counts.
+      4. So the answer is **B**.
+
+  - id: q080
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which features can a TLC model configuration use to keep checking feasible? Select all that apply.
+    options:
+      - 'A symmetry set, so permutations of interchangeable values are explored only once'
+      - 'A state constraint, such as "terms at most 3", to cut an infinite model down to a finite one'
+      - 'A view that hides variables such as history logs from state comparison'
+      - 'An automatic proof that the result holds for every size of system'
+      - 'Constants fixed to small model values, such as three resource managers'
+    answer: [A, B, C, E]
+    solution: |
+      1. The lesson lists model values and constant settings (E), symmetry sets (A), state constraints (B) and views (C).
+      2. D is wrong: TLC checks only the finite model it is given. Covering every size needs hand-written proofs checked by TLAPS (or symbolic checking with Apalache for some parameters).
+      3. So the answer is **A, B, C, E**.
+
+  - id: q081
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about invariants in TLA+ are correct? Select all that apply.
+    options:
+      - 'For a finite model, a model checker can confirm an invariant without it being inductive, by visiting every reachable state'
+      - 'Every invariant of a specification is inductive'
+      - 'If $\mathit{Init} \Rightarrow \mathit{Inv}$ and $\mathit{Inv} \land [\mathit{Next}]_v \Rightarrow \mathit{Inv}''$, then $\mathit{Init} \land \Box[\mathit{Next}]_v \Rightarrow \Box \mathit{Inv}$'
+      - 'An invariant that satisfies the second premise of that rule on its own is called inductive'
+      - 'Two-phase commit''s consistency property `TCConsistent` is inductive as stated'
+    answer: [A, C, D]
+    solution: |
+      1. C is the invariance rule, proved by induction along a behaviour: stuttering steps keep $\mathit{Inv}$ trivially, `Next` steps by the second premise.
+      2. D is the lesson's definition of an inductive invariant.
+      3. A: TLC never needs the induction step; it checks the invariant in every reachable state of the finite model.
+      4. E is wrong: the lesson says interesting invariants usually are not inductive, and names two-phase commit's consistency as an example; a proof must strengthen it.
+      5. B is wrong for the same reason: an invariant can hold in all reachable states while some unreachable state satisfying it has a bad successor.
+      6. So the answer is **A, C, D**.
+
+  - id: q082
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A counter spec starts at 0 and its `Next` adds 1 or 2, never exceeding 5. The lesson's `is_behaviour` returns `True` for a valid behaviour (stuttering allowed), or else the index of the **first bad step** (the index of the state that step ends in). What does it return for this sequence?
+    code: |
+      is_behaviour([0, 1, 3, 3, 4, 6], init, nxt)
+    options:
+      - '`True`'
+      - '`4`'
+      - '`5`'
+      - '`3`'
+    answer: C
+    solution: |
+      1. State 0 is `0`, which satisfies `Init`.
+      2. `0 -> 1`: adds 1, a `Next` step. `1 -> 3`: adds 2, a `Next` step.
+      3. `3 -> 3`: unchanged, a stuttering step, always allowed.
+      4. `3 -> 4`: adds 1, fine.
+      5. `4 -> 6`: adds 2 but exceeds 5, so 6 is not among the successors of 4. The first bad step ends at index 5.
+      6. A ignores the bound. B blames the step into index 4, which is valid. D treats the stuttering step as illegal, which is exactly what $[\mathit{Next}]_v$ allows.
+      7. So the answer is **C**.
+
+  - id: q083
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      The lesson model-checks two-phase commit with three resource managers, then an "optimised" version in which the TM commits once a **majority** has prepared. Which statements about the results are correct? Select all that apply.
+    options:
+      - 'The counterexample is found by a random simulation and may not be the shortest one'
+      - 'The correct protocol has 288 reachable states, and none violates `TCConsistent`'
+      - 'After `TMCommit`, r1 receives the Commit message and commits while r3 is aborted'
+      - 'In the counterexample, r3 chooses to abort on its own while r1 and r2 have prepared'
+      - 'The counterexample needs a lost message, which the model represents by deleting it from `msgs`'
+    answer: [B, C, D]
+    solution: |
+      1. B: the lesson's checker (and TLC) reports 288 distinct states, all consistent.
+      2. C and D: the 7-step trace is `RMPrepare(r1)`, `TMRcvPrepared(r1)`, `RMPrepare(r2)`, `TMRcvPrepared(r2)`, `RMChooseToAbort(r3)`, `TMCommit`, `RMRcvCommitMsg(r1)`, ending with r1 committed and r3 aborted.
+      3. E is wrong: `msgs` only grows; a lost message is modelled as one that is never received, and none is needed here.
+      4. A is wrong: the checker is a breadth-first search over all reachable states, so the trace is a shortest one.
+      5. So the answer is **B, C, D**.
+
+  - id: q084
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Flexible Paxos with $n = 5$ acceptors and size-based quorums. Which choices of phase-1 quorum size $|Q_1|$ and phase-2 quorum size $|Q_2|$ are **safe**? Select all that apply.
+    options:
+      - '$|Q_1| = 3$, $|Q_2| = 3$'
+      - '$|Q_1| = 4$, $|Q_2| = 2$'
+      - '$|Q_1| = 3$, $|Q_2| = 2$'
+      - '$|Q_1| = 5$, $|Q_2| = 1$'
+      - '$|Q_1| = 2$, $|Q_2| = 3$'
+    answer: [A, B, D]
+    solution: |
+      1. Safety needs every phase-1 quorum to intersect every phase-2 quorum, which for sizes means $|Q_1| + |Q_2| > n = 5$.
+      2. A: $3 + 3 = 6 > 5$, safe (classic majorities). B: $4 + 2 = 6$, safe. D: $5 + 1 = 6$, safe (every acceptor must join a new leader, but one vote commits).
+      3. C: $3 + 2 = 5$, not safe: a phase-1 quorum `{0, 1, 2}` and a phase-2 quorum `{3, 4}` are disjoint.
+      4. E: $2 + 3 = 5$, not safe for the same reason.
+      5. Checking all subsets with `combinations` agrees with the formula in every case. Note that phase-2 quorums need not intersect each other: in B two phase-2 quorums of size 2 can be disjoint.
+      6. So the answer is **A, B, D**.
+
+  - id: q085
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Under weak fairness of `Next`, the lesson's `nonprogress` searches for a behaviour that never reaches the goal. The state graph is `{0: [1], 1: [2, 3], 2: [1], 3: []}`, the initial state is 0, and the goal is `s == 3`. What does it report?
+    options:
+      - '`None`: every fair behaviour reaches 3'
+      - 'A cycle through states 1 and 2, reachable through non-goal states'
+      - 'A deadlock at state 3'
+      - 'A deadlock at state 0'
+    answer: B
+    solution: |
+      1. Explore only non-goal states: 0, 1, 2 (state 3 is the goal).
+      2. No non-goal state is a deadlock: 0 goes to 1, 1 goes to 2 (and 3), 2 goes to 1.
+      3. The edges among non-goal states contain the cycle $1 \to 2 \to 1$. Under fairness of `Next` as a whole, going round that cycle for ever is a fair behaviour (it takes `Next` steps), and it never reaches 3. So the search returns a cycle with states `{1, 2}`.
+      4. A would be right only if fairness were on the specific action $1 \to 3$, or if the goal included state 1 (then the answer is indeed `None`).
+      5. C is wrong: state 3 is the goal, and reaching it is success. D is wrong: state 0 has a successor.
+      6. So the answer is **B**.
+
+  - id: q086
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      The lesson checks "eventually the TM is done and every RM has decided" for a version of two-phase commit in which the TM **never aborts**. Which statements about the result are correct? Select all that apply.
+    options:
+      - 'A test suite would reliably report this bug, because the test fails with an error'
+      - 'The shortest deadlock the search finds has all three RMs abort'
+      - 'The checker finds a deadlock: a reachable state with no non-stuttering successor in which the goal is false'
+      - 'The failure is a safety violation: two RMs reach different decisions'
+      - 'One RM aborting on its own is enough to leave the TM waiting for a Prepared message that never comes'
+    answer: [B, C, E]
+    solution: |
+      1. C: with `TMAbort` removed, the TM can only commit, which needs every RM prepared. Once an RM aborts, no step moves the TM, so eventually nothing is enabled.
+      2. E: the lesson notes one abort is enough; the other RMs then prepare and everything stops.
+      3. B: the shortest deadlock found has all three RMs choose to abort (`aborted, aborted, aborted` with `tmState = init`); a deadlock after 3 steps, while one abort followed by two prepares deadlocks only after the TM has also received both Prepared messages (5 steps).
+      4. D is wrong: nobody commits, so agreement holds; this is a **liveness** failure.
+      5. A is wrong: the lesson's point is that a hung test "just looks slow"; liveness bugs like missing timeouts are what testing misses.
+      6. So the answer is **B, C, E**.
+
+  - id: q087
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about **fairness** in TLA+ are correct? Select all that apply.
+    options:
+      - 'Weak fairness is the stronger assumption: it constrains more behaviours than strong fairness'
+      - 'Assuming weak fairness of message delivery is always safe, even when the real network can lose messages for ever'
+      - 'Weak fairness of $A$: if $A$ becomes enabled and stays enabled, an $A$ step eventually happens'
+      - 'Strong fairness of $A$: if $A$ is enabled infinitely often, even if it keeps flickering, an $A$ step eventually happens'
+      - 'Without any fairness condition, $\mathit{Init} \land \Box[\mathit{Next}]_v$ implies no liveness property, because stuttering for ever is allowed'
+    answer: [C, D, E]
+    solution: |
+      1. C and D are the lesson's readings of $\mathrm{WF}_v(A)$ and $\mathrm{SF}_v(A)$.
+      2. E: the formula allows a behaviour that stutters from some point on, so nothing good need ever happen until fairness is added.
+      3. A is backwards: strong fairness requires the step under a weaker enabling condition (infinitely often instead of continuously), so it rules out more behaviours. Every behaviour satisfying SF satisfies WF.
+      4. B is wrong: it is the lesson's mistake 3. Fairness on things the real system cannot guarantee proves liveness of a system you do not have.
+      5. So the answer is **C, D, E**.
+
+  - id: q088
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      With $n = 4$ and $|Q_1| = |Q_2| = 2$, the Paxos model checker finds two values chosen. In its trace, value `a` is chosen in ballot 0 by acceptors $\{2, 3\}$ and value `b` in ballot 1 by acceptors $\{0, 1\}$. Why did ballot 1's leader propose `b`?
+    options:
+      - 'Because acceptors 2 and 3 lied in their 1b messages'
+      - 'Because its phase-1 quorum $\{0, 1\}$ was disjoint from the phase-2 quorum $\{2, 3\}$ that chose `a`, so no 1b message it received reported a vote for `a`, and it was free to propose any value'
+      - 'Because ballot 1 is higher, so it may always override ballot 0'
+      - 'Because the 2a message for ballot 0 was lost'
+    answer: B
+    solution: |
+      1. A Paxos leader must propose the value of the highest-ballot vote reported in its phase-1 quorum's 1b messages, or any value if none is reported.
+      2. Ballot 1's leader heard from acceptors 0 and 1, which joined ballots before voting and reported no votes. Acceptors 2 and 3, who voted for `a`, were not in its phase-1 quorum.
+      3. With $2 + 2 = 4 = n$, a phase-1 quorum and a phase-2 quorum can be disjoint, which is exactly the Flexible Paxos condition $|Q_1| + |Q_2| > n$ failing.
+      4. A is wrong: Paxos assumes crash faults; nobody lies in this model. C is wrong: a higher ballot must preserve any value that may have been chosen. D is wrong: the message set only grows, and acceptors 2 and 3 did receive ballot 0's 2a.
+      5. So the answer is **B**.
+
+  - id: q089
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      The lesson model-checks **chain replication** (writes enter at the head, propagate down, the tail acknowledges) with one writer and one client doing two reads. Which statements about the results are correct? Select all that apply.
+    options:
+      - 'Serving reads from any replica allows a client to read the new value at the head and then the old value at the tail'
+      - 'The head acknowledges a write to the client as soon as it has applied it, before forwarding it'
+      - 'With reads served by the tail, every one of the 165 client-visible histories is linearizable'
+      - 'Reads from any replica produce 23 non-linearizable histories because writes can be lost in the chain'
+      - 'CRAQ makes reads at any replica safe by marking versions dirty until the tail acknowledges them and asking the tail about dirty ones'
+    answer: [A, C, E]
+    solution: |
+      1. C: the checker reports `165 histories, 0 not linearizable` for tail reads; the tail has a write exactly when it is complete or about to be acknowledged.
+      2. A: with reads anywhere, 23 of 256 histories fail, with the "new then old" inversion: read 1 at the head while the write is in progress (fine on its own), then read 0 at the tail.
+      3. E describes CRAQ (Terrace and Freedman).
+      4. B is wrong: in chain replication the **tail** acknowledges a write, once it has applied it; the head only applies the write and forwards it down the chain. That is why a read at the tail never sees an unacknowledged value that could later disappear from view.
+      5. D is wrong about the cause: no write is lost in the model; the anomaly comes from reading replicas at different points of propagation.
+      6. So the answer is **A, C, E**.
+
+  - id: q090
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      In the lesson's PlusCal example, two worker processes each run `Read: tmp := x;` then `Write: x := tmp + 1;`, with `x` initially 0 and each label one atomic step. Which final values of `x` can the model checker reach?
+    options:
+      - 'Only 2'
+      - 'Only 1'
+      - '1 or 2: it is 1 when both `Read` steps happen before either `Write`'
+      - '0, 1 or 2'
+    answer: C
+    solution: |
+      1. The interleavings of `R1, W1, R2, W2` that keep each worker's `Read` before its `Write` are six.
+      2. If one worker completes `Read` and `Write` before the other reads, the second reads 1 and writes 2.
+      3. If both `Read` steps come first, both hold `tmp = 0` and both write 1: the **lost update**, final value 1.
+      4. Enumerating all six interleavings gives the set $\{1, 2\}$. So checking "when both finish, `x = 2`" fails at once.
+      5. A is what sequential intuition expects. B ignores serial schedules. D is impossible: some `Write` always sets `x` to at least 1.
+      6. So the answer is **C**.
+
+  - id: q091
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      The lesson's exercise checks that `TwoPhase` **refines** `TCommit`, using the mapping "`TCommit`'s `rmState` is `TwoPhase`'s `rmState`". Which statements are correct? Select all that apply.
+    options:
+      - 'In the buggy version that commits on two prepared RMs, the first failing step makes an RM committed while some other RM is not prepared or committed'
+      - 'A refinement mapping must map each low-level variable to a high-level variable of the same name'
+      - 'For safety, refinement means every low-level step, seen through the mapping, is a high-level `Next` step or a stuttering step, and every low-level initial state maps to a high-level initial state'
+      - '`TMRcvPrepared(r)` maps to a stuttering step of `TCommit`, because it does not change `rmState`'
+      - 'Refinement checking proves liveness properties of the low-level spec as well'
+    answer: [A, C, D]
+    solution: |
+      1. C is the safety part of $\mathit{TwoPhaseSpec} \Rightarrow \mathit{TCommitSpec}$ as the exercise checks it.
+      2. D: TM-side actions change only `tmState`, `tmPrepared` and `msgs`, so through the mapping they are stuttering steps, which $[\mathit{Next}]$ always allows.
+      3. A: `TCommit` lets an RM commit only if every RM is prepared or committed. In the buggy protocol the TM commits with one RM still working or aborted, and the first RM to receive Commit takes a step `TCommit` cannot match. The exercise's test checks that the failing pair goes from a state with no committed RM to one with a committed RM.
+      4. E is wrong: the step-by-step check covers safety only; liveness needs fairness and separate reasoning.
+      5. B is wrong: a refinement mapping interprets high-level variables as **functions** of low-level ones (Abadi and Lamport); here it happens to be the identity on `rmState`.
+      6. So the answer is **A, C, D**.
+
+  - id: q092
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A team's model of their protocol passes every safety invariant on the first run. Following the lesson's advice, what should they check before trusting the result?
+    options:
+      - 'That the model is large enough to have a million states'
+      - 'Nothing: passing every invariant proves the protocol correct for all sizes'
+      - 'That the model can make progress: add a liveness property, or a reachability invariant such as `~Committed` that they expect to be violated'
+      - 'That TLC was run with depth-first search'
+    answer: C
+    solution: |
+      1. A protocol that never does anything satisfies every safety property, so a model with a bug that disables all useful steps would "pass".
+      2. The lesson's mistake 2 recommends a liveness property, or at least an invariant like `~Committed` whose violation (a trace to a commit) confirms the model reaches interesting states, the same trick as solving DieHard by violating `NotSolved`.
+      3. A is not a criterion: small models find most bugs (the small scope hypothesis), and state count says nothing about progress. B is wrong: a model checker covers only the bounded model; all sizes need proofs (TLAPS). D is irrelevant to the issue and would lose shortest traces.
+      4. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Blockchains as distributed systems
+  # ------------------------------------------------------------------
+  - id: q093
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about how a blockchain makes its log **tamper-evident** are correct? Select all that apply.
+    options:
+      - 'Merkle trees let a node verify a whole block without downloading any transaction'
+      - 'Each block header contains the hash of the previous block''s header'
+      - 'Hash chaining prevents recent blocks from ever being replaced by a reorganisation'
+      - 'Changing a transaction in an old block changes that block''s Merkle root and hash, breaking the link from its successor'
+      - 'Each header commits to its transactions through the root of a Merkle tree'
+    answer: [B, D, E]
+    solution: |
+      1. B and E are the two details the lesson names: hash-chained headers and a Merkle root of the transactions in each header.
+      2. D follows: a changed transaction changes its leaf hash, the root, the header hash, and so the next block's pointer, all the way to the tip.
+      3. C is wrong: hash chaining makes tampering *detectable*; forks and reorganisations still replace recent blocks with a different valid chain. "Immutable" is the lesson's mistake 1.
+      4. A overstates it: a Merkle proof shows one transaction is in a block with about $\log_2 n$ hashes; validating the whole block still needs its transactions.
+      5. So the answer is **B, D, E**.
+
+  - id: q094
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A block holds 1000 transactions, and the Merkle tree duplicates the last hash at any level with an odd count. How many sibling hashes does a Merkle inclusion proof for one transaction contain?
+    options:
+      - '500'
+      - '1000'
+      - '32'
+      - '10'
+    answer: D
+    solution: |
+      1. Each level of the tree halves the number of hashes (rounding up), and the proof holds one sibling per level.
+      2. The levels go $1000, 500, 250, 125, 63, 32, 16, 8, 4, 2, 1$: ten halvings, so 10 sibling hashes, which is $\lceil \log_2 1000 \rceil = 10$. Running the lesson's `merkle_proof` gives a proof of length 10.
+      3. A and B grow linearly with the block, which is what Merkle proofs avoid; light clients rely on this. C is the size of one SHA-256 hash in bytes, not a count of hashes.
+      4. So the answer is **D**.
+
+  - id: q095
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which mechanisms give an **open-membership** blockchain resistance to Sybil attacks? Select all that apply.
+    options:
+      - 'Proof of work: influence proportional to hash rate'
+      - 'One vote per network address'
+      - 'Proof of stake: influence proportional to locked-up stake'
+      - 'Slashing: provable misbehaviour, such as signing two conflicting blocks, destroys the validator''s stake'
+      - 'Requiring a quorum of $2f+1$ out of all nodes that have ever joined'
+    answer: [A, C, D]
+    solution: |
+      1. The fix for Sybil attacks is to weight influence by a resource that cannot be multiplied for free: work (A) or stake (C). Slashing (D) makes misbehaviour with stake costly.
+      2. B is wrong: addresses, like identities, can be created cheaply, so per-address votes are exactly what a Sybil attacker exploits.
+      3. E is wrong: counting nodes in an open network means nothing when an attacker can create unlimited nodes; PBFT-style quorums need a known membership.
+      4. So the answer is **A, C, D**.
+
+  - id: q096
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A toy proof of work asks for a SHA-256 hex digest starting with **3 zeros**. What is the expected number of attempts, and what does a standard deviation close to the mean tell you?
+    options:
+      - '4096 attempts; the number of attempts is geometric (memoryless), so past failures do not bring success closer'
+      - '3 attempts; each zero takes one try'
+      - '48 attempts; one per hex digit position and value'
+      - '4096 attempts; miners make steady progress, so a miner who has tried longer is closer to success'
+    answer: A
+    solution: |
+      1. Each hex digit is 0 with probability $1/16$, so three leading zeros has probability $16^{-3}$ per attempt, and the expected number of attempts is $16^3 = 4096$. The lesson measured a mean of about 4489 over 40 trials.
+      2. Each attempt is an independent trial, so the count is geometric: its standard deviation is close to its mean, and it is memoryless.
+      3. D gets the number right but the conclusion wrong: there is no progress to accumulate, which is why a 10% miner wins about 10% of blocks.
+      4. B and C misunderstand how hash outputs work.
+      5. So the answer is **A**.
+
+  - id: q097
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Garay, Kiayias and Leonardos proved three **backbone properties** of Nakamoto consensus. Which are they? Select all that apply.
+    options:
+      - 'Fixed membership: the set of miners is known in advance'
+      - 'Common prefix: removing the last $k$ blocks from an honest chain leaves a prefix of any later honest chain'
+      - 'Chain growth: honest chains grow by at least $\tau$ blocks per round over long periods'
+      - 'Chain quality: in a long enough segment, at least a fraction $\mu$ of blocks are honest'
+      - 'Absolute finality: a block, once included, is never replaced'
+    answer: [B, C, D]
+    solution: |
+      1. The three properties are common prefix (B), chain quality (D) and chain growth (C). Common prefix is agreement with a $k$-block lag, holding with high probability; quality and growth give liveness.
+      2. E is wrong: Nakamoto finality is probabilistic and grows with depth; absolute finality is the BFT kind.
+      3. A is wrong: Nakamoto consensus is designed for open membership.
+      4. So the answer is **B, C, D**.
+
+  - id: q098
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      By the gambler's-ruin result, what is the probability that an attacker with $q = 0.2$ of the hash power ever catches up from **2 blocks behind**?
+    options:
+      - '0.04'
+      - '0.0625'
+      - '0.25'
+      - '0.4'
+    answer: B
+    solution: |
+      1. With $q = 0.2$ and $p = 0.8$, $q/p = 0.25$.
+      2. Catching up from $z$ behind has probability $(q/p)^z$ when $q < p$: $0.25^2 = 0.0625$.
+      3. A uses $q^z = 0.2^2$ instead of $(q/p)^z$. C is the probability from 1 block behind. D is $2q$, with no basis.
+      4. So the answer is **B**.
+
+  - id: q099
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Why must smart contracts be deterministic and bounded? Select all that apply.
+    options:
+      - 'Every node re-executes every transaction and must reach the same state, so a contract cannot read the clock, the network or a local random source'
+      - 'Determinism lets the network skip consensus entirely'
+      - 'Whether an arbitrary program halts is undecidable, so Ethereum charges gas per instruction and aborts a transaction that runs out'
+      - 'Gas exists so that miners can choose which instructions to execute'
+      - 'Consensus is needed only for the order of transactions; validity is checked locally by each node, which requires deterministic execution'
+    answer: [A, C, E]
+    solution: |
+      1. A: a blockchain is a replicated state machine; nodes holding the same log must compute the same state.
+      2. C: gas is the lesson's "practical bypass of an undecidable question".
+      3. E: the lesson's division of labour, as in Calvin: agree on the order of inputs, execute deterministically.
+      4. B is wrong: determinism makes execution agree *given* the order; the order itself still needs consensus.
+      5. D is wrong: every node executes every instruction of a valid transaction; gas bounds the cost.
+      6. So the answer is **A, C, E**.
+
+  - id: q100
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Using Nakamoto's formula $P(z) = 1 - \sum_{k=0}^{z} \frac{\lambda^k e^{-\lambda}}{k!}\left(1 - (q/p)^{z-k}\right)$ with $\lambda = zq/p$, what is the attacker's success probability for $q = 0.3$ after $z = 5$ confirmations?
+    options:
+      - 'About 0.0009'
+      - 'About 0.042'
+      - 'About 0.177'
+      - 'About 0.627'
+    answer: C
+    solution: |
+      1. $p = 0.7$, $q/p = 3/7$, $\lambda = 5 \cdot 0.3 / 0.7 \approx 2.143$.
+      2. Summing the Poisson terms $k = 0, \dots, 5$ weighted by $1 - (3/7)^{5-k}$ and subtracting from 1 gives $P(5) \approx 0.1773523$, matching the lesson's table.
+      3. A is the value for $q = 0.1$, $z = 5$. B is $q = 0.3$, $z = 10$. D is $q = 0.3$, $z = 1$.
+      4. Six confirmations are far from enough against a 30% attacker.
+      5. So the answer is **C**.
+
+  - id: q101
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      An exchange wants an attacker with $q = 0.25$ of the hash power to succeed with probability **below 1%** (not 0.1%). Using the lesson's `confirmations` search with Nakamoto's formula, how many confirmations are needed?
+    options:
+      - '6'
+      - '10'
+      - '15'
+      - '24'
+    answer: B
+    solution: |
+      1. The search increases $z$ until $P(z) < 0.01$ for $q = 0.25$.
+      2. Running it gives $z = 10$, about 100 minutes at 10 minutes per block.
+      3. C (15) is the lesson's answer for the stricter 0.1% threshold. D (24) is what $q = 0.3$ needs at 0.1%. A (6) is the familiar rule of thumb, which the lesson says suits only small attackers.
+      4. So the answer is **B**.
+
+  - id: q102
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Eyal and Sirer's threshold for selfish mining to pay is $\alpha > \frac{1 - \gamma}{3 - 2\gamma}$, where $\gamma$ is the fraction of honest miners that mine on the selfish block during a race. Which pairs $(\gamma, \text{threshold})$ are correct? Select all that apply.
+    options:
+      - '$\gamma = 1$: threshold $1/2$'
+      - '$\gamma = 1/4$: threshold $0.3$'
+      - '$\gamma = 0$: threshold $1/3$'
+      - '$\gamma = 3/4$: threshold $1/4$'
+      - '$\gamma = 1/2$: threshold $1/4$'
+    answer: [B, C, E]
+    solution: |
+      1. C: $(1 - 0)/(3 - 0) = 1/3$.
+      2. E: $(1/2)/(3 - 1) = 1/4$.
+      3. B: $(3/4)/(3 - 1/2) = 0.75/2.5 = 0.3$.
+      4. D is wrong: $(1/4)/(3 - 3/2) = 0.25/1.5 = 1/6$.
+      5. A is wrong: $(1 - 1)/(3 - 2) = 0$: a pool that always wins races profits at any size. The lesson's bisection on the closed-form reward agrees with all five formula values.
+      6. So the answer is **B, C, E**.
+
+  - id: q103
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Follow the lesson's selfish-mining strategy. Block discoveries happen in this order (P = the selfish pool, H = the honest network): `P, P, H, H, P, H, P`. How many blocks end up in the main chain for the pool and for honest miners?
+    options:
+      - 'Pool 4, honest 1 (share 0.8)'
+      - 'Pool 4, honest 3 (share about 0.57)'
+      - 'Pool 3, honest 2 (share 0.6)'
+      - 'Pool 2, honest 2 (share 0.5)'
+    answer: A
+    solution: |
+      1. `P`: lead 1. `P`: lead 2.
+      2. `H` with lead 2: the pool publishes both and overrides: pool $+2$, lead 0.
+      3. `H` with lead 0: honest $+1$.
+      4. `P`: lead 1.
+      5. `H` with lead 1: the pool publishes; a 1-against-1 race starts, lead 0.
+      6. `P` during the race: the pool wins with two blocks: pool $+2$.
+      7. Totals: pool 4, honest 1, share $4/5 = 0.8$. Running the lesson's state machine on this sequence gives `(4, 1)`.
+      8. B counts every honest block as if it stayed in the chain, ignoring the two orphaned by the override and the race. C and D lose one of the pool's two-block wins.
+      9. So the answer is **A**.
+
+  - id: q104
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which statements in the lesson's comparison of Nakamoto-style and BFT-style blockchains are correct? Select all that apply.
+    options:
+      - 'A BFT chain tolerates an adversary with up to half of the stake'
+      - 'Nakamoto finality is absolute after 6 blocks'
+      - 'During a partition a proof-of-work chain keeps producing blocks on both sides; a BFT chain halts on a side without two thirds of the voting power'
+      - 'Nakamoto consensus needs the network delay to be small relative to the block interval for its security'
+      - 'BFT chains are safe under asynchrony and live after GST, like Paxos'
+    answer: [C, D, E]
+    solution: |
+      1. C: PoW behaves like an AP system (both sides available, reconciled later); BFT like CP (the minority side stops).
+      2. D: Pass, Seeman and shelat (2017) showed security requires $\Delta$ small relative to the block interval; the fork simulation shows stale rates rising with delay.
+      3. E: BFT chains escape FLP the way Paxos does.
+      4. A is wrong: BFT needs the faulty fraction below $1/3$ ($n \ge 3f + 1$).
+      5. B is wrong: Nakamoto finality is probabilistic; 6 is a rule of thumb, and the required depth depends on the attacker's power.
+      6. So the answer is **C, D, E**.
+
+  - id: q105
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Blocks arrive on average every $T = 600$ s and each block takes $d = 60$ s to reach other miners. What stale-block fraction does the lesson's rough estimate $1 - e^{-d/T}$ give, and how does the simulation compare?
+    options:
+      - 'About 0.10; the simulation gives a somewhat smaller value, about 0.09'
+      - 'About 0.01; the simulation agrees exactly'
+      - 'About 0.63; the simulation gives about 0.46'
+      - 'About 0.10; the simulation gives about 0.31'
+    answer: A
+    solution: |
+      1. $1 - e^{-60/600} = 1 - e^{-0.1} \approx 0.0952$: the chance that another block is found during the 60 s in which a block propagates.
+      2. The lesson's simulation with $d = 60$ prints a stale fraction of 0.0892, slightly below the estimate.
+      3. B uses $d = 6$ s or so. C are the values for $d = 600$ s. D pairs the right estimate with the simulated value for $d = 300$ s.
+      4. As $d$ approaches $T$, almost half the work is wasted, which is why block time is a security parameter.
+      5. So the answer is **A**.
+
+  - id: q106
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      A toy UTXO ledger holds `g:0 = (alice, 50)` and `g:1 = (bob, 30)`. Using the lesson's validity rules (spend only unspent outputs, all owned by the signer, at least one input, positive output amounts totalling no more than the inputs), which single-transaction blocks are **invalid**? Select all that apply.
+    options:
+      - 'Alice signs, spends `g:0`, outputs `(carol, 20)` and `(alice, 30)`'
+      - 'Alice signs, spends `g:1`, outputs `(alice, 30)`'
+      - 'Alice signs, spends `g:0`, outputs `(dave, 60)`'
+      - 'Bob signs, spends `g:1`, outputs `(erin, 10)`'
+      - 'Alice signs, spends `g:0`, outputs `(frank, 0)` and `(alice, 50)`'
+    answer: [B, C, E]
+    solution: |
+      1. A is valid: Alice owns `g:0`, outputs total $20 + 30 = 50 \le 50$, both positive.
+      2. B is invalid: `g:1` belongs to Bob, so Alice's signature does not authorise spending it.
+      3. C is invalid: outputs total 60, more than the 50 spent; it would create money.
+      4. D is valid: Bob owns `g:1`, and $10 \le 30$. The remaining 20 is an implicit fee.
+      5. E is invalid: an output amount of 0 breaks the "positive amounts" rule, even though the total is 50.
+      6. Running a validator that implements these rules accepts A and D and rejects B, C and E.
+      7. So the answer is **B, C, E**.
+
+  - id: q107
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      A block tree has genesis `G` with children `A` and `B`; `A` has three children `A1`, `A2`, `A3` (two of which became stale); `B` has child `B1`, which has child `B2`. GHOST moves from `G` to the child whose **subtree** has the most blocks (ties by smallest name) until it reaches a leaf; the longest-chain rule picks the deepest block. Which statements are correct? Select all that apply.
+    options:
+      - 'The longest-chain rule picks `B2`'
+      - 'GHOST picks `A1`'
+      - 'The subtree of `A` has 4 blocks and the subtree of `B` has 3'
+      - 'GHOST and the longest-chain rule agree on this tree'
+      - 'GHOST ignores stale blocks when counting'
+    answer: [A, B, C]
+    solution: |
+      1. Depths: `A1`, `A2`, `A3` are at depth 2; `B2` is at depth 3, the deepest. So the longest chain ends at `B2` (A).
+      2. Subtree sizes: `A` with `A1`, `A2`, `A3` has 4 blocks; `B` with `B1`, `B2` has 3 (C).
+      3. GHOST at `G` chooses `A` (4 > 3). At `A` the three children each have subtree size 1, so the tie goes to the smallest name, `A1` (B).
+      4. D is false: the two rules pick different tips here. The work in `A`'s stale siblings shows that most miners built on `A`, which is GHOST's reason for counting it.
+      5. E is false: GHOST counts whole subtrees, stale blocks included; that is what makes it robust when blocks come fast relative to network delay.
+      6. So the answer is **A, B, C**.
+
+  - id: q108
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about **selfish mining** are correct? Select all that apply.
+    options:
+      - 'When the pool is ahead by 2 and the honest network finds a block, the pool publishes one block and keeps the other secret'
+      - 'Selfish mining only pays for a pool with more than half of the hash power'
+      - 'A selfish miner withholds blocks and publishes them strategically so that honest miners waste work on blocks that get orphaned'
+      - 'It shows Nakamoto consensus is not incentive-compatible below 50%, and it degrades chain quality'
+      - 'With $\gamma = 0$, selfish mining earns more than honest mining once the pool has more than a third of the hash power'
+    answer: [C, D, E]
+    solution: |
+      1. C is the strategy of Eyal and Sirer (2014).
+      2. E: the threshold $(1 - \gamma)/(3 - 2\gamma)$ is $1/3$ at $\gamma = 0$; the simulation shows the pool's share exceeds $\alpha$ above it.
+      3. D: a rational pool with a third of the power profits by deviating, and the fraction of honest blocks drops, as the backbone's chain-quality parameter allows.
+      4. B is wrong: above half the pool controls the chain outright (the 51% attack); selfish mining pays well below that.
+      5. A is wrong: with a lead of 2 the pool publishes **both** blocks and wins outright; publishing one at a time is the rule for a lead of more than 2.
+      6. So the answer is **C, D, E**.
+
+  - id: q109
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      In the gambler's-ruin proof, conditioning on the next block gives $a_1 = q + p\,a_1^2$, with roots $a_1 = 1$ and $a_1 = q/p$. Why is $a_1 = q/p$ the right answer when $q < p$, and what is $a_z$?
+    options:
+      - 'Because $q/p$ is the larger root; $a_z = z \cdot q/p$'
+      - 'Because the hitting probability is the minimal non-negative solution, and the walk drifts away from the attacker; by memorylessness $a_z = (q/p)^z$'
+      - 'Because $a_1 = 1$ would mean the attacker always loses; $a_z = q^z$'
+      - 'Because $q/p > 1$ when $q < p$; $a_z = (p/q)^z$'
+    answer: B
+    solution: |
+      1. For $q < p$, $q/p < 1$, so it is the **smaller** root. By the standard argument for random walks, a hitting probability is the minimal non-negative solution of its equation, and since the walk drifts away from the attacker, it is not certain to catch up.
+      2. Catching up from $z$ behind means catching up by one, $z$ times in succession; the walk is memoryless, so $a_z = a_1^z = (q/p)^z$.
+      3. A gets the root wrong and adds probabilities instead of multiplying. C misreads $a_1 = 1$ (it means the attacker *always* catches up, which is the case $q \ge p$) and uses $q$ instead of $q/p$. D is false: $q/p < 1$ when $q < p$.
+      4. So the answer is **B**.
+
+  - id: q110
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about BFT-style and hybrid blockchains are correct? Select all that apply.
+    options:
+      - 'Nakamoto consensus escapes FLP by being fully asynchronous and deterministic'
+      - 'In Tendermint a block is final once two thirds of the voting power precommits it'
+      - 'In Nakamoto consensus, the blocks of the side with less cumulative work survive a partition and are merged into the winning chain'
+      - 'A Tendermint validator that precommitted a block is locked on it and unlocks only on seeing a two-thirds prevote for something else in a later round, like PBFT''s prepared certificates'
+      - 'Ethereum combines a fork-choice rule (LMD-GHOST) that keeps the chain growing with a finality gadget (Casper FFG) that finalises checkpoints with two thirds of the stake'
+    answer: [B, D, E]
+    solution: |
+      1. B and D describe Tendermint's propose, prevote and precommit rounds and its locking rule, which plays the role of PBFT's prepared certificates in view changes.
+      2. E describes Ethereum, which Neu, Tas and Tse formalise as an "ebb-and-flow" protocol: an available chain plus a finalised prefix that is safe under partitions.
+      3. A is wrong: FLP applies to deterministic asynchronous protocols. Nakamoto consensus sidesteps it by being **probabilistic and synchronous** (it needs bounded delay).
+      4. C is wrong: after a partition heals, the heavier chain wins and the other side's blocks become stale; their transactions are not merged, which is what opens a double-spend opportunity.
+      5. So the answer is **B, D, E**.

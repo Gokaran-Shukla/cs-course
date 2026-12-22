@@ -1,0 +1,2150 @@
+module: sec-410
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Side channels and speculative execution attacks
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In the lesson's model, a computation on secret $k$ and public input $x$ produces output $y = f(k, x)$ and leakage $\ell = L(k, x) + N$. When does the implementation **leak**?
+    options:
+      - 'When the output $y$ depends on $k$'
+      - 'When the distribution of $\ell$ depends on $k$'
+      - 'When the noise $N$ has standard deviation larger than the signal'
+      - 'When the leakage function $L$ is not linear'
+    answer: B
+    solution: |
+      1. The definition says the implementation leaks if the **distribution of the leakage** $\ell$ depends on the secret $k$.
+      2. A is wrong: the intended output of encryption or signing always depends on the key; that is the job of the algorithm, not a side channel.
+      3. C is wrong: large noise only means more measurements are needed; a leak hidden in noise is still a leak.
+      4. D is wrong: linearity of $L$ is irrelevant; any dependence on $k$, linear or not, is leakage.
+      5. So the answer is **B**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      A smart card decrypts with a secret key. Which of these observations can be **side channels** in the lesson's sense? Select all that apply.
+    options:
+      - 'How many nanoseconds each decryption takes'
+      - 'The current the card draws over time during decryption'
+      - 'The decrypted plaintext that the card returns as its output'
+      - 'Which shared cache lines are fast to reload after the card''s code runs'
+      - 'The output of the card after a deliberately induced voltage glitch'
+    answer: [A, B, D, E]
+    solution: |
+      1. A side channel is an observable effect, **other than the intended output**, whose distribution depends on the secret.
+      2. A is the timing channel, B the power channel and D the cache channel from the lesson's table.
+      3. E is the fault channel: an output computed after a glitch can reveal internal values, which is not the intended output of a correct computation.
+      4. C is the intended output itself; protecting it is the job of the cryptographic design, not of side-channel defences.
+      5. So the answer is **A, B, D and E**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What does the term **constant-time code** mean in the lesson?
+    options:
+      - 'The code takes exactly the same number of cycles for every possible input, including inputs of different lengths'
+      - 'The code runs in $O(1)$ time'
+      - 'The code''s timing and other observable behaviour do not depend on secret data, though they may depend on public values such as lengths'
+      - 'The code uses a hardware timer to pad every operation to a fixed duration'
+    answer: C
+    solution: |
+      1. The lesson calls the name misleading: it means **secret-independent** time, not identical time for all inputs.
+      2. Running time may depend on public values, such as the length of a message, so A is too strong.
+      3. B confuses the security term with asymptotic complexity: a constant-time comparison of $n$ bytes takes $O(n)$ steps.
+      4. D describes one crude padding technique, not the meaning of the term; constant-time code avoids secret-dependent branches, addresses and variable-time instructions instead.
+      5. So the answer is **C**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      An 8-digit PIN is checked by an early-exit comparison. The attacker recovers it with the lesson's method: one position at a time, timing each of the 10 candidate digits, then finding the last digit with the yes/no check. How many **distinct guesses are timed**, compared with brute force?
+    options:
+      - '80 timed guesses, versus $10^8$ guesses for brute force'
+      - '70 timed guesses, versus $10^8$ guesses for brute force'
+      - '$10^7$ timed guesses, versus $10^8$ for brute force'
+      - '8 timed guesses, versus $10^8$ for brute force'
+    answer: B
+    solution: |
+      1. Timing reveals every digit except the last, because a right or wrong last digit makes the comparison touch all bytes either way.
+      2. So positions 1 to 7 are found by timing, each with 10 candidates: $7 \times 10 = 70$ distinct timed guesses (each measured many times).
+      3. The last digit is found with at most 10 calls of the yes/no check, which are not timing measurements.
+      4. Brute force would try up to $10^8$ PINs. The side channel turns an exponential search into a linear one.
+      5. A also times the last position, which gives no timing signal. C treats timing as if it only fixed one digit. D forgets that each position has 10 candidates.
+      6. So the answer is **B**.
+
+  - id: q005
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      An attack needs 300 measurements per candidate to see a 10 ns timing difference under some fixed noise. A hardened version shrinks the difference to 0.1 ns, with the same noise. Using $n \approx c\,(\sigma/s)^2$, roughly how many measurements per candidate are now needed?
+    options:
+      - '3,000'
+      - '30,000'
+      - '3,000,000'
+      - 'No number suffices: a 0.1 ns signal is hidden by the noise forever'
+    answer: C
+    solution: |
+      1. The number of samples scales as $(\sigma/s)^2$. With $\sigma$ fixed, dividing $s$ by 100 multiplies $n$ by $100^2 = 10^4$.
+      2. $300 \times 10^4 = 3{,}000{,}000$ measurements per candidate.
+      3. A scales by 10 and B by 100, forgetting that the dependence is on the **square** of the ratio.
+      4. D is the "noise is too big to matter" mistake: averaging shrinks noise as $\sigma/\sqrt{n}$, so any fixed mean difference becomes visible with enough samples.
+      5. So the answer is **C**.
+
+  - id: q006
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Simple power analysis of square-and-multiply gives the operation trace `SMSSMSMS` (most significant bit first, `S` = square, `M` = multiply). What is the secret exponent?
+    options:
+      - '22'
+      - '13'
+      - '45'
+      - '11'
+    answer: A
+    solution: |
+      1. Each bit starts with an `S`; an `S` followed by `M` is a 1 bit, an `S` followed by another `S` or by the end is a 0 bit.
+      2. Split the trace: `SM` `S` `SM` `SM` `S`, giving bits 1, 0, 1, 1, 0.
+      3. $10110_2 = 16 + 4 + 2 = 22$.
+      4. B (1101) reads only the first four bits and misplaces one. C (101101) counts every `M` as an extra bit. D (1011) drops the final trailing `S`, which is a 0 bit.
+      5. So the answer is **A**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      def modexp_trace(g, e, n):
+          r, trace = 1, []
+          for bit in bin(e)[2:]:
+              r = r * r % n; trace.append("S")
+              if bit == "1":
+                  r = r * g % n; trace.append("M")
+          return r, "".join(trace)
+
+      print(modexp_trace(3, 13, 101)[1])
+    options:
+      - '`SMSMSMS`'
+      - '`SMSSMSM`'
+      - '`SMSMSSM`'
+      - '`MSMSSMS`'
+    answer: C
+    solution: |
+      1. `bin(13)[2:]` is `"1101"`, processed from the most significant bit.
+      2. Bit `1`: square then multiply, `SM`. Bit `1`: `SM`. Bit `0`: square only, `S`. Bit `1`: `SM`.
+      3. Joined: `SM` + `SM` + `S` + `SM` = `SMSMSSM` (running the code confirms it).
+      4. A is the trace of $1110_2 = 14$, with the 0 bit last. B swaps the positions of the 0 bit and a 1 bit (that would be 1011). D puts the multiply before the square, but the code always squares first.
+      5. So the answer is **C**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the **Montgomery ladder** for $g^e \bmod n$, as written in the lesson's exercise, are true? Select all that apply.
+    options:
+      - 'Its operation trace is `MS` for every bit of $e$, whatever the bit is'
+      - 'It keeps the invariant $r_1 = r_0 \cdot g$ after every bit'
+      - 'It performs fewer modular multiplications than square-and-multiply for every exponent'
+      - 'The Python version still branches on the bit; hardened code replaces the branch with a constant-time conditional swap'
+    answer: [A, B, D]
+    solution: |
+      1. A: for a 0 bit it computes $r_1 \leftarrow r_0 r_1$ then $r_0 \leftarrow r_0^2$; for a 1 bit $r_0 \leftarrow r_0 r_1$ then $r_1 \leftarrow r_1^2$. Both append `M` then `S`. True.
+      2. B: if $r_0 = g^a, r_1 = g^{a+1}$, a 0 bit gives $g^{2a}, g^{2a+1}$ and a 1 bit gives $g^{2a+1}, g^{2a+2}$. The invariant holds. True.
+      3. C is false: the ladder always does 2 operations per bit, while square-and-multiply does 1 for a 0 bit and 2 for a 1 bit, so the ladder is never cheaper. Uniformity costs work.
+      4. D: the lesson notes that the model keeps `if bit == "0"`, and real implementations use a constant-time swap so that neither instructions nor addresses depend on the bit. True.
+      5. So the answer is **A, B and D**.
+
+  - id: q009
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Correlation power analysis attacks each AES S-box's key byte separately. How many key guesses does it test in total to recover a 16-byte AES-128 key?
+    options:
+      - '$16 \times 256 = 4096$'
+      - '$2^{128}$'
+      - '$256^{2} = 65{,}536$'
+      - '$16 \times 8 = 128$'
+    answer: A
+    solution: |
+      1. CPA splits the key: each S-box input is $p \oplus k_j$ for one key byte $k_j$, so each byte is attacked on its own.
+      2. One byte has 256 possible values, and there are 16 bytes: $16 \times 256 = 4096$ guesses.
+      3. B is brute force on the whole key, which is exactly what the divide-and-conquer avoids. C would attack byte pairs. D counts key bits, but each byte needs all 256 values tested, not 8 separate bit tests.
+      4. So the answer is **A**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      An implementation must resist **second-order** power attacks (attacks that combine two leakage points). Following the lesson's rule for masking, how many shares should each sensitive value be split into?
+    options:
+      - '1'
+      - '2'
+      - '3'
+      - '4'
+    answer: C
+    solution: |
+      1. The lesson's rule: masking with $d + 1$ shares resists attacks of order $d$.
+      2. For order $d = 2$ that is $2 + 1 = 3$ shares.
+      3. A means no masking at all. B (a value plus one mask) stops first-order attacks only: the product of the two leakages is exactly a second-order attack. D works but is more than needed, and the cost grows roughly as $d^2$.
+      4. So the answer is **C**.
+
+  - id: q011
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about cache side channels are true? Select all that apply.
+    options:
+      - 'Flush+Reload needs memory shared between attacker and victim, such as a shared library'
+      - 'Prime+Probe can work with no shared memory: the attacker fills a cache set and later times its own accesses'
+      - 'A cache attack reveals the exact byte address the victim read'
+      - 'The last-level cache is shared across cores, so an attacker on another core can observe it'
+    answer: [A, B, D]
+    solution: |
+      1. A: Flush+Reload flushes a line the attacker can also address and times the reload; that requires shared memory. True.
+      2. B: Prime+Probe fills a set with the attacker's own data; a slow access later means the victim evicted it. True.
+      3. C is false: the resolution is the **cache line** (typically 64 bytes), not the byte. That is why only the top bits of a table index leak.
+      4. D: the lesson says the cache is shared on a core and, at its last level, across cores. True.
+      5. So the answer is **A, B and D**.
+
+  - id: q012
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A table-based cipher looks up $T[p \oplus k]$ in a 256-entry table of **8-byte** entries, with 64-byte cache lines and the table aligned to a line boundary. A Flush+Reload attacker learns which line each lookup touches and knows $p$. How many bits of each key byte does one observed lookup reveal?
+    options:
+      - '4'
+      - '3'
+      - '8'
+      - '5'
+    answer: D
+    solution: |
+      1. A 64-byte line holds $64/8 = 8$ entries, so the table spans $256/8 = 32$ lines.
+      2. The line number is $(p \oplus k) \gg 3$, the top 5 bits of the index (since $2^5 = 32$).
+      3. Knowing $p$, the attacker learns the top 5 bits of $k$; the low 3 bits stay hidden inside the line.
+      4. A is the lesson's figure for 4-byte entries (16 per line). B counts the hidden low bits instead of the revealed ones. C assumes byte resolution, which caches do not give.
+      5. So the answer is **D**.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      In these Python-style fragments, `secret` is secret and `n` is a public length. Which lines **violate** the constant-time discipline? Select all that apply.
+    options:
+      - '`if secret & 1: x = x * y % m`'
+      - '`v = SBOX_TABLE[secret]`'
+      - '`d = a ^ secret` followed by `acc |= d`'
+      - '`quot = secret // 7` on a processor with variable-latency division'
+      - '`for i in range(n): acc |= a[i] ^ b[i]`'
+    answer: [A, B, D]
+    solution: |
+      1. A branches on a secret bit, which leaks through timing and the branch predictor: violation.
+      2. B uses a secret as a memory index, which leaks through the cache line touched: violation.
+      3. C uses only XOR and OR, fixed-time operations with no branch and no secret address: fine.
+      4. D feeds a secret to an instruction whose latency depends on its operands: violation (the lesson names division; the KyberSlash leaks were exactly this).
+      5. E loops over a **public** length and accumulates with bitwise operations: this is the recommended pattern.
+      6. So the answer is **A, B and D**.
+
+  - id: q014
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Speculative execution squashes mis-predicted instructions and rolls back registers and memory. What, according to the lesson, is **not** rolled back and so lets Spectre and Meltdown leak secrets?
+    options:
+      - 'The values of architectural registers'
+      - 'The contents of main memory written by transient stores'
+      - 'Microarchitectural state, especially which lines are in the cache'
+      - 'The program counter'
+    answer: C
+    solution: |
+      1. Transient instructions are discarded and the **architectural** state (registers, memory, program counter) is restored, so A, B and D are rolled back.
+      2. The rollback is incomplete for **microarchitectural** state: a transient load leaves its line in the cache, and a later cache attack reads it.
+      3. So the answer is **C**.
+
+  - id: q015
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which defences in the lesson's table are aimed at **Spectre variant 1** (bounds check bypass)? Select all that apply.
+    options:
+      - 'An `lfence` serialising barrier after the bounds check'
+      - 'Branch-free index masking such as `x &= mask`'
+      - 'Kernel page-table isolation (KPTI)'
+      - 'Retpolines'
+      - 'Compiler speculative load hardening'
+    answer: [A, B, E]
+    solution: |
+      1. Variant 1 opens its window with the **conditional** branch predictor; the table lists `lfence`, index masking and speculative load hardening (A, B, E).
+      2. KPTI (C) unmaps kernel memory from user page tables; it is the defence against Meltdown.
+      3. Retpolines (D) stop attacker training of the **indirect** branch predictor; they defend against variant 2.
+      4. So the answer is **A, B and E**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's `ToyCPU` model (2-bit counter starting at 0; it predicts "in bounds" when the counter is 2 or 3; the counter goes up after an in-bounds call and down after an out-of-bounds one), what does this print?
+    code: |
+      MEMORY = list(range(1, 17)) + [ord(c) for c in "hunter2"]
+      ARRAY1_SIZE = 16
+
+      class ToyCPU:
+          def __init__(self):
+              self.cache = set()
+              self.counter = 0
+          def victim(self, x):
+              predicted_in = self.counter >= 2
+              actually_in = x < ARRAY1_SIZE
+              if predicted_in and not actually_in:
+                  self.cache.add(MEMORY[x])
+              if actually_in:
+                  self.cache.add(MEMORY[x])
+              self.counter = min(3, self.counter + 1) if actually_in else max(0, self.counter - 1)
+
+      cpu = ToyCPU()
+      cpu.victim(0); cpu.victim(1)
+      cpu.cache.clear()
+      cpu.victim(16)
+      print(sorted(cpu.cache), cpu.counter)
+    options:
+      - '`[] 1`'
+      - '`[104] 1`'
+      - '`[104] 3`'
+      - '`[17] 1`'
+    answer: B
+    solution: |
+      1. `victim(0)`: in bounds, counter $0 \to 1$. `victim(1)`: in bounds, counter $1 \to 2$.
+      2. `cache.clear()` empties the cache (the model of flushing).
+      3. `victim(16)`: `predicted_in` is `2 >= 2`, `True`; `actually_in` is `16 < 16`, `False`. So the transient path adds `MEMORY[16]`.
+      4. `MEMORY[0:16]` holds 1 to 16, so `MEMORY[16]` is `ord("h") = 104`, the first secret byte.
+      5. The call is out of bounds, so the counter goes down: $2 \to 1$. The output is `[104] 1` (confirmed by running it).
+      6. A would be right after only one training call (counter 1 predicts "out of bounds"). C forgets the counter decrement. D reads the value one past `array1` as if it were 17, but index 16 is the first byte of the secret.
+      7. So the answer is **B**.
+
+  - id: q017
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      A device's traces are $t = 0.3\,\mathrm{HW}(S(p \oplus k)) + 2 + \text{noise}$. A CPA attacker ranks the 16 key guesses by $|\rho|$, the absolute Pearson correlation between predicted Hamming weights and traces. Which transformations of **all** traces leave this ranking unchanged? Select all that apply.
+    options:
+      - 'Multiplying every trace by 5'
+      - 'Adding 100 to every trace'
+      - 'Replacing every trace $t$ by $-t$'
+      - 'Replacing every trace $t$ by $t^2$'
+    answer: [A, B, C]
+    solution: |
+      1. Pearson correlation subtracts the mean and divides by the standard deviation, so an affine map $t \mapsto at + b$ changes $\rho$ only by the sign of $a$.
+      2. A ($a = 5$) and B ($b = 100$) leave every $\rho$ unchanged. This is why CPA needs only the shape of the leakage model, not the gain (0.3) or offset (2).
+      3. C ($a = -1$) flips the sign of every $\rho$, but the attack ranks by $|\rho|$, so the ranking is unchanged.
+      4. D is non-linear: squaring changes the relation between traces and predictions differently for different guesses, so the correlations and possibly the ranking change.
+      5. So the answer is **A, B and C**.
+
+  - id: q018
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      In a TVLA test at one time sample, the fixed class has mean 10.3, the random class mean 10.0, both have sample standard deviation 1.0, and there are 2,000 traces in each class. What is Welch's $t$, and is the sample flagged?
+    options:
+      - '$t \approx 0.3$; not flagged'
+      - '$t \approx 13.4$; flagged'
+      - '$t \approx 4.2$; not flagged'
+      - '$t \approx 9.5$; flagged'
+    answer: D
+    solution: |
+      1. $t = (\bar x_F - \bar x_R) / \sqrt{s_F^2/n_F + s_R^2/n_R} = 0.3 / \sqrt{1/2000 + 1/2000}$.
+      2. $\sqrt{2/2000} = \sqrt{0.001} \approx 0.0316$, so $t \approx 0.3/0.0316 \approx 9.49$.
+      3. $|t| > 4.5$, so the sample is flagged as leaking.
+      4. A forgets to divide by the standard error. B uses only one class's variance ($0.3/\sqrt{1/2000} \approx 13.4$). C is not what the formula gives with these numbers.
+      5. So the answer is **D**.
+
+  - id: q019
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about TVLA (fixed-versus-random Welch $t$-tests) are true? Select all that apply.
+    options:
+      - 'A pass shows only that no first-order mean difference was detected with the traces collected'
+      - 'Fixed and random inputs are interleaved in random order so that drift affects both classes'
+      - 'A first-order masked implementation passes because $\mathrm{HW}(v \oplus m)$ with uniform $m$ has the same distribution for every $v$'
+      - 'The threshold 4.5 is high because a trace has thousands of samples and each one is tested'
+      - 'A pass with 10,000 traces proves that no attack with more traces can succeed'
+    answer: [A, B, C, D]
+    solution: |
+      1. A: the test sees only differences of means (first order) at the chosen number of traces. True.
+      2. B: interleaving prevents slow drift (temperature, supply voltage) from looking like a difference between classes. True.
+      3. C: $v \oplus m$ is uniform whatever $v$ is (the one-time-pad argument), so its Hamming weight distribution does not depend on $v$. True.
+      4. D: the false-positive rate per sample is about $7 \times 10^{-6}$; with thousands of samples a lower threshold would raise false alarms. True.
+      5. E is false: smaller leaks need more traces, and higher-order leaks are invisible to this test. A pass is a good regression test, not a proof.
+      6. So the answer is **A, B, C and D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Provable security
+  # ------------------------------------------------------------------
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      An adversary outputs 1 with probability 0.70 when given the real world $D_0$ and with probability 0.45 when given the ideal world $D_1$. What is its distinguishing advantage?
+    options:
+      - '0.25'
+      - '1.15'
+      - '0.70'
+      - '0.20'
+    answer: A
+    solution: |
+      1. $\mathrm{Adv}(A) = |\Pr[A(D_0) = 1] - \Pr[A(D_1) = 1]| = |0.70 - 0.45| = 0.25$.
+      2. B adds the probabilities instead of subtracting. C reports only the real-world probability. D is $0.70 - 0.5$, the excess over a coin flip in one world, which is not the definition.
+      3. So the answer is **A**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which functions of the security parameter $\lambda$ are **negligible**? Select all that apply.
+    options:
+      - '$2^{-\lambda/2}$'
+      - '$\lambda^{-\log \lambda}$'
+      - '$\lambda^{-1000}$'
+      - '$2^{-\log_2 \lambda}$'
+      - '$e^{-\lambda}$'
+    answer: [A, B, E]
+    solution: |
+      1. Negligible means smaller than $1/p(\lambda)$ for every polynomial $p$, eventually.
+      2. A: $2^{-\lambda/2}$ decays exponentially, faster than any inverse polynomial. Negligible.
+      3. B: the lesson lists $\lambda^{-\log \lambda}$ as negligible: its exponent grows without bound, so it beats $\lambda^{-c}$ for every fixed $c$.
+      4. C: $\lambda^{-1000}$ is an inverse polynomial; it is larger than $\lambda^{-1001}$ for large $\lambda$. Not negligible, however small it looks.
+      5. D: $2^{-\log_2 \lambda} = 1/\lambda$, an inverse polynomial. Not negligible.
+      6. E: $e^{-\lambda}$ decays exponentially. Negligible.
+      7. So the answer is **A, B and E**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      You want to prove "if the PRG $G$ is secure, then the cipher $\Pi$ built from it is secure" by a reduction. Which statements describe a correct reduction? Select all that apply.
+    options:
+      - 'It turns any adversary against $\Pi$ into an adversary against $G$'
+      - 'It turns any adversary against $G$ into an adversary against $\Pi$'
+      - 'Its algorithm $B$ simulates $A$''s attack game using $B$''s own challenge'
+      - 'Its loss factor $L$ says how much advantage is lost: $\mathrm{Adv}_G(B) \ge \mathrm{Adv}_\Pi(A)/L$'
+    answer: [A, C, D]
+    solution: |
+      1. A: the proof is by contrapositive: from an attacker on the **construction** we build an attacker on the **assumption**; if none exists for $G$, none exists for $\Pi$. True.
+      2. B is the reverse direction, the first "common mistake" of the lesson: showing that breaking $G$ breaks $\Pi$ says nothing about the security of $\Pi$.
+      3. C: every reduction has this shape: $B$ embeds its challenge into a simulated game for $A$. True.
+      4. D is the definition of the loss; a tight reduction has a small constant $L$. True.
+      5. So the answer is **A, C and D**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      The lesson says AES is believed to be roughly $(t, q, t/2^{128} + q^2/2^{129})$-secure as a PRF. Where does the second term $q^2/2^{129}$ come from?
+    options:
+      - 'From the cost of exhaustive key search'
+      - 'From the PRP/PRF switching lemma, because AES is a permutation and a random function has collisions'
+      - 'From the number of rounds of AES'
+      - 'From side-channel leakage of the implementation'
+    answer: B
+    solution: |
+      1. A random permutation never repeats an output on distinct inputs; a random function does, with probability about $q^2/2^{n+1}$. With $n = 128$ that is $q^2/2^{129}$, the switching-lemma bound.
+      2. A is the first term, $t/2^{128}$: time spent on key search.
+      3. C and D are not part of a concrete-security bound for the abstract primitive; side channels lie outside the model, as the lesson stresses.
+      4. So the answer is **B**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A "PRG" outputs 12 consecutive values of the LCG $x \mapsto 1664525x + 1013904223 \bmod 2^{32}$ from a random seed. The distinguisher outputs 1 if the lowest bits of the 12 outputs alternate. What is its exact advantage against uniform 32-bit outputs?
+    options:
+      - '$1 - 2^{-12}$'
+      - '$1 - 2/2^{12}$'
+      - '$1/2$'
+      - '$2/2^{12}$'
+    answer: B
+    solution: |
+      1. Multiplier and increment are both odd, so modulo 2 the map is $x \mapsto x + 1$: the lowest bit flips every step. On LCG output the test always passes: $\Pr = 1$.
+      2. For 12 uniform values the 12 low bits are uniform; exactly 2 of the $2^{12}$ patterns alternate (starting with 0 or with 1). $\Pr = 2/2^{12}$.
+      3. Advantage $= 1 - 2/2^{12} = 1 - 1/2048 \approx 0.9995$, the lesson's formula $1 - 2/2^8$ with 12 blocks instead of 8.
+      4. A counts only one alternating pattern. C is the chance for a single bit, not a pattern. D is the ideal-world probability, not the advantage.
+      5. So the answer is **B**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      $G : \{0,1\}^{16} \to \{0,1\}^{32}$ is a secure PRG and $G'(s) = G(s) \,\|\, G(s)$. The distinguisher splits its 64-bit input into two 32-bit halves and outputs 1 if they are equal. What is its advantage against $G'$?
+    options:
+      - '$2^{-32}$'
+      - '0, because $G$ is secure'
+      - '$1 - 2^{-32}$'
+      - '$1 - 2^{-16}$'
+    answer: C
+    solution: |
+      1. On $G'(s)$ the halves are always equal: $\Pr[D = 1] = 1$.
+      2. On a uniform 64-bit string the two 32-bit halves are equal with probability $2^{-32}$.
+      3. Advantage $= 1 - 2^{-32}$ (the lesson's $1 - 2^{-2n}$ with $n = 16$).
+      4. A is the ideal-world probability. B is the mistake the example warns against: the security of $G$ says nothing about a construction that reuses the same seed. D uses the seed length instead of the half length.
+      5. So the answer is **C**.
+
+  - id: q026
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      In the proof that a PRG gives one-time secure encryption $E_k(m) = G(k) \oplus m$, the distinguisher $B$ gets $y$, runs $A$ to get $(m_0, m_1)$, picks a random bit $b$, gives $A$ the ciphertext $y \oplus m_b$, and outputs 1 if $A$ guesses $b$. Which statements are true? Select all that apply.
+    options:
+      - 'If $y = G(k)$ for a random $k$, $A$ sees exactly the real encryption game'
+      - 'If $y$ is uniform, $A$ wins with probability exactly $1/2$'
+      - '$\mathrm{Adv}^{\mathrm{prg}}_G(B) = \varepsilon_A$, so the reduction is tight'
+      - '$B$ needs to know the seed $k$ to run the simulation'
+    answer: [A, B, C]
+    solution: |
+      1. A: with $y = G(k)$, the ciphertext $y \oplus m_b$ is distributed exactly as in the game. True.
+      2. B: with uniform $y$, $y \oplus m_b$ is a one-time pad, independent of $b$, so any guess is right with probability $1/2$. True.
+      3. C: $\Pr[B = 1]$ is $\tfrac12 + \varepsilon_A$ in the real case and $\tfrac12$ in the ideal case, so the advantage is $\varepsilon_A$, with loss 1. True.
+      4. D is false: $B$ never sees $k$; it only uses its challenge $y$. A reduction that needed the seed would not be a distinguisher.
+      5. So the answer is **A, B and C**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A PRG $G$ has advantage at most $2^{-80}$ against every distinguisher of the relevant running time. By the hybrid argument, what bound do you get for $2^{30}$ outputs $G(s_1) \| \cdots \| G(s_q)$ with independent seeds?
+    options:
+      - '$2^{-80}$'
+      - '$2^{-110}$'
+      - '$2^{-2400}$'
+      - '$2^{-50}$'
+    answer: D
+    solution: |
+      1. The theorem gives $\mathrm{Adv}(A) \le q\varepsilon$, from $q$ hybrid steps that each cost at most $\varepsilon$.
+      2. $q\varepsilon = 2^{30} \cdot 2^{-80} = 2^{-50}$.
+      3. A ignores the $q$ steps. B divides by $q$ instead of multiplying. C multiplies the exponents.
+      4. So the answer is **D**.
+
+  - id: q028
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      An adversary distinguishes $q = 60$ blocks of a construction from uniform with advantage 0.3. The hybrids $H_0, \dots, H_{60}$ replace one block at a time. What can you conclude about the consecutive pairs $(H_{i-1}, H_i)$?
+    options:
+      - 'Every pair differs by exactly $0.3/60 = 0.005$'
+      - 'Every pair differs by at least 0.005'
+      - 'At least one pair differs by at least 0.005'
+      - 'At least one pair differs by at least 0.3'
+    answer: C
+    solution: |
+      1. Telescoping: $0.3 = |p_{60} - p_0| \le \sum_{i=1}^{60} |p_i - p_{i-1}|$.
+      2. A sum of 60 terms that is at least 0.3 must have some term at least the average, $0.3/60 = 0.005$ (pigeonhole).
+      3. A and B are too strong: gaps can be uneven (the lesson's numerical example shows unequal gaps), and some may even be zero.
+      4. D is too strong: one gap of 0.3 is possible but not forced.
+      5. So the answer is **C**.
+
+  - id: q029
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Games $G$ and $G'$ are identical until an event $\mathrm{Bad}$ occurs. Which statements follow? Select all that apply.
+    options:
+      - '$|\Pr[G \Rightarrow 1] - \Pr[G'' \Rightarrow 1]| \le \Pr[\mathrm{Bad}]$'
+      - '$\Pr[G \Rightarrow 1 \wedge \neg\mathrm{Bad}] = \Pr[G'' \Rightarrow 1 \wedge \neg\mathrm{Bad}]$'
+      - '$\Pr[G \Rightarrow 1] = \Pr[G'' \Rightarrow 1]$ whenever $\Pr[\mathrm{Bad}] < 1/2$'
+      - 'This lemma justifies a "failure-event" hop in a game-hopping proof'
+    answer: [A, B, D]
+    solution: |
+      1. B: on $\neg\mathrm{Bad}$ the games run the same code with the same randomness, so they output the same value. True.
+      2. A: subtracting the equal parts leaves a difference of two numbers in $[0, \Pr[\mathrm{Bad}]]$. This is the fundamental lemma. True.
+      3. C is false: the lemma bounds the difference by $\Pr[\mathrm{Bad}]$; it does not make the probabilities equal.
+      4. D: failure-event steps are the third kind of hop, and they rest on this lemma. True.
+      5. So the answer is **A, B and D**.
+
+  - id: q030
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Evaluate the PRP/PRF switching-lemma bound $q(q-1)/2^{n+1}$ for a 20-bit block and $q = 1000$ queries.
+    options:
+      - 'about 0.95'
+      - 'about 0.00095'
+      - 'about 0.48'
+      - 'about 0.0005'
+    answer: C
+    solution: |
+      1. $q(q-1) = 1000 \times 999 = 999{,}000$ and $2^{n+1} = 2^{21} = 2{,}097{,}152$.
+      2. The ratio is $999{,}000 / 2{,}097{,}152 \approx 0.476$.
+      3. A forgets the factor 2 in the denominator (dividing by $2^{20}$). B divides by $2^{30}$ instead of $2^{21}$. D divides $q$ alone by $2^{21}$, forgetting the square.
+      4. Almost half: 1000 queries is close to $2^{n/2} = 1024$, where the birthday bound is reached.
+      5. So the answer is **C**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      How many queries $q$ (roughly) can a 64-bit PRP answer while the switching-lemma term $q(q-1)/2^{65}$ stays below $2^{-20}$?
+    options:
+      - '$2^{32}$'
+      - '$2^{45}$'
+      - '$2^{12}$'
+      - 'about $2^{22.5}$'
+    answer: D
+    solution: |
+      1. Solve $q^2 \approx 2^{65} \cdot 2^{-20} = 2^{45}$.
+      2. So $q \approx 2^{22.5}$, a few million blocks, as in the lesson's exercise.
+      3. A is the birthday point, where the bound is about $1/2$, far above $2^{-20}$. B forgets the square root. C is far too cautious.
+      4. So the answer is **D**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      With a 64-bit block cipher (8-byte blocks), the switching term of counter mode is $N^2/2^{65}$ for $N$ blocks encrypted under one key. About how much data makes this term reach $2^{-10}$?
+    options:
+      - 'about 128 MiB'
+      - 'about 1.4 GiB'
+      - 'about 32 GiB'
+      - 'about 8 GiB'
+    answer: B
+    solution: |
+      1. $N^2 / 2^{65} = 2^{-10}$ gives $N^2 = 2^{55}$, so $N = 2^{27.5}$ blocks.
+      2. Each block is 8 bytes, so the data is $2^{27.5} \times 2^3 = 2^{30.5}$ bytes $\approx 1.52 \times 10^9$ bytes $\approx 1.41$ GiB.
+      3. C is the lesson's Sweet32 figure, where the term reaches about $1/2$ ($N = 2^{32}$). A and D do not satisfy the equation ($2^{27}$ bytes and $2^{33}$ bytes).
+      4. So the answer is **B**.
+
+  - id: q033
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      In the lesson's game-hopping proof for randomised counter mode, which hops are matched with the right justification? Select all that apply.
+    options:
+      - 'Replacing $E_k$ by a random permutation: a reduction step, costing the PRP advantage'
+      - 'Replacing the random permutation by a random function: the switching lemma, costing at most $(q\ell)^2/2^{n+1}$'
+      - 'Arguing the ciphertexts are uniform unless two counter ranges overlap: a failure-event step'
+      - 'Replacing the random permutation by a random function: a bridging step, costing nothing'
+    answer: [A, B, C]
+    solution: |
+      1. A: telling real $E_k$ from a random permutation is breaking PRP security, so the hop is a reduction. Correct.
+      2. B: permutation to function is the switching lemma, itself an identical-until-bad argument. Correct.
+      3. C: in the last game the challenge is a one-time pad unless counter ranges overlap; the overlap is the bad event. Correct.
+      4. D is wrong: a random permutation and a random function are **different** distributions (one never collides), so the hop costs the switching bound; a bridging step is only for identical distributions written differently.
+      5. So the answer is **A, B and C**.
+
+  - id: q034
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      A paper proves its encryption scheme IND-CPA secure in the random oracle model, with a reduction of loss $2^{40}$. Which concerns from the lesson's "what a proof does not tell you" apply? Select all that apply.
+    options:
+      - 'IND-CPA says nothing about chosen-ciphertext attackers such as padding oracles'
+      - 'A random-oracle proof is evidence, not a guarantee: some schemes secure in that model fail with every real hash'
+      - 'A loss of $2^{40}$ means the guarantee is about 40 bits weaker than the assumption'
+      - 'Timing leaks of the implementation are outside the model'
+      - 'Because it is a proof, no attack on any implementation is possible'
+    answer: [A, B, C, D]
+    solution: |
+      1. A: the definition may be the wrong one; IND-CCA is needed against chosen-ciphertext attackers. Applies.
+      2. B: Canetti, Goldreich and Halevi built schemes secure in the ROM but broken by every instantiation. Applies.
+      3. C: a loss $L$ costs $\log_2 L$ bits of security. Applies.
+      4. D: proofs model algorithms, not machines; side channels leak what the definition assumes hidden. Applies.
+      5. E contradicts all four points above: a proof is only as good as its definition, model, assumptions, tightness and match to the implementation.
+      6. So the answer is **A, B, C and D**.
+
+  - id: q035
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      $F_k(x) = (x + k) \bmod 2^{32}$ on 32-bit values. Which two-query test distinguishes $F_k$ from a random function with advantage about $1 - 2^{-32}$?
+    options:
+      - 'Query $x = 0$ and output 1 if the answer is 0'
+      - 'Query $x = 0$ and $x = 1$ and output 1 if $F(1) - F(0) \equiv 1 \pmod{2^{32}}$'
+      - 'Query $x = 0$ twice and output 1 if the answers are equal'
+      - 'Query $x = 0$ and $x = 1$ and output 1 if $F(1) \oplus F(0) = 1$'
+    answer: B
+    solution: |
+      1. For every key, $F_k(1) - F_k(0) = (1 + k) - (0 + k) = 1 \pmod{2^{32}}$: the test always passes on $F_k$.
+      2. For a random function the two outputs are independent and uniform, so the difference is 1 with probability $2^{-32}$. Advantage $1 - 2^{-32}$.
+      3. A passes with probability $2^{-32}$ in both worlds (only when $k = 0$, or when the random value happens to be 0), so its advantage is about 0.
+      4. C passes for **every** function, random or not: advantage 0.
+      5. D is the test for the XOR version $k \oplus x$; with addition, $(1 + k) \oplus k$ equals 1 only when the lowest bit of $k$ is 0 (no carry), so it passes about half the time on $F_k$, giving advantage about $1/2$, not $1 - 2^{-32}$.
+      6. So the answer is **B**.
+
+  - id: q036
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      $G : \{0,1\}^n \to \{0,1\}^{2n}$ is a PRG with advantage at most $\varepsilon$. $G_2(s)$ computes $G(s) = y_0 \| y_1$ and outputs $y_0 \| G(y_1)$. In the lesson's proof that $G_2$ has advantage at most $2\varepsilon$, which steps are correct? Select all that apply.
+    options:
+      - 'The middle hybrid is $H_1 = u_0 \| G(u_1)$ with $u_0, u_1$ uniform $n$-bit strings'
+      - '$B_1$, on input $z = z_0 \| z_1$, outputs $D(z_0 \| G(z_1))$'
+      - '$B_2$, on input $w \in \{0,1\}^{2n}$, picks uniform $u_0$ and outputs $D(u_0 \| w)$'
+      - '$B_1$ needs the seed $s$ to compute $y_0$'
+      - 'The bound is $\varepsilon^2$ because the two uses of $G$ are independent'
+    answer: [A, B, C]
+    solution: |
+      1. A: this is the hint's middle distribution; each neighbouring pair differs by one use of $G$. Correct.
+      2. B: if $z = G(s)$, the input to $D$ is exactly $G_2(s)$; if $z$ is uniform, it is $H_1$. Correct.
+      3. C: if $w = G(u_1)$, $D$ sees $H_1$; if $w$ is uniform, it sees uniform $3n$ bits. Correct.
+      4. D is false: $B_1$ takes $y_0, y_1$ from its challenge $z$ and never needs a seed.
+      5. E is false: advantages add by the triangle inequality, giving $2\varepsilon$; they do not multiply.
+      6. So the answer is **A, B and C**.
+
+  - id: q037
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Suppose inverting RSA-2048 costs about $2^{112}$ operations, and full-domain-hash RSA signatures have a security proof whose loss is about $q_H$, the number of hash queries. With $q_H = 2^{60}$, about how many bits of security does the proof guarantee?
+    options:
+      - '112'
+      - '172'
+      - '52'
+      - '56'
+    answer: C
+    solution: |
+      1. A loss factor $L$ weakens the guarantee by $\log_2 L$ bits: the scheme is only as strong as the assumption minus $\log_2 L$.
+      2. $112 - 60 = 52$ bits, which is why the lesson says the modulus must be pushed up for the proof to mean anything.
+      3. A ignores the loss. B adds it. D halves 112, confusing the loss with a birthday bound.
+      4. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Differential privacy
+  # ------------------------------------------------------------------
+  - id: q038
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A team publishes its average salary: 52,000 for 30 people in March and 52,500 for 31 people in April, after exactly one person joined. What is the newcomer's salary?
+    options:
+      - '52,500'
+      - '67,500'
+      - '500'
+      - '15,500'
+    answer: B
+    solution: |
+      1. April total: $31 \times 52{,}500 = 1{,}627{,}500$. March total: $30 \times 52{,}000 = 1{,}560{,}000$.
+      2. The difference is the newcomer's salary: $67{,}500$.
+      3. A is just the new average. C is the change in the average. D multiplies the change in the average by 31, forgetting that the 30 earlier salaries are already counted in the March total.
+      4. This is a differencing attack: two harmless-looking aggregates reveal one record exactly.
+      5. So the answer is **B**.
+
+  - id: q039
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about the definition of $(\varepsilon, \delta)$-differential privacy are true? Select all that apply.
+    options:
+      - 'It must hold for **every** pair of neighbouring datasets, so it protects outliers too'
+      - 'It must hold for **every** set $S$ of outputs, so no later analysis can extract more'
+      - 'It does not depend on the attacker''s side knowledge or computing power'
+      - '$\varepsilon$ is the probability that an individual''s data is revealed'
+    answer: [A, B, C]
+    solution: |
+      1. A: the definition is worst case over neighbours. True.
+      2. B: it constrains every event $S$. True.
+      3. C: the inequality involves only the mechanism's output distributions. True.
+      4. D is false: $\varepsilon$ bounds a **likelihood ratio** $e^{\varepsilon}$; reading it as a probability is a listed common mistake ($\varepsilon = 10$ allows ratios of about 22,000).
+      5. So the answer is **A, B and C**.
+
+  - id: q040
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      You release the sum of values clipped to $[0, 50]$ with the Laplace mechanism at $\varepsilon = 0.25$, under add/remove neighbours. What noise scale $b$ do you use?
+    options:
+      - '$b = 200$'
+      - '$b = 4$'
+      - '$b = 12.5$'
+      - '$b = 50$'
+    answer: A
+    solution: |
+      1. Adding or removing one person changes the clipped sum by at most 50, so $\Delta f = 50$.
+      2. The Laplace mechanism uses $b = \Delta f / \varepsilon = 50 / 0.25 = 200$.
+      3. C multiplies instead of dividing. B is $1/\varepsilon$, the scale for a count. D forgets $\varepsilon$.
+      4. So the answer is **A**.
+
+  - id: q041
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Under add/remove neighbours, which of these functions have $\ell_1$-sensitivity exactly 1? Select all that apply.
+    options:
+      - 'The number of people over 60'
+      - 'A histogram over age bins, where each person falls in exactly one bin'
+      - 'The sum of incomes clipped to $[0, 10]$'
+      - 'The maximum of unbounded incomes'
+      - 'The pair (number of smokers, number of non-smokers), where each person is one or the other'
+    answer: [A, B, E]
+    solution: |
+      1. A: adding or removing one person changes a count by at most 1. Sensitivity 1.
+      2. B: one person changes exactly one bin by 1, so the $\ell_1$ distance between the histograms is 1.
+      3. C: one person can change the clipped sum by up to 10, so the sensitivity is 10.
+      4. D: one person with a huge income can move the maximum arbitrarily: infinite sensitivity, which is why data must be clipped.
+      5. E is a two-bin histogram: each person is in exactly one of the two counts, so the $\ell_1$ change is 1.
+      6. So the answer is **A, B and E**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A count is released with Laplace noise at $\varepsilon = 0.1$. Using $\Pr[|X| \ge tb] = e^{-t}$, within what distance of the true count is the release with probability 99%?
+    options:
+      - 'about 46'
+      - 'about 4.6'
+      - 'about 10'
+      - 'about 99'
+    answer: A
+    solution: |
+      1. The scale is $b = \Delta f/\varepsilon = 1/0.1 = 10$.
+      2. We need $e^{-t} = 0.01$, so $t = \ln 100 \approx 4.605$.
+      3. The error is below $tb = 10 \times 4.605 \approx 46$ with probability 99%, the lesson's bound $\frac{\Delta f}{\varepsilon}\ln(1/\beta)$ with $\beta = 0.01$.
+      4. B forgets to multiply by the scale. C is the scale alone, which covers only $1 - e^{-1} \approx 63\%$. D confuses the confidence level with the error.
+      5. So the answer is **A**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A mechanism is $\varepsilon$-DP with $\varepsilon = \ln 3$ and $\delta = 0$. An attacker testing whether your record is present accepts a false-positive rate $\alpha = 0.1$. What is the smallest false-negative rate $\beta$ it can achieve?
+    options:
+      - '0.3'
+      - '0.9'
+      - '0'
+      - '0.7'
+    answer: D
+    solution: |
+      1. The hypothesis-testing view gives $e^{\varepsilon}\alpha + \beta \ge 1$ and $\alpha + e^{\varepsilon}\beta \ge 1$.
+      2. First: $3 \times 0.1 + \beta \ge 1$, so $\beta \ge 0.7$.
+      3. Second: $0.1 + 3\beta \ge 1$, so $\beta \ge 0.3$, which is weaker.
+      4. Both must hold, so $\beta \ge 0.7$.
+      5. A uses only the weaker inequality. B is $1 - \alpha$, the error of a test that ignores the output. C would mean no privacy at all.
+      6. So the answer is **D**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A variant of randomised response answers truthfully with probability $3/4$, and otherwise answers "yes" or "no" with a fair coin. What privacy parameter $\varepsilon$ does each respondent get?
+    options:
+      - '$\ln 7$'
+      - '$\ln 3$'
+      - '$\ln 4$'
+      - '$3/4$'
+    answer: A
+    solution: |
+      1. Truth "yes": $\Pr[\text{yes}] = \tfrac34 + \tfrac14 \cdot \tfrac12 = \tfrac78$. Truth "no": $\Pr[\text{yes}] = \tfrac14 \cdot \tfrac12 = \tfrac18$.
+      2. For output "yes" the likelihood ratio is $\frac{7/8}{1/8} = 7$; for output "no" it is $\frac{7/8}{1/8} = 7$ as well.
+      3. The largest ratio is $e^{\varepsilon} = 7$, so $\varepsilon = \ln 7 \approx 1.95$. More truth-telling means less privacy.
+      4. B is the lesson's two-fair-coins version. C uses $1/(1/4)$ instead of a ratio of output probabilities. D reads a probability as $\varepsilon$.
+      5. So the answer is **A**.
+
+  - id: q045
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      In a survey using the lesson's two-coin randomised response, 40% of the reported answers are "yes". What is the unbiased estimate of the true "yes" rate?
+    options:
+      - '0.40'
+      - '0.15'
+      - '0.55'
+      - '0.30'
+    answer: D
+    solution: |
+      1. The expected fraction of reported yes is $\tfrac12 p + \tfrac14$.
+      2. Solving gives $\hat p = 2(\bar y - \tfrac14) = 2(0.40 - 0.25) = 0.30$.
+      3. A ignores the randomisation. B forgets the factor 2. C adds 0.15 to the reported rate instead of solving the equation for $p$.
+      4. So the answer is **D**.
+
+  - id: q046
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      $M$ is $\varepsilon$-DP. Which of these releases are still $\varepsilon$-DP? Select all that apply.
+    options:
+      - 'The output of $M$ with negative values replaced by 0'
+      - 'Two independent runs of $M$ on the same data, both published'
+      - 'The output of $M$ rounded to the nearest 10'
+      - 'The output of $M$ together with the exact answer, written to a debug log that is published'
+      - 'A chart drawn from the output of $M$ only'
+    answer: [A, C, E]
+    solution: |
+      1. A, C and E are functions of $M$'s output alone, so post-processing keeps $\varepsilon$-DP.
+      2. B is composition: two runs cost $2\varepsilon$, not $\varepsilon$.
+      3. D releases the noise-free answer, which undoes everything (a listed common mistake): no DP guarantee at all.
+      4. So the answer is **A, C and E**.
+
+  - id: q047
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      You release (1) noisy counts for 5 disjoint age groups, each person in exactly one group, each count with its own $\varepsilon = 0.4$, and (2) a noisy total count with $\varepsilon = 0.3$. What is the total privacy cost by parallel and basic composition?
+    options:
+      - '0.7'
+      - '2.3'
+      - '0.4'
+      - '0.3'
+    answer: A
+    solution: |
+      1. The five group counts touch disjoint data, so by parallel composition they cost $\max_i \varepsilon_i = 0.4$.
+      2. The total count uses everyone's data again; basic composition adds its cost: $0.4 + 0.3 = 0.7$.
+      3. B adds all six costs ($5 \times 0.4 + 0.3$), ignoring that the groups are disjoint. C forgets the total. D forgets the groups.
+      4. So the answer is **A**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      You run $k = 100$ mechanisms, each $(\varepsilon, \delta)$-DP with $\varepsilon = 0.01$. Advanced composition with $\delta' = 10^{-5}$ gives $\varepsilon' = \sqrt{2k\ln(1/\delta')}\,\varepsilon + k\varepsilon(e^{\varepsilon} - 1)$. About what is $\varepsilon'$, and how does it compare with basic composition?
+    options:
+      - 'about 0.049, ten times better than basic composition'
+      - 'about 1.0, the same as basic composition'
+      - 'about 0.49, about half of basic composition''s 1.0'
+      - 'about 4.8, worse than basic composition'
+    answer: C
+    solution: |
+      1. $\ln(1/\delta') = \ln 10^5 \approx 11.51$, so $\sqrt{2 \cdot 100 \cdot 11.51} = \sqrt{2302.6} \approx 47.98$.
+      2. First term: $47.98 \times 0.01 \approx 0.480$. Second term: $100 \times 0.01 \times (e^{0.01} - 1) \approx 1 \times 0.01005 \approx 0.010$.
+      3. $\varepsilon' \approx 0.490$ (with total failure probability $k\delta + \delta'$). Basic composition gives $100 \times 0.01 = 1.0$.
+      4. A drops a factor 10 in the square root term. B is basic composition. D is ten times too large, as if $\varepsilon$ were 0.1 in the first term.
+      5. The gain grows with $k$ because the loss grows like $\sqrt{k}$: that is what makes private gradient descent feasible.
+      6. So the answer is **C**.
+
+  - id: q049
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A mechanism is $0.5$-DP for individuals. What guarantee does it give a household of 4 people who all appear in the data?
+    options:
+      - '$2$-DP'
+      - '$0.5$-DP'
+      - '$0.125$-DP'
+      - '$0.5^4$-DP'
+    answer: A
+    solution: |
+      1. Datasets differing in the 4 household members are linked by a chain of 4 neighbours.
+      2. Applying the definition 4 times multiplies the likelihood ratio by $e^{0.5}$ each time: $e^{4 \times 0.5} = e^{2}$. So the household gets $4\varepsilon = 2$-DP (group privacy).
+      3. B ignores the group. C divides instead of multiplying. D raises $\varepsilon$ to a power, which has no meaning here.
+      4. So the answer is **A**.
+
+  - id: q050
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      In the lesson's private mean income (clip to $[0, B]$, noisy sum with scale $2B/\varepsilon$, noisy count, take the ratio), which statements are true? Select all that apply.
+    options:
+      - 'A small $B$ gives a large bias, because high incomes are clipped'
+      - 'A large $B$ gives a large variance, because the noise scale grows with $B$'
+      - 'Choosing $B$ by looking at the data leaks information outside the privacy budget'
+      - 'Dividing the noisy sum by the noisy count costs extra privacy budget'
+      - 'Clipping makes the sum''s sensitivity infinite'
+    answer: [A, B, C]
+    solution: |
+      1. A and B are the bias–variance trade-off the example measures: the best $B$ is near a high percentile of the data.
+      2. C is the first common mistake: data-dependent parameters leak; fix $B$ from domain knowledge or spend budget on a private quantile.
+      3. D is false: the ratio is a function of the two private outputs, so it is free post-processing.
+      4. E is false: clipping is what makes the sensitivity finite ($B$); without it the sum of unbounded incomes has infinite sensitivity.
+      5. So the answer is **A, B and C**.
+
+  - id: q051
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      The exponential mechanism chooses between two candidates with utilities 3 and 1, with $\varepsilon = 1$ and $\Delta u = 1$. With what probability does it output the first candidate?
+    options:
+      - 'about 0.88'
+      - 'about 0.95'
+      - 'about 0.73'
+      - 'about 0.50'
+    answer: C
+    solution: |
+      1. Weights are $\exp(\varepsilon u / (2\Delta u))$: $e^{1.5}$ and $e^{0.5}$.
+      2. $\Pr[\text{first}] = \frac{e^{1.5}}{e^{1.5} + e^{0.5}} = \frac{1}{1 + e^{-1}} \approx 0.731$.
+      3. A uses weights $e^{\varepsilon u}$ without the factor 2 ($1/(1 + e^{-2}) \approx 0.881$). B is not what the weights give. D ignores the utilities.
+      4. So the answer is **C**.
+
+  - id: q052
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      The exponential mechanism's accuracy guarantee says the chosen $r$ has utility at least $\mathrm{OPT} - \frac{2\Delta u}{\varepsilon}(\ln|R| + t)$ with probability at least $1 - e^{-t}$. With $\Delta u = 1$, $\varepsilon = 1$, $|R| = 1000$ candidates and a 95% guarantee, how far below OPT can the utility be?
+    options:
+      - 'about 9.9'
+      - 'about 19.8'
+      - 'about 1006'
+      - 'about 13.8'
+    answer: B
+    solution: |
+      1. 95% means $e^{-t} = 0.05$, so $t = \ln 20 \approx 3.00$.
+      2. $\ln 1000 \approx 6.91$, so $\ln|R| + t \approx 9.90$.
+      3. Multiply by $2\Delta u/\varepsilon = 2$: about 19.8.
+      4. A forgets the factor 2. C uses $|R|$ instead of its logarithm, which would make the mechanism useless; the logarithm is the whole point. D is $2 \ln 1000$, forgetting $t$.
+      5. So the answer is **B**.
+
+  - id: q053
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which of these practices break or weaken a differential-privacy deployment, according to the lesson? Select all that apply.
+    options:
+      - 'Sampling Laplace noise naively with floating-point numbers'
+      - 'Re-running a randomised analysis until the result looks good and publishing that run'
+      - 'Giving per-row privacy when one person may own 1,000 rows'
+      - 'Clamping counts to be non-negative after adding the noise'
+      - 'Rounding the raw data before computing sensitivity and noise in a way that changes the sensitivity, without accounting for it'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: Mironov showed that the low-order bits of naive floating-point Laplace samples reveal the true value. Breaks privacy.
+      2. B: every run spends budget; the composed loss of all runs applies. Weakens it.
+      3. C: by group privacy, per-row $\varepsilon$ for a person with 1,000 rows is worth $1000\varepsilon$ for that person. Weakens it.
+      4. D is post-processing **after** the noise, which is free.
+      5. E: operations before the noise change the sensitivity; if the noise is not recalibrated, the guarantee is wrong. Breaks it.
+      6. So the answer is **A, B, C and E**.
+
+  - id: q054
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Using $\sigma = \Delta_2 f \sqrt{2\ln(1.25/\delta)}/\varepsilon$, what Gaussian noise standard deviation gives $(0.5, 10^{-5})$-DP for a query with $\ell_2$-sensitivity 1?
+    options:
+      - 'about 4.8'
+      - 'about 23.5'
+      - 'about 2.4'
+      - 'about 9.7'
+    answer: D
+    solution: |
+      1. $1.25/\delta = 1.25 \times 10^5$, and $\ln(1.25 \times 10^5) \approx 11.74$.
+      2. $\sqrt{2 \times 11.74} = \sqrt{23.47} \approx 4.84$.
+      3. Divide by $\varepsilon = 0.5$: $\sigma \approx 9.69$.
+      4. A forgets to divide by $\varepsilon$. B is $2\ln(1.25/\delta) \approx 23.5$ itself, forgetting both the square root and the division by $\varepsilon$. C multiplies by $\varepsilon$ instead of dividing.
+      5. So the answer is **D**.
+
+  - id: q055
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      An auditor runs a mechanism that claims $\varepsilon = 1$ on counts 1 and 0, and estimates $p_1 = \Pr[\text{output} > 1.5]$ and $p_0 = \Pr[\text{output} > 1.5]$ for the two runs. The mechanism actually adds Laplace noise of scale $0.5$. What empirical privacy loss $\ln(p_1/p_0)$ should the audit find, given enough trials?
+    options:
+      - 'about 2, exposing the bug'
+      - 'about 1, matching the claim'
+      - 'about 0.5'
+      - 'about 3'
+    answer: A
+    solution: |
+      1. For Laplace noise of scale $b$ and $T \ge c$, $\Pr[c + X > T] = \tfrac12 e^{-(T - c)/b}$.
+      2. $p_1 = \tfrac12 e^{-0.5/0.5} = \tfrac12 e^{-1}$ and $p_0 = \tfrac12 e^{-1.5/0.5} = \tfrac12 e^{-3}$.
+      3. $\ln(p_1/p_0) = -1 - (-3) = 2 = 1/b$, clearly above the claimed 1: the scale is half what $\varepsilon = 1$ needs.
+      4. B is what a correct mechanism (scale 1) would give. C is the scale itself. D is the exponent of $p_0$ alone.
+      5. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Zero-knowledge proofs
+  # ------------------------------------------------------------------
+  - id: q056
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Which property of an interactive proof says that if the statement is **false**, every cheating prover is accepted with probability at most a small error $s$?
+    options:
+      - 'Completeness'
+      - 'Zero knowledge'
+      - 'Honest-verifier zero knowledge'
+      - 'Soundness'
+    answer: D
+    solution: |
+      1. Soundness bounds the acceptance probability of any cheating prover $P^*$ when $X \notin L$.
+      2. A, completeness, is about honest provers with true statements being accepted.
+      3. B and C are about what the verifier learns, guaranteed by a simulator, not about cheating provers.
+      4. So the answer is **D**.
+
+  - id: q057
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about the **simulator** in the definition of zero knowledge are true? Select all that apply.
+    options:
+      - 'It receives the statement $X$ but not the witness $w$'
+      - 'Its output must be indistinguishable from a real transcript between $P(X, w)$ and the verifier'
+      - 'If its output is identical in distribution to real transcripts, the zero knowledge is called perfect'
+      - 'A cheating verifier can run the simulator to learn the witness'
+    answer: [A, B, C]
+    solution: |
+      1. A: the simulator gets only $X$; that is the point of the definition. True.
+      2. B: it must reproduce the verifier's view, so a real conversation teaches nothing the verifier could not produce itself. True.
+      3. C: perfect (identical), statistical (negligibly different), computational (indistinguishable by efficient algorithms). True.
+      4. D is false: the simulator never has the witness, so running it reveals nothing about $w$; its tricks (choosing challenges first, rewinding) are unavailable in a real interaction.
+      5. So the answer is **A, B and C**.
+
+  - id: q058
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Each round of the graph-isomorphism protocol has soundness error $1/2$. What is the smallest number of independent rounds that makes the soundness error below $10^{-9}$?
+    options:
+      - '30'
+      - '9'
+      - '20'
+      - '1,000,000,000'
+    answer: A
+    solution: |
+      1. After $k$ rounds the error is $2^{-k}$; we need $2^{-k} < 10^{-9}$.
+      2. $2^{-29} \approx 1.86 \times 10^{-9}$ is too large; $2^{-30} \approx 9.3 \times 10^{-10}$ works. So $k = 30$.
+      3. B confuses the exponent of 10 with the exponent of 2. C gives about $10^{-6}$, the lesson's target, not $10^{-9}$. D treats the error as $1/k$.
+      4. So the answer is **A**.
+
+  - id: q059
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In the graph-isomorphism protocol, the prover knows $\sigma$ with $G_1 = \sigma(G_0)$ and sends $H = \pi(G_1)$. The verifier's challenge is $b = 0$. Which permutation $\tau$ must the prover send so that $\tau(G_0) = H$?
+    options:
+      - '$\pi$'
+      - '$\sigma$'
+      - '$\pi \circ \sigma$'
+      - '$\sigma \circ \pi$'
+    answer: C
+    solution: |
+      1. We need $\tau(G_0) = H = \pi(G_1) = \pi(\sigma(G_0))$, so $\tau = \pi \circ \sigma$ (apply $\sigma$ first, then $\pi$).
+      2. A, $\pi$, is the answer for $b = 1$, since $\pi(G_1) = H$.
+      3. B would reveal the secret and does not map $G_0$ to $H$.
+      4. D applies the permutations in the wrong order: $\sigma(\pi(G_0))$ is generally a different graph.
+      5. So the answer is **C**.
+
+  - id: q060
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      def compose(a, b):                  # (a o b)(i) = a[b[i]]
+          return [a[b[i]] for i in range(len(b))]
+
+      a = [1, 2, 0, 3]
+      b = [3, 0, 2, 1]
+      print(compose(a, b))
+    options:
+      - '`[3, 2, 0, 1]`'
+      - '`[2, 3, 1, 0]`'
+      - '`[1, 3, 0, 2]`'
+      - '`[3, 1, 0, 2]`'
+    answer: D
+    solution: |
+      1. `i = 0`: `b[0] = 3`, `a[3] = 3`.
+      2. `i = 1`: `b[1] = 0`, `a[0] = 1`.
+      3. `i = 2`: `b[2] = 2`, `a[2] = 0`.
+      4. `i = 3`: `b[3] = 1`, `a[1] = 2`.
+      5. The result is `[3, 1, 0, 2]` (running it confirms). B is `b[a[i]]`, the composition in the other order. A and C mix up indices.
+      6. So the answer is **D**.
+
+  - id: q061
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the graph-isomorphism protocol are true? Select all that apply.
+    options:
+      - 'In every round the response $\tau$ is a uniformly random permutation, whatever the challenge'
+      - 'Against a malicious verifier, the rewinding simulator needs about 2 attempts per round on average, so about 80 attempts for 40 rounds'
+      - 'After enough rounds the verifier can combine the responses to compute $\sigma$'
+      - 'Soundness uses the fact that isomorphism is an equivalence relation, so $H$ is isomorphic to at most one of two non-isomorphic graphs'
+    answer: [A, B, D]
+    solution: |
+      1. A: $\pi$ is uniform, so both $\pi$ and $\pi \circ \sigma$ are uniform. True.
+      2. B: each guess of the challenge succeeds with probability $1/2$ because $H$ does not depend on the guess; the expected number of attempts per round is 2, so $2 \times 40 = 80$. True.
+      3. C is false: each round shows only one of $\pi$ or $\pi \circ \sigma$ with a fresh $\pi$, never both for the same $\pi$, so nothing about $\sigma$ accumulates.
+      4. D: if $H$ were isomorphic to both, then $G_0 \cong G_1$ by transitivity. True.
+      5. So the answer is **A, B and D**.
+
+  - id: q062
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In Schnorr's protocol the prover sends $R = g^r$, receives $c$ and replies $s = r + cx \bmod q$, where $y = g^x$. Which equation does the verifier check?
+    options:
+      - '$g^s = R\,y^c$'
+      - '$g^s = R + y^c$'
+      - '$g^r = y^c$'
+      - '$y^s = R\,g^c$'
+    answer: A
+    solution: |
+      1. $g^s = g^{r + cx} = g^r (g^x)^c = R\,y^c$, so A holds for honest provers and uses only public values.
+      2. B adds group elements where the group operation is multiplication.
+      3. C uses $r$, which the verifier never sees.
+      4. D swaps the roles of $g$ and $y$; it does not follow from $s = r + cx$.
+      5. So the answer is **A**.
+
+  - id: q063
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      In the group of order $q = 11$ generated by $g = 4$ modulo $p = 23$, the prover's secret is $x = 7$. It picks $r = 3$ and receives challenge $c = 5$. Which commitment $R$ and response $s$ does it send?
+    options:
+      - '$R = 18$, $s = 5$'
+      - '$R = 18$, $s = 38$'
+      - '$R = 12$, $s = 5$'
+      - '$R = 3$, $s = 15$'
+    answer: A
+    solution: |
+      1. $R = g^r = 4^3 = 64 = 2 \cdot 23 + 18$, so $R = 18$.
+      2. $s = r + cx \bmod q = 3 + 35 = 38 = 3 \cdot 11 + 5$, so $s = 5$.
+      3. Check: $y = 4^7 \bmod 23 = 8$; $g^s = 4^5 \bmod 23 = 12$ and $R\,y^c = 18 \cdot 8^5 \bmod 23 = 12$. It verifies.
+      4. B forgets to reduce $s$ modulo $q$ (it still verifies in the group, but the protocol sends $s \in \mathbb{Z}_q$). C gives $g^s$ in place of $R$. D sends $r$ and $cr$, which is not the protocol.
+      5. So the answer is **A**.
+
+  - id: q064
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A prover produces two accepting Schnorr transcripts with the same commitment, $(R, 4, 9)$ and $(R, 1, 2)$, in a group of prime order $q = 11$. What witness $x$ does the extractor compute?
+    options:
+      - '7'
+      - '3'
+      - '9'
+      - '6'
+    answer: D
+    solution: |
+      1. Special soundness: $x = (s_1 - s_2)(c_1 - c_2)^{-1} \bmod q$.
+      2. $s_1 - s_2 = 9 - 2 = 7$ and $c_1 - c_2 = 4 - 1 = 3$.
+      3. $3^{-1} \bmod 11 = 4$, since $3 \cdot 4 = 12 \equiv 1$.
+      4. $x = 7 \cdot 4 = 28 \equiv 6 \pmod{11}$.
+      5. Check: $s_1 - s_2 = x(c_1 - c_2)$ gives $3 \cdot 6 = 18 \equiv 7$, as required. A is $s_1 - s_2$ without dividing. B is $c_1 - c_2$. C is $s_1$.
+      6. So the answer is **D**.
+
+  - id: q065
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      In the group $p = 23$, $q = 11$, $g = 4$, the statement is $y = 8$. The honest-verifier simulator picks $c = 4$ and $s = 1$. Which commitment $R$ does it output?
+    options:
+      - '$R = 4$'
+      - '$R = 12$'
+      - '$R = 9$'
+      - '$R = 2$'
+    answer: D
+    solution: |
+      1. The simulator sets $R = g^s y^{-c} \bmod p$.
+      2. $y^4 = 8^4 = 4096 \equiv 2 \pmod{23}$, and $2^{-1} \bmod 23 = 12$ (since $2 \cdot 12 = 24 \equiv 1$).
+      3. $R = 4^1 \cdot 12 = 48 \equiv 2 \pmod{23}$.
+      4. Check: $R\,y^c = 2 \cdot 2 = 4 = g^1$, so the transcript verifies without the witness.
+      5. A is $g^s$ alone. B is $y^{-c}$ alone. C is not consistent with the verification equation.
+      6. So the answer is **D**.
+
+  - id: q066
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about the Fiat–Shamir transform are true? Select all that apply.
+    options:
+      - 'The challenge is computed as a hash of the statement and the commitment, $c = H(\text{statement}, R)$'
+      - 'Adding a message $m$ to the hash input turns the Schnorr proof into the Schnorr signature'
+      - 'In the random oracle model, the simulator can program the oracle at $(y, R)$, giving zero knowledge against any verifier'
+      - 'The prover may choose $c$ freely, since there is no verifier any more'
+    answer: [A, B, C]
+    solution: |
+      1. A: the hash plays the verifier. True.
+      2. B: the lesson states exactly this. True.
+      3. C: programming the oracle replaces rewinding, which yields a NIZK proof of knowledge in the ROM. True.
+      4. D is false: $c$ is fixed by $R$ through the hash, so the prover still cannot choose $c$ before $R$. If it could, soundness would collapse.
+      5. So the answer is **A, B and C**.
+
+  - id: q067
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      You implement a Fiat–Shamir Chaum–Pedersen proof that $\log_g A = \log_h B$. Which values must go into the hash that computes the challenge? Select all that apply.
+    options:
+      - 'The commitments $R_1$ and $R_2$'
+      - 'The statement $A$ and $B$'
+      - 'The public parameters $p$, $q$, $g$ and $h$'
+      - 'A domain-separation label naming the proof type'
+      - 'The secret $x$'
+    answer: [A, B, C, D]
+    solution: |
+      1. The rule from the lesson: hash everything the verifier sees, including public parameters and the full statement, with domain separation.
+      2. A: without the commitments, the prover could choose them after the challenge. Required.
+      3. B: leaving out $A$ and $B$ is exactly the weak Fiat–Shamir bug of the example. Required.
+      4. C and D: anything left out may become adversarially chosen, and labels stop a proof of one type being reused as another. Required.
+      5. E must **not** be hashed into a public value the verifier recomputes: the verifier does not know $x$, and the proof would no longer be checkable (and could leak information).
+      6. So the answer is **A, B, C and D**.
+
+  - id: q068
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      A weak Fiat–Shamir verifier computes $c = H(R_1, R_2)$ without the statement $(A, B)$. In the lesson's attack, in what order does the forger choose the values?
+    options:
+      - 'Statement $(A, B)$ first, then commitments, then the challenge from the hash, then the response'
+      - 'Commitments $R_1, R_2$ and response $s$ first, compute $c = H(R_1, R_2)$, then solve for the statement $(A, B)$'
+      - 'Challenge $c$ first, then commitments with $H(R_1, R_2) = c$ by inverting the hash'
+      - 'The witness $x$ first, then everything else honestly'
+    answer: B
+    solution: |
+      1. Because $(A, B)$ is not hashed, the forger can pick it **after** seeing $c$: choose $r_1 \ne r_2$, set $R_1 = g^{r_1}$, $R_2 = h^{r_2}$, compute $c$, pick $s$.
+      2. Then $A = g^{(s - r_1)/c}$ and $B = h^{(s - r_2)/c}$ satisfy both verification equations, with different logarithms.
+      3. A is the honest order, which needs a true statement. C requires inverting the hash, which is infeasible. D is an honest proof of a true statement, not a forgery.
+      4. So the answer is **B**.
+
+  - id: q069
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which properties does the Pedersen commitment $C = g^m h^r$ have, in a group of prime order $q$ where nobody knows $\log_g h$? Select all that apply.
+    options:
+      - 'Perfectly hiding: $C$ is uniform whatever $m$ is'
+      - 'Computationally binding: two different openings reveal $\log_g h$'
+      - 'Homomorphic: $C(m_1; r_1)\,C(m_2; r_2) = C(m_1 + m_2; r_1 + r_2)$'
+      - 'Perfectly binding: even an unbounded committer cannot open it two ways'
+    answer: [A, B, C]
+    solution: |
+      1. A: $h^r$ with uniform $r$ is uniform in the group, so $C$ hides $m$ perfectly. True.
+      2. B: openings $(m, r) \ne (m', r')$ give $g^{m - m'} = h^{r' - r}$, which yields $\log_g h$. True.
+      3. C: exponents add when commitments are multiplied. True.
+      4. D is false: an unbounded committer can compute $\log_g h$ and open $C$ to any message. A commitment cannot be both perfectly hiding and perfectly binding.
+      5. So the answer is **A, B and C**.
+
+  - id: q070
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      In a group of prime order $q = 11$, Alice publishes Pedersen commitments $C_1 = C(8; 9)$ and $C_2 = C(7; 5)$. Which opening $(m, r)$ is valid for the product $C_1 C_2$?
+    options:
+      - '$(4, 3)$'
+      - '$(15, 14)$ only, since values are not reduced'
+      - '$(56, 45)$'
+      - '$(1, 4)$'
+    answer: A
+    solution: |
+      1. $C_1 C_2 = g^{8 + 7} h^{9 + 5} = g^{15} h^{14}$.
+      2. Exponents live modulo $q = 11$: $15 \equiv 4$ and $14 \equiv 3$, so $(4, 3)$ opens the product.
+      3. B is the same commitment but wrongly claims that only unreduced values work; openings are elements of $\mathbb{Z}_q$.
+      4. C multiplies the exponents. D subtracts them ($8 - 7$, $9 - 5$).
+      5. So the answer is **A**.
+
+  - id: q071
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      In a group of order $q = 11$, a committer secretly knows $t = \log_g h = 3$. It committed to $m = 2$ with $r = 5$. Which $r'$ lets it open the same commitment to $m' = 7$?
+    options:
+      - '$r'' = 0$'
+      - '$r'' = 10$'
+      - '$r'' = 7$'
+      - 'No $r''$ exists: Pedersen commitments are binding'
+    answer: C
+    solution: |
+      1. $C = g^m h^r = g^{m + tr}$, so we need $m' + t r' \equiv m + t r \pmod{11}$.
+      2. $m + tr = 2 + 15 = 17 \equiv 6$. So $7 + 3r' \equiv 6$, that is $3r' \equiv -1 \equiv 10$.
+      3. $3^{-1} \bmod 11 = 4$, so $r' = 40 \bmod 11 = 7$. (Equivalently $r' = r + (m - m')/t = 5 + (-5) \cdot 4 \equiv 7$.)
+      4. Check: $7 + 3 \cdot 7 = 28 \equiv 6$. A and B fail this check. D is wrong: binding holds only for committers who do **not** know the trapdoor, which is why trusted-setup "toxic waste" matters.
+      5. So the answer is **C**.
+
+  - id: q072
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about practical proof systems match the lesson's table? Select all that apply.
+    options:
+      - 'zk-SNARKs such as Groth16 have proofs of a few hundred bytes but need a trusted setup'
+      - 'zk-STARKs rely only on hash functions and need no trusted setup'
+      - 'Bulletproofs have logarithmic-size proofs, no setup, and are popular for range proofs'
+      - 'zk-STARK proofs are smaller than zk-SNARK proofs'
+      - 'Anyone who keeps the trapdoor of a SNARK''s trusted setup can forge proofs'
+    answer: [A, B, C, E]
+    solution: |
+      1. A, B and C are rows of the table.
+      2. D is false: STARK proofs are tens to hundreds of kilobytes, far larger than SNARK proofs of a few hundred bytes.
+      3. E: the setup secret plays the role of $\log_g h$ for Pedersen commitments; whoever holds it can forge, which is why ceremonies spread it over many participants.
+      4. So the answer is **A, B, C and E**.
+
+  - id: q073
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      In the commit-and-open protocol for graph 3-colouring, a cheater is caught in one round with probability at least $1/|E|$. For a graph with $|E| = 100$ edges, how many rounds make the soundness error at most $2^{-40}$, using $(1 - 1/|E|)^k \le 2^{-40}$?
+    options:
+      - '40'
+      - '4,000'
+      - '2,759'
+      - '100'
+    answer: C
+    solution: |
+      1. We need $0.99^k \le 2^{-40}$, so $k \ge 40 \ln 2 / (-\ln 0.99) = 27.73 / 0.01005 \approx 2758.4$.
+      2. So $k = 2759$: $0.99^{2758} \approx 9.16 \times 10^{-13}$ is just above $2^{-40} \approx 9.09 \times 10^{-13}$, and $0.99^{2759} \approx 9.07 \times 10^{-13}$ is below.
+      3. A is right for soundness error $1/2$ per round, not $1 - 1/100$. B uses $40 \times 100$, a rough but loose figure. D gives only $0.99^{100} \approx 0.37$.
+      4. This is why the generic NP route is far too slow in practice.
+      5. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Secure multiparty computation
+  # ------------------------------------------------------------------
+  - id: q074
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about the real/ideal definition of secure computation are true? Select all that apply.
+    options:
+      - 'The adversary learns only what the corrupted parties'' inputs and the output imply'
+      - 'Honest parties obtain the correct output'
+      - 'The output itself is hidden from all parties'
+      - 'The guarantee depends on the adversary model and on how many parties are corrupted'
+    answer: [A, B, D]
+    solution: |
+      1. A (privacy) and B (correctness) are both captured by requiring a simulator in the ideal world with a trusted party. True.
+      2. C is false: the output is revealed by design; MPC protects the computation, not the function. Combine with differential privacy to protect outputs.
+      3. D: semi-honest, malicious or covert adversaries, and honest or dishonest majority, give different guarantees. True.
+      4. So the answer is **A, B and D**.
+
+  - id: q075
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about adversary models and corruption thresholds are true? Select all that apply.
+    options:
+      - 'Semi-honest parties follow the protocol but try to learn from what they see'
+      - 'Malicious parties may send wrong messages, use wrong inputs or abort'
+      - 'With an honest majority, every function can be computed with information-theoretic security'
+      - 'Two-party computation can be made information-theoretically secure without any assumption'
+      - 'Covert adversaries may cheat but are caught with some fixed probability'
+    answer: [A, B, C, E]
+    solution: |
+      1. A, B and E are the three rows of the lesson's table.
+      2. C: with $t < n/2$ corruptions, the 1988 results give information-theoretic security for all functions. True.
+      3. D is false: two parties have no honest majority, so security needs computational assumptions (for example oblivious transfer from Diffie–Hellman).
+      4. So the answer is **A, B, C and E**.
+
+  - id: q076
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Two employees run a perfectly secure MPC protocol to compute the average of their two salaries. The output is 5,000 and your own salary is 4,200. What can you conclude?
+    options:
+      - 'Nothing: the protocol is secure'
+      - 'Only that the other salary is above 4,200'
+      - 'The other salary is 800'
+      - 'The other salary is exactly 5,800'
+    answer: D
+    solution: |
+      1. The average is $(4200 + x)/2 = 5000$, so $x = 10{,}000 - 4{,}200 = 5{,}800$.
+      2. MPC reveals the output, and the output together with your own input implies the other salary. That is a property of the function, not a flaw of the protocol.
+      3. A forgets that the output is revealed. B is true but not all you can conclude. C is the difference from the average, not the salary.
+      4. So the answer is **D**.
+
+  - id: q077
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A secret $x = 20$ is additively shared modulo $p = 101$ among 3 parties. The first two shares are 40 and 77. What is the third share?
+    options:
+      - '4'
+      - '97'
+      - '57'
+      - '137'
+    answer: A
+    solution: |
+      1. $x_3 = x - (x_1 + x_2) \bmod p = 20 - 117 = -97 \equiv 4 \pmod{101}$.
+      2. Check: $40 + 77 + 4 = 121 \equiv 20$.
+      3. B is $97$, the value of $-x_3$, a sign slip. C is $97 - 40$, not meaningful. D adds instead of subtracting ($20 + 117$) without reducing.
+      4. So the answer is **A**.
+
+  - id: q078
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      A secret is additively shared among 4 parties. Which coalitions learn **nothing** about the secret from their shares? Select all that apply.
+    options:
+      - 'Any single party'
+      - 'Any 3 parties'
+      - 'All 4 parties'
+      - 'Any 2 parties'
+    answer: [A, B, D]
+    solution: |
+      1. The theorem: any $n - 1 = 3$ shares are uniform and independent of the secret. Any smaller set of shares is a subset of such a set, so it is uniform too.
+      2. So 1, 2 or 3 parties learn nothing (A, B, D).
+      3. All 4 shares sum to the secret: C reconstructs it.
+      4. So the answer is **A, B and D**.
+
+  - id: q079
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Three parties hold additive shares $[x]$ and $[y]$ modulo $p$. Which **local** operations (no communication) give correct sharings? Select all that apply.
+    options:
+      - 'Each party adds its shares of $x$ and $y$, giving $[x + y]$'
+      - 'Each party multiplies its share of $x$ by a public constant $c$, giving $[cx]$'
+      - 'One designated party adds a public constant $c$ to its share, giving $[x + c]$'
+      - 'Each party multiplies its shares of $x$ and $y$, giving $[xy]$'
+      - 'Every party adds a public constant $c$ to its share, giving $[x + c]$'
+    answer: [A, B, C]
+    solution: |
+      1. A: $\sum (x_i + y_i) = x + y$. Correct.
+      2. B: $\sum c x_i = c x$. Correct.
+      3. C: the sum increases by $c$ exactly once. Correct (this is how Beaver multiplication adds $de$).
+      4. D is wrong: $\sum x_i y_i \ne (\sum x_i)(\sum y_i)$ in general; multiplication needs interaction.
+      5. E is wrong: three parties adding $c$ give $[x + 3c]$.
+      6. So the answer is **A, B and C**.
+
+  - id: q080
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A key is Shamir-shared with threshold $t = 3$ among $n = 7$ officers. What is the smallest number of officers who can reconstruct it?
+    options:
+      - '3'
+      - '7'
+      - '5'
+      - '4'
+    answer: D
+    solution: |
+      1. The polynomial has degree at most $t = 3$, so $t + 1 = 4$ points determine it.
+      2. Any 3 points are consistent with every possible secret, so A is not enough.
+      3. B and C work but are not the smallest number.
+      4. So the answer is **D**.
+
+  - id: q081
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A secret is Shamir-shared modulo $p = 11$ with threshold $t = 2$. Parties 1, 2 and 3 hold the points $(1, 10)$, $(2, 10)$ and $(3, 5)$. Using $f(0) = \sum_j y_j \lambda_j$ with $\lambda_j = \prod_{m \ne j} \frac{x_m}{x_m - x_j}$, what is the secret?
+    options:
+      - '10'
+      - '5'
+      - '3'
+      - '8'
+    answer: B
+    solution: |
+      1. $\lambda_1 = \frac{2}{2 - 1} \cdot \frac{3}{3 - 1} = 2 \cdot \tfrac32 = 3$.
+      2. $\lambda_2 = \frac{1}{1 - 2} \cdot \frac{3}{3 - 2} = -3 \equiv 8 \pmod{11}$.
+      3. $\lambda_3 = \frac{1}{1 - 3} \cdot \frac{2}{2 - 3} = \tfrac{1}{-2} \cdot (-2) = 1$.
+      4. $f(0) = 10 \cdot 3 + 10 \cdot 8 + 5 \cdot 1 = 115 \equiv 5 \pmod{11}$.
+      5. Check: $f(X) = 5 + 2X + 3X^2$ gives $f(1) = 10$, $f(2) = 21 \equiv 10$, $f(3) = 38 \equiv 5$. A is a share value, and also what you get by taking $\lambda_2 = +3$ (a sign slip). C adds the share values without Lagrange coefficients ($25 \equiv 3$). D is the coefficient $\lambda_2$, not the secret.
+      6. So the answer is **B**.
+
+  - id: q082
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Parties hold degree-$t$ Shamir sharings of $x$ and $y$ with $t = 3$ and multiply their shares pointwise without re-sharing. What is the smallest number of parties $n$ for which the pointwise products still determine $xy$?
+    options:
+      - '4'
+      - '7'
+      - '6'
+      - '9'
+    answer: B
+    solution: |
+      1. The pointwise products lie on $f_x f_y$, a polynomial of degree $2t = 6$ with constant term $xy$.
+      2. A degree-6 polynomial needs $2t + 1 = 7$ points, so $n \ge 7$ (the lesson's condition $2t < n$).
+      3. A is $t + 1$, enough for the original sharings but not for the product. C gives only 6 points, one short. D is $3t$, more than needed.
+      4. The degree keeps doubling with more multiplications, which is why BGW re-shares to reduce it.
+      5. So the answer is **B**.
+
+  - id: q083
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      With a Beaver triple $([a], [b], [c])$, $c = ab$, the parties open $d = x - a$ and $e = y - b$. Which local computation gives a sharing of $xy$?
+    options:
+      - '$[z] = [c] + d[b] + e[a] + de$, with the public $de$ added by one party'
+      - '$[z] = [c] + d[a] + e[b] + de$'
+      - '$[z] = [c] + de$'
+      - '$[z] = d[b] + e[a]$'
+    answer: A
+    solution: |
+      1. Expand $c + db + ea + de = ab + (x - a)b + (y - b)a + (x - a)(y - b)$.
+      2. The $ab$ terms and the $xb$, $ya$ cross terms cancel, leaving $xy$.
+      3. B swaps $[a]$ and $[b]$, which does not cancel. C and D drop terms, so the result is not $xy$ in general.
+      4. So the answer is **A**.
+
+  - id: q084
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Modulo $p = 97$, shared values $x = 10$ and $y = 7$ are multiplied with the triple $a = 3$, $b = 5$, $c = 15$. Which values are opened, and what is $z = c + db + ea + de$?
+    options:
+      - '$d = 7$, $e = 2$, $z = 70$'
+      - '$d = 13$, $e = 12$, $z = 70$'
+      - '$d = 7$, $e = 2$, $z = 29$'
+      - '$d = 10$, $e = 7$, $z = 70$'
+    answer: A
+    solution: |
+      1. $d = x - a = 10 - 3 = 7$ and $e = y - b = 7 - 5 = 2$.
+      2. $z = 15 + 7 \cdot 5 + 2 \cdot 3 + 7 \cdot 2 = 15 + 35 + 6 + 14 = 70 = xy$.
+      3. B adds instead of subtracting the masks. C omits the public term $de = 14$ and the $ea$ term ($15 + 7 \cdot 2 = 29$). D opens $x$ and $y$ themselves, which would reveal the inputs.
+      4. So the answer is **A**.
+
+  - id: q085
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A buggy implementation uses the same Beaver triple for two multiplications. The opened values involving $[a]$ are $d_1 = x - a = 40$ and $d_2 = x' - a = 25$. What does an observer learn?
+    options:
+      - 'Nothing, because $a$ is uniformly random'
+      - '$x = 40$ and $x'' = 25$'
+      - '$x - x'' = 15$'
+      - '$x + x'' = 65$'
+    answer: C
+    solution: |
+      1. $d_1 - d_2 = (x - a) - (x' - a) = x - x'$, so $x - x' = 15$.
+      2. This is the two-time pad: a mask used twice cancels in the difference.
+      3. A holds only for single use. B would need $a = 0$. D adds, which does not cancel $a$.
+      4. So the answer is **C**.
+
+  - id: q086
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      With Beaver triples, all multiplications at the same depth open their masked values together. How many rounds of opening does it take to compute the product of 8 shared values with a balanced binary tree of multiplications?
+    options:
+      - '7'
+      - '1'
+      - '8'
+      - '3'
+    answer: D
+    solution: |
+      1. Round 1: 4 products of pairs. Round 2: 2 products of those. Round 3: the final product.
+      2. The multiplicative depth is $\log_2 8 = 3$, and the number of rounds equals the depth, not the number of multiplications.
+      3. A counts multiplications (a chain would need 7 rounds). B would need all products at depth 1, as in a dot product. C counts inputs.
+      4. So the answer is **D**.
+
+  - id: q087
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about 1-out-of-2 oblivious transfer are true? Select all that apply.
+    options:
+      - 'The receiver learns $m_c$ for its choice bit $c$ and nothing about $m_{1-c}$'
+      - 'The sender learns nothing about $c$'
+      - 'Oblivious transfer suffices for secure computation of any function (Kilian, 1988)'
+      - 'The sender learns which message the receiver obtained, but not its content'
+    answer: [A, B, C]
+    solution: |
+      1. A and B are the definition of 1-out-of-2 OT.
+      2. C: OT is complete for secure computation. True.
+      3. D contradicts B: learning which message was obtained is learning $c$.
+      4. So the answer is **A, B and C**.
+
+  - id: q088
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Run the lesson's "simplest OT" in the group $p = 23$, $q = 11$, $g = 4$. The sender picks $a = 3$ and sends $A = g^a$. The receiver has choice $c = 1$, picks $b = 5$ and sends $B = A \cdot g^b$. Which group element does the receiver use to derive its key, and which of the sender's keys does it match?
+    options:
+      - '18, matching $k_0$'
+      - '16, matching $k_0$'
+      - '9, matching $k_1$'
+      - '3, matching $k_1$'
+    answer: D
+    solution: |
+      1. $A = 4^3 \bmod 23 = 18$; $g^b = 4^5 \bmod 23 = 12$; $B = 18 \cdot 12 = 216 \equiv 9$.
+      2. The receiver computes $A^b = 18^5 \bmod 23 = 3$ (this is $g^{ab} = g^{15} = g^4 = 256 \equiv 3$).
+      3. The sender's $k_1$ element is $(B/A)^a = (g^b)^a = g^{15} \equiv 3$, the same. Its $k_0$ element is $B^a = 9^3 \bmod 23 = 16$, which the receiver cannot compute.
+      4. A is $A$ itself. B is the sender's $k_0$ element, which would require $g^{a(a+b)}$. C is the message $B$.
+      5. So the answer is **D**.
+
+  - id: q089
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      In Yao's garbled-circuit protocol as described in the lesson, which statements are true? Select all that apply.
+    options:
+      - 'The evaluator obtains the labels for its own input bits by oblivious transfer'
+      - 'The garbler sends the labels of its own input bits directly'
+      - 'The rows of each garbled table are shuffled so their position reveals nothing'
+      - 'The evaluator learns the bit value of every intermediate wire'
+      - 'Decoding information is given only for the output wires'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: OT hides the evaluator's inputs from the garbler. True.
+      2. B: the garbler knows its inputs and sends the matching labels; random labels do not reveal the bits. True.
+      3. C: the lesson's code shuffles `table`. True.
+      4. D is false: the evaluator holds one label per wire without knowing which bit it stands for.
+      5. E: only output labels are decoded. True.
+      6. So the answer is **A, B, C and E**.
+
+  - id: q090
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A circuit has $10^6$ AND gates and $3 \times 10^6$ XOR gates. With free-XOR and half-gates, communication is about 32 bytes per AND gate. About how much garbled-table data is sent?
+    options:
+      - 'about 128 MB'
+      - 'about 32 MB'
+      - 'about 64 MB'
+      - 'about 4 MB'
+    answer: B
+    solution: |
+      1. Free-XOR makes XOR gates cost nothing, so only the $10^6$ AND gates count.
+      2. $10^6 \times 32$ bytes $= 3.2 \times 10^7$ bytes $\approx 32$ MB.
+      3. A charges XOR gates too ($4 \times 10^6 \times 32$). C doubles the per-gate cost. D counts gates, not bytes.
+      4. So the answer is **B**.
+
+  - id: q091
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      In Feldman VSS over the group $p = 23$, $q = 11$, $g = 4$, the dealer's polynomial is $f(X) = 3 + 5X + 2X^2$ and it publishes $C_0 = 18$, $C_1 = 12$, $C_2 = 16$ ($C_k = g^{a_k}$). Party 2 checks its share $v$ with $g^{v} = C_0\, C_1^{2}\, C_2^{4} \bmod 23$. Which values of $v$ pass the check? Select all that apply.
+    options:
+      - '10'
+      - '21'
+      - '9'
+      - '3'
+    answer: [A, B]
+    solution: |
+      1. $f(2) = 3 + 10 + 8 = 21 \equiv 10 \pmod{11}$, the honest share.
+      2. The right side is $g^{a_0 + 2a_1 + 4a_2} = g^{f(2)}$. Since $g$ has order 11, $g^{21} = g^{10}$, so both 10 and 21 pass (they are the same element of $\mathbb{Z}_{11}$). Running the check confirms it.
+      3. 9 is a wrong share: $g^9 \ne g^{10}$, so the check fails and the dealer is caught.
+      4. 3 is the secret $a_0$, not party 2's share; it fails.
+      5. So the answer is **A and B**.
+
+  - id: q092
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Several companies plan a sealed-bid auction with MPC. Which concerns from the lesson apply? Select all that apply.
+    options:
+      - 'Semi-honest security may not suffice, because a bidder can benefit from deviating'
+      - 'Even a maliciously secure protocol cannot stop a bidder from entering a false bid; validity checks must be part of the function'
+      - 'The winning price is revealed by design, along with what it implies'
+      - 'If bids can exceed the modulus $p$, results wrap around silently'
+      - 'Using MPC means no input can ever be inferred from the output'
+    answer: [A, B, C, D]
+    solution: |
+      1. A: when deviation pays (auctions, negotiations), use malicious or covert security. Applies.
+      2. B: MPC computes $f$ on whatever input a party chooses; range checks belong inside $f$. Applies.
+      3. C: the output is revealed; MPC hides inputs, not outputs. Applies.
+      4. D: arithmetic overflow modulo $p$ is a listed mistake; choose $p$ larger than any intermediate value. Applies.
+      5. E is false: the output plus a party's own input can reveal others' inputs, as in the two-salary average.
+      6. So the answer is **A, B, C and D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Post-quantum cryptography
+  # ------------------------------------------------------------------
+  - id: q093
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which schemes are completely broken by Shor's algorithm on a large error-corrected quantum computer? Select all that apply.
+    options:
+      - 'DSA'
+      - 'ECDSA'
+      - 'AES-128'
+      - 'ML-KEM-768'
+      - 'X25519 key exchange'
+    answer: [A, B, E]
+    solution: |
+      1. Shor solves factoring and discrete logarithms in any cyclic group in polynomial time, so DSA (A), ECDSA (B) and X25519, an elliptic-curve Diffie–Hellman (E), are broken whatever the key size.
+      2. AES-128 (C) is only affected by Grover's square-root speed-up.
+      3. ML-KEM (D) rests on module-LWE, which is believed to resist quantum attacks.
+      4. So the answer is **A, B and E**.
+
+  - id: q094
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about Grover's algorithm and symmetric cryptography are true? Select all that apply.
+    options:
+      - 'Searching $2^{128}$ keys takes about $2^{64}$ quantum operations'
+      - 'Those operations must run sequentially on an error-corrected machine, so the attack is much harder than $2^{64}$ classical work'
+      - 'AES-256 is recommended where long-term security against quantum adversaries is needed'
+      - 'Doubling the key length does not help against Grover'
+    answer: [A, B, C]
+    solution: |
+      1. A: Grover searches $N$ items in about $\sqrt{N}$ steps. True.
+      2. B: the lesson stresses that the steps are sequential, which makes the attack far costlier in practice. True.
+      3. C: 256-bit keys leave about 128-bit quantum security. True.
+      4. D is false: doubling the key length is exactly the fix against Grover (it is against **Shor** that larger keys do not help).
+      5. So the answer is **A, B and C**.
+
+  - id: q095
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Data must stay secret for $x = 10$ years, migration takes $y = 5$ years, and a cryptographically relevant quantum computer is assumed in $z = 12$ years. What does Mosca's inequality say?
+    options:
+      - 'Safe, with a margin of 2 years'
+      - 'Safe, because $x < z$'
+      - 'Exposed for 3 years: start migrating now'
+      - 'Exposed for 15 years'
+    answer: C
+    solution: |
+      1. Compare $x + y = 15$ with $z = 12$: $x + y > z$, so data encrypted today is at risk.
+      2. The exposure is $15 - 12 = 3$ years.
+      3. A and B ignore the migration time $y$. D reports $x + y$, not the excess over $z$.
+      4. So the answer is **C**.
+
+  - id: q096
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Migration takes $y = 6$ years and the planning figure is $z = 15$ years. For which secrecy lifetimes $x$ does Mosca's inequality say the data is **not** exposed? Select all that apply.
+    options:
+      - '5 years'
+      - '8 years'
+      - '10 years'
+      - '25 years'
+    answer: [A, B]
+    solution: |
+      1. Not exposed means $x + y < z$, that is $x < 9$.
+      2. 5 years: $11 < 15$, a margin of 4. 8 years: $14 < 15$, a margin of 1.
+      3. 10 years: $16 > 15$, exposed for 1 year. 25 years: $31 > 15$, exposed for 16 years (the health-records case).
+      4. So the answer is **A and B**.
+
+  - id: q097
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about learning with errors (LWE) are true? Select all that apply.
+    options:
+      - 'Decision-LWE asks to distinguish $(A, As + e)$ from $(A, u)$ with $u$ uniform'
+      - 'Without the error $e$, the secret could be found by Gaussian elimination'
+      - 'Regev showed that average-case LWE is at least as hard as worst-case lattice problems for quantum algorithms'
+      - 'The best known attacks run in polynomial time in $n$, but with large constants'
+    answer: [A, B, C]
+    solution: |
+      1. A is the definition of decision-LWE.
+      2. B: $As = b$ modulo a prime is plain linear algebra; the noise is what makes it hard.
+      3. C: the worst-case to average-case reduction is a rare strength of LWE.
+      4. D is false: the best attacks (lattice reduction such as BKZ) take time exponential in $n$.
+      5. So the answer is **A, B and C**.
+
+  - id: q098
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A toy LWE instance has a ternary secret $s \in \{-1, 0, 1\}^{12}$. How many candidate secrets does a brute-force search try?
+    options:
+      - '144'
+      - '4,096'
+      - '531,441'
+      - '1,728'
+    answer: C
+    solution: |
+      1. Each of the 12 coordinates has 3 values, so there are $3^{12} = 531{,}441$ candidates.
+      2. A is $12^2$, D is $12^3$, and B is $2^{12}$ (binary secrets).
+      3. The count grows as $3^n$, which is why real schemes use $n$ in the hundreds.
+      4. So the answer is **C**.
+
+  - id: q099
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      In Regev decryption, $w = v - \langle u, s\rangle = r^{\top}e + \mu\lfloor q/2 \rfloor$, and $w$ is rounded to the nearer of $0$ and $q/2$. When is decryption guaranteed correct?
+    options:
+      - 'When $r^{\top}e = 0$ exactly'
+      - 'When $|r^{\top}e| < q/2$'
+      - 'When the secret $s$ is small'
+      - 'When $|r^{\top}e| < q/4$'
+    answer: D
+    solution: |
+      1. The values $0$ and $q/2$ are $q/2$ apart, so rounding is right when the noise moves $w$ by less than half that distance, $q/4$.
+      2. A is sufficient but far too strong; the noise is essentially never zero.
+      3. B lets $w$ land nearer the wrong value.
+      4. C is not needed for correctness in Regev's scheme.
+      5. So the answer is **D**.
+
+  - id: q100
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Regev encryption uses $m = 160$ samples with errors in $\{-2, \dots, 2\}$ and $r \in \{0, 1\}^m$. What is the smallest **prime** $q$ for which the worst-case bound guarantees correct decryption?
+    options:
+      - '1031'
+      - '1283'
+      - '641'
+      - '3329'
+    answer: B
+    solution: |
+      1. Worst case: $|r^{\top}e| \le 160 \times 2 = 320$.
+      2. Correctness needs $320 < q/4$, so $q > 1280$.
+      3. $1281 = 3 \cdot 7 \cdot 61$ and $1282$ is even, while $1283$ is prime, so $q = 1283$.
+      4. A is the lesson's answer for $m = 128$. C uses $q/2$ instead of $q/4$. D (ML-KEM's modulus) works but is not the smallest.
+      5. So the answer is **B**.
+
+  - id: q101
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      With $m = 200$, $r_i$ uniform in $\{0, 1\}$ and $e_i$ uniform in $\{-2, \dots, 2\}$, what is the typical size (standard deviation) of the decryption noise $r^{\top}e$?
+    options:
+      - 'about 400'
+      - 'about 200'
+      - 'about 14.1'
+      - 'about 20'
+    answer: C
+    solution: |
+      1. Each term $r_i e_i$ has mean 0 and variance $\Pr[r_i = 1]\,\mathbb{E}[e_i^2] = \tfrac12 \cdot \tfrac{4 + 1 + 0 + 1 + 4}{5} = \tfrac12 \cdot 2 = 1$.
+      2. The 200 terms are independent, so the variance is 200 and the standard deviation is $\sqrt{200} \approx 14.1$.
+      3. A is the worst case $2m$. B is the variance, not the standard deviation. D is $\sqrt{400}$, using variance 2 per term (forgetting that $r_i = 0$ half the time).
+      4. This is why designing for typical noise ($7.4\sigma \approx 105$ for failure about $2^{-40}$) allows a much smaller $q$ than the worst case.
+      5. So the answer is **C**.
+
+  - id: q102
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Decryption with $q = 3329$ outputs 1 exactly when $q/\!/4 < w < 3q/\!/4$, that is $832 < w < 2496$. Which values of $w$ decrypt to 1? Select all that apply.
+    options:
+      - '900'
+      - '2400'
+      - '3000'
+      - '100'
+      - '1664'
+    answer: [A, B, E]
+    solution: |
+      1. 900, 2400 and 1664 lie strictly between 832 and 2496, so they decode to 1 (they are near $q/2 \approx 1664$).
+      2. 100 is near 0, so it decodes to 0.
+      3. 3000 is near $q \equiv 0$ (it is $-329$ modulo 3329), so it also decodes to 0, a value that a careless "compare with $q/2$" test would get wrong.
+      4. So the answer is **A, B and E**.
+
+  - id: q103
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      In $\mathbb{Z}_{17}[x]/(x^4 + 1)$, compute $(1 + x^3)(x + x^2)$. Give the coefficient list from degree 0 to degree 3.
+    options:
+      - '`[1, 1, 1, 1]`'
+      - '`[16, 0, 1, 0]`'
+      - '`[1, 0, 1, 0]`'
+      - '`[0, 1, 1, 0]`'
+    answer: B
+    solution: |
+      1. The ordinary product is $x + x^2 + x^4 + x^5$.
+      2. In this ring $x^4 = -1$, so $x^4 \to -1$ and $x^5 = x \cdot x^4 \to -x$.
+      3. The sum is $x + x^2 - 1 - x = -1 + x^2$, and $-1 \equiv 16 \pmod{17}$: `[16, 0, 1, 0]` (the lesson's `polymul` gives the same).
+      4. A wraps around without the minus sign (cyclic, not negacyclic). C gets the sign of the constant wrong. D ignores the terms of degree 4 and 5.
+      5. So the answer is **B**.
+
+  - id: q104
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      ML-KEM uses module-LWE over $R_q = \mathbb{Z}_q[x]/(x^n + 1)$. Which parameters does **ML-KEM-768** use?
+    options:
+      - '$n = 256$, $q = 3329$, module rank $k = 3$'
+      - '$n = 768$, $q = 3329$, $k = 1$'
+      - '$n = 256$, $q = 7681$, $k = 3$'
+      - '$n = 256$, $q = 3329$, $k = 4$'
+    answer: A
+    solution: |
+      1. All ML-KEM levels use $n = 256$ and $q = 3329$; the rank $k = 2, 3, 4$ gives ML-KEM-512, -768 and -1024. The level name is $256k$.
+      2. ML-KEM-768 therefore has $k = 3$.
+      3. B mistakes the name for the ring degree. C uses a wrong modulus. D is ML-KEM-1024.
+      4. So the answer is **A**.
+
+  - id: q105
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about how ML-KEM is built from the lattice encryption scheme are true? Select all that apply.
+    options:
+      - 'It is a KEM: encapsulation outputs a ciphertext and a random shared key, which then keys a symmetric cipher'
+      - 'The Fujisaki–Okamoto transform derives the encryption randomness from the message with a hash'
+      - 'Decapsulation re-encrypts and, if the ciphertext does not match, returns a pseudorandom key (implicit rejection)'
+      - 'The Fujisaki–Okamoto transform makes decryption failures impossible'
+      - 'Without the transform, an attacker who observes decryption results or failures on modified ciphertexts can recover the secret'
+    answer: [A, B, C, E]
+    solution: |
+      1. A, B and C describe the KEM interface and the FO transform with implicit rejection.
+      2. E is the reason for the transform: the plain scheme is only IND-CPA secure.
+      3. D is false: failures remain possible (about $2^{-139}$ to $2^{-174}$); parameters make them too rare to exploit, and the FO transform gives IND-CCA security in the random oracle model.
+      4. So the answer is **A, B, C and E**.
+
+  - id: q106
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A Lamport one-time signature uses a 160-bit digest and a hash with 20-byte outputs, with 20-byte secret values. What are the sizes of the public key and of a signature?
+    options:
+      - 'Public key 3,200 bytes, signature 3,200 bytes'
+      - 'Public key 6,400 bytes, signature 6,400 bytes'
+      - 'Public key 640 bytes, signature 320 bytes'
+      - 'Public key 6,400 bytes, signature 3,200 bytes'
+    answer: D
+    solution: |
+      1. The public key holds two hashes per digest bit: $2 \times 160 \times 20 = 6{,}400$ bytes.
+      2. A signature reveals one secret per bit: $160 \times 20 = 3{,}200$ bytes.
+      3. A forgets the factor 2 in the public key. B adds it to the signature as well. C counts bits instead of bytes per value.
+      4. So the answer is **D**.
+
+  - id: q107
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A Lamport key with a 16-bit toy digest has signed two messages whose digests differ in exactly 6 bit positions. How many digests in total (including the two already signed) can a forger now sign?
+    options:
+      - '64'
+      - '6'
+      - '2'
+      - '1024'
+    answer: A
+    solution: |
+      1. In the 10 positions where the two digests agree, only one secret of each pair is known, so a forged digest must keep those bits.
+      2. In the 6 positions where they differ, both secrets are revealed, so each bit can be chosen freely.
+      3. That gives $2^6 = 64$ signable digests, 62 of them new.
+      4. B counts positions. C counts only the signed digests. D is $2^{10}$, counting the agreeing positions instead of the differing ones.
+      5. So the answer is **A**.
+
+  - id: q108
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A Merkle tree combines $1024$ one-time public keys. How many sibling hashes are in the authentication path of a signature?
+    options:
+      - '1024'
+      - '10'
+      - '512'
+      - '11'
+    answer: B
+    solution: |
+      1. $1024 = 2^{10}$ leaves give a tree of height $h = 10$.
+      2. The path holds one sibling per level below the root: 10 hashes.
+      3. A is the number of leaves, C the number of sibling pairs at the bottom level, D counts the levels including the root.
+      4. So the answer is **B**.
+
+  - id: q109
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about hash-based signatures are true? Select all that apply.
+    options:
+      - 'XMSS and LMS are stateful: the signer must never reuse a leaf'
+      - 'Restoring a stateful signer from a backup can make it reuse one-time keys and enable forgeries'
+      - 'SLH-DSA is stateless: it selects a leaf of a huge hyper-tree pseudorandomly from the message'
+      - 'SLH-DSA signatures are larger than ML-DSA signatures (kilobytes, from about 8 KB upward)'
+      - 'SLH-DSA''s security rests on the hardness of module-LWE'
+    answer: [A, B, C, D]
+    solution: |
+      1. A and B: the counter of used leaves is state, and a rolled-back counter reuses one-time keys.
+      2. C: SLH-DSA (SPHINCS+) removes the state and tolerates rare leaf collisions with few-time keys.
+      3. D: the table lists 7,856 bytes for SLH-DSA-128s against 3,309 for ML-DSA-65.
+      4. E is false: SLH-DSA needs only a hash function, the most conservative assumption.
+      5. So the answer is **A, B, C and D**.
+
+  - id: q110
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which pieces of migration advice from the lesson are correct? Select all that apply.
+    options:
+      - 'Use hybrid key exchange (for example X25519 with ML-KEM-768), deriving the key from both secrets, so it is secure if either component is'
+      - 'Migrate key exchange before signatures, because of harvest now, decrypt later'
+      - 'Doubling RSA and elliptic-curve key sizes is an adequate stopgap against Shor'
+      - 'Check post-quantum code for side channels: KyberSlash came from a secret-dependent division by $q$'
+      - 'Build crypto agility so that algorithms can be replaced without redesigning protocols'
+    answer: [A, B, D, E]
+    solution: |
+      1. A: hybrids hedge against a SIKE-style classical break of the new scheme and against bugs in new code.
+      2. B: recorded key exchanges can be decrypted later, while a future forged signature cannot change a past verification.
+      3. C is false: Shor runs in polynomial time, so larger keys only delay it slightly; the algorithm must be replaced.
+      4. D: the KyberSlash timing leaks were fixed with constant-time reductions, lesson 1's discipline applied to new code.
+      5. E: many systems found RSA hard-coded in dozens of places; agility avoids repeating that.
+      6. So the answer is **A, B, D and E**.

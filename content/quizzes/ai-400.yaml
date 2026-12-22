@@ -1,0 +1,2336 @@
+module: ai-400
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Probabilistic models and graphical models
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In Bayes' rule, $p(\boldsymbol\theta \mid \mathcal D) = p(\mathcal D \mid \boldsymbol\theta)\,p(\boldsymbol\theta)/p(\mathcal D)$, which term is the **evidence**, and what is it used for?
+    options:
+      - '$p(\boldsymbol\theta)$: what you believed about the parameters before seeing the data'
+      - '$p(\mathcal D)$: the normalising constant, which also scores whole models against each other'
+      - '$p(\mathcal D \mid \boldsymbol\theta)$: how probable the data would be for each parameter value'
+      - '$p(\boldsymbol\theta \mid \mathcal D)$: your updated belief after the data'
+    answer: B
+    solution: |
+      1. The evidence (also called the marginal likelihood) is the denominator $p(\mathcal D) = \int p(\mathcal D \mid \boldsymbol\theta)p(\boldsymbol\theta)\,d\boldsymbol\theta$.
+      2. It makes the posterior integrate to 1, and, as the lesson says, it becomes a score for comparing whole models (the Bayesian Occam's razor).
+      3. A is the **prior**, not the evidence.
+      4. C is the **likelihood**: a function of $\boldsymbol\theta$ for fixed data.
+      5. D is the **posterior**, the result of the calculation.
+      6. So the answer is **B**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A synthesis recipe has unknown success probability $\theta$ with prior $\mathrm{Beta}(2, 2)$. It succeeds in 5 of 8 attempts. What is the posterior predictive probability that the next attempt succeeds?
+    options:
+      - '$5/8 = 0.625$'
+      - '$0.600$'
+      - '$7/12 \approx 0.583$'
+      - '$0.5$'
+    answer: C
+    solution: |
+      1. Beta is conjugate to the Bernoulli likelihood: successes add to $a$ and failures to $b$.
+      2. Posterior: $\mathrm{Beta}(2 + 5,\ 2 + 3) = \mathrm{Beta}(7, 5)$.
+      3. The predictive probability of success is the posterior mean, $a'/(a' + b') = 7/12 \approx 0.583$.
+      4. A is the maximum-likelihood estimate $k/n$, which ignores the prior and the uncertainty in $\theta$.
+      5. B is the posterior **mode** $(a' - 1)/(a' + b' - 2) = 6/10$, the MAP value, not the predictive probability.
+      6. D is the prior mean, as if the data had been ignored.
+      7. So the answer is **C**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about maximum likelihood (MLE), maximum a posteriori (MAP) and fully Bayesian prediction are true? Select all that apply.
+    options:
+      - 'Ridge regression is a MAP estimate with a Gaussian prior on the weights'
+      - 'MAP predictions carry parameter uncertainty, because a prior was used'
+      - 'The fully Bayesian prediction averages $p(y_* \mid x_*, \boldsymbol\theta)$ over the posterior'
+      - 'MLE and MAP predictions tend to be overconfident where data are scarce'
+      - 'The fully Bayesian approach predicts with the single $\boldsymbol\theta$ of highest posterior density'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: the lesson recalls that ridge regression is MAP with a Gaussian prior (ai-201 lesson 4).
+      2. B is false: MAP adds a prior but still predicts with one parameter value, so it reports no parameter uncertainty.
+      3. C is true: that is the posterior predictive integral $\int p(y_* \mid x_*, \boldsymbol\theta)p(\boldsymbol\theta \mid \mathcal D)\,d\boldsymbol\theta$.
+      4. D is true: both throw away the uncertainty in $\boldsymbol\theta$, which matters most where data are scarce.
+      5. E is false: predicting with the highest-density value is MAP; the fully Bayesian approach keeps the whole posterior.
+      6. So the answer is **A, C, D**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A Bayesian network over five binary variables has these parents: $A$ and $B$ have none, $C$ has parents $A, B$; $D$ has parent $C$; $E$ has parents $C, D$. How many numbers specify all its conditional probability tables?
+    options:
+      - '12'
+      - '31'
+      - '10'
+      - '32'
+    answer: A
+    solution: |
+      1. A binary node with $k$ binary parents needs one probability per parent configuration: $2^k$ numbers.
+      2. $A$: $2^0 = 1$. $B$: $1$. $C$: $2^2 = 4$. $D$: $2^1 = 2$. $E$: $2^2 = 4$.
+      3. Total: $1 + 1 + 4 + 2 + 4 = 12$.
+      4. B is the unstructured joint table, $2^5 - 1 = 31$.
+      5. C is the wafer network of the lesson, where the last node has one parent, not two.
+      6. D is $2^5$, the number of joint states, forgetting that the probabilities sum to 1 and ignoring the graph.
+      7. So the answer is **A**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      In Bayesian linear regression with prior $\mathbf w \sim \mathcal N(\mathbf 0, \alpha^{-1}I)$ and noise precision $\beta$, which statements are true? Select all that apply.
+    options:
+      - 'The posterior over $\mathbf w$ is Gaussian, because the log posterior is quadratic in $\mathbf w$'
+      - 'The posterior mean equals ridge regression with $\lambda = \alpha/\beta$'
+      - 'The posterior covariance $S_N$ depends on the observed targets $\mathbf y$'
+      - 'The predictive variance is $\beta^{-1} + \boldsymbol\phi_*^\top S_N\boldsymbol\phi_*$'
+      - 'Adding a new data point can make the posterior covariance larger'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: likelihood times prior gives a log density quadratic in $\mathbf w$, and completing the square gives a Gaussian.
+      2. B is true: $\mathbf m_N = (\Phi^\top\Phi + \frac{\alpha}{\beta}I)^{-1}\Phi^\top\mathbf y$, the ridge solution with $\lambda = \alpha/\beta$.
+      3. C is false: $S_N^{-1} = \alpha I + \beta\Phi^\top\Phi$ involves only the inputs through $\Phi$, never $\mathbf y$.
+      4. D is true: noise variance plus the parameter-uncertainty term.
+      5. E is false: a new point adds $\beta\boldsymbol\phi\boldsymbol\phi^\top$, a positive semidefinite matrix, to the precision, so the covariance can only shrink or stay the same.
+      6. So the answer is **A, B, D**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Three variables form one of the patterns chain $A \to B \to C$, fork $A \leftarrow B \to C$ or collider $A \to B \leftarrow C$. In which pattern are $A$ and $C$ independent **marginally** but **dependent** once $B$ is observed?
+    options:
+      - 'The chain'
+      - 'The fork'
+      - 'Both the chain and the fork'
+      - 'The collider'
+    answer: D
+    solution: |
+      1. In a chain or a fork, $A$ and $C$ are connected through $B$ and are marginally dependent; observing $B$ blocks the path and makes them independent.
+      2. In a collider, the path through $B$ is blocked while $B$ is unobserved, so $A$ and $C$ are marginally independent.
+      3. Observing $B$ (or a descendant) unblocks the collider: the two causes now compete to explain $B$. This is explaining away.
+      4. A, B and C describe the opposite behaviour.
+      5. So the answer is **D**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A Bayesian network has edges $F \to A$, $A \to C$, $B \to C$, $C \to E$, $D \to E$. What is the **Markov blanket** of $C$?
+    options:
+      - '$\{A, B, E\}$'
+      - '$\{A, B, D, E\}$'
+      - '$\{A, B, D, E, F\}$'
+      - '$\{E\}$'
+    answer: B
+    solution: |
+      1. The Markov blanket of a node is its parents, its children and its children's other parents.
+      2. Parents of $C$: $A$ and $B$. Children of $C$: $E$. Other parents of $E$: $D$.
+      3. So the blanket is $\{A, B, D, E\}$.
+      4. A forgets the co-parent $D$: observing $E$ makes $D$ informative about $C$ (explaining away).
+      5. C adds $F$, a grandparent, which is shielded from $C$ once $A$ is known.
+      6. D keeps only the child.
+      7. So the answer is **B**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Bayesian linear regression with one feature $\phi(x) = x$ (no intercept), $\alpha = 1$, $\beta = 4$ and data $(x, y) = (1, 1), (2, 3)$. What are the posterior precision $S_N^{-1}$ and mean $m_N$?
+    options:
+      - '$S_N^{-1} = 5$, $m_N = 7/5$'
+      - '$S_N^{-1} = 21$, $m_N = 7/5$'
+      - '$S_N^{-1} = 20$, $m_N = 7/5$'
+      - '$S_N^{-1} = 21$, $m_N = 4/3$'
+    answer: D
+    solution: |
+      1. $\Phi^\top\Phi = 1^2 + 2^2 = 5$ and $\Phi^\top\mathbf y = 1 \cdot 1 + 2 \cdot 3 = 7$.
+      2. $S_N^{-1} = \alpha + \beta\Phi^\top\Phi = 1 + 4 \times 5 = 21$.
+      3. $m_N = \beta S_N\Phi^\top\mathbf y = 4 \times 7/21 = 28/21 = 4/3$.
+      4. Check with ridge: $7/(5 + \alpha/\beta) = 7/5.25 = 4/3$.
+      5. A is ordinary least squares ($7/5$) with the precision of the data alone, ignoring $\alpha$ and $\beta$.
+      6. B gets the precision right but reports the least-squares mean; the prior shrinks the slope towards 0.
+      7. C forgets the prior precision $\alpha$.
+      8. So the answer is **D**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Continue the previous model ($\phi(x) = x$, $\alpha = 1$, $\beta = 4$, $S_N^{-1} = 21$, $m_N = 4/3$). What is the posterior predictive distribution of a new **measurement** $y_*$ at $x_* = 3$?
+    options:
+      - 'Mean $4$, variance $1/4 + 9/21 \approx 0.679$'
+      - 'Mean $4$, variance $9/21 \approx 0.429$'
+      - 'Mean $4.2$, variance $0.25$'
+      - 'Mean $4$, variance $0.25$'
+    answer: A
+    solution: |
+      1. Predictive mean: $m_N\phi_* = (4/3) \times 3 = 4$.
+      2. Parameter term: $\phi_* S_N \phi_* = 9/21 \approx 0.429$.
+      3. Noise term: $\beta^{-1} = 1/4$.
+      4. Predictive variance: $0.25 + 0.429 \approx 0.679$.
+      5. B is the variance of the **fitted line** at $x_* = 3$; a new measurement also carries the noise (the lesson's first common mistake).
+      6. C uses the least-squares slope $7/5$ and drops the parameter uncertainty.
+      7. D keeps only the noise, as if the slope were known exactly.
+      8. So the answer is **A**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's wafer network, $P(C{=}1) = 0.1$, $P(A{=}1) = 0.3$ and $P(D{=}1 \mid C, A)$ is $0.02, 0.40, 0.60, 0.90$ for $(C, A) = (0,0), (0,1), (1,0), (1,1)$. What is the marginal probability of defects, $P(D{=}1)$?
+    options:
+      - '$0.48$'
+      - '$0.0126$'
+      - '$0.1896$'
+      - '$0.10$'
+    answer: C
+    solution: |
+      1. Sum rule over the parents: $P(D{=}1) = \sum_{c, a} P(c)P(a)P(D{=}1 \mid c, a)$, using $C \perp A$.
+      2. $(0,0)$: $0.9 \times 0.7 \times 0.02 = 0.0126$.
+      3. $(0,1)$: $0.9 \times 0.3 \times 0.40 = 0.108$.
+      4. $(1,0)$: $0.1 \times 0.7 \times 0.60 = 0.042$.
+      5. $(1,1)$: $0.1 \times 0.3 \times 0.90 = 0.027$.
+      6. Sum: $0.0126 + 0.108 + 0.042 + 0.027 = 0.1896$.
+      7. A averages the four table entries equally, ignoring how probable each parent configuration is.
+      8. B keeps only the first term. D is $P(C{=}1)$, not $P(D{=}1)$.
+      9. So the answer is **C**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      A DAG has edges $A \to B$, $B \to C$, $A \to D$, $C \to E$, $D \to E$. Which conditional independences does d-separation guarantee? Select all that apply.
+    options:
+      - '$B \perp D \mid A$'
+      - '$C \perp D \mid \{A, E\}$'
+      - '$A \perp E \mid \{C, D\}$'
+      - '$B \perp D$ (nothing observed)'
+      - '$C \perp D \mid A$'
+    answer: [A, C, E]
+    solution: |
+      1. The paths between $B$ and $D$ are $B \leftarrow A \to D$ (fork at $A$) and $B \to C \to E \leftarrow D$ (collider at $E$).
+      2. A: given $A$ the fork is blocked; $E$ is unobserved with no observed descendants, so the collider blocks the other path. True.
+      3. B: paths between $C$ and $D$ are $C \leftarrow B \leftarrow A \to D$ (blocked by $A$) and $C \to E \leftarrow D$; observing the collider $E$ opens it. False.
+      4. C: the paths from $A$ to $E$ are $A \to B \to C \to E$ (chain, blocked by $C$) and $A \to D \to E$ (chain, blocked by $D$). True.
+      5. D: with nothing observed the fork $B \leftarrow A \to D$ is open. False.
+      6. E: as in B, but $E$ is not observed, so the collider path stays blocked and $A$ blocks the other. True.
+      7. All five were checked with the ancestral moral graph test from the lesson's exercise.
+      8. So the answer is **A, C, E**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      In the wafer network $C \to D \leftarrow A$, $D \to M$, $D \to L$ (contamination, short anneal, defects, low mobility, dim photoluminescence), which independences hold? Select all that apply.
+    options:
+      - '$C \perp A \mid M$'
+      - '$M \perp L \mid D$'
+      - '$C \perp L \mid D$'
+      - '$C \perp M$ (nothing observed)'
+      - '$C \perp A$ (nothing observed)'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: $M$ is a descendant of the collider $D$, and observing a descendant of a collider unblocks it, so the causes become dependent.
+      2. B is true: $M \leftarrow D \to L$ is a fork, blocked by observing $D$.
+      3. C is true: $C \to D \to L$ is a chain, blocked by $D$.
+      4. D is false: the chain $C \to D \to M$ is open when nothing is observed; contamination makes low mobility more likely.
+      5. E is true: the only path is through the collider $D$, which is unobserved with no observed descendants.
+      6. So the answer is **B, C, E**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A faulty sensor $F$ and an overheating event $H$ are independent, each with prior probability 0.1. The alarm $A$ sounds exactly when at least one of them occurs. What are $P(H{=}1 \mid A{=}1)$ and $P(H{=}1 \mid A{=}1, F{=}1)$?
+    options:
+      - '$0.526$ and $0.526$'
+      - '$0.526$ and $0.100$'
+      - '$0.500$ and $0.100$'
+      - '$0.190$ and $0.100$'
+    answer: B
+    solution: |
+      1. $P(A{=}1) = 1 - P(F{=}0)P(H{=}0) = 1 - 0.81 = 0.19$.
+      2. $H{=}1$ always sounds the alarm, so $P(H{=}1, A{=}1) = 0.1$ and $P(H{=}1 \mid A{=}1) = 0.1/0.19 \approx 0.526$.
+      3. Given $F{=}1$ the alarm is already explained, so $A$ carries no more information about $H$: $P(H{=}1 \mid A{=}1, F{=}1) = P(H{=}1) = 0.1$.
+      4. Formally: $P(H{=}1, F{=}1, A{=}1) = 0.01$ and $P(F{=}1, A{=}1) = 0.1$, ratio $0.1$.
+      5. A ignores explaining away: learning about one cause changes the probability of the other once the common effect is observed.
+      6. C treats the two causes as equally likely given the alarm, forgetting that both can be present.
+      7. D reports $P(A{=}1)$ in place of the posterior.
+      8. So the answer is **B**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      Bayesian linear regression with features $\boldsymbol\phi(x) = (1, x)$, $\alpha = 0.5$, $\beta = 10$. **Before seeing any targets**, the model says $\mathbf y \sim \mathcal N(\mathbf 0, \alpha^{-1}\Phi\Phi^\top + \beta^{-1}I)$. For inputs $x_1 = 1$ and $x_2 = 2$, what is $\mathrm{cov}(y_1, y_2)$?
+    options:
+      - '$0$, because the noise is independent'
+      - '$6.1$'
+      - '$6$'
+      - '$1.5$'
+    answer: C
+    solution: |
+      1. $\boldsymbol\phi(1) = (1, 1)$ and $\boldsymbol\phi(2) = (1, 2)$, so $\boldsymbol\phi(1)^\top\boldsymbol\phi(2) = 1 + 2 = 3$.
+      2. The off-diagonal entry of $\alpha^{-1}\Phi\Phi^\top$ is $3/0.5 = 6$.
+      3. The noise term $\beta^{-1}I$ is diagonal, so it adds to the variances ($\mathrm{var}(y_1) = 2/0.5 + 0.1 = 4.1$) but not to the covariance.
+      4. A is wrong: the targets share the same random weights, which correlates them even though the noise is independent.
+      5. B adds the noise variance $0.1$ to an off-diagonal entry.
+      6. D multiplies by $\alpha$ instead of dividing (using the precision as a variance).
+      7. So the answer is **C**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements comparing directed models (Bayesian networks) and undirected models (Markov random fields) are true? Select all that apply.
+    options:
+      - 'A Bayesian network''s factors are normalised conditionals, so its joint needs no partition function'
+      - 'An MRF on the 4-cycle $A - B - C - D - A$ encodes $A \perp C \mid \{B, D\}$ and $B \perp D \mid \{A, C\}$, which no DAG on these four variables encodes exactly'
+      - 'In an MRF, $X \perp Y \mid Z$ holds when every path from $X$ to $Y$ passes through $Z$'
+      - 'An MRF can encode two causes that are independent marginally but dependent given their common effect'
+      - 'Ancestral sampling draws exact samples from the Ising model'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: a product of conditionals in topological order already sums to 1; the normaliser is 1 automatically.
+      2. B is true: this is the "cycles of mutual influence, such as a 4-cycle" row of the lesson's table. Any DAG on the cycle must contain a collider or break one of the two independences.
+      3. C is true: separation in an MRF is plain graph separation.
+      4. D is false: that is the collider pattern, which needs arrow directions. Any undirected graph connecting each cause to the effect leaves a path between the causes when nothing is observed, so it cannot assert their marginal independence.
+      5. E is false: an MRF has no topological order of normalised conditionals to sample from; the Ising model needs MCMC (lesson 3).
+      6. So the answer is **A, B, C**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      In the lesson's resistivity example, six points between 300 K and 400 K were extrapolated to 900 K with a straight-line and a quadratic Bayesian model. Which conclusions are correct? Select all that apply.
+    options:
+      - 'The straight line''s predictive standard deviation is larger at 900 K than at 400 K mainly because the slope''s uncertainty is multiplied by $t = 6$'
+      - 'The quadratic model''s wider error bar at 900 K shows that it is the worse model for these six points'
+      - 'The evidence $p(\mathbf y)$ penalises a model that could have explained many different datasets, even when it fits the observed one well'
+      - 'Adding more measurements between 300 K and 400 K shrinks the predictive variance at 900 K towards $\beta^{-1}$, but never below it'
+      - 'With a Gaussian prior and Gaussian noise, the posterior mean of the weights differs from their MAP estimate'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: with features $(1, t)$ the parameter variance at $t$ is $\mathrm{var}(w_0) + 2t\,\mathrm{cov} + t^2\mathrm{var}(w_1)$, dominated by the slope term at $t = 6$.
+      2. B is false: both models fit the six points about equally well. A wide error bar is honest uncertainty about an unconstrained curvature, not a bad fit; models are compared by their evidence.
+      3. C is true: this is the Bayesian Occam's razor. A flexible model spreads its probability over many datasets, so it gives the observed one less.
+      4. D is true: more data drive $S_N$ towards 0 (the slope becomes known precisely), but the noise term $\beta^{-1}$ never changes.
+      5. E is false: the posterior is Gaussian, and for a Gaussian the mean and the mode coincide; that is why the posterior mean equals ridge regression.
+      6. So the answer is **A, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Exact inference
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A chain $x_1 \to x_2 \to \dots \to x_{50}$ has 50 variables, each with $k = 10$ values. Roughly how much work does variable elimination need to compute $p(x_{50})$, compared with enumerating the joint?
+    options:
+      - '$O(nk^2)$, about $5 \times 10^3$ operations, against about $10^{50}$ for enumeration'
+      - '$O(k^n)$, about $10^{50}$, the same as enumeration'
+      - '$O(n^2k)$, about $2.5 \times 10^4$ operations'
+      - '$O(nk)$, about 500 operations'
+    answer: A
+    solution: |
+      1. Each elimination multiplies a message over one variable (length $k$) by a pairwise $k \times k$ factor and sums: about $k^2 = 100$ operations.
+      2. There are $n - 1 = 49$ such steps, so about $50 \times 100 = 5{,}000$ operations: $O(nk^2)$.
+      3. Enumeration sums over all $k^n = 10^{50}$ configurations.
+      4. B is enumeration, which the distributive law avoids.
+      5. C swaps the roles of $n$ and $k$.
+      6. D would need factors over single variables only; each step really touches a $k \times k$ table.
+      7. So the answer is **A**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about variable elimination, elimination orders and treewidth are true? Select all that apply.
+    options:
+      - 'Eliminating a variable connects all its neighbours, because they now share the new factor'
+      - 'Trees have treewidth 1, so exact inference on them is cheap'
+      - 'A different elimination order can change the marginal that is computed, not only the cost'
+      - 'An $L \times L$ grid has treewidth $L$, so exact inference on a $1000 \times 1000$ Ising model is hopeless'
+      - 'The best elimination order is found exactly and cheaply by sorting the variables by degree'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the product of the factors that mention $v$, with $v$ summed out, is a factor over all of $v$'s neighbours.
+      2. B is true: on a tree some order never creates a factor over more than 2 variables.
+      3. C is false: every order computes the same exact sum; only the sizes of the intermediate factors change.
+      4. D is true: the cost per step grows like $2^L$, fine for $L = 20$ but not for $L = 1000$.
+      5. E is false: finding the best order is NP-hard; min-degree and min-fill are greedy heuristics.
+      6. So the answer is **A, B, D**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which descriptions of the standard inference queries are correct? Select all that apply.
+    options:
+      - 'Finding the single most probable blinking sequence of a quantum dot is a MAP (most probable explanation) query'
+      - 'Computing $p(\mathbf e)$ of all the observed data is the evidence query'
+      - 'A marginal sums the joint over every variable except the one of interest'
+      - 'A conditional query maximises the joint over the hidden variables'
+      - 'All these queries take $O(n)$ work on any graph, by the distributive law'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the most probable configuration of the hidden variables given the evidence is the MAP query.
+      2. B is true: the evidence (likelihood) sums out every unobserved variable.
+      3. C is true: $p(x_i) = \sum_{\mathbf x_{\setminus i}} p(\mathbf x)$.
+      4. D is false: a conditional is a ratio of sums, $p(x_i, \mathbf e)/p(\mathbf e)$; maximising is the MAP query.
+      5. E is false: the distributive law helps only when the graph has small treewidth; in general these queries are #P-hard (or NP-hard for MAP).
+      6. So the answer is **A, B, C**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      In the forward-backward algorithm for an HMM, what does the unscaled forward message $\alpha_t(k)$ equal?
+    options:
+      - '$p(z_t = k \mid x_{1:T})$'
+      - '$p(x_{t+1:T} \mid z_t = k)$'
+      - '$p(x_{1:t-1}, z_t = k)$'
+      - '$p(x_{1:t}, z_t = k)$'
+    answer: D
+    solution: |
+      1. The recursion $\alpha_t(k) = B_k(x_t)\sum_j\alpha_{t-1}(j)A_{jk}$ multiplies in the emission at time $t$.
+      2. So $\alpha_t(k)$ is the joint probability of all observations up to and **including** $x_t$ and of being in state $k$ at time $t$.
+      3. A is the posterior marginal, proportional to $\alpha_t(k)\beta_t(k)$.
+      4. B is the backward message $\beta_t(k)$.
+      5. C leaves out $x_t$, the convention error the lesson warns about (counting an emission twice or not at all).
+      6. So the answer is **D**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Let $(\mathbf a, \mathbf b)$ be jointly Gaussian with blocks $\boldsymbol\mu_a, \boldsymbol\mu_b, \Sigma_{aa}, \Sigma_{ab}, \Sigma_{bb}$. Which statements are true? Select all that apply.
+    options:
+      - 'The marginal of $\mathbf a$ is $\mathcal N(\boldsymbol\mu_a, \Sigma_{aa})$: just read off the blocks'
+      - 'Marginalising out $\mathbf b$ requires inverting $\Sigma_{bb}$'
+      - 'The conditional mean of $\mathbf a$ given $\mathbf b$ is an affine function of $\mathbf b$'
+      - 'Observing a value of $\mathbf b$ far from $\boldsymbol\mu_b$ increases the conditional variance of $\mathbf a$'
+      - 'Conditioning on $\mathbf b$ never increases the variance of a component of $\mathbf a$'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: marginalising a Gaussian is free.
+      2. B is false: only conditioning needs a solve with $\Sigma_{bb}$.
+      3. C is true: $\boldsymbol\mu_a + \Sigma_{ab}\Sigma_{bb}^{-1}(\mathbf b - \boldsymbol\mu_b)$ is affine in $\mathbf b$.
+      4. D is false: the conditional covariance $\Sigma_{aa} - \Sigma_{ab}\Sigma_{bb}^{-1}\Sigma_{ba}$ does not involve the observed value at all; a surprising $\mathbf b$ moves the mean only.
+      5. E is true: the subtracted matrix is positive semidefinite, so every diagonal entry can only shrink.
+      6. So the answer is **A, C, E**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A two-component 1D Gaussian mixture has $\pi = (0.5, 0.5)$, means $\mu_1 = 0$, $\mu_2 = 2$ and both standard deviations 1. In the E-step of EM, what is the responsibility of component 1 for the point $x = 1.5$?
+    options:
+      - '$0.731$'
+      - '$1/(1 + e) \approx 0.269$'
+      - '$0.5$'
+      - '$0.130$'
+    answer: B
+    solution: |
+      1. $r_1 = \pi_1\mathcal N(1.5; 0, 1)/\big(\pi_1\mathcal N(1.5; 0, 1) + \pi_2\mathcal N(1.5; 2, 1)\big)$.
+      2. The weights and normalising constants are equal and cancel: $r_1 = e^{-1.5^2/2}/(e^{-1.5^2/2} + e^{-0.5^2/2}) = e^{-1.125}/(e^{-1.125} + e^{-0.125})$.
+      3. Divide through by $e^{-1.125}$: $r_1 = 1/(1 + e^{1}) \approx 0.269$.
+      4. A is the responsibility of component 2, which is nearer.
+      5. C ignores the data and returns the prior weight.
+      6. D is the density $\mathcal N(1.5; 0, 1) \approx 0.130$, not normalised over components.
+      7. So the answer is **B**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which identifications of algorithms are correct? Select all that apply.
+    options:
+      - 'The forward-backward algorithm is sum-product on the HMM chain'
+      - 'The Viterbi algorithm is max-product on the chain, usually run in log space'
+      - 'Baum-Welch is EM whose E-step is the forward-backward algorithm'
+      - 'Viterbi returns the posterior marginal $p(z_t \mid \mathbf x)$ for each time step'
+      - 'The Kalman smoother is forward-backward with discrete $K \times K$ tables'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: forward and backward messages are the sum-product messages of the chain.
+      2. B is true: replace sums by maxima (in log space, $(+, \max)$) and keep back-pointers.
+      3. C is true: the M-step re-estimates the transition matrix from expected transition counts given by forward-backward.
+      4. D is false: Viterbi returns the single most probable sequence; marginals come from forward-backward.
+      5. E is false: the Kalman smoother is the same chain algorithm with continuous Gaussian states, so its messages are Gaussians, not tables.
+      6. So the answer is **A, B, C**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      $(a, b)$ is Gaussian with mean $(1, 2)$ and covariance $\begin{pmatrix}4 & 2\\ 2 & 3\end{pmatrix}$. You observe $b = 5$. What is the distribution of $a$ given $b = 5$?
+    options:
+      - 'Mean $3$, variance $8/3$'
+      - 'Mean $3$, variance $4$'
+      - 'Mean $2.5$, variance $8/3$'
+      - 'Mean $3$, variance $4/3$'
+    answer: A
+    solution: |
+      1. Gain: $\Sigma_{ab}\Sigma_{bb}^{-1} = 2/3$.
+      2. Mean: $\mu_a + \tfrac23(b - \mu_b) = 1 + \tfrac23 \times 3 = 3$.
+      3. Variance: $\Sigma_{aa} - \Sigma_{ab}^2/\Sigma_{bb} = 4 - 4/3 = 8/3 \approx 2.67$.
+      4. B keeps the marginal variance, but conditioning on a correlated variable reduces it.
+      5. C divides by $\Sigma_{aa}$ instead of $\Sigma_{bb}$: $1 + \tfrac24 \times 3 = 2.5$.
+      6. D reports the subtracted term $4/3$ instead of the Schur complement.
+      7. So the answer is **A**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A ring of $N = 3$ Ising spins has $h = 0$ and $\beta J = \ln 2$. Its transfer matrix has eigenvalues $2\cosh\beta J$ and $2\sinh\beta J$. What is the partition function $Z$?
+    options:
+      - '$16$'
+      - '$15.625$'
+      - '$8$'
+      - '$19$'
+    answer: D
+    solution: |
+      1. $\cosh(\ln 2) = (2 + 1/2)/2 = 1.25$ and $\sinh(\ln 2) = (2 - 1/2)/2 = 0.75$, so $\lambda_+ = 2.5$ and $\lambda_- = 1.5$.
+      2. $Z = \operatorname{tr}T^N = \lambda_+^3 + \lambda_-^3 = 15.625 + 3.375 = 19$.
+      3. Check by brute force: the 2 aligned states each have all three bonds satisfied, weight $e^{3\beta J} = 8$; the 6 others have one satisfied and two broken bonds, weight $e^{-\beta J} = 0.5$. Total $16 + 3 = 19$.
+      4. A counts only the aligned states.
+      5. B keeps only $\lambda_+^N$, the large-$N$ approximation, which is not accurate for $N = 3$.
+      6. C is the number of states $2^3$, the value at infinite temperature only.
+      7. So the answer is **D**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import numpy as np
+
+      pi = np.array([0.5, 0.5])
+      A = np.array([[0.9, 0.1],
+                    [0.2, 0.8]])
+      B = np.array([[0.6, 0.1],      # B[t, k] = p(x_t | z_t = k)
+                    [0.2, 0.7]])
+      alpha = pi * B[0]
+      alpha = B[1] * (alpha @ A)
+      print(round(alpha.sum(), 4))
+    options:
+      - '`0.056`'
+      - '`0.105`'
+      - '`0.35`'
+      - '`0.049`'
+    answer: B
+    solution: |
+      1. `alpha = pi * B[0]` is $\alpha_1 = (0.5 \times 0.6, 0.5 \times 0.1) = (0.30, 0.05)$.
+      2. `alpha @ A` is $(0.30 \times 0.9 + 0.05 \times 0.2,\ 0.30 \times 0.1 + 0.05 \times 0.8) = (0.28, 0.07)$.
+      3. Multiplying by `B[1]` gives $\alpha_2 = (0.28 \times 0.2, 0.07 \times 0.7) = (0.056, 0.049)$.
+      4. The sum is $p(x_1, x_2) = 0.105$, and `round(..., 4)` prints `0.105`. (A brute-force sum over the four paths gives the same.)
+      5. A and D are the two entries of $\alpha_2$ separately.
+      6. C is the sum of $\alpha_1$, which ignores the second observation.
+      7. So the answer is **B**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      For the same HMM ($\pi = (0.5, 0.5)$, $A = \begin{pmatrix}0.9 & 0.1\\ 0.2 & 0.8\end{pmatrix}$, emission probabilities $(0.6, 0.1)$ at $t = 1$ and $(0.2, 0.7)$ at $t = 2$ for states $0, 1$), what does the Viterbi algorithm return as the most probable state sequence $(z_1, z_2)$?
+    options:
+      - '$(1, 1)$'
+      - '$(0, 1)$'
+      - '$(0, 0)$'
+      - '$(1, 0)$'
+    answer: C
+    solution: |
+      1. Path probabilities $\pi_{z_1}B_{z_1}(x_1)A_{z_1z_2}B_{z_2}(x_2)$:
+      2. $(0, 0)$: $0.5 \times 0.6 \times 0.9 \times 0.2 = 0.054$.
+      3. $(0, 1)$: $0.5 \times 0.6 \times 0.1 \times 0.7 = 0.021$.
+      4. $(1, 0)$: $0.5 \times 0.1 \times 0.2 \times 0.2 = 0.002$.
+      5. $(1, 1)$: $0.5 \times 0.1 \times 0.8 \times 0.7 = 0.028$.
+      6. The four add to $0.105$, the evidence of the previous question. The largest is $(0, 0)$, which is what Viterbi's $\delta$ recursion finds without listing all paths.
+      7. A is tempting because state 1 explains $x_2$ best (0.7), but state 1 explains $x_1$ badly (0.1).
+      8. B and D have lower probabilities (0.021 and 0.002).
+      9. So the answer is **C**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the expectation-maximisation algorithm are true? Select all that apply.
+    options:
+      - 'No EM iteration can decrease $\log p(\mathbf x \mid \boldsymbol\theta)$'
+      - 'EM always reaches the global maximum of the likelihood'
+      - 'Right after the E-step, $\mathrm{KL}(q \Vert p(\mathbf z \mid \mathbf x, \boldsymbol\theta))$ is zero and the bound touches the log-likelihood'
+      - 'A Gaussian mixture component whose mean sits on one point and whose variance shrinks to zero drives the likelihood to infinity'
+      - 'Permuting component labels changes the likelihood, so components can be compared across runs by their labels'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: $\log p(\theta^{\text{new}}) \ge \mathcal L(q, \theta^{\text{new}}) \ge \mathcal L(q, \theta^{\text{old}}) = \log p(\theta^{\text{old}})$.
+      2. B is false: mixture likelihoods are not concave, and EM finds a local maximum that depends on the start; run several starts.
+      3. C is true: the E-step sets $q$ to the exact posterior, making the gap zero.
+      4. D is true: this is component collapse; floor the variances or add a prior.
+      5. E is false: the likelihood is unchanged by permuting labels (label switching), so sort components, for example by mean, before comparing.
+      6. So the answer is **A, C, D**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A pairwise MRF is a star: a hub $H$ joined to five leaves $L_1, \dots, L_5$, all $k$-valued. You want the marginal of $L_1$. How many variables does the largest product formed by variable elimination contain if you eliminate $H$ first, and if you eliminate the leaves $L_2, \dots, L_5$ first?
+    options:
+      - 'Hub first: 2; leaves first: 6'
+      - 'Hub first: 6, a table of $k^6$ entries; leaves first: 2'
+      - 'Both orders: 2, because the graph is a tree'
+      - 'Both orders: 6'
+    answer: B
+    solution: |
+      1. Hub first: all five pairwise factors mention $H$; their product is over $H, L_1, \dots, L_5$, six variables ($k^6$ entries), and summing out $H$ leaves a factor over all five leaves.
+      2. Leaves first: each leaf $L_j$ appears in one factor $\psi(H, L_j)$; summing it out forms a product over 2 variables and leaves a message over $H$. Finally $H$ is eliminated with $L_1$, again 2 variables.
+      3. So the order matters enormously, even on a tree; the treewidth (1) is the best achievable, not what every order achieves.
+      4. A swaps the two orders.
+      5. C assumes every order is good on a tree.
+      6. D assumes every order is bad.
+      7. So the answer is **B**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Data $x = (0, 1, 2, 3)$. After an E-step the responsibilities of component 1 are $r_{n1} = (1, 0.8, 0.2, 0)$, and those of component 2 are $1 - r_{n1}$. What does the M-step give for $\pi_1$, $\mu_1$ and $\mu_2$?
+    options:
+      - '$\pi_1 = 0.5$, $\mu_1 = 1.5$, $\mu_2 = 1.5$'
+      - '$\pi_1 = 0.5$, $\mu_1 = 0.5$, $\mu_2 = 2.5$'
+      - '$\pi_1 = 0.5$, $\mu_1 = 0.6$, $\mu_2 = 2.4$'
+      - '$\pi_1 = 2$, $\mu_1 = 0.6$, $\mu_2 = 2.4$'
+    answer: C
+    solution: |
+      1. $N_1 = 1 + 0.8 + 0.2 + 0 = 2$ and $N_2 = 4 - 2 = 2$, so $\pi_1 = N_1/N = 0.5$.
+      2. $\mu_1 = (1 \times 0 + 0.8 \times 1 + 0.2 \times 2 + 0 \times 3)/2 = 1.2/2 = 0.6$.
+      3. $\mu_2 = (0 \times 0 + 0.2 \times 1 + 0.8 \times 2 + 1 \times 3)/2 = 4.8/2 = 2.4$.
+      4. A ignores the responsibilities and uses the overall mean.
+      5. B rounds the responsibilities to hard assignments (k-means style): points 0 and 1 to component 1, points 2 and 3 to component 2.
+      6. D reports $N_1$ instead of $N_1/N$ as the weight; weights must sum to 1.
+      7. So the answer is **C**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      For which of these tasks is **exact** inference practical? Select all that apply.
+    options:
+      - 'Posterior marginals of an HMM with 1,000 time steps and 10 hidden states'
+      - 'The partition function of a 3D Ising model on a $50 \times 50 \times 50$ lattice'
+      - 'Conditioning a 500-dimensional Gaussian on 100 of its components'
+      - 'The posterior over the weights of Bayesian logistic regression'
+      - 'The free energy of a one-dimensional Ising ring of $10^6$ spins'
+    answer: [A, C, E]
+    solution: |
+      1. A is practical: forward-backward costs $O(TK^2) = 1000 \times 100 = 10^5$ operations.
+      2. B is not: the treewidth of a 3D lattice grows with its cross-section, so elimination needs tables with an astronomical number of entries.
+      3. C is practical: a Schur complement with one $100 \times 100$ solve.
+      4. D is not: the logistic likelihood is not conjugate to a Gaussian prior, so the posterior has no closed form; lessons 3 and 4 approximate it.
+      5. E is practical: the transfer matrix gives $Z = \lambda_+^N + \lambda_-^N$ from one $2 \times 2$ eigenvalue problem.
+      6. So the answer is **A, C, E**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A scaled forward pass over three observations produced normalisers $c_1 = 0.5$, $c_2 = 0.2$, $c_3 = 0.4$. What is $\log p(x_1, x_2, x_3)$?
+    options:
+      - '$\log 0.4 \approx -0.92$'
+      - '$+3.22$'
+      - '$\log(0.5 + 0.2 + 0.4) \approx 0.10$'
+      - '$\log 0.04 \approx -3.22$'
+    answer: D
+    solution: |
+      1. Each normaliser is a one-step predictive probability: $c_t = p(x_t \mid x_{1:t-1})$.
+      2. By the chain rule, $p(x_{1:3}) = c_1c_2c_3 = 0.5 \times 0.2 \times 0.4 = 0.04$.
+      3. So $\log p = \sum_t\log c_t = \log 0.04 \approx -3.22$. Adding logs is also what keeps long chains from underflowing.
+      4. A keeps only the last factor.
+      5. B has the wrong sign; a probability below 1 has a negative log.
+      6. C adds probabilities that must be multiplied.
+      7. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Markov chain Monte Carlo
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      You estimate $\mathbb E_\pi[f]$ from $S = 10{,}000$ **independent** samples, and $f$ has standard deviation $\sigma_f = 2$ under $\pi$. What is the standard error of the Monte Carlo estimate?
+    options:
+      - '$0.02$'
+      - '$0.0002$'
+      - '$0.2$'
+      - '$0.0004$'
+    answer: A
+    solution: |
+      1. The standard error of a mean of $S$ independent samples is $\sigma_f/\sqrt S$.
+      2. $\sqrt{10{,}000} = 100$, so the error is $2/100 = 0.02$, whatever the dimension of $\boldsymbol\theta$.
+      3. B divides by $S$ instead of $\sqrt S$.
+      4. C divides by $\sqrt{100}$, as if there were only 100 samples.
+      5. D is $\sigma_f^2/S$, the variance of the estimate, not its standard error.
+      6. So the answer is **A**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Random-walk Metropolis (symmetric proposal) is at a state with $\log\tilde\pi(\theta) = -2$ and proposes $\theta'$ with $\log\tilde\pi(\theta') = -3$. What is the acceptance probability?
+    options:
+      - '$1$'
+      - '$-1$'
+      - '$e^{-1} \approx 0.368$'
+      - '$1 - e^{-1} \approx 0.632$'
+    answer: C
+    solution: |
+      1. With a symmetric proposal the $q$ terms cancel: $a = \min(1, \tilde\pi(\theta')/\tilde\pi(\theta))$.
+      2. The ratio is $\exp(-3 - (-2)) = e^{-1} \approx 0.368$, which is below 1.
+      3. A is the rule for uphill moves; this move is downhill.
+      4. B is the log ratio, not a probability.
+      5. D is the probability of **rejecting** the move.
+      6. So the answer is **C**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A Metropolis-Hastings move has target ratio $\tilde\pi(\theta')/\tilde\pi(\theta) = 0.3$, forward proposal density $q(\theta' \mid \theta) = 0.2$ and reverse density $q(\theta \mid \theta') = 0.4$. What is the acceptance probability?
+    options:
+      - '$0.15$'
+      - '$0.6$'
+      - '$0.3$'
+      - '$1$'
+    answer: B
+    solution: |
+      1. $a = \min\!\big(1,\ \frac{\tilde\pi(\theta')q(\theta \mid \theta')}{\tilde\pi(\theta)q(\theta' \mid \theta)}\big) = \min(1,\ 0.3 \times 0.4/0.2) = \min(1, 0.6) = 0.6$.
+      2. The Hastings factor 2 compensates for the proposal reaching $\theta'$ less easily than it returns.
+      3. A inverts the Hastings factor ($0.3 \times 0.2/0.4$).
+      4. C forgets the Hastings correction, which biases the chain when the proposal is asymmetric.
+      5. D would be right only if the full ratio were at least 1.
+      6. So the answer is **B**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about why MCMC works are true? Select all that apply.
+    options:
+      - 'Detailed balance $\pi(\theta)P(\theta \to \theta'') = \pi(\theta'')P(\theta'' \to \theta)$ implies that $\pi$ is a stationary distribution'
+      - 'Detailed balance alone guarantees that chain averages converge from any starting point'
+      - 'Because MCMC samples are correlated, the standard error uses the effective sample size instead of $S$'
+      - 'For independent samples, the Monte Carlo error $\sigma_f/\sqrt S$ does not depend on the dimension of $\theta$'
+      - 'MCMC needs the normalised posterior density, including the evidence'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: summing both sides over $\theta$ gives $\sum_\theta\pi(\theta)P(\theta \to \theta') = \pi(\theta')$.
+      2. B is false: the chain must also be ergodic (reach every region, not cycle periodically) for the ergodic theorem to apply.
+      3. C is true: the error becomes $\sigma_f/\sqrt{S_{\text{eff}}}$.
+      4. D is true: that dimension-independence is why sampling beats grids.
+      5. E is false: the acceptance ratio uses $\tilde\pi(\theta')/\tilde\pi(\theta)$, so the unknown evidence cancels.
+      6. So the answer is **A, C, D**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A chain of $S = 10{,}000$ samples has integrated autocorrelation time $\tau = 25$. What is its effective sample size?
+    options:
+      - '$250{,}000$'
+      - '$10{,}000$'
+      - '$9{,}975$'
+      - '$400$'
+    answer: D
+    solution: |
+      1. $\tau$ is the number of steps per effectively independent sample, so $S_{\text{eff}} = S/\tau = 10{,}000/25 = 400$.
+      2. A multiplies instead of dividing.
+      3. B ignores the correlation; it is the mistake of reporting $S$ instead of $S_{\text{eff}}$.
+      4. C subtracts $\tau$, which has no meaning here.
+      5. So the answer is **D**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about Gibbs sampling are true? Select all that apply.
+    options:
+      - 'Every Gibbs update is accepted'
+      - 'The full conditional of a variable depends only on its Markov blanket'
+      - 'It needs a step size tuned for an acceptance rate near 0.23'
+      - 'It mixes slowly on strongly correlated variables unless they are updated together as a block'
+      - 'In a conjugate model, each full conditional is a standard distribution that is easy to sample'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is true: Gibbs is MH with the full conditional as proposal, and the acceptance ratio is exactly 1.
+      2. B is true: terms of the joint not involving the variable cancel, leaving its blanket.
+      3. C is false: Gibbs has no step size; the 0.23 rule is for random-walk Metropolis.
+      4. D is true: one-at-a-time moves are tiny along a thin diagonal ridge; blocking fixes it.
+      5. E is true: for example, the Normal and Gamma conditionals of the lesson's Normal-Gamma model.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A chain behaves like an AR(1) process with lag-1 autocorrelation $\varphi = 0.8$, so $\rho_k = 0.8^k$. Roughly what is the effective sample size of 18,000 of its samples?
+    options:
+      - 'About 2,000'
+      - 'About 3,600'
+      - 'About 6,900'
+      - 'About 18,000'
+    answer: A
+    solution: |
+      1. $\tau = 1 + 2\sum_{k \ge 1}\varphi^k = 1 + 2\varphi/(1 - \varphi) = (1 + \varphi)/(1 - \varphi) = 1.8/0.2 = 9$.
+      2. $S_{\text{eff}} = 18{,}000/9 = 2{,}000$.
+      3. B uses $\tau = 1/(1 - \varphi) = 5$, missing the factor $1 + \varphi$ from counting both sides of each lag.
+      4. C counts only the lag-1 term, $\tau = 1 + 2\varphi = 2.6$.
+      5. D ignores the autocorrelation altogether.
+      6. So the answer is **A**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does this code print (to two decimals), and what does it say about the two chains?
+    code: |
+      import numpy as np
+
+      def rhat(chains):
+          m, n = chains.shape
+          W = chains.var(axis=1, ddof=1).mean()
+          B = n * chains.mean(axis=1).var(ddof=1)
+          return np.sqrt(((n - 1) / n * W + B / n) / W)
+
+      chains = np.array([[1.0, 2.0, 3.0, 2.0],
+                         [5.0, 6.0, 7.0, 6.0]])
+      print(round(rhat(chains), 2))
+    options:
+      - '`1.0`: the chains agree'
+      - '`1.01`: borderline'
+      - '`3.57`: the chains have not converged to the same distribution'
+      - '`0.28`: too few samples to say'
+    answer: C
+    solution: |
+      1. Each chain has sample variance (with `ddof=1`) of $((-1)^2 + 0^2 + 1^2 + 0^2)/3 = 2/3$, so $W = 2/3$.
+      2. The chain means are 2 and 6; their variance with `ddof=1` is $8$, so $B = n \times 8 = 32$.
+      3. $\hat R = \sqrt{(\tfrac34 \times \tfrac23 + 32/4)/(2/3)} = \sqrt{8.5/0.6667} = \sqrt{12.75} \approx 3.57$.
+      4. Values above about 1.01 mean the chains disagree; here they sit in different places, which is the warning $\hat R$ was designed to give.
+      5. A and B would need the between-chain variance to be tiny compared with the within-chain variance.
+      6. D is impossible: $\hat R \ge \sqrt{(n - 1)/n}$, and it exceeds 1 whenever the chain means differ noticeably.
+      7. So the answer is **C**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      In the heat-bath (Gibbs) sampler for the 2D Ising model with $J = 1$, $h = 0$ and $\beta = 0.5$, a spin has three neighbours at $+1$ and one at $-1$. What is the probability that it is set to $+1$?
+    options:
+      - '$1/(1 + e^{-1}) \approx 0.731$'
+      - '$1/(1 + e^{-2}) \approx 0.881$'
+      - '$1/(1 + e^{-4}) \approx 0.982$'
+      - '$0.5$'
+    answer: B
+    solution: |
+      1. The local field is $h_i = J\sum_{j \in \mathrm{nb}(i)}s_j = 1 + 1 + 1 - 1 = 2$.
+      2. The full conditional is $p(s_i = +1 \mid \text{rest}) = 1/(1 + e^{-2\beta h_i})$.
+      3. Here $2\beta h_i = 2 \times 0.5 \times 2 = 2$, so the probability is $1/(1 + e^{-2}) \approx 0.881$.
+      4. A drops the factor 2 that comes from the energy difference $2h_i$ between the two spin values.
+      5. C uses the field of four aligned neighbours, ignoring the one pointing down.
+      6. D would hold only for a zero local field.
+      7. So the answer is **B**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      On an Ising lattice with $J = 1$ and field $h = 0.5$, a spin $s = +1$ has neighbours $+1, +1, -1, -1$. By how much does the energy $E = -J\sum_{\langle ij\rangle}s_is_j - h\sum_i s_i$ change if it is flipped?
+    options:
+      - '$0$'
+      - '$-1$'
+      - '$8$'
+      - '$+1$'
+    answer: D
+    solution: |
+      1. Only the four bonds at the site and its own field term change, and each changes sign, so $\Delta E = 2s\,(J\sum_{\text{nb}}s_j + h)$.
+      2. The neighbour sum is $1 + 1 - 1 - 1 = 0$, so $\Delta E = 2 \times 1 \times (0 + 0.5) = 1$.
+      3. The flip costs energy because the spin would turn against the field; the bonds balance out.
+      4. A forgets the field term.
+      5. B has the sign reversed.
+      6. C is the cost $8J$ of flipping a spin whose four neighbours all agree with it, at $h = 0$.
+      7. So the answer is **D**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      This code makes one leapfrog step of HMC for $U(\theta) = \theta^2/2$ (a standard normal target). What does it print?
+    code: |
+      theta, p, eps = 1.0, 0.0, 0.5
+      grad_U = lambda th: th                     # U(theta) = theta**2 / 2
+      H0 = 0.5 * theta**2 + 0.5 * p**2
+      p = p - 0.5 * eps * grad_U(theta)          # half step in momentum
+      theta = theta + eps * p                    # full step in position
+      p = p - 0.5 * eps * grad_U(theta)          # half step in momentum
+      H1 = 0.5 * theta**2 + 0.5 * p**2
+      print(theta, p, round(H0 - H1, 4))
+    options:
+      - '`0.875 -0.46875 0.0073`'
+      - '`0.75 -0.5 0.0`'
+      - '`1.0 -0.25 0.0`'
+      - '`0.875 -0.25 0.0859`'
+    answer: A
+    solution: |
+      1. $H_0 = 0.5 \times 1^2 + 0 = 0.5$.
+      2. Half momentum step: $p = 0 - 0.25 \times 1 = -0.25$.
+      3. Position step: $\theta = 1 + 0.5 \times (-0.25) = 0.875$.
+      4. Half momentum step at the new position: $p = -0.25 - 0.25 \times 0.875 = -0.46875$.
+      5. $H_1 = 0.5 \times 0.875^2 + 0.5 \times 0.46875^2 = 0.38281 + 0.10986 = 0.49268$, so $H_0 - H_1 \approx 0.0073$.
+      6. The energy is almost conserved, so the move would be accepted with probability $\min(1, e^{0.0073}) = 1$.
+      7. B takes a full momentum step before moving (Euler, not leapfrog).
+      8. C never moves the position.
+      9. D forgets the second half step in momentum.
+      10. So the answer is **A**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about Hamiltonian Monte Carlo are true? Select all that apply.
+    options:
+      - 'Fresh momentum is drawn from $\mathcal N(\mathbf 0, I)$ at the start of every iteration'
+      - 'The leapfrog integrator is reversible: negate the momentum, run it again, and you return to the start'
+      - 'Because leapfrog preserves volume, the acceptance probability depends only on the change in $H$'
+      - 'Even the exact Hamiltonian flow changes $H$, which is why the Metropolis test is needed'
+      - 'HMC is the natural choice for posteriors over discrete parameters'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: resampling the momentum lets the chain move between energy levels; without it the dynamics stay on one level and the chain is not ergodic.
+      2. B is true: leapfrog is symmetric in time.
+      3. C is true: a volume-preserving involution has Jacobian 1, so the proposal densities cancel and only $e^{H_0 - H_1}$ remains.
+      4. D is false: the exact flow conserves $H$; the test corrects the $O(\epsilon^2)$ error of the **discretised** flow.
+      5. E is false: HMC needs gradients of a continuous density; the field guide lists discrete variables as a weakness.
+      6. So the answer is **A, B, C**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      You run HMC with unit mass matrix on a 2D Gaussian with unit variances and correlation 0.98. For a Gaussian, leapfrog becomes unstable once $\epsilon$ exceeds twice the narrowest standard deviation. Which of these step sizes makes it unstable?
+    options:
+      - '$\epsilon = 0.05$'
+      - '$\epsilon = 0.1$'
+      - '$\epsilon = 0.3$'
+      - '$\epsilon = 0.25$'
+    answer: C
+    solution: |
+      1. The covariance $\begin{pmatrix}1 & 0.98\\ 0.98 & 1\end{pmatrix}$ has eigenvalues $1 \pm 0.98$, so the narrowest standard deviation is $\sqrt{0.02} \approx 0.141$.
+      2. The stability limit is $2 \times 0.141 \approx 0.283$.
+      3. Only $\epsilon = 0.3$ exceeds it; acceptance then collapses (the lesson suggests trying exactly this value).
+      4. A and B are well inside the limit; B is the step used in the lesson's example.
+      5. D, 0.25, is close to the limit but still stable, though its energy errors are larger.
+      6. So the answer is **C**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about how samplers scale are true? Select all that apply.
+    options:
+      - 'A random walk with step 0.5 needs on the order of $(10/0.5)^2 = 400$ steps to cross a region of width 10'
+      - 'To keep its acceptance rate up in $d$ dimensions, a random-walk step must shrink like $d^{-1/2}$'
+      - 'In favourable cases HMC''s cost per independent sample grows only like $d^{1/4}$'
+      - 'Doubling a random-walk step always halves the number of steps needed to explore the target'
+      - 'For random-walk Metropolis in many dimensions, the rule of thumb is an acceptance rate near 0.44'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: a random walk covers distance $\sigma\sqrt n$ in $n$ steps, so it needs $(\text{distance}/\sigma)^2$ steps.
+      2. B is true: this is why random-walk exploration costs of order $d$ steps.
+      3. C is true: long, gradient-guided trajectories keep their energy error small.
+      4. D is false: a larger step lowers the acceptance rate, and beyond some size the chain mostly stays put.
+      5. E is false: 0.44 is the one-dimensional optimum; in many dimensions the target is about 0.23.
+      6. So the answer is **A, B, C**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which of these MCMC practices are **correct**? Select all that apply.
+    options:
+      - 'Recording the current state again after a rejected proposal'
+      - 'Adding the log-Jacobian term when you sample $\log\sigma$ but your density is written for $\sigma$'
+      - 'Thinning by a factor of 10 to reduce the Monte Carlo error of a posterior mean'
+      - 'Declaring convergence because the acceptance rate is near 0.23'
+      - 'Including the Hastings ratio $q(\theta \mid \theta'')/q(\theta'' \mid \theta)$ for a log-normal proposal on a positive parameter'
+    answer: [A, B, E]
+    solution: |
+      1. A is correct: dropping rejected states biases the sample towards wherever proposals are easy to accept.
+      2. B is correct: a change of variables must include its Jacobian in the target.
+      3. C is wrong: thinning throws samples away; it saves storage, not error.
+      4. D is wrong: a good acceptance rate says nothing about whether the chain has explored the whole posterior; use several chains, $\hat R$ and the ESS.
+      5. E is correct: a log-normal step is asymmetric in $\theta$, so the Hastings correction is required.
+      6. So the answer is **A, B, E**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements from the lesson's field guide to samplers are true? Select all that apply.
+    options:
+      - 'Diagnostics computed within one chain can look perfect while the chain has missed a separated mode'
+      - 'Parallel tempering swaps states between chains at neighbouring temperatures with a Metropolis-Hastings test'
+      - 'The Langevin proposal $\boldsymbol\theta'' = \boldsymbol\theta + \frac{\epsilon^2}{2}\nabla\log\tilde\pi + \epsilon\boldsymbol\xi$ uses one gradient per proposal'
+      - 'The No-U-Turn Sampler removes the need for gradients'
+      - 'Cluster algorithms such as Swendsen-Wang and Wolff were invented to fight critical slowing down'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: a chain stuck in one mode is stationary within that mode, so its trace and ESS look healthy.
+      2. B is true: hot copies cross barriers, and MH swaps pass their states down the ladder.
+      3. C is true: one gradient step plus noise; with an MH correction it is MALA.
+      4. D is false: NUTS is HMC with automatic trajectory length; it still needs $\nabla\log\tilde\pi$.
+      5. E is true: near $T_c$ single-spin updates flip large clusters too slowly, so whole clusters are flipped in one move.
+      6. So the answer is **A, B, C, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Variational inference
+  # ------------------------------------------------------------------
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      For a model with $\log p(\mathbf x) = -10$, a variational distribution $q$ has $\mathrm{KL}\big(q(\mathbf z)\,\Vert\,p(\mathbf z \mid \mathbf x)\big) = 2$. What is its ELBO?
+    options:
+      - '$-8$'
+      - '$-12$'
+      - '$-10$'
+      - '$-20$'
+    answer: B
+    solution: |
+      1. The identity is $\log p(\mathbf x) = \mathrm{ELBO}(q) + \mathrm{KL}(q \Vert p(\mathbf z \mid \mathbf x))$.
+      2. So $\mathrm{ELBO} = -10 - 2 = -12$, below the log evidence, as a lower bound must be.
+      3. A adds the KL instead of subtracting it, giving a "lower bound" above $\log p(\mathbf x)$.
+      4. C is the ELBO only when $q$ is the exact posterior (KL = 0).
+      5. D multiplies instead of subtracting.
+      6. So the answer is **B**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which of these are correct statements about the ELBO? Select all that apply.
+    options:
+      - '$\mathrm{ELBO}(q) = \mathbb E_q[\log p(\mathbf x, \mathbf z)] + \mathbb H[q]$'
+      - '$\mathrm{ELBO}(q) = \mathbb E_q[\log p(\mathbf x \mid \mathbf z)] - \mathrm{KL}(q(\mathbf z) \Vert p(\mathbf z))$'
+      - '$\mathrm{ELBO}(q) = \log p(\mathbf x) + \mathrm{KL}(q \Vert p(\mathbf z \mid \mathbf x))$'
+      - 'Maximising the ELBO over $q$ minimises $\mathrm{KL}(q \Vert p(\mathbf z \mid \mathbf x))$'
+      - 'A poor $q$ can make the ELBO larger than $\log p(\mathbf x)$'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: energy plus entropy, the physicist's (negative) variational free energy.
+      2. B is true: write $\log p(\mathbf x, \mathbf z) = \log p(\mathbf x \mid \mathbf z) + \log p(\mathbf z)$ and group the prior with $-\log q$. This is the VAE form.
+      3. C is false: the KL is **subtracted**, $\mathrm{ELBO} = \log p(\mathbf x) - \mathrm{KL}$.
+      4. D is true: $\log p(\mathbf x)$ does not depend on $q$, so raising the ELBO lowers the KL one-for-one.
+      5. E is false: KL $\ge 0$, so the ELBO never exceeds the log evidence.
+      6. So the answer is **A, B, D**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Using $\mathrm{KL}\big(\mathcal N(m_1, s_1^2)\,\Vert\,\mathcal N(m_2, s_2^2)\big) = \log\frac{s_2}{s_1} + \frac{s_1^2 + (m_1 - m_2)^2}{2s_2^2} - \frac12$, what is $\mathrm{KL}\big(\mathcal N(0, 1)\,\Vert\,\mathcal N(0, 2^2)\big)$?
+    options:
+      - '$\ln 2 + 1/8 - 1/2 \approx 0.318$'
+      - '$-\ln 2 + 2 - 1/2 \approx 0.807$'
+      - '$0$'
+      - '$1.5$'
+    answer: A
+    solution: |
+      1. Here $m_1 = m_2 = 0$, $s_1 = 1$, $s_2 = 2$.
+      2. $\log(2/1) + (1 + 0)/(2 \times 4) - 1/2 = 0.693 + 0.125 - 0.5 \approx 0.318$.
+      3. B is the reverse direction, $\mathrm{KL}(\mathcal N(0, 2^2) \Vert \mathcal N(0, 1))$: KL is not symmetric.
+      4. C would need the two distributions to be identical.
+      5. D does not come from either direction of the formula; the KL here is well below 1 because the two Gaussians share a mean and differ only in width.
+      6. So the answer is **A**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Which divergence does standard variational inference minimise, and what is its characteristic behaviour?
+    options:
+      - '$\mathrm{KL}(p \Vert q)$: mass-covering, spreading $q$ over every mode'
+      - '$\mathrm{KL}(q \Vert p)$: mass-covering, matching the mean and covariance of $p$'
+      - '$\mathrm{KL}(p \Vert q)$: mode-seeking, underestimating the variance'
+      - '$\mathrm{KL}(q \Vert p)$: mode-seeking (zero-forcing), and it tends to underestimate posterior variance'
+    answer: D
+    solution: |
+      1. VI minimises the reverse KL $\mathbb E_q[\log q - \log p]$.
+      2. Where $p$ is nearly zero, $\log p \to -\infty$, so $q$ is heavily punished for putting mass there: it avoids valleys, locks onto one mode and is often too narrow.
+      3. A correctly describes forward KL, but forward KL is not what VI minimises.
+      4. B attaches the moment-matching behaviour of forward KL to the reverse direction.
+      5. C pairs forward KL with reverse-KL behaviour.
+      6. So the answer is **D**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about coordinate-ascent variational inference (CAVI) with a mean-field family are true? Select all that apply.
+    options:
+      - 'The optimal factor satisfies $\log q_j^\star(\mathbf z_j) = \mathbb E_{-j}[\log p(\mathbf x, \mathbf z)] + \text{const}$'
+      - 'No CAVI update can decrease the ELBO'
+      - 'CAVI is guaranteed to reach the global maximum of the ELBO'
+      - 'In conjugate-exponential models each optimal factor lands in the same family as the prior'
+      - 'At each update CAVI draws a random value of $\mathbf z_j$ from its full conditional'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: it is the boxed update, derived by writing the ELBO as $-\mathrm{KL}(q_j \Vert \tilde p_j)$ plus a constant.
+      2. B is true: each update maximises the ELBO exactly in one factor with the others fixed.
+      3. C is false: CAVI converges to a local optimum; the ELBO is not concave in general.
+      4. D is true: for example, the Gaussian and Gamma factors of the Normal-Gamma example.
+      5. E is false: drawing samples is Gibbs sampling; CAVI sets $q_j$ to the exponentiated expectation, a deterministic "shadow" of Gibbs.
+      6. So the answer is **A, B, D**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      You want gradients of $\mathbb E_{z \sim \mathcal N(m, s^2)}[f(z)]$ with respect to $m$ and $s$ by automatic differentiation. Which way of drawing $z$ makes the reparameterisation trick work?
+    options:
+      - '`z = np.random.normal(m, s)`'
+      - '`z = m + s * eps`, with `eps` drawn from $\mathcal N(0, 1)$ separately'
+      - '`z = m * eps + s`, with `eps` drawn from $\mathcal N(0, 1)$'
+      - '`z = m + s**2 * eps`, with `eps` drawn from $\mathcal N(0, 1)$'
+    answer: B
+    solution: |
+      1. The trick writes $z = g_\lambda(\epsilon)$ with $\epsilon$ from a fixed distribution, so the randomness no longer depends on $(m, s)$ and the gradient passes through $g$.
+      2. $z = m + s\epsilon$ with $\epsilon \sim \mathcal N(0, 1)$ has the right distribution $\mathcal N(m, s^2)$ and is differentiable in $m$ and $s$.
+      3. A hides the dependence on $(m, s)$ inside the random number generator, which cuts the gradient (the lesson 7 common mistake).
+      4. C has mean $s$ and standard deviation $|m|$: the wrong distribution.
+      5. D has standard deviation $s^2$, not $s$.
+      6. So the answer is **B**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      The posterior is a 2D Gaussian with unit variances and correlation $\rho = 0.8$. What marginal standard deviation does the optimal **mean-field** (factorised Gaussian) approximation report for each coordinate?
+    options:
+      - '$1.0$'
+      - '$0.8$'
+      - '$0.6$'
+      - '$0.36$'
+    answer: C
+    solution: |
+      1. For a Gaussian target, mean-field VI with reverse KL matches the conditional precisions: each factor's variance is $1/(\Sigma^{-1})_{ii}$.
+      2. For unit variances and correlation $\rho$, $(\Sigma^{-1})_{ii} = 1/(1 - \rho^2)$, so the variance is $1 - \rho^2 = 0.36$ and the standard deviation is $0.6$.
+      3. A is the true marginal standard deviation, which mean-field VI underestimates.
+      4. B is the correlation, not a standard deviation.
+      5. D is the variance $0.36$, not the standard deviation.
+      6. So the answer is **C**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about mean-field theory of the Ising model, viewed as variational inference, are true? Select all that apply.
+    options:
+      - 'With $h = 0$ it predicts a critical temperature $T_c = zJ$'
+      - 'For the honeycomb lattice ($z = 3$, $J = 1$) it predicts $T_c = 3$'
+      - 'It predicts a $T_c$ below the true one, because it overestimates fluctuations'
+      - 'Each spin feels the mean magnetisation of its neighbours, Weiss''s molecular field'
+      - 'It corresponds to minimising the forward KL $\mathrm{KL}(p \Vert q)$'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: $m = \tanh(\beta zJm)$ has a nonzero solution when the slope $\beta zJ$ at $m = 0$ exceeds 1, that is when $T < zJ$.
+      2. B is true: $zJ = 3 \times 1 = 3$.
+      3. C is false: by ignoring correlated fluctuations it makes order look **easier**, so its $T_c$ is too high (4 against 2.269 for the square lattice).
+      4. D is true: the CAVI update replaces the neighbours by their means $m_j$.
+      5. E is false: it is CAVI, which minimises the reverse KL $\mathrm{KL}(q \Vert p)$.
+      6. So the answer is **A, B, D**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      For the square lattice ($z = 4$, $J = 1$, $h = 0$) at $T = 2$, the mean-field magnetisation is the largest solution of $m = \tanh(4m/T) = \tanh(2m)$. What is it, approximately?
+    options:
+      - '$0$'
+      - '$0.958$'
+      - '$0.5$'
+      - '$1.0$'
+    answer: B
+    solution: |
+      1. Since $zJ/T = 2 > 1$, there is a nonzero solution besides $m = 0$.
+      2. Fixed-point iteration from $m = 1$: $\tanh 2 = 0.964$, $\tanh(1.928) = 0.958$, $\tanh(1.916) = 0.9576$, converging to $m \approx 0.9575$ (checked with a root finder).
+      3. A is the trivial solution, which is not the largest when $T < T_c^{\mathrm{MF}} = 4$.
+      4. C does not satisfy the equation: $\tanh(1) = 0.76 \ne 0.5$.
+      5. D is reached only at $T = 0$: $\tanh(2) < 1$.
+      6. So the answer is **B**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements comparing the score-function and reparameterisation estimators of ELBO gradients are true? Select all that apply.
+    options:
+      - 'The score-function estimator needs only evaluations of $\log p$, so it works for discrete latent variables'
+      - 'The reparameterisation estimator needs the gradient $\nabla_{\mathbf z}\log p(\mathbf x, \mathbf z)$'
+      - 'Both are unbiased estimates of the gradient'
+      - 'The score-function estimator usually has much lower variance'
+      - 'The reparameterisation trick applies directly to a Bernoulli latent variable'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: it uses $\nabla_\lambda\log q$ times $\log p - \log q$, with no derivative of $p$; it is the policy gradient of ai-401.
+      2. B is true: the chain rule through $\mathbf z = g_\lambda(\boldsymbol\epsilon)$ needs $\nabla_{\mathbf z}\log p$.
+      3. C is true: both are Monte Carlo averages whose expectation is the exact gradient.
+      4. D is false: the score-function estimator's variance is often enormous; that is why reparameterisation is preferred when available.
+      5. E is false: a Bernoulli sample is not a differentiable function of its probability; discrete latents use the score-function estimator with control variates.
+      6. So the answer is **A, B, C**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      For $f(z) = z^2$ and $q = \mathcal N(m, 1)$ with $m = 1$, one standard normal draw $\epsilon = 0.5$ gives $z = 1.5$. What are the single-sample reparameterisation and score-function estimates of $\frac{d}{dm}\mathbb E_q[z^2]$, and what is the true value?
+    options:
+      - 'Reparameterisation $3$, score function $1.125$; true value $2$'
+      - 'Reparameterisation $2$, score function $2$; true value $2$'
+      - 'Reparameterisation $1.125$, score function $3$; true value $2$'
+      - 'Reparameterisation $3$, score function $2.25$; true value $3$'
+    answer: A
+    solution: |
+      1. True value: $\mathbb E_q[z^2] = m^2 + 1$, so the derivative is $2m = 2$.
+      2. Reparameterisation: $\frac{d}{dm}f(m + \epsilon) = f'(z) = 2z = 3$.
+      3. Score function: $f(z)\,\frac{d}{dm}\log\mathcal N(z; m, 1) = z^2(z - m) = 2.25 \times 0.5 = 1.125$.
+      4. Both single draws miss 2 (each is unbiased only on average); the lesson's experiment shows the score-function estimates scatter far more.
+      5. B gives the true value as if there were no sampling noise.
+      6. C swaps the two estimators.
+      7. D forgets the factor $(z - m)$ in the score and misstates the true gradient.
+      8. So the answer is **A**.
+
+  - id: q060
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's CAVI for the Normal-Gamma model, $q(\tau) = \mathrm{Gamma}(a_N, b_N)$ with $a_N = a_0 + \frac{N + 1}{2}$. With $a_0 = 1$ and $N = 10$ measurements, what is $a_N$, and why does it differ from the exact posterior's $a_0 + N/2$?
+    options:
+      - '$6.5$: the factor $q(\tau)$ also absorbs the $\tau$ in the prior $\mu \mid \tau \sim \mathcal N(\mu_0, (\lambda_0\tau)^{-1})$, which the exact marginal of $\tau$ integrates out'
+      - '$6$: CAVI reproduces the exact shape parameter'
+      - '$11$: one unit per measurement plus the prior'
+      - '$5.5$: half the measurements plus half the prior'
+    answer: A
+    solution: |
+      1. $a_N = 1 + (10 + 1)/2 = 6.5$.
+      2. The terms of $\log p$ containing $\tau$ include $\frac N2\log\tau$ from the likelihood and $\frac12\log\tau$ from the prior on $\mu$ given $\tau$; averaging over $q(\mu)$ keeps both, giving $(N + 1)/2$.
+      3. The exact marginal posterior of $\tau$ integrates $\mu$ out exactly, which cancels that extra half, giving $a_0 + N/2 = 6$.
+      4. B is the exact value, not the CAVI value.
+      5. C and D miscount the half-units each term contributes.
+      6. So the answer is **A**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      The target is $p = 0.5\,\mathcal N(-2, 0.5^2) + 0.5\,\mathcal N(2, 0.5^2)$. Which single Gaussian minimises the **forward** KL, $\mathrm{KL}(p \Vert q)$?
+    options:
+      - '$\mathcal N(-2, 0.5^2)$ or $\mathcal N(2, 0.5^2)$'
+      - '$\mathcal N(0, 0.5^2)$'
+      - '$\mathcal N(0, 2^2)$'
+      - '$\mathcal N(0, 2.06^2)$'
+    answer: D
+    solution: |
+      1. For a Gaussian family, minimising $\mathrm{KL}(p \Vert q)$ matches the mean and covariance of $p$ (moment matching).
+      2. Mean of $p$: $0.5 \times (-2) + 0.5 \times 2 = 0$.
+      3. Variance of $p$: within-component variance plus the variance of the means, $0.25 + 4 = 4.25$, so the standard deviation is $\sqrt{4.25} \approx 2.06$.
+      4. This $q$ puts most of its mass in the empty valley between the modes, the mass-covering behaviour.
+      5. A is the reverse-KL (VI) answer, which locks onto one mode.
+      6. B has the right mean but one component's width.
+      7. C forgets the within-component variance.
+      8. So the answer is **D**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about variational inference in practice are true? Select all that apply.
+    options:
+      - 'Maximising only $\mathbb E_q[\log p(\mathbf x, \mathbf z)]$, without the entropy, collapses $q$ onto the MAP point'
+      - 'Writing $\sigma = e^\rho$ (or a softplus) stops a gradient step from making a scale negative'
+      - 'On a posterior with strong correlations, mean-field VI tends to report marginals that are too narrow'
+      - 'If model A has a higher ELBO than model B, then $q_A$ must be closer to model A''s posterior than $q_B$ is to model B''s'
+      - 'Centring a feature in logistic regression reduces the correlation between the weights and helps mean-field VI'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: the entropy term is what keeps $q$ spread out.
+      2. B is true: optimise an unconstrained $\rho$ and map it to a positive scale.
+      3. C is true: the factorised $q$ cannot represent the correlation and is too narrow (0.44 against 1 in the lesson's example).
+      4. D is false: $\mathrm{ELBO} = \log p(\mathbf x) - \mathrm{KL}$, and the two models have different evidences, so a higher ELBO can come from a larger $\log p(\mathbf x)$ with a worse approximation.
+      5. E is true: the perovskite example centred the tolerance factor for exactly this reason.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      The exact posterior is $\mathcal N(3, 2^2)$, so $\frac{\partial}{\partial z}\log p(x, z) = -(z - 3)/4$. With $q = \mathcal N(m, e^{2\rho})$, the ELBO is $-\big((m - 3)^2 + e^{2\rho}\big)/8 + \rho + \text{const}$. What is the exact gradient $(\partial_m, \partial_\rho)$ of the ELBO at $m = 1$, $\rho = 0$?
+    options:
+      - '$(-0.5, 0.75)$'
+      - '$(0.5, -0.25)$'
+      - '$(0.5, 0.75)$'
+      - '$(2, 0.75)$'
+    answer: C
+    solution: |
+      1. $\partial_m = -2(m - 3)/8 = -(1 - 3)/4 = 0.5$: move $m$ up towards 3.
+      2. $\partial_\rho = -2e^{2\rho}/8 + 1 = 1 - e^{2\rho}/4 = 1 - 0.25 = 0.75$ at $\rho = 0$: widen $q$ towards standard deviation 2.
+      3. The $+1$ is the entropy's gradient ($\mathbb H[q] = \rho + \text{const}$); both gradients vanish at $(3, \log 2)$, the exact posterior.
+      4. A has the sign of $\partial_m$ wrong.
+      5. B forgets the entropy term in $\partial_\rho$.
+      6. D forgets the factor $1/4$ in $\partial_m$.
+      7. So the answer is **C**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about choosing between variational inference and MCMC are true? Select all that apply.
+    options:
+      - 'For a model fitted to ten million data points within an hour, stochastic VI on mini-batches is the practical choice'
+      - 'The error of MCMC is systematic and does not shrink with longer runs'
+      - 'The ELBO approximates $\log p(\mathbf x)$, which can be used to compare models'
+      - 'Importance sampling with $q$ as the proposal, checking the spread of the weights, is a way to test a VI answer'
+      - 'VI becomes exact in the limit of infinite computing time'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: each MCMC step touches all the data, while stochastic VI rescales mini-batch estimates and costs the same per step however large the dataset.
+      2. B is false: MCMC error is Monte Carlo noise that shrinks with more samples; systematic error is VI's characteristic.
+      3. C is true: it is the "bonus" row of the lesson's comparison table (it is a lower bound, so differences must be read with care).
+      4. D is true: the lesson mentions Pareto-smoothed importance sampling diagnostics.
+      5. E is false: VI converges to the best member of its family, which differs from the posterior unless the family contains it.
+      6. So the answer is **A, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Gaussian processes
+  # ------------------------------------------------------------------
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Which is the definition of a Gaussian process $f \sim \mathcal{GP}(m, k)$?
+    options:
+      - 'A distribution over functions such that the values at every finite set of inputs are jointly Gaussian, with mean $m(x_i)$ and covariance $k(x_i, x_j)$'
+      - 'A Gaussian mixture with infinitely many components'
+      - 'A neural network with Gaussian weights trained by gradient descent'
+      - 'A Gaussian distribution over a fixed, finite vector of regression weights'
+    answer: A
+    solution: |
+      1. The lesson's definition: for every finite set of inputs, $(f(x_1), \dots, f(x_n)) \sim \mathcal N(\mathbf m, K)$ with $K_{ij} = k(x_i, x_j)$.
+      2. B describes the deep latent-variable model picture of lesson 7, not a GP.
+      3. C confuses a GP with a trained network (only infinitely wide random networks become GPs).
+      4. D is Bayesian linear regression with finitely many features, a special case; the GP view drops the weights and can correspond to infinitely many features.
+      5. So the answer is **A**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A squared exponential kernel $k(r) = \sigma_f^2\exp(-r^2/2\ell^2)$ has $\sigma_f = 2$ and $\ell = 1$. What is the covariance of $f(x)$ and $f(x')$ for two inputs one unit apart?
+    options:
+      - '$2e^{-1/2} \approx 1.213$'
+      - '$4e^{-1/2} \approx 2.426$'
+      - '$e^{-1/2} \approx 0.607$'
+      - '$4e^{-1} \approx 1.472$'
+    answer: B
+    solution: |
+      1. $k(1) = \sigma_f^2\exp(-1^2/(2 \times 1^2)) = 4e^{-0.5} \approx 4 \times 0.6065 = 2.426$.
+      2. A uses $\sigma_f$ instead of $\sigma_f^2$.
+      3. C forgets the signal variance (it is the correlation, not the covariance).
+      4. D drops the factor $\frac12$ in the exponent.
+      5. So the answer is **B**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about the functions drawn from GP priors with these kernels are true? Select all that apply.
+    options:
+      - 'Squared exponential: infinitely differentiable, very smooth'
+      - 'Matérn 5/2: twice differentiable'
+      - 'Exponential (Matérn 1/2): continuous but nowhere differentiable'
+      - 'Matérn 3/2: infinitely differentiable'
+      - 'Linear kernel $\sigma_b^2 + \sigma_v^2xx''$: straight lines'
+    answer: [A, B, C, E]
+    solution: |
+      1. A, B and C match the lesson's kernel table.
+      2. D is false: Matérn 3/2 samples are once differentiable; only the squared exponential (the Matérn limit $\nu \to \infty$) is infinitely smooth.
+      3. E is true: the linear kernel is Bayesian linear regression with features $(1, x)$, so its samples are lines.
+      4. So the answer is **A, B, C, E**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      You want a band that should contain about 95% of **new noisy measurements** at a test input, from a GP with noise variance $\sigma_n^2$. Which variance do you use?
+    options:
+      - 'The posterior variance of the latent function $f(x_*)$'
+      - 'The posterior variance of $f(x_*)$ plus $\sigma_n^2$'
+      - '$\sigma_n^2$ alone'
+      - 'The prior variance $\sigma_f^2$'
+    answer: B
+    solution: |
+      1. A new measurement is $y_* = f(x_*) + \varepsilon$ with independent noise, so its variance is $\mathrm{var}(f(x_*)) + \sigma_n^2$.
+      2. A is the band for the function itself; it is too narrow for measurements (the lesson's second common mistake).
+      3. C ignores the uncertainty about $f$, which is large away from data.
+      4. D ignores the data entirely.
+      5. So the answer is **B**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      An exact GP with $n = 1{,}000$ training points takes 0.1 s to factorise $K + \sigma_n^2I$. Roughly how long does the factorisation take for $n = 10{,}000$?
+    options:
+      - 'About 1 s'
+      - 'About 10 s'
+      - 'About 100 s'
+      - 'About 1,000 s'
+    answer: C
+    solution: |
+      1. The Cholesky factorisation costs $O(n^3)$ time.
+      2. Ten times more points means $10^3 = 1{,}000$ times more work: about $0.1 \times 1000 = 100$ s. (Memory grows as $n^2$, a factor of 100.)
+      3. A assumes linear cost, B quadratic cost, D quartic cost.
+      4. So the answer is **C**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about GP hyperparameters are true? Select all that apply.
+    options:
+      - 'The length-scale $\ell$ is the distance over which the function changes appreciably'
+      - 'The signal variance $\sigma_f^2$ sets the typical size of $f$'
+      - 'With ARD, an input dimension whose fitted length-scale is huge barely affects the predictions'
+      - 'A shorter length-scale makes sample functions smoother'
+      - 'A jitter of $10^{-8}$ on the diagonal visibly changes the samples'
+    answer: [A, B, C]
+    solution: |
+      1. A and B are the lesson's definitions of the two hyperparameters that appear everywhere.
+      2. C is true: if $\ell_d$ is huge, $(x_d - x_d')^2/\ell_d^2 \approx 0$, so that input hardly changes the covariance.
+      3. D is false: a shorter length-scale makes the function wigglier.
+      4. E is false: $10^{-8}$ corresponds to a noise standard deviation of $10^{-4}$, invisible; it only stabilises the Cholesky factorisation.
+      5. So the answer is **A, B, C**.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A zero-mean GP has a squared exponential kernel with $\ell = 1$, $\sigma_f = 1$ and noise variance $\sigma_n^2 = 0.01$. It has one observation, $y = 1$ at $x = 0$. What are the posterior mean and variance of the latent $f$ at $x_* = 1$?
+    options:
+      - 'Mean $0.607$, variance $0.632$'
+      - 'Mean $0.601$, variance $0.636$'
+      - 'Mean $1.0$, variance $0.01$'
+      - 'Mean $0.601$, variance $0.646$'
+    answer: B
+    solution: |
+      1. $k_* = k(0, 1) = e^{-0.5} \approx 0.6065$ and $K + \sigma_n^2 = 1.01$.
+      2. Mean: $k_*y/1.01 = 0.6065/1.01 \approx 0.601$.
+      3. Variance: $1 - k_*^2/1.01 = 1 - 0.3679/1.01 \approx 0.636$.
+      4. A is the noise-free answer ($\sigma_n = 0$): mean $e^{-0.5}$ and variance $1 - e^{-1}$.
+      5. C copies the observation and the noise, as if $x_* = 0$.
+      6. D adds the noise variance, which is the variance of a new **measurement**, not of $f$.
+      7. So the answer is **B**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      To sample from $\mathcal N(\mathbf 0, K)$ you compute $L\mathbf z$ with a Cholesky factor. What does this code print?
+    code: |
+      import numpy as np
+
+      K = np.array([[4.0, 2.0],
+                    [2.0, 2.0]])
+      L = np.linalg.cholesky(K)
+      z = np.array([1.0, 2.0])
+      print(L @ z)
+    options:
+      - '`[4. 2.]`'
+      - '`[8. 6.]`'
+      - '`[2. 3.]`'
+      - '`[2.         2.82842712]`'
+    answer: C
+    solution: |
+      1. `np.linalg.cholesky` returns the lower-triangular $L$ with $LL^\top = K$.
+      2. $L_{11} = \sqrt 4 = 2$; $L_{21} = 2/2 = 1$; $L_{22} = \sqrt{2 - 1^2} = 1$. So $L = \begin{pmatrix}2 & 0\\ 1 & 1\end{pmatrix}$.
+      3. $L\mathbf z = (2 \times 1,\ 1 \times 1 + 1 \times 2) = (2, 3)$, printed as `[2. 3.]`.
+      4. A is $L^\top\mathbf z$, the upper-triangular factor.
+      5. B is $K\mathbf z$; it would give covariance $K^2$, not $K$.
+      6. D scales each component by its own standard deviation, ignoring the correlation.
+      7. So the answer is **C**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A zero-mean GP with prior variance $k(x, x) = 1$ and noise variance $0.01$ has one observation $y = 1$. What is its log marginal likelihood $\log p(y)$?
+    options:
+      - '$-0.495$'
+      - '$-0.500$'
+      - '$+1.419$'
+      - '$-1.419$'
+    answer: D
+    solution: |
+      1. $y \sim \mathcal N(0, K_y)$ with $K_y = 1.01$.
+      2. Data fit: $-\frac12y^2/K_y = -0.495$. Complexity: $-\frac12\log 1.01 \approx -0.005$. Constant: $-\frac12\log 2\pi \approx -0.919$.
+      3. Sum: $-0.495 - 0.005 - 0.919 \approx -1.419$.
+      4. A keeps only the data-fit term.
+      5. B drops the constant $-\frac n2\log 2\pi$.
+      6. C has the wrong sign: this density value is below 1, so its log is negative.
+      7. So the answer is **D**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about fitting GP hyperparameters by maximising the log marginal likelihood are true? Select all that apply.
+    options:
+      - 'The data-fit term $-\frac12\mathbf y^\top K_y^{-1}\mathbf y$ favours short length-scales that follow every wiggle'
+      - 'The complexity term $-\frac12\log|K_y|$ penalises short length-scales'
+      - 'Optimising over the logarithms of the hyperparameters keeps them positive and makes the steps scale-free'
+      - 'The marginal likelihood has a single maximum, so one optimiser start is enough'
+      - 'A separate validation set is needed to choose the length-scale'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: in the lesson's table the shortest length-scale gives the best (least negative) data fit.
+      2. B is true: flexible models spread probability over many datasets, and the determinant term charges for that volume.
+      3. C is true: that is why the lesson optimises $\log\ell, \log\sigma_f, \log\sigma_n$.
+      4. D is false: there can be several maxima (smooth with much noise versus wiggly with little noise), so restart and keep the best.
+      5. E is false: the evidence balances fit and complexity by itself, the Bayesian Occam's razor.
+      6. So the answer is **A, B, C**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Following the Cholesky algorithm (factor $K + \sigma_n^2I = LL^\top$ once, then $\boldsymbol\alpha = L^\top\backslash(L\backslash\mathbf y)$), how much additional work does **each** test point need for its mean and its variance?
+    options:
+      - 'Mean $O(n)$ (a dot product $\mathbf k_*^\top\boldsymbol\alpha$); variance $O(n^2)$ (a triangular solve $L\backslash\mathbf k_*$)'
+      - 'Both $O(n^3)$, because the matrix must be factorised again for each test point'
+      - 'Both $O(n)$'
+      - 'Mean $O(n^2)$; variance $O(n)$'
+    answer: A
+    solution: |
+      1. The factorisation, $O(n^3)$, and $\boldsymbol\alpha$, two triangular solves at $O(n^2)$, are done once.
+      2. The mean at a test point is $\mathbf k_*^\top\boldsymbol\alpha$: $O(n)$ after forming $\mathbf k_*$.
+      3. The variance needs $\mathbf v = L\backslash\mathbf k_*$, a triangular solve: $O(n^2)$; then $k(x_*, x_*) - \mathbf v^\top\mathbf v$.
+      4. B misses the point of factorising once.
+      5. C forgets the triangular solve for the variance.
+      6. D swaps the two costs.
+      7. So the answer is **A**.
+
+  - id: q076
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about Gaussian processes in practice are true? Select all that apply.
+    options:
+      - 'Derivatives of a GP are jointly Gaussian with the GP, so you can condition on observed gradients such as forces'
+      - 'Using a fitted Morse curve as the mean function lets the GP model only the correction to it'
+      - 'For classification, the GP posterior is still exactly Gaussian'
+      - 'Sparse inducing-point approximations with $m$ pseudo-points cost $O(nm^2)$'
+      - 'Far from the data, a zero-mean stationary GP continues the local trend of the data linearly'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: differentiation is linear; this is the idea behind Gaussian approximation potentials.
+      2. B is true: the mean function carries prior physics and makes extrapolation behave.
+      3. C is false: with a non-Gaussian likelihood the posterior is not Gaussian; Laplace, expectation propagation or VI approximate it.
+      4. D is true: the lesson quotes $O(nm^2)$ for inducing-point methods.
+      5. E is false: it reverts to its prior mean (0) and prior variance; to extrapolate a trend you must put it into the mean or the kernel.
+      6. So the answer is **A, B, D**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A zero-mean GP with a squared exponential kernel ($\ell = 1$, $\sigma_f = 1$) is conditioned, without noise, on $y = 1$ at $x = -1$ and at $x = 1$. What is the posterior mean at $x = 0$?
+    options:
+      - '$1.000$'
+      - '$1.068$'
+      - '$0.607$'
+      - '$0.534$'
+    answer: B
+    solution: |
+      1. $K = \begin{pmatrix}1 & e^{-2}\\ e^{-2} & 1\end{pmatrix}$ with $e^{-2} \approx 0.1353$, and $\mathbf k_* = (e^{-0.5}, e^{-0.5}) \approx (0.6065, 0.6065)$.
+      2. By symmetry $\boldsymbol\alpha = K^{-1}\mathbf y$ has equal entries $1/(1 + e^{-2}) \approx 0.881$.
+      3. Mean: $2 \times 0.6065 \times 0.881 \approx 1.068$.
+      4. The mean overshoots both observations: the posterior mean is a weighted sum of kernel bumps, not an average of the data, and a smooth prior with mean 0 must curve up between the two points and back down to 0 far away. (The posterior variance there is about 0.35.)
+      5. A assumes the GP interpolates by averaging.
+      6. C uses a single kernel value, as if only one point were observed.
+      7. D averages the two kernel values without solving with $K$.
+      8. So the answer is **B**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      In the lesson's dimer example, swapping the Matérn 5/2 kernel for a squared exponential with the same length-scale shrank the error bars about fivefold, yet at $r = 1.7$ the prediction was then about four standard deviations from the truth. What is the best explanation?
+    options:
+      - 'The squared exponential has more hyperparameters, so it overfits six points'
+      - 'The Matérn kernel ignores the noise, so its error bars are artificially wide'
+      - 'The squared exponential cannot interpolate the data exactly'
+      - 'The squared exponential assumes an infinitely smooth curve, which a steep repulsive wall is not, so it is overconfident'
+    answer: D
+    solution: |
+      1. A kernel is an assumption about the function. Infinite smoothness makes values far apart strongly predictable from each other, which shrinks the error bars.
+      2. A steep repulsive wall changes faster than such a smooth prior expects, so the confident prediction is wrong there: overconfidence, not just error.
+      3. The evidence (marginal likelihood) is the tool to test such an assumption.
+      4. A is false: both kernels here have the same hyperparameters ($\ell$, $\sigma_f$).
+      5. B is false: both use the same noise level; the Matérn bands are wider because rough functions are less predictable.
+      6. C is false: with tiny noise either kernel passes close to the data.
+      7. So the answer is **D**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      You want the uncertainty in the location of the minimum of a curve modelled by a GP. Which statements are true? Select all that apply.
+    options:
+      - 'Draw joint samples of the whole curve from the posterior and take each sample''s minimiser'
+      - 'Drawing each grid point independently from its marginal gives jagged curves and a meaningless spread of minimisers'
+      - 'With the prior alone, sample minimisers concentrate near the centre of the interval'
+      - 'Inside the data range, the largest posterior variance lies in the widest gap between the calculations'
+      - 'Adding one more calculation in the widest gap leaves the posterior mean unchanged everywhere'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: each joint sample is a whole plausible curve, so its minimiser is a plausible minimum location.
+      2. B is true: independent draws ignore the correlation between neighbouring points, so each "curve" is noise.
+      3. C is false: with the prior alone the minimisers spread over the whole interval, many at the ends where an unconstrained function is most often lowest.
+      4. D is true: the lesson notes that the gap between 3.0 and 3.8 angstrom is where a seventh calculation would help most.
+      5. E is false: a real observation moves the mean (only a "fantasy" value equal to the current mean, as in lesson 6's kriging believer, leaves it unchanged).
+      6. So the answer is **A, B, D**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about kernels and where they come from are true? Select all that apply.
+    options:
+      - 'The sum of a squared exponential kernel and a periodic kernel is a valid kernel'
+      - '$k(x, x'') = -\exp(-(x - x'')^2)$ is a valid kernel'
+      - 'The product of a linear kernel and a squared exponential kernel is a valid kernel'
+      - 'A function that gives a kernel matrix with a negative eigenvalue for some set of inputs is not a valid kernel'
+      - 'A one-hidden-layer network with random weights becomes a GP as its width goes to infinity'
+    answer: [A, C, D, E]
+    solution: |
+      1. A and C are true: sums and products of valid kernels are valid.
+      2. B is false: its diagonal is $-1$, a negative variance, so it cannot be a covariance.
+      3. D is true: a kernel is valid exactly when every matrix it produces is positive semidefinite.
+      4. E is true: Neal's 1996 result, by the central limit theorem over the hidden units.
+      5. So the answer is **A, C, D, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Bayesian optimisation and active learning
+  # ------------------------------------------------------------------
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      In the Bayesian optimisation loop for a function that takes a day per evaluation, which step is the expensive one that the method is designed to economise on?
+    options:
+      - 'Refitting the GP surrogate and its hyperparameters'
+      - 'Maximising the acquisition function over candidate points'
+      - 'Evaluating $f$ at the chosen point $\mathbf x_{\text{next}}$'
+      - 'Computing the posterior mean and standard deviation'
+    answer: C
+    solution: |
+      1. BO assumes $f$ is expensive: the budget is the number of evaluations, not computing time on our side.
+      2. Each evaluation (an experiment or a simulation) costs a day; everything else takes milliseconds.
+      3. A, B and D are the cheap surrogate computations; BO deliberately spends more of them to save evaluations.
+      4. So the answer is **C**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Minimising, with incumbent $f^+ = 0$. At a candidate the GP posterior is $\mathcal N(0, 1^2)$. What is its probability of improvement with $\xi = 0$?
+    options:
+      - '$0$'
+      - '$0.399$'
+      - '$0.5$'
+      - '$1$'
+    answer: C
+    solution: |
+      1. $\mathrm{PI} = \Phi\big((f^+ - \xi - \mu)/\sigma\big) = \Phi(0) = 0.5$.
+      2. The posterior is centred exactly on the incumbent, so improvement is as likely as not.
+      3. A would hold only if the point were known to be no better than $f^+$.
+      4. B is $\varphi(0)$, the normal density, which appears in EI, not PI.
+      5. D would need the whole posterior below $f^+$.
+      6. So the answer is **C**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Minimising, with incumbent $f^+$. At a candidate the posterior mean equals the incumbent, $\mu = f^+$, and the posterior standard deviation is $\sigma = 2$. What is the expected improvement?
+    options:
+      - '$0$'
+      - '$0.399$'
+      - '$1.0$'
+      - '$2\varphi(0) \approx 0.798$'
+    answer: D
+    solution: |
+      1. $\mathrm{EI} = (f^+ - \mu)\Phi(z) + \sigma\varphi(z)$ with $z = (f^+ - \mu)/\sigma = 0$.
+      2. The first term vanishes; the second is $2 \times \varphi(0) = 2 \times 0.3989 \approx 0.798$.
+      3. A forgets that uncertainty alone gives positive expected improvement (the exploration term).
+      4. B is $\varphi(0)$ without the factor $\sigma$.
+      5. C is $\sigma\Phi(0)$, mixing up the two terms.
+      6. So the answer is **D**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about acquisition functions are true? Select all that apply.
+    options:
+      - 'EI is zero at a point with $\sigma = 0$ and $\mu \ge f^+$'
+      - 'A larger $\beta$ makes the lower confidence bound $\mu - \sqrt\beta\,\sigma$ more exploratory'
+      - 'Thompson sampling picks each plausible optimum with probability equal to its posterior probability of being optimal'
+      - 'PI with $\xi = 0$ takes the size of the possible improvement into account'
+      - 'Basic EI needs a tuning parameter to explore at all'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: with no uncertainty the improvement is $\max(f^+ - \mu, 0) = 0$; there is no point re-measuring a known value.
+      2. B is true: $\beta$ weights the uncertainty, rewarding points where $\sigma$ is large.
+      3. C is true: the minimiser of a random posterior draw is a sample from the posterior of the minimiser's location.
+      4. D is false: PI counts only whether $f < f^+$, which is why it is too greedy.
+      5. E is false: EI's $\sigma\varphi(z)$ term explores automatically; it has no tuning parameter in its basic form.
+      6. So the answer is **A, B, C**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      At a candidate the posterior has $\mu = 1$ and $\sigma = 0.5$. What is the lower confidence bound $\mathrm{LCB} = \mu - \sqrt\beta\,\sigma$ for $\beta = 4$?
+    options:
+      - '$0$'
+      - '$-1$'
+      - '$2$'
+      - '$0.5$'
+    answer: A
+    solution: |
+      1. $\sqrt\beta = 2$, so $\mathrm{LCB} = 1 - 2 \times 0.5 = 0$.
+      2. B uses $\beta$ instead of $\sqrt\beta$: $1 - 4 \times 0.5$.
+      3. C is the upper bound $\mu + \sqrt\beta\,\sigma$.
+      4. D uses $\sqrt\beta = 1$.
+      5. So the answer is **A**.
+
+  - id: q086
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      For which of these problems is GP-based Bayesian optimisation a sensible choice? Select all that apply.
+    options:
+      - 'Choosing 6 continuous annealing settings when each trial takes a day and 40 trials are affordable'
+      - 'Minimising a test function that costs a microsecond per call, with a budget of 100,000 calls'
+      - 'Tuning 3 hyperparameters of a model that takes 5 hours to train'
+      - 'Optimising 500 continuous inputs with an off-the-shelf GP and EI'
+      - 'Finding the best two-component recipe from a noisy laboratory measurement with no gradients'
+    answer: [A, C, E]
+    solution: |
+      1. BO is for expensive, black-box, possibly noisy functions on a modest-dimensional box (up to about 10 to 20 inputs).
+      2. A, C and E fit that description.
+      3. B is a cheap function: in the time BO fits a GP, random search, CMA-ES or gradient methods could evaluate thousands of points.
+      4. D is far beyond where a plain GP covers the space; it needs trust regions, structure or an embedding.
+      5. So the answer is **A, C, E**.
+
+  - id: q087
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Minimising with incumbent $f^+ = 0$. A candidate has posterior $\mathcal N(1, 1^2)$: its mean is worse than the incumbent. What is its expected improvement?
+    options:
+      - '$0$, because its mean is worse than the incumbent'
+      - '$\varphi(1) - \Phi(-1) \approx 0.083$'
+      - '$\Phi(-1) \approx 0.159$'
+      - '$\varphi(-1) \approx 0.242$'
+    answer: B
+    solution: |
+      1. $z = (f^+ - \mu)/\sigma = -1$.
+      2. $\mathrm{EI} = (f^+ - \mu)\Phi(z) + \sigma\varphi(z) = -1 \times 0.1587 + 0.2420 \approx 0.083$ (using $\varphi(-1) = \varphi(1)$).
+      3. A is wrong: there is still a chance (about 16%) that $f$ falls below 0, and EI averages those improvements.
+      4. C is the probability of improvement, not its expected size.
+      5. D keeps only the exploration term.
+      6. So the answer is **B**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Minimising with incumbent $f^+ = 0$. Four candidates have posterior means and standard deviations $P_1$: $(-0.5, 0.1)$, $P_2$: $(0.5, 2.0)$, $P_3$: $(0, 0.5)$, $P_4$: $(1.0, 0.5)$. Which candidate maximises EI, and which maximises PI ($\xi = 0$)?
+    options:
+      - 'EI picks $P_1$; PI picks $P_1$'
+      - 'EI picks $P_2$; PI picks $P_1$'
+      - 'EI picks $P_3$; PI picks $P_3$'
+      - 'EI picks $P_2$; PI picks $P_2$'
+    answer: B
+    solution: |
+      1. PI is $\Phi(-\mu/\sigma)$: $P_1$: $\Phi(5) \approx 1.000$; $P_2$: $\Phi(-0.25) \approx 0.40$; $P_3$: $0.5$; $P_4$: $\Phi(-2) \approx 0.023$. PI picks $P_1$, an almost certain but small gain.
+      2. EI: $P_1$: $0.5\Phi(5) + 0.1\varphi(5) \approx 0.500$; $P_2$: $-0.5\Phi(-0.25) + 2\varphi(-0.25) \approx -0.201 + 0.774 = 0.573$; $P_3$: $0.5\varphi(0) \approx 0.199$; $P_4$: $\approx 0.004$.
+      3. EI picks $P_2$: its large uncertainty makes a big improvement plausible, outweighing $P_1$'s certain gain of 0.5.
+      4. A and C get EI wrong; D gets PI wrong ($P_2$ improves with probability only 0.40).
+      5. The disagreement is the lesson's point: PI ignores how large the improvement could be.
+      6. So the answer is **B**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which practices belong in a working Bayesian optimisation implementation? Select all that apply.
+    options:
+      - 'Map inputs to the unit cube and standardise the outputs at every iteration'
+      - 'Bound the hyperparameters, because with five points the evidence cannot tell a length-scale of $10^{-3}$ from one of 1'
+      - 'Prefer the squared exponential kernel, because smoother surrogates are always more accurate'
+      - 'Compare against random search by the median best value at equal numbers of evaluations over many seeds'
+      - 'With noisy observations, use the best single measurement as the incumbent'
+    answer: [A, B, D]
+    solution: |
+      1. A is right: one set of hyperparameter bounds then suits every problem.
+      2. B is right: an absurd fitted value wrecks the acquisition.
+      3. C is wrong: the squared exponential is often overconfident; Matérn 5/2 with ARD is the usual choice.
+      4. D is right: single runs are luck, and evaluations, not wall-clock time, are the budget.
+      5. E is wrong: the best noisy measurement is biased by lucky noise; use the minimum of the posterior mean at evaluated points.
+      6. So the answer is **A, B, D**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      A lab runs four experiments per round and chooses them with the **kriging believer** heuristic. Which statements are true? Select all that apply.
+    options:
+      - 'Each chosen point is given a "fantasy" outcome equal to the posterior mean there, so the posterior mean does not change'
+      - 'Conditioning on the fantasy shrinks the variance near the chosen point, so the next EI maximiser moves elsewhere'
+      - 'The related constant-liar heuristic pretends a fixed value instead of the posterior mean'
+      - 'The incumbent $f^+$ is updated with the fantasy values as they are added'
+      - 'Each point must be evaluated in the laboratory before the next one in the batch can be chosen'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: observing exactly the predicted mean leaves the posterior mean unchanged everywhere.
+      2. B is true: the variance does not depend on the observed value, so it shrinks around the pending experiment just as a real result would.
+      3. C is true: the lesson names constant liar as the variant with a fixed pretended value.
+      4. D is false: the incumbent is the best of the **real** observations; fantasies are not measurements.
+      5. E is false: the point of the heuristic is to choose the whole batch before any of it is run.
+      6. So the answer is **A, B, C**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      At a point $x$ the current posterior variance is $\sigma^2(x) = 0.5$. You add a noisy observation at $x_c$, where $\sigma^2(x_c) = 0.4$, the posterior covariance is $\mathrm{cov}(x, x_c) = 0.3$ and the noise variance is $\sigma_n^2 = 0.1$. What is the new variance at $x$?
+    options:
+      - '$0.32$'
+      - '$0.275$'
+      - '$0.41$'
+      - '$0.2$'
+    answer: A
+    solution: |
+      1. Rank-one update: $\sigma^2_{\text{new}}(x) = \sigma^2(x) - \mathrm{cov}(x, x_c)^2/(\sigma^2(x_c) + \sigma_n^2)$.
+      2. $0.5 - 0.09/(0.4 + 0.1) = 0.5 - 0.18 = 0.32$.
+      3. B forgets the noise in the denominator ($0.09/0.4$), as if the observation were exact.
+      4. C forgets the denominator entirely.
+      5. D subtracts the covariance itself instead of its square divided by the variance.
+      6. So the answer is **A**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      You will learn a binding curve by uncertainty sampling with a GP whose kernel hyperparameters and noise are **fixed**. A colleague says the whole sequence of eight query points can be planned before running any calculation. Is that right?
+    options:
+      - 'No: each query depends on the energies measured so far'
+      - 'Yes: the GP posterior variance depends only on the input locations, not on the observed values'
+      - 'Yes: uncertainty sampling does not use the GP at all'
+      - 'Only if the observations are noise-free'
+    answer: B
+    solution: |
+      1. The posterior variance $k(x, x) - \mathbf k_*^\top(K + \sigma_n^2I)^{-1}\mathbf k_*$ involves only inputs, the kernel and the noise, never $\mathbf y$ (it is the Schur complement of lesson 2).
+      2. So with fixed hyperparameters the maximum-variance points form a purely geometric, space-filling design; the lesson's code even passes zeros as targets.
+      3. A would be right only if the hyperparameters were refitted to the data after each point.
+      4. C is false: it maximises the GP's own predictive variance.
+      5. D is false: the variance is independent of $\mathbf y$ for any fixed noise level.
+      6. So the answer is **B**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about active learning are true? Select all that apply.
+    options:
+      - 'Actively chosen data are not a random sample, so their average is a biased estimate of the population mean'
+      - 'A model that is confidently wrong in some region may never query there'
+      - 'With a stationary kernel and fixed hyperparameters, uncertainty sampling puts extra points where the function is steep'
+      - 'Choosing the candidate with the largest integrated variance reduction tends to avoid the very edge of the domain'
+      - 'An independent random test set is the way to measure the real performance of an actively trained model'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is true: the queries are concentrated where the model was uncertain, not spread like the population.
+      2. B is true: low predicted uncertainty means no query; seed with a space-filling design for this reason.
+      3. C is false: the variance ignores the measured values, so it cannot know where the function is steep; only refitted hyperparameters or a non-stationary model can.
+      4. D is true: an edge point covaries with only about half as much of the domain as an interior point.
+      5. E is true: performance measured on the actively chosen points themselves would be biased.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Your measurements are noisy. Bayesian optimisation with EI and incumbent $f^+ = \min_i y_i$ keeps proposing points around one surprisingly low measurement. What is the standard remedy?
+    options:
+      - 'Use more random candidate points when maximising EI'
+      - 'Fix the GP noise variance at zero so it fits the measurements exactly'
+      - 'Keep a fitted noise variance in the GP and use the minimum of the posterior mean at the evaluated points as the incumbent'
+      - 'Switch to probability of improvement with $\xi = 0$'
+    answer: C
+    solution: |
+      1. With noise, $\min_i y_i$ is biased downwards by lucky noise, and EI then chases measurement luck.
+      2. The posterior mean at evaluated points averages out the noise, so it is the honest incumbent; report the point with the best posterior mean too.
+      3. A does not change which incumbent EI is measured against.
+      4. B makes the GP interpolate the noise, which makes the problem worse.
+      5. D is even greedier and still uses the noisy incumbent.
+      6. So the answer is **C**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about extensions of Bayesian optimisation are true? Select all that apply.
+    options:
+      - 'Taking the four grid points with the highest EI as a batch usually wastes experiments, because they are nearly identical neighbours'
+      - 'Drawing $q$ independent posterior samples and taking each one''s minimiser gives a natural batch of $q$ points'
+      - 'For an unknown constraint, the acquisition can be multiplied by the probability of feasibility from a classifier GP'
+      - 'Trust-region methods such as TuRBO run BO inside a box that moves and shrinks around the incumbent'
+      - 'Multi-fidelity BO discards cheap approximate evaluations so they cannot bias the surrogate'
+    answer: [A, B, C, D]
+    solution: |
+      1. A is true: EI's maximisers cluster around one peak of the acquisition.
+      2. B is true: batch Thompson sampling, the simplest batch method.
+      3. C is true: does the film crack? A separate GP classifier answers that, and its probability weights the acquisition.
+      4. D is true: this is how BO is pushed to higher dimensions.
+      5. E is false: multi-fidelity BO **mixes** cheap and expensive evaluations, modelling their correlation.
+      6. So the answer is **A, B, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Deep generative models: VAEs and diffusion
+  # ------------------------------------------------------------------
+  - id: q096
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      In a variational autoencoder with a diagonal Gaussian $q_{\boldsymbol\phi}(\mathbf z \mid \mathbf x)$, what does the encoder network output for an input $\mathbf x$?
+    options:
+      - 'A single deterministic latent code $\mathbf z$'
+      - 'The mean and the log-variance of $q_{\boldsymbol\phi}(\mathbf z \mid \mathbf x)$'
+      - 'The reconstruction $\hat{\mathbf x}$'
+      - 'The parameters of the prior $p(\mathbf z)$'
+    answer: B
+    solution: |
+      1. Amortised inference: one network maps any $\mathbf x$ to the parameters of its approximate posterior, $\boldsymbol\mu_{\boldsymbol\phi}(\mathbf x)$ and $\log\boldsymbol\sigma^2_{\boldsymbol\phi}(\mathbf x)$.
+      2. A describes a plain autoencoder; a VAE then samples $\mathbf z = \boldsymbol\mu + \boldsymbol\sigma\odot\boldsymbol\epsilon$.
+      3. C is the decoder's output.
+      4. D is wrong: the prior is fixed at $\mathcal N(\mathbf 0, I)$.
+      5. So the answer is **B**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      An encoder outputs $\boldsymbol\mu = (1, 0)$ and $\log\boldsymbol\sigma^2 = (0, \ln 4)$. Using $\mathrm{KL} = \frac12\sum_j(\sigma_j^2 + \mu_j^2 - 1 - \log\sigma_j^2)$, what is its KL to $\mathcal N(\mathbf 0, I)$?
+    options:
+      - '$0.5$'
+      - '$2.0$'
+      - '$0.5 + \frac12(3 - \ln 4) \approx 1.307$'
+      - '$0.807$'
+    answer: C
+    solution: |
+      1. Dimension 1: $\frac12(1 + 1 - 1 - 0) = 0.5$.
+      2. Dimension 2: $\frac12(4 + 0 - 1 - \ln 4) = \frac12(3 - 1.386) \approx 0.807$.
+      3. Total: $0.5 + 0.807 \approx 1.307$.
+      4. A and D keep only one of the two dimensions.
+      5. B forgets the $-\log\sigma^2$ term.
+      6. So the answer is **C**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about the variational autoencoder are true? Select all that apply.
+    options:
+      - 'Its per-example loss is a reconstruction error plus a KL penalty that pulls each code towards the prior'
+      - 'Encoder and decoder are trained together by backpropagation, thanks to the reparameterisation $\mathbf z = \boldsymbol\mu + \boldsymbol\sigma\odot\boldsymbol\epsilon$'
+      - 'With a linear decoder and Gaussian noise, the model is probabilistic PCA'
+      - 'Its training objective equals the exact log-likelihood $\log p_{\boldsymbol\theta}(\mathbf x)$'
+      - 'Its KL term must be estimated by Monte Carlo sampling'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the negative ELBO with a Gaussian decoder is a scaled squared error plus the KL.
+      2. B is true: $\mathbf z$ is a differentiable function of the encoder outputs.
+      3. C is true: the lesson's aside on the linear VAE.
+      4. D is false: the ELBO is a lower bound; IWAE tightens it but does not make it exact.
+      5. E is false: for diagonal Gaussians against $\mathcal N(\mathbf 0, I)$ the KL has a closed form.
+      6. So the answer is **A, B, C**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A forward diffusion process has $\beta_1 = 0.1$ and $\beta_2 = 0.2$. What is the distribution of $\mathbf x_2$ given $\mathbf x_0$?
+    options:
+      - '$\mathcal N(0.72\,\mathbf x_0,\ 0.28\,I)$'
+      - '$\mathcal N(\sqrt{0.72}\,\mathbf x_0,\ 0.28\,I) \approx \mathcal N(0.849\,\mathbf x_0,\ 0.28\,I)$'
+      - '$\mathcal N(0.849\,\mathbf x_0,\ 0.3\,I)$'
+      - '$\mathcal N(\mathbf x_0,\ 0.3\,I)$'
+    answer: B
+    solution: |
+      1. $\alpha_1 = 0.9$, $\alpha_2 = 0.8$, so $\bar\alpha_2 = 0.72$.
+      2. $q(\mathbf x_t \mid \mathbf x_0) = \mathcal N(\sqrt{\bar\alpha_t}\,\mathbf x_0, (1 - \bar\alpha_t)I) = \mathcal N(0.849\,\mathbf x_0, 0.28\,I)$.
+      3. Check the variance step by step: $0.8 \times 0.1 + 0.2 = 0.28$.
+      4. A scales by $\bar\alpha_t$ instead of its square root.
+      5. C adds the $\beta$s, forgetting that the second step also shrinks the first step's noise by $\alpha_2$.
+      6. D forgets that each step also shrinks the signal.
+      7. So the answer is **B**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      How is the noise-prediction network of a DDPM diffusion model trained?
+    options:
+      - 'Adversarially, against a discriminator that tells real from generated samples'
+      - 'By maximising an ELBO with a learned encoder network, as in a VAE'
+      - 'By regression: add noise at a random level $t$ and minimise the squared error between the added noise and the network''s prediction'
+      - 'By directly minimising the Fréchet inception distance of its samples'
+    answer: C
+    solution: |
+      1. $L_{\text{simple}} = \mathbb E_{t, \mathbf x_0, \boldsymbol\epsilon}\lVert\boldsymbol\epsilon - \boldsymbol\epsilon_{\boldsymbol\theta}(\sqrt{\bar\alpha_t}\mathbf x_0 + \sqrt{1 - \bar\alpha_t}\boldsymbol\epsilon, t)\rVert^2$: plain regression.
+      2. A describes GANs.
+      3. B is wrong: the diffusion model's "encoder" (the forward process) is fixed, with nothing to learn.
+      4. D is wrong: FID is an evaluation measure, not a training loss.
+      5. So the answer is **C**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements from the comparison of generative model families are true? Select all that apply.
+    options:
+      - 'Normalising flows give exact likelihoods'
+      - 'GANs give no likelihood and can suffer mode collapse'
+      - 'Diffusion sampling needs hundreds of network passes'
+      - 'VAEs produce the sharpest samples of all the families'
+      - 'Autoregressive models generate long outputs in a single parallel pass'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: invertible maps with tractable Jacobians give the exact density.
+      2. B is true: adversarial training gives no density and can drop modes.
+      3. C is true: one network evaluation per reverse step; distillation helps.
+      4. D is false: VAE samples are typically blurry; diffusion models have the best sample quality.
+      5. E is false: autoregressive generation is sequential, one element at a time.
+      6. So the answer is **A, B, C**.
+
+  - id: q102
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      In a $\beta$-VAE the KL term is multiplied by $\beta$. What typically happens when $\beta > 1$?
+    options:
+      - 'The codes are squeezed towards the prior, latents are often more disentangled, and reconstructions get worse'
+      - 'Reconstructions improve and the code carries more information about each input'
+      - 'Nothing changes, because the KL term is constant during training'
+      - 'Posterior collapse becomes impossible'
+    answer: A
+    solution: |
+      1. A larger weight on the KL makes information in $\mathbf z$ more expensive, so codes stay closer to $\mathcal N(\mathbf 0, I)$.
+      2. That often yields one coordinate per factor of variation (disentanglement), at the cost of reconstruction quality: a rate-distortion trade-off.
+      3. B describes $\beta < 1$.
+      4. C is false: the KL depends on the encoder's outputs and changes during training.
+      5. D is the opposite: a heavier KL penalty makes collapse **more** likely; remedies anneal $\beta$ up from 0.
+      6. So the answer is **A**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      The data are standard normal, $x_0 \sim \mathcal N(0, 1)$, in one dimension, so every noised marginal $q_t$ is also $\mathcal N(0, 1)$. By Tweedie's formula, $\epsilon^\star(x_t) = -\sqrt{1 - \bar\alpha_t}\,\nabla_{x_t}\log q_t(x_t)$. What is the optimal noise prediction at $\bar\alpha_t = 0.36$ and $x_t = 2$?
+    options:
+      - '$-1.6$'
+      - '$2.0$'
+      - '$1.2$'
+      - '$1.6$'
+    answer: D
+    solution: |
+      1. For $\mathcal N(0, 1)$ the score is $\nabla\log q_t(x) = -x$, so at $x_t = 2$ it is $-2$.
+      2. $\epsilon^\star = -\sqrt{1 - 0.36} \times (-2) = 0.8 \times 2 = 1.6$.
+      3. Sanity check: $x_t = 0.6x_0 + 0.8\epsilon$ with independent standard normals, so $\mathbb E[\epsilon \mid x_t] = 0.8x_t$.
+      4. A drops one of the two minus signs.
+      5. B assumes all of $x_t$ is noise.
+      6. C uses $\sqrt{\bar\alpha_t} = 0.6$ instead of $\sqrt{1 - \bar\alpha_t}$.
+      7. So the answer is **D**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      One DDPM reverse step has $x_t = 1$, network prediction $\hat\epsilon = 0.5$, $\beta_t = 0.19$ and $\bar\alpha_t = 0.36$. What is the mean of $x_{t-1}$, that is, the update before the $\sqrt{\beta_t}\,z_t$ noise is added?
+    options:
+      - '$0.881$'
+      - '$0.979$'
+      - '$1.006$'
+      - '$1.243$'
+    answer: B
+    solution: |
+      1. The update is $\frac{1}{\sqrt{\alpha_t}}\big(x_t - \frac{\beta_t}{\sqrt{1 - \bar\alpha_t}}\hat\epsilon\big)$ with $\alpha_t = 1 - \beta_t = 0.81$.
+      2. $\beta_t/\sqrt{1 - \bar\alpha_t} = 0.19/0.8 = 0.2375$, times $0.5$ gives $0.11875$.
+      3. $x_t - 0.11875 = 0.88125$, divided by $\sqrt{0.81} = 0.9$ gives about $0.979$.
+      4. A forgets the division by $\sqrt{\alpha_t}$.
+      5. C forgets the factor $1/\sqrt{1 - \bar\alpha_t}$: $(1 - 0.095)/0.9$.
+      6. D adds the predicted noise instead of removing it.
+      7. So the answer is **B**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about diffusion models are true? Select all that apply.
+    options:
+      - 'The closed form $q(\mathbf x_t \mid \mathbf x_0)$ lets training jump to any noise level in one step'
+      - 'When $\beta_t$ is small, the true reverse step is very nearly Gaussian, so a Gaussian reverse model is adequate'
+      - 'No noise is added at the final reverse step'
+      - 'The sampler can safely use a different $\beta_t$ schedule from the one used in training'
+      - 'The forward noising process has learned parameters'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: each training example picks a random $t$ and forms $\mathbf x_t$ directly.
+      2. B is true: that justifies the family $\mathcal N(\boldsymbol\mu_{\boldsymbol\theta}(\mathbf x_t, t), \sigma_t^2I)$.
+      3. C is true: adding $\sqrt{\beta_1}\mathbf z$ after the final denoising leaves visible noise.
+      4. D is false: the sampler must use exactly the $\beta_t$ and $\bar\alpha_t$ the predictor was trained with; even an off-by-one in $t$ degrades samples.
+      5. E is false: the forward process is a fixed Markov chain; only the reverse model is learned.
+      6. So the answer is **A, B, C**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      You are monitoring a VAE during training. Which diagnoses and remedies are correct? Select all that apply.
+    options:
+      - 'A KL term near zero for every input signals posterior collapse: the decoder ignores $\mathbf z$'
+      - 'A huge KL term means codes sit far from the prior, so samples drawn from $\mathcal N(\mathbf 0, I)$ may decode to garbage'
+      - 'Good reconstructions guarantee good samples from the prior'
+      - 'Annealing $\beta$ from 0 up to 1, or "free bits", helps against posterior collapse'
+      - 'Having the encoder output $\log\sigma^2$ keeps the variance positive'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is true: KL zero means $q(\mathbf z \mid \mathbf x) = p(\mathbf z)$, so the code carries no information.
+      2. B is true: generation needs the prior to cover the region where the codes live.
+      3. C is false: reconstructions test the encoder-decoder pair; generation depends on whether the prior covers the codes.
+      4. D is true: both are the lesson's remedies.
+      5. E is true: $\sigma^2 = e^{\log\sigma^2} > 0$ always (clip it early in training to avoid overflow).
+      6. So the answer is **A, B, D, E**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      For 1D data $x_0 \sim \mathcal N(m, s^2)$ the optimal noise predictor is linear, $\epsilon^\star(x_t) = a\,x_t + b$, with $v = \bar\alpha_ts^2 + 1 - \bar\alpha_t$, $a = \sqrt{1 - \bar\alpha_t}/v$ and $b = -a\sqrt{\bar\alpha_t}\,m$. What are $a$ and $b$ for $m = 2$, $s = 0.5$, $\bar\alpha_t = 0.5$?
+    options:
+      - '$a \approx 0.707$, $b \approx -1.0$'
+      - '$a \approx 1.131$, $b \approx +1.6$'
+      - '$a \approx 1.131$, $b \approx -1.6$'
+      - '$a \approx 0.8$, $b \approx -1.131$'
+    answer: C
+    solution: |
+      1. $v = 0.5 \times 0.25 + 0.5 = 0.625$.
+      2. $a = \sqrt{0.5}/0.625 = 0.7071/0.625 \approx 1.131$.
+      3. $b = -1.131 \times 0.7071 \times 2 \approx -1.6$.
+      4. Check: $\epsilon^\star = -\sqrt{1 - \bar\alpha_t}\,\nabla\log q_t$ with $q_t = \mathcal N(\sqrt{\bar\alpha_t}m, v)$ gives $\sqrt{0.5}(x_t - 1.414)/0.625 = 1.131x_t - 1.6$.
+      5. A uses $v = 1$, as if the data had unit variance.
+      6. B has the sign of $b$ wrong: the predictor must vanish at the mean of $x_t$, which is positive.
+      7. D does not come from the formulas.
+      8. So the answer is **C**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      In the lesson's three-component mixture example, the DDPM sampler with the exact score reproduced the weights 0.5, 0.3, 0.2. Which statements explain how? Select all that apply.
+    options:
+      - 'At high noise levels the modes merge, so samples cannot get trapped in one mode'
+      - 'Langevin dynamics on the data density at a single noise level would split samples between modes according to where they started, not according to the weights'
+      - 'Each reverse step moves $\mathbf x$ uphill along the score of the noised density and adds noise'
+      - 'Each reverse step includes a Metropolis accept/reject test'
+      - 'For this data, each noised marginal $q_t$ is a Gaussian mixture with components $\mathcal N(\sqrt{\bar\alpha_t}\mathbf m_k, (\bar\alpha_ts^2 + 1 - \bar\alpha_t)I)$'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: the sequence from heavily blurred to sharp is what finds every mode with the right weight.
+      2. B is true: the lesson's check makes exactly this point.
+      3. C is true: it is a discretised Langevin dynamics driven by the (here exact) score.
+      4. D is false: it is the MALA-style dynamics without the Metropolis test.
+      5. E is true: that is why the optimal predictor `eps_star` was available in closed form through Tweedie's formula.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      A **linear** VAE (linear Gaussian decoder with noise variance $\sigma_x^2$) is trained on data. According to the lesson, which latent directions does it switch off, with KL exactly zero?
+    options:
+      - 'The directions with the largest data variance'
+      - 'None: a linear VAE never collapses'
+      - 'All directions except the first principal component'
+      - 'The directions whose data variance is below the noise level $\sigma_x^2$'
+    answer: D
+    solution: |
+      1. The linear VAE is probabilistic PCA, whose exact posterior a linear Gaussian encoder can represent, so the ELBO is tight at the optimum.
+      2. A latent direction pays a KL cost to carry information; it is worth using only if the data vary along it by more than the decoder noise.
+      3. Directions with variance below $\sigma_x^2$ are explained as noise, so the encoder sets $q$ to the prior there: posterior collapse, seen cleanly.
+      4. A is backwards: high-variance directions are the principal subspace the VAE recovers.
+      5. B is false: the lesson says collapse can be seen cleanly in the linear case.
+      6. C is false: the number kept depends on how many directions exceed the noise level, not a fixed one.
+      7. So the answer is **D**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      A model generates candidate crystal structures. Which criteria and design choices from the lesson are appropriate for judging and building it? Select all that apply.
+    options:
+      - 'Validity: sensible interatomic distances and charge balance'
+      - 'Novelty: the structures are not already in the training set'
+      - 'Stability: low energy above the convex hull according to a DFT check'
+      - 'High held-out likelihood alone, since it correlates closely with sample quality'
+      - 'Equivariant networks, so that rotating or translating a crystal does not change its probability'
+    answer: [A, B, C, E]
+    solution: |
+      1. A, B and C are three of the lesson's scientific criteria (with diversity the fourth).
+      2. D is wrong: the lesson says likelihood correlates poorly with what people judge as sample quality, and scientific models must be judged scientifically.
+      3. E is right: models such as DiffCSP and MatterGen use equivariant networks for exactly this symmetry.
+      4. So the answer is **A, B, C, E**.

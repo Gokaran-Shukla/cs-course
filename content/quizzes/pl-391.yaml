@@ -1,0 +1,2110 @@
+module: pl-391
+questions:
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: 'Which variables are **free** in $(\lambda x.\, x\, y)\,(\lambda y.\, y\, z)$?'
+    options:
+      - '$x$, $y$ and $z$'
+      - '$z$ only'
+      - '$y$ and $z$'
+      - '$y$ only'
+    answer: C
+    solution: |
+      1. Use the recursive definition: $\mathrm{FV}(t_1\, t_2) = \mathrm{FV}(t_1) \cup \mathrm{FV}(t_2)$.
+      2. Left part: $\mathrm{FV}(\lambda x.\, x\, y) = \{x, y\} \setminus \{x\} = \{y\}$. The $x$ is bound by the $\lambda x$; the $y$ is not bound by anything.
+      3. Right part: $\mathrm{FV}(\lambda y.\, y\, z) = \{y, z\} \setminus \{y\} = \{z\}$. This $y$ is a different variable, bound by its own $\lambda y$.
+      4. The union is $\{y, z\}$. The lesson's `free_vars` returns `['y', 'z']` for this term.
+      5. A wrongly counts $x$, which is bound everywhere it occurs. B forgets that the $y$ in the left function is free there: being bound in the *other* function does not bind it. D forgets $z$.
+      6. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: 'Using the two parsing conventions of the lesson, how is $\lambda x.\, x\, y\, z$ read?'
+    options:
+      - '$(\lambda x.\, x)\, y\, z$'
+      - '$\lambda x.\, ((x\, y)\, z)$'
+      - '$\lambda x.\, (x\,(y\, z))$'
+      - '$((\lambda x.\, x)\, y)\, z$'
+    answer: B
+    solution: |
+      1. Convention 1: the body of a $\lambda$ extends as far **right** as possible. So the body of $\lambda x$ is the whole of $x\, y\, z$, and options A and D, which stop the body after $x$, are wrong.
+      2. Convention 2: application associates to the **left**, so $x\, y\, z$ means $(x\, y)\, z$. That rules out C, which groups to the right.
+      3. The lesson's parser agrees: `parse("λx. x y z")` gives `('lam', 'x', ('app', ('app', ('var', 'x'), ('var', 'y')), ('var', 'z')))`.
+      4. So the answer is **B**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: 'Which terms are **alpha-equivalent** to $\lambda x.\, \lambda y.\, x\, y$? Select all that apply.'
+    options:
+      - '$\lambda a.\, \lambda b.\, a\, b$'
+      - '$\lambda y.\, \lambda x.\, y\, x$'
+      - '$\lambda x.\, \lambda y.\, y\, x$'
+      - '$\lambda y.\, \lambda y.\, y\, y$'
+      - '$\lambda z.\, \lambda x.\, z\, x$'
+    answer: [A, B, E]
+    solution: |
+      1. Alpha-equivalent terms differ only in the names of bound variables. The term means "take two arguments and apply the **first** to the **second**". In de Bruijn notation it is $\lambda.\, \lambda.\, 1\, 0$.
+      2. A renames $x \mapsto a$, $y \mapsto b$: still first applied to second, $\lambda.\,\lambda.\, 1\, 0$. Equivalent.
+      3. B swaps the names consistently: the outer binder is now called $y$ and is still applied to the inner one. $\lambda.\,\lambda.\, 1\, 0$. Equivalent.
+      4. C applies the **second** argument to the first: $\lambda.\,\lambda.\, 0\, 1$. Not equivalent.
+      5. D: the inner $\lambda y$ shadows the outer one, so both occurrences refer to the inner binder: $\lambda.\,\lambda.\, 0\, 0$. Not equivalent.
+      6. E renames $x \mapsto z$, $y \mapsto x$: first applied to second again. Equivalent.
+      7. Converting each term with a de Bruijn function and comparing confirms A, B and E match and C and D do not.
+      8. So the answer is **A, B and E**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: 'What is $(\lambda x.\, y\, x)[y := x]$, using capture-avoiding substitution (fresh names made by appending 1)?'
+    options:
+      - '$\lambda x.\, x\, x$'
+      - '$\lambda x_1.\, x\, x_1$'
+      - '$\lambda x.\, y\, x$'
+      - '$\lambda x_1.\, x_1\, x_1$'
+    answer: B
+    solution: |
+      1. We go under the binder $\lambda x$. The term being substituted is $x$, and $x \in \mathrm{FV}(x)$, so the binder would **capture** it. The last rule of the definition applies: rename the binder first.
+      2. Rename $x$ to a fresh $x_1$: $\lambda x_1.\, y\, x_1$.
+      3. Now replace the free $y$ by $x$: $\lambda x_1.\, x\, x_1$. The lesson's `subst` prints `('lam', 'x1', ...)` with body `x x1`.
+      4. A is the naive result: the substituted $x$ has been captured, turning "apply the outer $x$ to the argument" into "apply the argument to itself".
+      5. C forgets to substitute at all. D renames the free $x$ as well, which changes which variable is meant.
+      6. So the answer is **B**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: 'What is the normal form of $(\lambda x.\, x\, x)\,(\lambda y.\, y)$?'
+    options:
+      - 'It has none: it reduces to itself forever, like $\Omega$'
+      - '$(\lambda y.\, y)\,(\lambda y.\, y)$'
+      - '$\lambda x.\, x\, x$'
+      - '$\lambda y.\, y$'
+    answer: D
+    solution: |
+      1. The whole term is a redex. Beta reduction substitutes the argument for $x$ in $x\, x$: $(\lambda x.\, x\, x)\,(\lambda y.\, y) \to (\lambda y.\, y)\,(\lambda y.\, y)$.
+      2. That is again a redex: the identity applied to the identity gives $\lambda y.\, y$.
+      3. $\lambda y.\, y$ contains no redex, so it is the normal form. The lesson's `normalise` returns `λy. y`.
+      4. A confuses this term with $\Omega$; self-application only loops when the argument also self-applies.
+      5. B is an intermediate term, not normal (it is a redex). C is the function part, not the result.
+      6. So the answer is **D**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: 'Which of these terms are in **beta-normal form** (contain no redex anywhere)? Select all that apply.'
+    options:
+      - '$\lambda x.\, x\,(\lambda y.\, y)$'
+      - '$x\,(\lambda y.\, y)\, z$'
+      - '$(\lambda x.\, x)\, y$'
+      - '$\lambda x.\, (\lambda y.\, y)\, x$'
+      - '$f\,(g\,((\lambda z.\, z)\, w))$'
+    answer: [A, B]
+    solution: |
+      1. A redex is an application whose function part is a $\lambda$. Normal form means no redex anywhere, **including under a $\lambda$ and inside arguments**.
+      2. A: the body is $x$ applied to $\lambda y.\, y$. The function part is the variable $x$, not a $\lambda$, so there is no redex. Normal.
+      3. B: $(x\,(\lambda y.\, y))\, z$. Both applications have a variable or an application as their function part. Normal.
+      4. C is itself a redex. Not normal.
+      5. D has a redex **under** the $\lambda$: $(\lambda y.\, y)\, x$. Full beta reduction may reduce there, so it is not normal (it is, however, in weak head normal form).
+      6. E has a redex deep inside the arguments: $(\lambda z.\, z)\, w$. Not normal.
+      7. Running the lesson's normal-order `step` returns `None` only for A and B.
+      8. So the answer is **A and B**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: 'Which term is the Church numeral $\bar 3$?'
+    options:
+      - '$\lambda f\, x.\, f\,(f\,(f\, x))$'
+      - '$\lambda f\, x.\, f\, f\, f\, x$'
+      - '$\lambda x.\, x\, x\, x$'
+      - '$\lambda f\, x.\, f\,(f\, x)\,(f\, x)$'
+    answer: A
+    solution: |
+      1. The Church numeral $\bar n$ takes $f$ and $x$ and applies $f$ to $x$ exactly $n$ times: $\bar n = \lambda f\, x.\, f^n\, x$.
+      2. For $n = 3$ that is $f$ applied to $f$ applied to $f$ applied to $x$, with the nesting made explicit by brackets: $\lambda f\, x.\, f\,(f\,(f\, x))$.
+      3. B looks similar but, because application associates to the left, it means $((f\, f)\, f)\, x$: $f$ applied to itself, not three applications to $x$.
+      4. C is a self-application with no $f$ at all.
+      5. D applies $f\,(f\, x)$ to a further argument, which is not an iteration of $f$ on $x$.
+      6. So the answer is **A**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: 'What does $\bar 3\, \bar 2$ (the numeral three applied to the numeral two) normalise to?'
+    options:
+      - '$\bar 6$'
+      - '$\bar 9$'
+      - '$\bar 5$'
+      - '$\bar 8$'
+    answer: D
+    solution: |
+      1. $\bar 3\, \bar 2 \to \lambda x.\, \bar 2\,(\bar 2\,(\bar 2\, x))$: it applies "twice" three times.
+      2. Applied to a function $f$, $\bar 2\, f$ is $f$ twice; doing "twice" to that gives $f$ four times; once more gives $f$ eight times.
+      3. In general $\bar m\, \bar n = \overline{n^m}$, here $2^3 = 8$.
+      4. Normalising with the lesson's reducer gives $\lambda x.\, \lambda x_1.\, x\,(x\,(\cdots(x\, x_1)))$ with eight $x$'s, which is $\bar 8$ up to alpha-equivalence.
+      5. A is multiplication ($3 \times 2$), C is addition, and B is $3^2$, which is what $\bar 2\, \bar 3$ gives (the arguments the other way round).
+      6. So the answer is **D**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: 'Consider $(\lambda y.\, z)\, \Omega$ where $\Omega = (\lambda x.\, x\, x)\,(\lambda x.\, x\, x)$. Which statements are true? Select all that apply.'
+    options:
+      - 'The term has normal form $z$'
+      - 'Normal-order reduction reaches $z$'
+      - 'Call-by-value evaluation reaches $z$'
+      - 'Call-by-name evaluation reaches $z$'
+      - 'Applicative-order reduction reaches $z$'
+    answer: [A, B, D]
+    solution: |
+      1. Contract the outer redex: $(\lambda y.\, z)\, \Omega \to z[y := \Omega] = z$, because $y$ does not occur in the body. So the term has normal form $z$: A is true.
+      2. Normal order picks the leftmost-outermost redex, which is exactly that outer redex. One step reaches $z$: B is true. The lesson's `normalise` returns `z`.
+      3. Call-by-name also contracts the outermost redex without evaluating the argument: D is true.
+      4. Call-by-value must first turn the argument into a value, and $\Omega \to \Omega \to \cdots$ never becomes one: C is false.
+      5. Applicative order reduces the innermost redex first, which is inside $\Omega$: it loops too, so E is false.
+      6. This is the $K\,I\,\Omega$ phenomenon in a smaller form: confluence makes the normal form unique, but only some strategies reach it.
+      7. So the answer is **A, B and D**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: 'How many beta-redexes does $(\lambda x.\, (\lambda y.\, y)\, x)\,((\lambda z.\, z)\, w)$ contain, counting redexes inside other redexes and under $\lambda$?'
+    options:
+      - '1'
+      - '2'
+      - '3'
+      - '4'
+    answer: C
+    solution: |
+      1. A redex is an application node whose function part is a $\lambda$. Walk the tree.
+      2. The top node is $(\lambda x.\, \ldots)$ applied to an argument: function part is a $\lambda$, so **one** redex.
+      3. Inside the function body: $(\lambda y.\, y)\, x$ is a redex (under the $\lambda x$): **two**.
+      4. Inside the argument: $(\lambda z.\, z)\, w$ is a redex: **three**.
+      5. The remaining nodes are variables or abstractions. The `count_redexes` function from the lesson's first exercise returns `3`.
+      6. A counts only the outer redex; B forgets either the one under the binder or the one in the argument; D double-counts.
+      7. So the answer is **C**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: 'What is the de Bruijn form of $\lambda x.\, \lambda y.\, x\,(\lambda z.\, z\, y)$ (indices count binders crossed, from 0)?'
+    options:
+      - '$\lambda.\, \lambda.\, 1\,(\lambda.\, 0\, 1)$'
+      - '$\lambda.\, \lambda.\, 1\,(\lambda.\, 0\, 0)$'
+      - '$\lambda.\, \lambda.\, 0\,(\lambda.\, 0\, 1)$'
+      - '$\lambda.\, \lambda.\, 1\,(\lambda.\, 1\, 2)$'
+    answer: A
+    solution: |
+      1. Keep the binders in a list, innermost first. Under $\lambda x.\, \lambda y$ the list is $(y, x)$.
+      2. The head $x$ is at position 1 in $(y, x)$, so it becomes $1$.
+      3. Under the next binder the list is $(z, y, x)$. Then $z$ is at position 0 and $y$ at position 1, so $z\, y$ becomes $0\, 1$.
+      4. Result: $\lambda.\, \lambda.\, 1\,(\lambda.\, 0\, 1)$. The exercise's `to_debruijn` gives exactly this tuple.
+      5. B treats $y$ as if it were bound by the innermost $\lambda$. C gives $x$ the index 0, which is $y$'s. D shifts the inner indices by one too many, as if counting from 1.
+      6. So the answer is **A**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: 'Which statements about the fixed-point combinators $Y$ and $Z$ are true? Select all that apply.'
+    options:
+      - '$Y\, F$ is beta-equivalent to $F\,(Y\, F)$ for every term $F$'
+      - 'In Python, `Y(F)` raises `RecursionError`, because `x(x)` is evaluated before `f` is called'
+      - '$Z$ loops under call-by-value just as $Y$ does'
+      - '$Z$ is $Y$ with the self-application $x\, x$ eta-expanded to $\lambda v.\, x\, x\, v$'
+      - '$Y$ only gives fixed points of Church numerals'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: $Y\, F \to (\lambda x.\, F\,(x\, x))\,(\lambda x.\, F\,(x\, x)) \to F\,((\lambda x.\, F\,(x\, x))\,(\lambda x.\, F\,(x\, x)))$, and the argument of that $F$ is what $Y\, F$ reduced to in one step. So every term has a fixed point.
+      2. B is true: Python evaluates by value. Calling `Y(F)` evaluates `x(x)` to compute the argument of `f`, which again evaluates `x(x)`, without end. The lesson's code catches exactly this `RecursionError`.
+      3. C is false: $\lambda v.\, x\, x\, v$ is already a value, so call-by-value stops there and only unfolds the recursion when the function is actually applied. `Z(F)` builds `fact` and prints `[1, 1, 2, 6, 24, 120, 720, 5040]`.
+      4. D is true: that is precisely the definition of $Z$ given in the lesson.
+      5. E is false: the fixed-point property holds for **every** $F$, which is what makes the calculus Turing complete.
+      6. So the answer is **A, B and D**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: multi
+    q: 'Let $I = \lambda x.\, x$, $K = \lambda x\, y.\, x$ and $\Omega = (\lambda x.\, x\, x)\,(\lambda x.\, x\, x)$. Which terms **have a normal form** that **applicative-order** reduction never reaches? Select all that apply.'
+    options:
+      - '$(\lambda x\, y.\, y)\, \Omega\, I$'
+      - '$K\, I\, \Omega$'
+      - '$\Omega$'
+      - '$I\, I$'
+      - '$\lambda z.\, K\, z\, \Omega$'
+    answer: [A, B, E]
+    solution: |
+      1. Applicative order contracts the leftmost-**innermost** redex, and it reduces under $\lambda$. So any $\Omega$ that sits inside the term will be reduced before the outer redex that would discard it.
+      2. A: normal order gives $(\lambda y.\, y)\, I \to I$ (the outer redex throws $\Omega$ away). Applicative order first reduces inside the argument $\Omega$, forever. A qualifies.
+      3. B: the lesson's standard example. Normal order reaches $I$; applicative order loops inside $\Omega$. B qualifies.
+      4. C: $\Omega$ has **no** normal form at all, so it does not qualify (the question asks for terms that have one).
+      5. D: $I\, I \to I$ under every strategy. It does not qualify.
+      6. E: the body $K\, z\, \Omega$ normalises to $z$ by normal order, giving $\lambda z.\, z$. Applicative order reduces under the $\lambda$ and reaches the innermost redex inside $\Omega$ first, so it loops. E qualifies.
+      7. Running the lesson's `normalise` and the exercise's `run_app` with a step limit confirms: A, B and E normalise to $\lambda x.\, x$, $\lambda x.\, x$ and $\lambda z.\, z$ under normal order, while `run_app` hits its limit.
+      8. So the answer is **A, B and E**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: single
+    q: 'What is $(\lambda x.\, \lambda y.\, x\, z)[z := x\, y]$, with capture-avoiding substitution that renames a clashing binder $v$ to $v_1$?'
+    options:
+      - '$\lambda x.\, \lambda y.\, x\,(x\, y)$'
+      - '$\lambda x_1.\, \lambda y.\, x_1\,(x\, y)$'
+      - '$\lambda x_1.\, \lambda y_1.\, x_1\,(x\, y)$'
+      - '$\lambda x_1.\, \lambda y_1.\, x_1\,(x_1\, y_1)$'
+    answer: C
+    solution: |
+      1. The substituted term $s = x\, y$ has free variables $\{x, y\}$. At every binder, check whether its name is in that set.
+      2. The outer binder is $x$, which is free in $s$: rename it to $x_1$. The term becomes $\lambda x_1.\, \lambda y.\, x_1\, z$.
+      3. The next binder is $y$, also free in $s$: rename it to $y_1$, giving $\lambda x_1.\, \lambda y_1.\, x_1\, z$.
+      4. Now replace the free $z$: $\lambda x_1.\, \lambda y_1.\, x_1\,(x\, y)$. The lesson's `subst` produces exactly this.
+      5. A is the naive result, where both $x$ and $y$ of the argument are captured. B renames only the outer binder, so the argument's $y$ is still captured by $\lambda y$. D also renames the free $x$ and $y$ of the argument, so it no longer refers to the outer variables at all.
+      6. So the answer is **C**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: multi
+    q: 'With $\mathsf{true} = \lambda t\, f.\, t$ and $\mathsf{false} = \lambda t\, f.\, f$, which definitions are **correct** for every pair of Church booleans? Select all that apply.'
+    options:
+      - '$\mathsf{not} = \lambda p.\, p\, \mathsf{false}\, \mathsf{true}$'
+      - '$\mathsf{or} = \lambda p\, q.\, p\, q\, \mathsf{true}$'
+      - '$\mathsf{and} = \lambda p\, q.\, p\, q\, p$'
+      - '$\mathsf{xor} = \lambda p\, q.\, p\, q\,(\mathsf{not}\, q)$'
+      - '$\mathsf{or} = \lambda p\, q.\, p\, p\, q$'
+    answer: [A, C, E]
+    solution: |
+      1. A Church boolean is an `if`: $p\, a\, b$ means "if $p$ then $a$ else $b$". Read each definition that way.
+      2. A: "if $p$ then false else true". Correct negation.
+      3. B: "if $p$ then $q$ else true". For $p = \mathsf{false}$, $q = \mathsf{false}$ this gives true, but or is false there. Wrong.
+      4. C: "if $p$ then $q$ else $p$". When $p$ is false the result is $p$, which is false. Correct and.
+      5. D: "if $p$ then $q$ else not $q$". For $p = \mathsf{true}$ this returns $q$, but xor of true with $q$ is not $q$. Wrong (it computes equality, xnor).
+      6. E: "if $p$ then $p$ else $q$". When $p$ is true the result is $p$, which is true. Correct or.
+      7. Testing all four input pairs with the encodings as Python lambdas (as in the lesson's exercise) confirms A, C and E and refutes B and D.
+      8. So the answer is **A, C and E**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: single
+    q: 'Normal-order reduction of a term $t$ runs forever. What can you conclude?'
+    options:
+      - '$t$ has no normal form at all'
+      - 'Some other strategy, such as applicative order, might still find a normal form of $t$'
+      - '$t$ has two different normal forms, so normal order cannot decide between them'
+      - '$t$ must be alpha-equivalent to $\Omega$'
+    answer: A
+    solution: |
+      1. The **standardisation theorem** says normal order finds the normal form whenever one exists.
+      2. Contrapositive: if normal order never terminates, no normal form exists. So A follows.
+      3. B is false by the same theorem: if any strategy reached a normal form, a normal form would exist, and normal order would reach it too.
+      4. C is false by **Church-Rosser**: a term has at most one normal form up to alpha-equivalence.
+      5. D is false: many different terms diverge, for example $\Omega\, I$, or $Y\, I$, neither of which is $\Omega$.
+      6. So the answer is **A**.
+
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: 'In the notation of inference rules, what is an **axiom**?'
+    options:
+      - 'A rule whose conclusion is a value'
+      - 'A rule that mentions no metavariables'
+      - 'A judgement that has been proved by a derivation'
+      - 'A rule with no premises above the line'
+    answer: D
+    solution: |
+      1. A rule reads "if all the premises hold, the conclusion holds". The lesson defines an **axiom** as a rule with no premises: its conclusion holds outright.
+      2. E-IfTrue and E-PredZero are axioms; E-If is not, because its premise asks the condition to step.
+      3. A is wrong: the conclusion of E-IfTrue is a step from an `if`, not a value.
+      4. C describes a derivable judgement, which is the *root* of a derivation tree, not a rule.
+      5. B is wrong: axioms such as E-IfTrue contain metavariables $t_2$, $t_3$ and stand for infinitely many instances.
+      6. So the answer is **D**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: multi
+    q: 'Which NB terms are **values**? Select all that apply.'
+    options:
+      - '$\mathsf{succ}\,(\mathsf{succ}\, 0)$'
+      - '$\mathsf{succ}\,(\mathsf{pred}\, 0)$'
+      - '$\mathsf{true}$'
+      - '$\mathsf{pred}\, 0$'
+      - '$0$'
+    answer: [A, C, E]
+    solution: |
+      1. The grammar of values is $v ::= \mathsf{true} \mid \mathsf{false} \mid nv$ with $nv ::= 0 \mid \mathsf{succ}\ nv$.
+      2. A: $\mathsf{succ}$ of $\mathsf{succ}$ of $0$ is a numeric value (the number 2). Value.
+      3. B: $\mathsf{pred}\, 0$ is not a numeric value, so $\mathsf{succ}\,(\mathsf{pred}\, 0)$ is not either. It still has to step (E-Succ over E-PredZero).
+      4. C: $\mathsf{true}$ is a value.
+      5. D: $\mathsf{pred}\, 0$ is not in the grammar of values; it steps to $0$ by E-PredZero.
+      6. E: $0$ is a numeric value.
+      7. So the answer is **A, C and E**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: 'What is the derivation of the first small step of $\mathsf{pred}\,(\mathsf{succ}\,(\mathsf{succ}\,(\mathsf{pred}\, 0)))$, written from the root inwards?'
+    options:
+      - 'E-PredSucc'
+      - 'E-Pred[E-PredSucc]'
+      - 'E-Pred[E-Succ[E-Succ[E-PredZero]]]'
+      - 'E-Succ[E-Succ[E-PredZero]]'
+    answer: C
+    solution: |
+      1. At the top is $\mathsf{pred}\, t_1$ with $t_1 = \mathsf{succ}\,(\mathsf{succ}\,(\mathsf{pred}\, 0))$. E-PredSucc needs $t_1 = \mathsf{succ}\ nv$ with $nv$ a **numeric value**, but $\mathsf{succ}\,(\mathsf{pred}\, 0)$ is not one. So only the congruence rule E-Pred can apply, and its premise steps $t_1$.
+      2. $t_1$ is a $\mathsf{succ}$ term, so E-Succ, whose premise steps $\mathsf{succ}\,(\mathsf{pred}\, 0)$; again E-Succ, whose premise steps $\mathsf{pred}\, 0$.
+      3. $\mathsf{pred}\, 0 \to 0$ is the axiom E-PredZero.
+      4. Reading from the root: E-Pred[E-Succ[E-Succ[E-PredZero]]]. The lesson's interpreter prints exactly this label for this term.
+      5. A and B fire E-PredSucc too early (the common mistake of matching a rule too eagerly). D forgets the outer E-Pred, so its conclusion would be a step of a `succ` term, not of the `pred` term.
+      6. So the answer is **C**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: 'Which statement defines a **stuck** term, as the lesson uses the word?'
+    options:
+      - 'A closed term that is in normal form but is not a value'
+      - 'A term whose evaluation never terminates'
+      - 'A term that contains a free variable'
+      - 'Any term in normal form'
+    answer: A
+    solution: |
+      1. The lesson defines: a closed term that is in normal form (no rule applies) but is **not** a value is stuck. Examples: $\mathsf{succ}\ \mathsf{true}$, $\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}$.
+      2. B describes divergence. A diverging term always has a next step, so it is never in normal form, let alone stuck.
+      3. C describes an open term; stuckness is defined for closed terms.
+      4. D is too broad: values are normal forms too, and they are finished answers, not stuck.
+      5. So the answer is **A**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: 'In the call-by-value rule E-App2, $\dfrac{t_2 \longrightarrow t_2''}{v_1\ t_2 \longrightarrow v_1\ t_2''}$, what is the job of writing the function as the value metavariable $v_1$?'
+    options:
+      - 'It allows the argument to be evaluated under a $\lambda$'
+      - 'It makes the language call-by-name'
+      - 'It forces left-to-right order: the argument may step only once the function is a value'
+      - 'It ensures that only closed terms are substituted'
+    answer: C
+    solution: |
+      1. A rule's metavariables restrict where it applies. With $v_1$ in function position, E-App2 can fire only when the function part is already a value.
+      2. Together with E-App1 (step the function first) this fixes the order: function first, then argument, then E-AppAbs. The lesson says exactly this.
+      3. A is wrong: neither E-App1 nor E-App2 goes under a $\lambda$.
+      4. B is wrong: call-by-name drops E-App2 altogether and substitutes unevaluated arguments.
+      5. D is wrong: closedness comes from evaluating closed programs, not from this rule.
+      6. So the answer is **C**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: 'Which statements about call-by-value (CBV) and call-by-name (CBN) are true? Select all that apply.'
+    options:
+      - 'CBN substitutes the argument unevaluated'
+      - 'Neither CBV nor CBN reduces inside the body of a $\lambda$'
+      - 'Under CBV, $(\lambda y.\, 0)\, \Omega$ evaluates to $0$'
+      - 'Under CBN, an argument used in $k$ places of the body may be evaluated up to $k$ times'
+      - 'Call-by-need is call-by-value with a cache of results'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: E-AppAbs-Name is $(\lambda x.\, t_1)\, t_2 \longrightarrow t_1[x := t_2]$, with no requirement that $t_2$ be a value.
+      2. B is true: the lesson states that neither strategy reduces under $\lambda$; a body runs only when called.
+      3. C is false: under CBV the function is a value, so E-App2 tries to step $\Omega$, which steps to itself forever. (Under CBN the same term reaches $0$ in one step.)
+      4. D is true: CBN copies the unevaluated argument into every occurrence, and each copy is evaluated separately.
+      5. E is false: call-by-need (lazy evaluation) is call-by-**name** with a shared, memoised thunk, so it keeps CBN's termination behaviour while evaluating each argument at most once.
+      6. So the answer is **A, B and D**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: single
+    q: 'In a reduction semantics with evaluation contexts $E$, what does the hole $[\,]$ mark?'
+    options:
+      - 'A place where a type annotation is missing'
+      - 'A variable that has not yet been bound'
+      - 'The position of the final value'
+      - 'The position where the next reduction step happens'
+    answer: D
+    solution: |
+      1. An evaluation context is a term with a single hole. To take a step you **decompose** the term into a context and a redex in the hole, **contract** the redex, and **plug** the result back in, with the single rule E-Ctx.
+      2. So the hole marks where the next step happens. The grammar of contexts encodes all the congruence rules at once.
+      3. A and B are unrelated to evaluation contexts. C is wrong: when a term is a value, there is no redex to decompose at all.
+      4. So the answer is **D**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: 'Evaluate $\mathsf{if}\ (\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true})\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{pred}\,(\mathsf{succ}\,(\mathsf{succ}\, 0))$ with the small-step rules. How many steps does it take, and what is the result?'
+    options:
+      - '2 steps, giving $\mathsf{pred}\,(\mathsf{succ}\,(\mathsf{succ}\, 0))$'
+      - '3 steps, giving $\mathsf{succ}\, 0$'
+      - '3 steps, giving $0$'
+      - '4 steps, giving $\mathsf{succ}\, 0$'
+    answer: B
+    solution: |
+      1. Step 1: the condition is an `if`, not a boolean, so E-If fires with premise E-IfTrue on the inner `if`: the condition becomes $\mathsf{false}$.
+      2. Step 2: E-IfFalse selects the else-branch: $\mathsf{pred}\,(\mathsf{succ}\,(\mathsf{succ}\, 0))$.
+      3. Step 3: E-PredSucc with $nv = \mathsf{succ}\, 0$ gives $\mathsf{succ}\, 0$, a value.
+      4. Running the lesson's evaluator reports 3 steps and the value $\mathsf{succ}\, 0$.
+      5. A stops before E-PredSucc; that term is not a value. C takes the then-branch, misreading the inner `if`. D counts a step for the branches, but no rule evaluates a branch before the condition has chosen it.
+      6. So the answer is **B**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: 'Where does the small-step evaluation of $\mathsf{succ}\,(\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ 0)$ end?'
+    options:
+      - 'At the value $\mathsf{succ}\ \mathsf{true}$, after 2 steps'
+      - 'At the value $\mathsf{succ}\, 0$, after 2 steps'
+      - 'It loops forever'
+      - 'At the stuck term $\mathsf{succ}\ \mathsf{true}$, after 2 steps'
+    answer: D
+    solution: |
+      1. Step 1: E-Succ over E-If over E-IsZeroZero: $\mathsf{iszero}\, 0 \to \mathsf{true}$, giving $\mathsf{succ}\,(\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ 0)$.
+      2. Step 2: E-Succ over E-IfTrue gives $\mathsf{succ}\ \mathsf{true}$.
+      3. No rule applies to $\mathsf{succ}\ \mathsf{true}$: E-Succ needs $\mathsf{true}$ to step, and no computation rule has $\mathsf{succ}$ at the top. It is a normal form, but $\mathsf{true}$ is not a numeric value, so it is not a value: it is **stuck**.
+      4. The lesson's context-based interpreter shows the same two redexes, $\mathsf{iszero}\, 0$ then the `if`, and ends at `succ true`.
+      5. A wrongly calls $\mathsf{succ}\ \mathsf{true}$ a value. B takes the wrong branch. C is wrong: every NB term terminates, since each step makes the term smaller.
+      6. So the answer is **D**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: 'Which statements about the lesson''s proof that NB''s small-step relation is **deterministic** are true? Select all that apply.'
+    options:
+      - 'It is an induction on the derivation of $t \longrightarrow t''$'
+      - 'It relies on the left-hand sides of different rules not overlapping'
+      - 'It uses the fact that values are normal forms'
+      - 'It would still go through if a congruence rule for the then-branch of an `if` were added'
+      - 'It needs termination of evaluation as a lemma'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the proof inducts on the derivation of $t \longrightarrow t'$ and considers the last rule used.
+      2. B is true: the key step is that at most one rule matches each term shape, because computation rules need value patterns where congruence rules need non-values.
+      3. C is true: in the E-IfTrue case, E-If cannot apply because its premise would need $\mathsf{true} \longrightarrow s$, and values do not step.
+      4. D is false: with a then-branch congruence rule, $\mathsf{if}\ (\mathsf{iszero}\, 0)\ \mathsf{then}\ (\mathsf{pred}\, 0)\ \mathsf{else}\ 0$ could step in two different places, giving two different results. The lesson warns about exactly this.
+      5. E is false: determinism is about single steps and needs no termination argument.
+      6. So the answer is **A, B and C**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: 'Consider the big-step derivation of $\mathsf{pred}\,(\mathsf{succ}\,(\mathsf{pred}\, 0)) \Downarrow 0$. Which statements are true? Select all that apply.'
+    options:
+      - 'The rule at the root is B-PredSucc'
+      - 'The rule at the root is B-PredZero'
+      - 'B-Succ is used'
+      - 'B-Value is used at a leaf'
+      - 'B-IsZeroZero is used'
+    answer: [A, C, D]
+    solution: |
+      1. The root has the form $\mathsf{pred}\ t_1 \Downarrow v$ with $t_1 = \mathsf{succ}\,(\mathsf{pred}\, 0)$. First evaluate $t_1$.
+      2. $t_1$ is not a value, so its derivation ends in B-Succ, with premise $\mathsf{pred}\, 0 \Downarrow 0$. That premise ends in B-PredZero, whose premise $0 \Downarrow 0$ is B-Value. So $t_1 \Downarrow \mathsf{succ}\, 0$.
+      3. Since $t_1$ evaluated to $\mathsf{succ}\ nv_1$ with $nv_1 = 0$, the root rule is B-PredSucc and the result is $0$.
+      4. So A, C and D are true. B is false: B-PredZero would need $t_1 \Downarrow 0$, but $t_1 \Downarrow \mathsf{succ}\, 0$ (B-PredZero is used, but higher in the tree, not at the root). E is false: no `iszero` occurs.
+      5. The lesson's `eval_big` returns `"0"` for this term, and the small-step normal form is also $0$.
+      6. So the answer is **A, C and D**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: 'Let $f = \lambda x.\, \mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ x\ \mathsf{else}\ \mathsf{pred}\ x$. How many small steps does $f\,(\mathsf{pred}\,(\mathsf{succ}\,(\mathsf{succ}\, 0)))$ take to reach a value under call-by-value, and under call-by-name?'
+    options:
+      - 'CBV 5, CBN 6'
+      - 'CBV 6, CBN 5'
+      - 'CBV 5, CBN 5'
+      - 'CBV 4, CBN 6'
+    answer: A
+    solution: |
+      1. CBV, step 1: E-App2 over E-PredSucc turns the argument into $\mathsf{succ}\, 0$.
+      2. CBV, step 2: E-AppAbs gives $\mathsf{if}\ \mathsf{iszero}\,(\mathsf{succ}\, 0)\ \mathsf{then}\ \mathsf{succ}\, 0\ \mathsf{else}\ \mathsf{pred}\,(\mathsf{succ}\, 0)$. Steps 3 to 5: E-IsZeroSucc in the condition, E-IfFalse, E-PredSucc. Result $0$ after **5** steps.
+      3. CBN, step 1: substitute the unevaluated argument $a = \mathsf{pred}\,(\mathsf{succ}\,(\mathsf{succ}\, 0))$ for every occurrence of $x$: $\mathsf{if}\ \mathsf{iszero}\ a\ \mathsf{then}\ a\ \mathsf{else}\ \mathsf{pred}\ a$.
+      4. CBN, steps 2 to 4: reduce $a$ inside $\mathsf{iszero}$ (one step), then E-IsZeroSucc, then E-IfFalse, giving $\mathsf{pred}\ a$. Steps 5 and 6: reduce $a$ again to $\mathsf{succ}\, 0$, then E-PredSucc. Result $0$ after **6** steps.
+      5. CBN pays one extra step because the argument is used twice and evaluated twice. Running a CBV interpreter (the lesson's context machine) and a CBN stepper reports 5 and 6.
+      6. B swaps the two. C ignores the duplicated work. D undercounts CBV by skipping the argument's step.
+      7. So the answer is **A**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: single
+    q: 'Under call-by-value with contexts $E ::= [\,] \mid E\ t \mid v\ E \mid \mathsf{if}\ E\ \mathsf{then}\ t\ \mathsf{else}\ t \mid \mathsf{succ}\ E \mid \ldots$, how does $\mathsf{succ}\,((\lambda x.\, \mathsf{pred}\ x)\,(\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\, 0\ \mathsf{else}\ 0))$ decompose for its **first** step?'
+    options:
+      - 'Context $\mathsf{succ}\,[\,]$, redex the whole application $(\lambda x.\, \mathsf{pred}\ x)\,(\ldots)$'
+      - 'Context $\mathsf{succ}\,((\lambda x.\, \mathsf{pred}\ x)\,(\mathsf{if}\ [\,]\ \mathsf{then}\ \mathsf{succ}\, 0\ \mathsf{else}\ 0))$, redex $\mathsf{iszero}\, 0$'
+      - 'Context $\mathsf{succ}\,((\lambda x.\, \mathsf{pred}\ x)\,[\,])$, redex $\mathsf{if}\ \mathsf{iszero}\, 0\ \mathsf{then}\ \mathsf{succ}\, 0\ \mathsf{else}\ 0$'
+      - 'Context $\mathsf{succ}\,((\lambda x.\, [\,])\,(\ldots))$, redex $\mathsf{pred}\ x$'
+    answer: B
+    solution: |
+      1. Decompose from the outside. The top is $\mathsf{succ}$ of a non-value, so use the frame $\mathsf{succ}\ E$.
+      2. Inside is an application whose function $\lambda x.\, \mathsf{pred}\ x$ is a value and whose argument is not, so use $v\ E$.
+      3. The argument is an `if` whose condition $\mathsf{iszero}\, 0$ is not a value, so use $\mathsf{if}\ E\ \mathsf{then}\ \ldots$.
+      4. $\mathsf{iszero}\, 0$ is itself a redex (E-IsZeroZero), so the decomposition stops: three frames and the redex $\mathsf{iszero}\, 0$. The lesson's `decompose` returns exactly these three frames.
+      5. A is wrong because E-AppAbs needs a value argument. C is wrong because the `if` is not yet a redex: its condition is not a boolean. D puts the hole under a $\lambda$, which no context allows.
+      6. (The evaluation then takes three more steps: the `if`, E-AppAbs, E-PredSucc, ending at $\mathsf{succ}\, 0$.)
+      7. So the answer is **B**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: multi
+    q: 'Which changes would make NB''s small-step relation (with its usual rules) **non-deterministic**? Select all that apply.'
+    options:
+      - 'Add a congruence rule letting the then-branch of an `if` step'
+      - 'For the lambda calculus with NB, replace the context $v\ E$ by $t\ E$'
+      - 'Add the axiom $\mathsf{pred}\,(\mathsf{succ}\ t) \longrightarrow t$ for **any** term $t$'
+      - 'Remove the rule E-IfFalse'
+      - 'Add a second copy of the rule E-PredZero'
+    answer: [A, B, C]
+    solution: |
+      1. Determinism fails as soon as some term can step to two **different** terms.
+      2. A: $\mathsf{if}\ (\mathsf{iszero}\, 0)\ \mathsf{then}\ (\mathsf{pred}\, 0)\ \mathsf{else}\ 0$ can step the condition (to $\mathsf{if}\ \mathsf{true} \ldots$) or the branch (to $\mathsf{if}\ \ldots\ \mathsf{then}\ 0 \ldots$). Non-deterministic.
+      3. B: with $t\ E$ the hole may sit in the argument while the function is not yet a value, so $(\mathsf{pred}\, 0)\,(\mathsf{pred}\, 0)$ decomposes two ways. Non-deterministic (the lesson's quick check makes this point).
+      4. C: $\mathsf{pred}\,(\mathsf{succ}\,(\mathsf{pred}\, 0))$ steps to $\mathsf{pred}\, 0$ by the new rule, and to $\mathsf{pred}\,(\mathsf{succ}\, 0)$ by E-Pred over E-Succ over E-PredZero. Two different results.
+      5. D: removing a rule can make terms stuck, but it never gives a term two successors. Still deterministic.
+      6. E: a duplicate rule produces the **same** result as the original, so $t'$ is still unique. Still deterministic.
+      7. So the answer is **A, B and C**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: multi
+    q: 'Milner''s trick adds the result $\mathit{wrong}$ to big-step evaluation of NB, so that `eval_w(t)` returns `"wrong"` exactly when small-step evaluation of $t$ gets stuck. For which terms does it return `"wrong"`? Select all that apply.'
+    options:
+      - '$\mathsf{succ}\,(\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{true})$'
+      - '$\mathsf{pred}\,(\mathsf{iszero}\, 0)$'
+      - '$\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}$'
+      - '$\mathsf{iszero}\,(\mathsf{pred}\,(\mathsf{succ}\, 0))$'
+      - '$\mathsf{if}\ \mathsf{iszero}\, 0\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ \mathsf{true}$'
+    answer: [B, C]
+    solution: |
+      1. Evaluate each term the way the semantics does: only the branch that the condition selects is ever evaluated.
+      2. A: the condition is $\mathsf{true}$, so the `if` gives $0$ and the whole term gives $\mathsf{succ}\, 0$. The ill-formed else-branch is never touched. Not wrong.
+      3. B: $\mathsf{iszero}\, 0 \Downarrow \mathsf{true}$, and $\mathsf{pred}$ of a boolean has no rule. Wrong (small steps get stuck at $\mathsf{pred}\ \mathsf{true}$).
+      4. C: the condition $0$ is a value but not a boolean. Wrong (stuck immediately).
+      5. D: $\mathsf{pred}\,(\mathsf{succ}\, 0) \Downarrow 0$ and $\mathsf{iszero}\, 0 \Downarrow \mathsf{true}$. Not wrong.
+      6. E: the condition is $\mathsf{true}$, so the result is $0$; the stuck-looking else-branch is discarded. Not wrong.
+      7. Running the lesson's small-step `normal_form` on each confirms: A, D, E reach the values $\mathsf{succ}\, 0$, $\mathsf{true}$, $0$; B and C stop at non-values.
+      8. So the answer is **B and C**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: single
+    q: 'A language uses **right-to-left** contexts $E ::= [\,] \mid t\ E \mid E\ v \mid \ldots$ (argument first, then function). Which redex is contracted first in $((\lambda x.\, x)\,(\lambda y.\, y))\,(\mathsf{pred}\,(\mathsf{succ}\, 0))$?'
+    options:
+      - '$(\lambda x.\, x)\,(\lambda y.\, y)$'
+      - 'The whole term, by E-AppAbs'
+      - '$\mathsf{pred}\,(\mathsf{succ}\, 0)$'
+      - 'None: the term is stuck under this order'
+    answer: C
+    solution: |
+      1. With $t\ E$, the hole may go into the argument whatever the function part is. With $E\ v$, the hole goes into the function only once the argument is a value.
+      2. The argument $\mathsf{pred}\,(\mathsf{succ}\, 0)$ is not a value, so the first decomposition is $t\ E$ with redex $\mathsf{pred}\,(\mathsf{succ}\, 0)$, which steps to $0$.
+      3. Then, the argument being the value $0$, the frame $E\ v$ lets the function step: $(\lambda x.\, x)\,(\lambda y.\, y) \to \lambda y.\, y$, and finally $(\lambda y.\, y)\, 0 \to 0$.
+      4. A is the first redex under the usual **left-to-right** order; the lesson's interpreter with $E\ t \mid v\ E$ contracts it first.
+      5. B is wrong: the function part is an application, not a $\lambda$, and the argument is not a value. D is wrong: every subterm can eventually step, and the result is $0$.
+      6. So the answer is **C**.
+
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: 'How is the type $\mathsf{Nat} \to \mathsf{Nat} \to \mathsf{Bool}$ read?'
+    options:
+      - '$(\mathsf{Nat} \to \mathsf{Nat}) \to \mathsf{Bool}$: a function that takes a function'
+      - 'It is ambiguous and must be bracketed'
+      - 'A function of a pair of numbers'
+      - '$\mathsf{Nat} \to (\mathsf{Nat} \to \mathsf{Bool})$: a curried function of two numbers'
+    answer: D
+    solution: |
+      1. The arrow associates to the **right**, so $A \to B \to C$ is $A \to (B \to C)$.
+      2. That is the type of a curried two-argument function: given a $\mathsf{Nat}$, it returns a function from $\mathsf{Nat}$ to $\mathsf{Bool}$. This matches the left associativity of application, $f\, a\, b = (f\, a)\, b$.
+      3. A is the classic mistake from the lesson's common-mistakes box: it describes a function whose **argument** is a function.
+      4. C would be $\mathsf{Nat} \times \mathsf{Nat} \to \mathsf{Bool}$. B is wrong because the convention removes the ambiguity.
+      5. So the answer is **D**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: single
+    q: 'What is the type of $\lambda x{:}\mathsf{Nat}.\, \lambda y{:}\mathsf{Bool}.\, \mathsf{if}\ y\ \mathsf{then}\ x\ \mathsf{else}\ 0$?'
+    options:
+      - '$\mathsf{Nat} \to \mathsf{Bool} \to \mathsf{Bool}$'
+      - '$(\mathsf{Nat} \to \mathsf{Bool}) \to \mathsf{Nat}$'
+      - '$\mathsf{Nat} \to \mathsf{Bool} \to \mathsf{Nat}$'
+      - 'It has no type, because $x$ and $0$ are different terms'
+    answer: C
+    solution: |
+      1. Work under $\Gamma = x{:}\mathsf{Nat},\ y{:}\mathsf{Bool}$. The condition $y$ has type $\mathsf{Bool}$ (T-Var), as T-If requires.
+      2. The branches $x$ and $0$ both have type $\mathsf{Nat}$, so T-If gives $\mathsf{Nat}$. T-If asks for equal **types**, not equal terms, so D is wrong.
+      3. T-Abs twice gives $\mathsf{Nat} \to (\mathsf{Bool} \to \mathsf{Nat})$, written $\mathsf{Nat} \to \mathsf{Bool} \to \mathsf{Nat}$. The lesson's checker prints the same.
+      4. A confuses the condition's type with the result's. B brackets the arrows as if the first argument were a function.
+      5. So the answer is **C**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: multi
+    q: 'Which closed terms are well typed in $\lambda^{\to}$ with Bool and Nat? Select all that apply.'
+    options:
+      - '$(\lambda x{:}\mathsf{Nat}.\, \mathsf{succ}\ x)\ 0$'
+      - '$\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{false}$'
+      - '$\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\, f\,(f\, 0)$'
+      - '$(\lambda x{:}\mathsf{Bool}.\, x)\ 0$'
+      - '$\mathsf{iszero}\,(\mathsf{pred}\, 0)$'
+    answer: [A, C, E]
+    solution: |
+      1. A: the function has type $\mathsf{Nat} \to \mathsf{Nat}$ and the argument $0$ is a $\mathsf{Nat}$, so T-App gives $\mathsf{Nat}$. Well typed.
+      2. B: T-If needs both branches of one type, but they are $\mathsf{Nat}$ and $\mathsf{Bool}$. Rejected ("branches have types Nat and Bool").
+      3. C: $f\, 0 : \mathsf{Nat}$, so $f\,(f\, 0) : \mathsf{Nat}$, and the whole term has type $(\mathsf{Nat}\to\mathsf{Nat}) \to \mathsf{Nat}$. Well typed.
+      4. D: the function expects a $\mathsf{Bool}$ but receives a $\mathsf{Nat}$. Rejected by T-App.
+      5. E: $\mathsf{pred}\, 0 : \mathsf{Nat}$ (T-Pred), so $\mathsf{iszero}$ of it is a $\mathsf{Bool}$ (T-IsZero). Well typed, even though $\mathsf{pred}\, 0$ silently returns $0$.
+      6. The lesson's `derive` accepts A, C and E and rejects B and D.
+      7. So the answer is **A, C and E**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: single
+    q: 'What does it mean that the typing rules of $\lambda^{\to}$ are **syntax-directed**?'
+    options:
+      - 'For each term form, at most one rule can conclude a judgement about it, so the checker can pick the rule from the term'
+      - 'Every term has exactly one type in every context'
+      - 'The rules can be applied in any order'
+      - 'Types are written in the syntax of terms'
+    answer: A
+    solution: |
+      1. The lesson observes that each rule's conclusion has a different term shape on the left of the colon. So for any term, the last rule of any derivation is determined by the term's form.
+      2. That is what makes the checker a simple recursive function: find the one rule that fits, type the premises, check side conditions.
+      3. B is **uniqueness of types**, a consequence of syntax-direction (plus annotations), not its definition; and it fails for ill-typed terms, which have no type.
+      4. C is unrelated. D describes dependent types (lesson 7), not syntax-direction.
+      5. So the answer is **A**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: single
+    q: 'Why does the rule T-If require both branches to have the **same** type $T$?'
+    options:
+      - 'Because the condition must be a $\mathsf{Bool}$'
+      - 'Because evaluation runs both branches'
+      - 'Because the checker cannot know which branch will run, so the result must have type $T$ either way'
+      - 'Because the branches must be syntactically equal terms'
+    answer: C
+    solution: |
+      1. The type checker works before the program runs. It does not know whether the condition will be $\mathsf{true}$ or $\mathsf{false}$.
+      2. Whatever branch is chosen, the `if` expression must produce a value of its declared type, so both branches must have that type. The lesson states exactly this reason.
+      3. A is a separate premise of T-If, about the condition. B is false: E-IfTrue and E-IfFalse discard one branch. D confuses equal types with equal terms.
+      4. So the answer is **C**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: single
+    q: 'With $S = \mathsf{Nat} + \mathsf{Bool}$, what is the type of $\mathsf{case}\ (\mathsf{inl}\ 0 \mathbin{\mathsf{as}} S)\ \mathsf{of}\ \mathsf{inl}\ x \Rightarrow \mathsf{iszero}\ x \mid \mathsf{inr}\ y \Rightarrow y$?'
+    options:
+      - '$\mathsf{Nat}$'
+      - '$\mathsf{Bool}$'
+      - '$\mathsf{Nat} + \mathsf{Bool}$'
+      - 'It is ill typed, because the scrutinee is an $\mathsf{inl}$, so the $\mathsf{inr}$ branch is dead code'
+    answer: B
+    solution: |
+      1. T-Inl: $0 : \mathsf{Nat}$, so $\mathsf{inl}\ 0 \mathbin{\mathsf{as}} S : S$.
+      2. T-Case types each branch with its bound variable: $x{:}\mathsf{Nat} \vdash \mathsf{iszero}\ x : \mathsf{Bool}$ and $y{:}\mathsf{Bool} \vdash y : \mathsf{Bool}$.
+      3. Both branches have type $\mathsf{Bool}$, so the `case` has type $\mathsf{Bool}$. The lesson's extended `typeof` returns `Bool`.
+      4. A is the type of the payload, not of the result. C is the scrutinee's type. D is wrong: the checker types **both** branches without knowing which tag will arrive, which is exactly why a `case` must handle both.
+      5. So the answer is **B**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: 'What is the type of $\lambda f{:}(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}.\ f\,(\lambda x{:}\mathsf{Nat}.\, \mathsf{succ}\ x)$?'
+    options:
+      - '$((\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat})\to\mathsf{Nat}$'
+      - '$(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}$'
+      - '$(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}$'
+      - '$\mathsf{Nat}\to\mathsf{Nat}$'
+    answer: A
+    solution: |
+      1. Under $f{:}(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}$, the argument $\lambda x{:}\mathsf{Nat}.\, \mathsf{succ}\ x$ has type $\mathsf{Nat}\to\mathsf{Nat}$ (T-Abs over T-Succ).
+      2. T-App: $f$ expects exactly $\mathsf{Nat}\to\mathsf{Nat}$ and returns $\mathsf{Nat}$, so $f\,(\ldots) : \mathsf{Nat}$.
+      3. T-Abs: the whole term has type (parameter type) $\to$ (body type) $= ((\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat})\to\mathsf{Nat}$. The lesson's `derive` prints the same.
+      4. B drops the brackets around the parameter type, turning it into a two-argument function. C is just the parameter type. D is the argument's type.
+      5. So the answer is **A**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: 'How many judgements (nodes) does the typing derivation of $\vdash \lambda x{:}\mathsf{Nat}.\, \mathsf{iszero}\,(\mathsf{succ}\ x) : \mathsf{Nat}\to\mathsf{Bool}$ contain?'
+    options:
+      - '3'
+      - '4'
+      - '5'
+      - '2'
+    answer: B
+    solution: |
+      1. The system is syntax-directed, so the derivation has one rule per node of the term's syntax tree.
+      2. Root: T-Abs, concluding $\vdash \lambda x{:}\mathsf{Nat}.\, \ldots : \mathsf{Nat}\to\mathsf{Bool}$.
+      3. Its premise: T-IsZero, $x{:}\mathsf{Nat} \vdash \mathsf{iszero}\,(\mathsf{succ}\ x) : \mathsf{Bool}$.
+      4. Its premise: T-Succ, $x{:}\mathsf{Nat} \vdash \mathsf{succ}\ x : \mathsf{Nat}$.
+      5. Its premise: T-Var, $x{:}\mathsf{Nat} \vdash x : \mathsf{Nat}$, whose own premise $x{:}\mathsf{Nat} \in \Gamma$ is a lookup, not a judgement.
+      6. Four judgements in all; printing the tree from the lesson's `derive` shows exactly these four lines.
+      7. A misses one level; C counts the context lookup as a judgement; D counts only the abstraction and its body.
+      8. So the answer is **B**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: 'With the rule T-Fix, $\dfrac{\Gamma \vdash t : T \to T}{\Gamma \vdash \mathsf{fix}\ t : T}$, which of these typings hold? Select all that apply.'
+    options:
+      - '$\mathsf{fix}\,(\lambda x{:}\mathsf{Nat}.\, x) : \mathsf{Nat}$'
+      - '$\mathsf{fix}\,(\lambda x{:}\mathsf{Nat}.\, \mathsf{true}) : \mathsf{Bool}$'
+      - '$\mathsf{fix}\,(\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\, \lambda n{:}\mathsf{Nat}.\, n) : \mathsf{Nat}\to\mathsf{Nat}$'
+      - '$\mathsf{fix}\,(\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\, f) : \mathsf{Nat}\to\mathsf{Nat}$'
+      - '$\mathsf{fix}\ 0 : \mathsf{Nat}$'
+    answer: [A, C, D]
+    solution: |
+      1. T-Fix needs the argument to have a type of the exact shape $T \to T$, and then gives $T$.
+      2. A: $\lambda x{:}\mathsf{Nat}.\, x : \mathsf{Nat}\to\mathsf{Nat}$, so $T = \mathsf{Nat}$. Holds (and the term loops forever, which is why strong normalisation is lost).
+      3. B: $\lambda x{:}\mathsf{Nat}.\, \mathsf{true} : \mathsf{Nat}\to\mathsf{Bool}$, not of the form $T \to T$. Fails.
+      4. C: the argument has type $(\mathsf{Nat}\to\mathsf{Nat}) \to (\mathsf{Nat}\to\mathsf{Nat})$, so $T = \mathsf{Nat}\to\mathsf{Nat}$. Holds.
+      5. D: $\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\, f$ also has type $(\mathsf{Nat}\to\mathsf{Nat}) \to (\mathsf{Nat}\to\mathsf{Nat})$. Holds.
+      6. E: $0$ is not a function at all. Fails.
+      7. The lesson's extended `typeof` accepts A, C and D and rejects B and E.
+      8. So the answer is **A, C and D**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: 'Using the four bidirectional rules of the lesson (check an unannotated $\lambda$, infer an application, infer an annotation, switch from inference to checking), which judgements are derivable? Select all that apply.'
+    options:
+      - '$\vdash \lambda x.\, x \Leftarrow \mathsf{Nat}\to\mathsf{Nat}$'
+      - '$\vdash \lambda x.\, x \Rightarrow \mathsf{Nat}\to\mathsf{Nat}$'
+      - '$\vdash (\lambda x.\, \mathsf{succ}\ x : \mathsf{Nat}\to\mathsf{Nat})\ 0 \Rightarrow \mathsf{Nat}$'
+      - '$\vdash (\lambda x.\, x)\ 0 \Rightarrow \mathsf{Nat}$'
+      - '$\vdash 0 \Leftarrow \mathsf{Nat}$'
+    answer: [A, C, E]
+    solution: |
+      1. A: checking an unannotated $\lambda$ against $T_1 \to T_2$ reads $x{:}\mathsf{Nat}$ off the expected type and checks the body $x \Leftarrow \mathsf{Nat}$, which holds by inferring $x \Rightarrow \mathsf{Nat}$ and switching modes. Derivable.
+      2. B: no rule **infers** a type for an unannotated $\lambda$; it would have to guess the parameter type. Not derivable.
+      3. C: the annotation rule infers $\mathsf{Nat}\to\mathsf{Nat}$ for the annotated function (after checking it), then the application rule checks $0 \Leftarrow \mathsf{Nat}$ and infers $\mathsf{Nat}$. Derivable.
+      4. D: the application rule must first **infer** the function's type, and the function is an unannotated $\lambda$. Not derivable; that is why annotations exist.
+      5. E: $0 \Rightarrow \mathsf{Nat}$ (constants infer), then the mode switch gives $0 \Leftarrow \mathsf{Nat}$. Derivable.
+      6. So the answer is **A, C and E**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: single
+    q: 'In **Curry style**, which types does the unannotated term $\lambda x.\, x$ have?'
+    options:
+      - 'Exactly one, $\mathsf{Nat}\to\mathsf{Nat}$'
+      - 'None, because it has no annotation'
+      - 'Infinitely many, all instances of its principal type $\alpha \to \alpha$'
+      - 'Exactly two, $\mathsf{Nat}\to\mathsf{Nat}$ and $\mathsf{Bool}\to\mathsf{Bool}$'
+    answer: C
+    solution: |
+      1. In Curry style, typing is a property of untyped terms. Both $\vdash \lambda x.\, x : \mathsf{Nat}\to\mathsf{Nat}$ and $\vdash \lambda x.\, x : \mathsf{Bool}\to\mathsf{Bool}$ hold, as do $(\mathsf{Nat}\to\mathsf{Nat})\to(\mathsf{Nat}\to\mathsf{Nat})$ and so on: uniqueness of types fails.
+      2. Hindley's theorem says every typable term has a **principal type**, of which all its types are instances. Here it is $\alpha \to \alpha$, found by unification.
+      3. A and D list only some of the types. B confuses Curry style with Church style, where an unannotated $\lambda$ is not even a term.
+      4. So the answer is **C**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: single
+    q: 'The checker rejects $(\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\, \lambda x{:}\mathsf{Nat}.\, f\,(f\, x))\,(\lambda b{:}\mathsf{Bool}.\, b)$. Which premise of which rule fails?'
+    options:
+      - 'T-Var: $f$ is not in the context'
+      - 'T-App at the top: the argument has type $\mathsf{Bool}\to\mathsf{Bool}$ but the parameter type is $\mathsf{Nat}\to\mathsf{Nat}$'
+      - 'T-App inside the body: $f\, x$ applies a $\mathsf{Bool}$ function to a $\mathsf{Nat}$'
+      - 'T-Abs: the body of `twice` has no type'
+    answer: B
+    solution: |
+      1. The function part, `twice`, is fine on its own: it has type $(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}$, with $f$ in its context.
+      2. The argument is fine too: $\lambda b{:}\mathsf{Bool}.\, b : \mathsf{Bool}\to\mathsf{Bool}$.
+      3. The top-level T-App requires the argument type to equal the parameter type, and $\mathsf{Bool}\to\mathsf{Bool} \ne \mathsf{Nat}\to\mathsf{Nat}$. The lesson's checker reports "expects Nat → Nat but λb:Bool. b has type Bool → Bool".
+      4. C is wrong: typing never substitutes the argument into the body; inside the body $f$ has its annotated type $\mathsf{Nat}\to\mathsf{Nat}$, so $f\, x$ is fine. A and D are wrong for the same reason: `twice` type-checks.
+      5. So the answer is **B**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: single
+    q: 'What is the **principal** type of the unannotated term $\lambda f.\, \lambda g.\, \lambda x.\, f\,(g\, x)$?'
+    options:
+      - '$(\alpha\to\beta)\to(\beta\to\gamma)\to\alpha\to\gamma$'
+      - '$(\alpha\to\alpha)\to(\alpha\to\alpha)\to\alpha\to\alpha$'
+      - 'It has no simple type'
+      - '$(\beta\to\gamma)\to(\alpha\to\beta)\to\alpha\to\gamma$'
+    answer: D
+    solution: |
+      1. Give fresh variables: $x : \alpha$. Since $g$ is applied to $x$, $g : \alpha \to \beta$ for a fresh $\beta$.
+      2. Since $f$ is applied to $g\, x : \beta$, $f : \beta \to \gamma$, and the body has type $\gamma$.
+      3. Abstracting in the order $f$, $g$, $x$: $(\beta\to\gamma)\to(\alpha\to\beta)\to\alpha\to\gamma$. Running Algorithm W from lesson 5 gives `(?3 → ?4) → (?2 → ?3) → ?2 → ?4`, the same type with different variable names.
+      4. A has the first two arguments in the wrong order: that is the type of $\lambda g\, f\, x.\, f\,(g\, x)$.
+      5. B is a type of the term, but only an **instance** of the principal type (all variables set equal), so it is not principal.
+      6. C is wrong: there is no self-application, and unification succeeds.
+      7. So the answer is **D**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: multi
+    q: 'Which statements about **strong normalisation** of $\lambda^{\to}$ with Bool and Nat (without $\mathsf{fix}$) are true? Select all that apply.'
+    options:
+      - 'Every reduction sequence from a well-typed term is finite, whatever order redexes are chosen in'
+      - 'The calculus is still Turing complete'
+      - 'Tait''s proof defines a predicate by recursion on **types**, a logical relation'
+      - 'The proof can simply observe that each beta step makes the term''s type smaller'
+      - 'Proof assistants keep normalisation, because a non-terminating proof would prove anything'
+    answer: [A, C, E]
+    solution: |
+      1. A is the definition of **strongly** normalising (as opposed to weakly: some order terminates). Tait proved it for $\lambda^{\to}$ in 1967.
+      2. B is false: a total language cannot express every computable function (halting problem); recursion must be added back with $\mathsf{fix}$.
+      3. C is true: $\mathcal{R}_T$ is defined by recursion on $T$, with the arrow case "applied to reducible arguments gives reducible results".
+      4. D is false: beta reduction does not change the type at all (preservation), and it may copy the argument many times and create new redexes, so the obvious measure fails. That is exactly why the stronger predicate is needed.
+      5. E is true: the lesson says Lean and Coq keep normalisation and check that recursion is well-founded for this reason.
+      6. So the answer is **A, C and E**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: multi
+    q: 'Which untyped terms have a simple type in Curry style (some assignment of simple types makes them typable)? Select all that apply.'
+    options:
+      - '$\lambda x.\, x\, x$'
+      - '$\lambda f.\, \lambda x.\, f\,(f\, x)$'
+      - '$\lambda x.\, \lambda y.\, x\,(y\, x)$'
+      - '$\lambda x.\, x\,(\lambda y.\, y)$'
+      - '$(\lambda x.\, x\, x)\,(\lambda y.\, y)$'
+    answer: [B, C, D]
+    solution: |
+      1. A: self-application forces $T = T_1 \to T_2$ and $T = T_1$, an infinite type. Unification fails the occurs check. Untypable.
+      2. B: `twice`, principal type $(\alpha\to\alpha)\to\alpha\to\alpha$. Typable.
+      3. C: let $x : \alpha \to \beta$. Then $y\, x$ must have type $\alpha$, so $y : (\alpha\to\beta)\to\alpha$, and the body has type $\beta$. Type $(\alpha\to\beta)\to((\alpha\to\beta)\to\alpha)\to\beta$. Typable.
+      4. D: $x$ is applied to $\lambda y.\, y : \gamma\to\gamma$, so $x : (\gamma\to\gamma)\to\delta$. Typable.
+      5. E: this term **does** normalise (to $\lambda y.\, y$), but it contains the subterm $\lambda x.\, x\, x$, which must be typed, and is not. Untypable: simple types reject some terminating programs.
+      6. Running unification-based inference (Algorithm W, from lesson 5) on each term confirms: A and E fail the occurs check; B, C and D get types.
+      7. So the answer is **B, C and D**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: single
+    q: 'For base types $A$ and $B$, which type has **exactly one** closed inhabitant in beta-normal eta-long form?'
+    options:
+      - '$A \to A \to A$'
+      - '$(A \to A) \to A \to A$'
+      - '$(A \to B) \to A \to B$'
+      - '$A \to B$'
+    answer: C
+    solution: |
+      1. A: $\lambda x\, y.\, x$ and $\lambda x\, y.\, y$: exactly **two** inhabitants (the Church booleans).
+      2. B: $\lambda f\, x.\, f^n\, x$ for every $n$: **infinitely many** (the Church numerals).
+      3. C: the only way to produce a $B$ is to apply $f$, and the only $A$ available is $x$, so $\lambda f\, x.\, f\, x$ is the **only** inhabitant.
+      4. D: no closed term can produce a $B$ from an $A$ when the types are unrelated: **zero** inhabitants. (Under Curry-Howard, $A \Rightarrow B$ is not provable.)
+      5. The inhabitant enumerator from the lesson's last exercise returns 2, an ever-growing list, exactly 1, and 0 terms for these four types.
+      6. So the answer is **C**.
+
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: 'What does the **progress** theorem state?'
+    options:
+      - 'If $\vdash t : T$ then $t$ is a value or there is a $t''$ with $t \longrightarrow t''$'
+      - 'If $\Gamma \vdash t : T$ and $t \longrightarrow t''$ then $\Gamma \vdash t'' : T$'
+      - 'Every well-typed term eventually reaches a value'
+      - 'If $t$ is a value then $\vdash t : T$ for some $T$'
+    answer: A
+    solution: |
+      1. Progress says a closed, well-typed term is never stuck: it is either finished (a value) or can take a step.
+      2. B is **preservation** (subject reduction), the other half of type safety.
+      3. C is a termination claim, which is strong normalisation, not progress; once $\mathsf{fix}$ is added it is false while progress still holds.
+      4. D is false and unrelated to progress: an open value such as $\lambda x{:}\mathsf{Nat}.\, y$ has no type in the empty context.
+      5. So the answer is **A**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: single
+    q: 'Which lemma does the **preservation** proof need in its E-AppAbs case, where $(\lambda x{:}T_{11}.\, t_{12})\ v \longrightarrow t_{12}[x := v]$?'
+    options:
+      - 'Canonical forms'
+      - 'Determinism'
+      - 'The substitution lemma'
+      - 'Progress'
+    answer: C
+    solution: |
+      1. By inversion of T-Abs, $\Gamma, x{:}T_{11} \vdash t_{12} : T$, and from T-App, $\Gamma \vdash v : T_{11}$.
+      2. The **substitution lemma** says: if $\Gamma, x{:}S \vdash t : T$ and $\Gamma \vdash s : S$ then $\Gamma \vdash t[x := s] : T$. Applied here it gives $\Gamma \vdash t_{12}[x := v] : T$.
+      3. A is used by **progress**, to show a value of arrow type is a $\lambda$. B is not needed for safety. D is the other half of safety, not a lemma inside preservation.
+      4. So the answer is **C**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: multi
+    q: 'Which statements about **type safety** (soundness) are true? Select all that apply.'
+    options:
+      - 'It guarantees that a well-typed closed term never reaches a stuck state'
+      - 'It guarantees that every well-typed program terminates'
+      - 'It guarantees that a well-typed program computes the intended answer'
+      - 'It is a statement relative to a chosen operational semantics'
+      - 'Real languages often restate progress as "a value, an error, or a step"'
+    answer: [A, D, E]
+    solution: |
+      1. A is true: safety = progress + preservation, which together rule out stuck states along any evaluation.
+      2. B is false: with $\mathsf{fix}$ a well-typed program may loop forever, safely.
+      3. C is false: a program computing the wrong answer can be perfectly well typed. Safety is not correctness.
+      4. D is true: "stuck" is defined by the evaluation rules, so changing them changes the theorem.
+      5. E is true: division by zero or array bounds are made **errors** that the semantics covers, so progress becomes "a value, an error, or a step".
+      6. So the answer is **A, D and E**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: single
+    q: 'In the progress proof, the T-If case finds that the condition $t_1$ is a value. Which lemma then says that E-IfTrue or E-IfFalse applies?'
+    options:
+      - 'Weakening'
+      - 'The substitution lemma'
+      - 'Preservation'
+      - 'Canonical forms: a closed value of type $\mathsf{Bool}$ is $\mathsf{true}$ or $\mathsf{false}$'
+    answer: D
+    solution: |
+      1. We know $\vdash t_1 : \mathsf{Bool}$ and that $t_1$ is a value. To apply a computation rule we need its exact **shape**.
+      2. Canonical forms (1) gives that shape: a closed value of type $\mathsf{Bool}$ is $\mathsf{true}$ or $\mathsf{false}$. Then E-IfTrue or E-IfFalse applies.
+      3. The lesson's slogan: every elimination form needs a canonical forms lemma for its type.
+      4. A and B are used inside the preservation proof. C is the other theorem, not a lemma of progress.
+      5. So the answer is **D**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: single
+    q: 'Why is progress stated only for **closed** terms?'
+    options:
+      - 'Because a free variable $x$ is well typed in a context containing it, yet is neither a value nor able to step'
+      - 'Because open terms cannot be typed at all'
+      - 'Because preservation fails for open terms'
+      - 'Because closed terms always terminate'
+    answer: A
+    solution: |
+      1. Under $x{:}\mathsf{Nat}$, the term $x$ has type $\mathsf{Nat}$. It is not a value, and no evaluation rule applies to a variable. So progress would be false.
+      2. The lesson's common-mistakes box says exactly this: progress is about closed terms; preservation holds in any context.
+      3. B is false: open terms are typed in a context, $\Gamma \vdash t : T$. C is false: preservation is stated with an arbitrary $\Gamma$. D is false: once $\mathsf{fix}$ is added, closed terms may loop.
+      4. So the answer is **A**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: single
+    q: 'What is the idea of **type-directed generation** of random test programs?'
+    options:
+      - 'Generate random terms and keep only those the checker accepts'
+      - 'Generate random evaluation contexts and plug values into them'
+      - 'Generate random types and check that each is inhabited'
+      - 'Read the typing rules backwards: to build a term of type $T$, pick a rule whose conclusion has type $T$ and build its premises recursively'
+    answer: D
+    solution: |
+      1. The lesson's `gen(ctx, T, depth)` chooses among the rules that can conclude a term of type $T$ (T-Var for variables of that type, T-Zero, T-Abs for arrows, T-App with a random argument type, T-If, ...) and recursively generates the premises.
+      2. Every generated term is well typed by construction, and the test then checks progress and preservation at each evaluation step.
+      3. A is the **other** strategy, used in the lesson's second example to find a checker that accepts too much. B and C are not what the lesson does.
+      4. So the answer is **D**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: 'Which facts does the T-Abs case of the **substitution lemma** proof use? Select all that apply.'
+    options:
+      - 'Renaming the bound variable $y$ so that $y \neq x$ and $y \notin \mathrm{FV}(s)$'
+      - 'Permutation: reordering $\Gamma, x{:}S, y{:}T_2$ to $\Gamma, y{:}T_2, x{:}S$'
+      - 'Weakening: from $\Gamma \vdash s : S$ to $\Gamma, y{:}T_2 \vdash s : S$'
+      - 'Canonical forms for arrow types'
+      - 'Progress'
+    answer: [A, B, C]
+    solution: |
+      1. The case is $t = \lambda y{:}T_2.\, t_1$, with $\Gamma, x{:}S, y{:}T_2 \vdash t_1 : T_1$.
+      2. A: first rename $y$ so substitution does not capture (lesson 1's capture-avoidance). Used.
+      3. B: to apply the induction hypothesis with $x$ as the **last** assumption, reorder the context to $\Gamma, y{:}T_2, x{:}S$. Used.
+      4. C: the induction hypothesis needs $s$ typed in the bigger context $\Gamma, y{:}T_2$. Weakening supplies that. Used.
+      5. D and E belong to the progress proof; the substitution lemma is about typing derivations, not values or steps.
+      6. The lesson notes that this case is where weakening, permutation and capture-avoidance "all earn their keep".
+      7. So the answer is **A, B and C**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: 'A buggy checker''s T-App never compares the argument type with the parameter type. It accepts $(\lambda x{:}\mathsf{Nat}.\, x)\ \mathsf{true}$ at type $\mathsf{Nat}$. What happens when this term is evaluated?'
+    options:
+      - 'It is stuck at once, so progress fails'
+      - 'It loops forever'
+      - 'One E-AppAbs step gives $\mathsf{true}$, of type $\mathsf{Bool}$, so preservation fails'
+      - 'It evaluates to $0$, so nothing fails'
+    answer: C
+    solution: |
+      1. The function is a $\lambda$ and the argument $\mathsf{true}$ is a value, so E-AppAbs applies: no stuck state, and progress holds at this step.
+      2. The step gives $x[x := \mathsf{true}] = \mathsf{true}$, whose type is $\mathsf{Bool}$, not the $\mathsf{Nat}$ the checker claimed. Preservation fails.
+      3. This is exactly the smallest counterexample the lesson's random search found: buggy type $\mathsf{Nat}$, "preservation fails at true, whose type is Bool".
+      4. It fails in the proof case that uses the substitution lemma, whose premise $\Gamma \vdash v : T_{11}$ is precisely the check the bug dropped.
+      5. A is wrong for the first step (a larger term such as $\mathsf{iszero}\,((\lambda x{:}\mathsf{Nat}.\, x)\ \mathsf{true})$ does get stuck one step later). B and D are wrong: the term takes one step to $\mathsf{true}$.
+      6. So the answer is **C**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: 'Add the evaluation rule $\mathsf{iszero}\ 0 \longrightarrow 0$ alongside E-IsZeroZero. Which of progress and preservation still hold?'
+    options:
+      - 'Both still hold'
+      - 'Progress holds; preservation fails'
+      - 'Preservation holds; progress fails'
+      - 'Both fail'
+    answer: B
+    solution: |
+      1. Preservation: $\mathsf{iszero}\ 0 : \mathsf{Bool}$, but the new rule lets it step to $0 : \mathsf{Nat}$. The type changed, so preservation fails.
+      2. Progress: adding a step can never make a term stuck that was not stuck before; every well-typed term still is a value or steps. Progress holds.
+      3. (Determinism fails too: $\mathsf{iszero}\ 0$ now has two different successors.) The lesson's exercise on five rule changes gives the same verdict.
+      4. The general pattern: new **evaluation** rules threaten preservation; new **typing** rules threaten canonical forms and hence progress.
+      5. So the answer is **B**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: 'Which changes to $\lambda^{\to}$ with Bool and Nat (call-by-value) break **progress**? Select all that apply.'
+    options:
+      - 'Add the typing rule: if $\Gamma \vdash t : \mathsf{Bool}$ then $\Gamma \vdash \mathsf{succ}\ t : \mathsf{Bool}$'
+      - 'Remove the congruence rule E-If'
+      - 'Add the evaluation rule $\mathsf{iszero}\ 0 \longrightarrow 0$'
+      - 'Add the typing rule $\Gamma \vdash \lambda x{:}T_1.\, t : \mathsf{Bool}$ for every abstraction'
+      - 'Add a rule that steps the then-branch of an `if` when that branch can step'
+    answer: [A, B, D]
+    solution: |
+      1. A: $\mathsf{succ}\ \mathsf{true} : \mathsf{Bool}$ is now well typed, and it is a normal form that is not a value. Progress fails.
+      2. B: $\mathsf{if}\ (\mathsf{iszero}\ 0)\ \mathsf{then}\ 0\ \mathsf{else}\ 0$ is well typed, but nothing evaluates the condition, so it is stuck. Progress fails.
+      3. C: adding a step never creates a stuck term; it breaks preservation instead. Progress holds.
+      4. D: canonical forms for $\mathsf{Bool}$ fails, so $\mathsf{if}\ (\lambda x{:}\mathsf{Nat}.\, x)\ \mathsf{then}\ 0\ \mathsf{else}\ 0$ is well typed and stuck. Progress fails.
+      5. E: progress only gains steps, and preservation holds by the induction hypothesis. Only determinism is lost.
+      6. So the answer is **A, B and D**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: 'Why can a type-directed random generator **not** reveal that a type checker accepts too many programs?'
+    options:
+      - 'Because random terms are too small to contain bugs'
+      - 'Because the evaluator would reject the terms first'
+      - 'Because it cannot generate applications'
+      - 'Because it only produces terms that the correct rules type, so it never produces the ill-typed terms the bug lets through'
+    answer: D
+    solution: |
+      1. A type-directed generator follows the typing rules **you believe are correct**. Every term it builds is well typed by those rules.
+      2. A checker that is too permissive goes wrong only on terms those rules reject, and the generator never produces them.
+      3. So the lesson's second example generates arbitrary annotated terms, keeps those the buggy checker accepts, and checks progress and preservation against **that** checker. That found the counterexample $(\lambda x{:}\mathsf{Nat}.\, x)\ \mathsf{true}$.
+      4. A is false: random testing found small counterexamples quickly. C is false: `gen` builds applications via T-App. B is false: the evaluator does not check types.
+      5. So the answer is **D**.
+
+  - id: q060
+    lesson: 4
+    level: advanced
+    type: single
+    q: 'Add $\mathsf{fix}$ to $\lambda^{\to}$. Strong normalisation becomes false, so Tait''s logical-relation proof must break somewhere. Where?'
+    options:
+      - 'Step 1, halting: members of $\mathcal{R}_T$ need no longer halt'
+      - 'Step 2, closure under evaluation'
+      - 'Step 3, the fundamental lemma, in the T-App case'
+      - 'Step 3, the fundamental lemma, in the T-Fix case: showing $\mathsf{fix}\ t \in \mathcal{R}_T$ needs $\mathsf{fix}\ t \in \mathcal{R}_T$ already'
+    answer: D
+    solution: |
+      1. Steps 1 and 2 are statements about the predicate $\mathcal{R}_T$, whose definition does not mention $\mathsf{fix}$, so they are unaffected.
+      2. The T-App case of the fundamental lemma still works exactly as before: the arrow clause of $\mathcal{R}$ does the job.
+      3. The new T-Fix case: from $t \in \mathcal{R}_{T\to T}$ we must show $\mathsf{fix}\ t \in \mathcal{R}_T$. Unfolding gives $t\,(\mathsf{fix}\ t)$, and to use the hypothesis on $t$ we need its argument $\mathsf{fix}\ t$ to be in $\mathcal{R}_T$: circular.
+      4. The circularity cannot be repaired, because $\mathsf{fix}\,(\lambda x{:}\mathsf{Nat}.\, x)$ really does not halt. This is the lesson's exercise "Where the logical relation breaks".
+      5. So the answer is **D**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: multi
+    q: 'Following C, a designer adds the typing rule $\Gamma \vdash 0 : \mathsf{Bool}$. Which statements are true? Select all that apply.'
+    options:
+      - 'Canonical forms for $\mathsf{Bool}$ becomes false'
+      - '$\mathsf{if}\ 0\ \mathsf{then}\ 0\ \mathsf{else}\ 0$ is well typed and stuck'
+      - 'Preservation fails'
+      - 'Adding evaluation rules for $\mathsf{if}\ 0$ would repair progress'
+      - 'Uniqueness of types still holds'
+    answer: [A, B, D]
+    solution: |
+      1. A: $0$ is now a closed value of type $\mathsf{Bool}$ that is neither $\mathsf{true}$ nor $\mathsf{false}$. True.
+      2. B: the condition $0$ has type $\mathsf{Bool}$ by the new rule, both branches are $\mathsf{Nat}$, so T-If accepts it; no evaluation rule applies. True: progress fails.
+      3. C: the new rule only adds derivations for the value $0$, which never steps, and every step that produces $0$ still produces something of the right type. Preservation survives, as the lesson's worked example shows. False.
+      4. D: the lesson notes that the fix is to give $\mathsf{if}\ 0$ an evaluation rule (treating $0$ as false), which is what C effectively does. True.
+      5. E: $0$ now has two types, $\mathsf{Nat}$ and $\mathsf{Bool}$, so uniqueness fails. False.
+      6. So the answer is **A, B and D**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: single
+    q: 'With references, preservation reads: if $\Gamma \mid \Sigma \vdash t : T$, the store $\mu$ is well typed under $\Sigma$, and $t \mid \mu \longrightarrow t'' \mid \mu''$, then for **some** $\Sigma'' \supseteq \Sigma$, $\Gamma \mid \Sigma'' \vdash t'' : T$ and $\mu''$ is well typed under $\Sigma''$. Why must the store typing be allowed to grow?'
+    options:
+      - 'Because $\mathsf{ref}\ v$ allocates a new location, and the new term mentions a location that $\Sigma$ does not type'
+      - 'Because assignment can change the type of a cell'
+      - 'Because dereferencing removes cells from the store'
+      - 'Because locations have no type until they are read'
+    answer: A
+    solution: |
+      1. A location $\ell_i$ is typed by looking up $\Sigma_i$: $\Gamma \mid \Sigma \vdash \ell_i : \mathsf{Ref}\ \Sigma_i$.
+      2. Evaluating $\mathsf{ref}\ v$ appends a cell to the store and returns its new location. The old $\Sigma$ has no entry for it, so we extend $\Sigma$ with the type of $v$.
+      3. Extension (not change) is enough, because assignment must store a value of the cell's **existing** type, so B is wrong: a cell's type never changes.
+      4. C is wrong: dereferencing only reads. D is wrong: a location is typed by $\Sigma$ from the moment it exists.
+      5. So the answer is **A**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: single
+    q: 'A designer adds the evaluation rule "$\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3 \longrightarrow t_3$ whenever $t_1$ is stuck", to recover from errors. What does this do to type safety for well-typed programs?'
+    options:
+      - 'It breaks progress'
+      - 'It breaks preservation, since $t_3$ may have a different type'
+      - 'Nothing: in a well-typed closed term the condition is never stuck, so the rule never fires'
+      - 'It makes every program terminate'
+    answer: C
+    solution: |
+      1. In a well-typed closed term, the condition of an `if` in evaluation position is itself closed and well typed.
+      2. By progress (for the original system), it is a value or can step, so it is never stuck.
+      3. Therefore the new rule never applies to a well-typed term: it is dead code there, and progress and preservation both survive. It changes only the behaviour of ill-typed programs, about which soundness says nothing.
+      4. A is wrong: adding a step cannot create stuck terms. B is wrong: the rule never fires on well-typed terms (and even if it did, T-If gives $t_3$ the same type as the `if`). D is unrelated.
+      5. So the answer is **C**.
+
+  - id: q064
+    lesson: 5
+    level: basic
+    type: single
+    q: 'Let $\mathit{twice} = \Lambda \alpha.\, \lambda f{:}\alpha\to\alpha.\, \lambda x{:}\alpha.\, f\,(f\, x)$. What is the type of $\mathit{twice}\ [\mathsf{Nat}]$?'
+    options:
+      - '$\forall \alpha.\, (\alpha\to\alpha)\to\alpha\to\alpha$'
+      - '$(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}$'
+      - '$\mathsf{Nat}\to\mathsf{Nat}$'
+      - '$(\mathsf{Nat}\to\mathsf{Nat})\to\alpha\to\alpha$'
+    answer: B
+    solution: |
+      1. T-TAbs gives $\mathit{twice} : \forall \alpha.\, (\alpha\to\alpha)\to\alpha\to\alpha$.
+      2. T-TApp: $t\ [S] : T[\alpha := S]$. Substitute $\mathsf{Nat}$ for **every** $\alpha$: $(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}$. The lesson's checker prints exactly this for `twice [Nat]`.
+      3. A is the type before instantiation. C forgets the function argument. D substitutes only some occurrences of $\alpha$, leaving a free type variable.
+      4. So the answer is **B**.
+
+  - id: q065
+    lesson: 5
+    level: basic
+    type: multi
+    q: 'Which of these are examples of **ad hoc** polymorphism (overloading), as opposed to parametric polymorphism? Select all that apply.'
+    options:
+      - 'Haskell type classes'
+      - 'C++ function overloading'
+      - 'Java generics such as `ArrayList<T>`'
+      - '`+` working on both integers and floats'
+      - 'An ML function of type `''a list -> int` that computes a length'
+    answer: [A, B, D]
+    solution: |
+      1. Ad hoc polymorphism means one name with **different code per type**. Parametric means one definition with uniform behaviour at every type.
+      2. A: a type class provides a different instance (different code) per type. Ad hoc.
+      3. B: overloading picks among separately written functions by argument types. Ad hoc.
+      4. C: Java generics are the lesson's example of **parametric** polymorphism: one `ArrayList` implementation for every element type.
+      5. D: integer and floating-point addition are different machine operations under one name. Ad hoc.
+      6. E: a length function never looks at the elements, so it works uniformly for every element type. Parametric.
+      7. So the answer is **A, B and D**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: single
+    q: 'What does $(\Lambda \alpha.\, \lambda x{:}\alpha.\, x)\ [\mathsf{Nat}]$ step to?'
+    options:
+      - '$\lambda x{:}\alpha.\, x$'
+      - '$\lambda x{:}\mathsf{Nat}.\, x$'
+      - '$\mathsf{Nat}$'
+      - 'Nothing: type applications are erased before evaluation and never step'
+    answer: B
+    solution: |
+      1. The computation rule E-TAppTAbs is $(\Lambda \alpha.\, t)\ [S] \longrightarrow t[\alpha := S]$.
+      2. Here $t = \lambda x{:}\alpha.\, x$ and $S = \mathsf{Nat}$. Substituting the **type** into the term's annotation gives $\lambda x{:}\mathsf{Nat}.\, x$.
+      3. A forgets to substitute, leaving a type variable that is no longer in scope. C confuses a term with a type.
+      4. D mixes up two views: in the type-passing semantics of System F the step exists; erasure is a compilation strategy that removes it, and the two agree.
+      5. So the answer is **B**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: multi
+    q: 'Which of these are **typed** Church encodings in System F, as given in the lesson? Select all that apply.'
+    options:
+      - '$\mathsf{CBool} = \forall \alpha.\, \alpha \to \alpha \to \alpha$'
+      - '$\mathsf{CNat} = \forall \alpha.\, (\alpha\to\alpha)\to\alpha\to\alpha$'
+      - '$\mathsf{List}\ A = \forall \alpha.\, (A \to \alpha \to \alpha) \to \alpha \to \alpha$'
+      - '$A \times B = \forall \alpha.\, (A \to \alpha) \to (B \to \alpha) \to \alpha$'
+      - '$\mathsf{CBool} = \forall \alpha.\, \alpha \to \alpha$'
+    answer: [A, B, C]
+    solution: |
+      1. Each encoding's type says how the value is **used**, for any result type $\alpha$.
+      2. A: a boolean chooses between two $\alpha$s. Correct.
+      3. B: a numeral iterates a step function from a start. Correct.
+      4. C: a list is its own fold: what to do with a cons cell and what to return for nil. Correct.
+      5. D: this type takes two **separate** handlers and uses one of them: it encodes the **sum** $A + B$, not the product. The lesson's product is $\forall \alpha.\, (A \to B \to \alpha) \to \alpha$, one consumer receiving both components.
+      6. E: $\forall \alpha.\, \alpha \to \alpha$ has only the identity as inhabitant, so it cannot represent two different booleans.
+      7. So the answer is **A, B and C**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: single
+    q: 'What does it mean that System F is **impredicative**?'
+    options:
+      - 'A $\forall$ ranges over all types, including polymorphic types such as the one being defined'
+      - 'Type variables may only be instantiated with base types'
+      - 'Types cannot depend on terms'
+      - 'Every type has a principal type'
+    answer: A
+    solution: |
+      1. The lesson defines impredicativity: $\forall \alpha.\, T$ quantifies over **all** types, including $\forall$ types themselves.
+      2. That is why $x\,[\forall \alpha.\, \alpha\to\alpha]\, x$ type-checks for $x : \forall \alpha.\, \alpha \to \alpha$, and why $\mathit{plus}$ can instantiate a numeral at $\mathsf{CNat}$.
+      3. B describes the opposite (predicative, rank-1 style restrictions). C is true of System F but is not what impredicativity means. D is false for System F, where inference is undecidable.
+      4. So the answer is **A**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: single
+    q: 'What does **type erasure** remove from a System F term before it is run?'
+    options:
+      - 'Only the type annotations on $\lambda$s'
+      - 'Every $\lambda$ and every application'
+      - 'Every $\Lambda$, every type application $[T]$ and every type annotation'
+      - 'Nothing: System F programs must carry their types at run time'
+    answer: C
+    solution: |
+      1. The lesson's `erase` turns `("tlam", _, b)` into the erasure of `b`, turns `("tapp", f, _)` into the erasure of `f`, and drops the annotation of each `lam`.
+      2. So all type-level structure disappears and only the untyped program remains, which runs as Python closures.
+      3. A is incomplete: $\Lambda$ and $[T]$ also go. B would delete the program itself. D is wrong: parametric code cannot inspect types, so they are not needed at run time.
+      4. So the answer is **C**.
+
+  - id: q070
+    lesson: 5
+    level: intermediate
+    type: single
+    q: 'What is $(\forall \beta.\, \alpha \to \beta \to \alpha)[\alpha := \beta]$, renaming a clashing binder by adding a prime?'
+    options:
+      - '$\forall \beta.\, \beta \to \beta \to \beta$'
+      - '$\forall \beta''.\, \beta \to \beta'' \to \beta$'
+      - '$\forall \beta''.\, \beta'' \to \beta'' \to \beta''$'
+      - '$\forall \beta.\, \alpha \to \beta \to \alpha$'
+    answer: B
+    solution: |
+      1. The substituted type $\beta$ is free, and the binder $\forall \beta$ would capture it. Rename the binder first: $\forall \beta'.\, \alpha \to \beta' \to \alpha$.
+      2. Now replace both occurrences of $\alpha$: $\forall \beta'.\, \beta \to \beta' \to \beta$.
+      3. The lesson's `tsubst` returns `∀b'. b → b' → b`.
+      4. A is the captured result: all three positions are now tied to the bound variable, a different type. C renames the free $\beta$ too. D forgets to substitute.
+      5. So the answer is **B**.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: single
+    q: 'In $\mathsf{plus} = \lambda m{:}\mathsf{CNat}.\, \lambda n{:}\mathsf{CNat}.\, m\ [T]\ \mathsf{succ}\ n$, which type $T$ must $m$ be instantiated at, and what does that need?'
+    options:
+      - '$\mathsf{Nat}$; nothing special'
+      - '$\alpha$; a fresh type variable'
+      - '$\mathsf{CNat}$; impredicativity, since $\mathsf{CNat}$ is itself a $\forall$ type'
+      - 'No instantiation is needed, because $m$ is already a function'
+    answer: C
+    solution: |
+      1. $m : \forall \alpha.\, (\alpha\to\alpha)\to\alpha\to\alpha$. We want to apply $\mathsf{succ} : \mathsf{CNat}\to\mathsf{CNat}$ $m$ times to $n : \mathsf{CNat}$.
+      2. So the step function and the start must both be $\mathsf{CNat}$s: $T = \mathsf{CNat}$, giving $m\ [\mathsf{CNat}] : (\mathsf{CNat}\to\mathsf{CNat})\to\mathsf{CNat}\to\mathsf{CNat}$.
+      3. $\mathsf{CNat}$ is a polymorphic type, so instantiating $\alpha$ at it is exactly the impredicativity the lesson points out.
+      4. A would need $\mathsf{succ} : \mathsf{Nat}\to\mathsf{Nat}$, which it is not. B leaves $\alpha$ unbound. D is wrong: $m$ has a $\forall$ type and must be applied to a type before a term (T-TApp).
+      5. The lesson's checker confirms $\mathsf{plus} : \mathsf{CNat}\to\mathsf{CNat}\to\mathsf{CNat}$, and the erased program computes $2 + 3 = 5$.
+      6. So the answer is **C**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: 'Treat each Python function as a candidate for type $\forall \alpha.\, \mathsf{List}\ \alpha \to \mathsf{List}\ \alpha$. Which satisfy the free theorem $\mathsf{map}\ g \circ r = r \circ \mathsf{map}\ g$ for all $g$? Select all that apply.'
+    options:
+      - '`lambda xs: xs[::-1]`'
+      - '`lambda xs: sorted(xs)`'
+      - '`lambda xs: xs[1:]`'
+      - '`lambda xs: xs[:1] * 2`'
+      - '`lambda xs: [x for x in xs if not (isinstance(x, int) and x > 3)]`'
+    answer: [A, C, D]
+    solution: |
+      1. A function that only rearranges, drops or duplicates elements by **position** commutes with transforming the elements.
+      2. A (reverse), C (tail) and D (first element twice) decide what to output from positions alone. They satisfy the law; the lesson's random test reports "holds" for all three.
+      3. B needs an ordering on the elements: its real type is $\forall \alpha.\, \mathsf{Ord}\ \alpha \Rightarrow \ldots$, and the law fails for a non-monotone $g$ such as negation.
+      4. E inspects the elements' values and types, so transforming them first changes which ones are dropped. The test finds a counterexample.
+      5. So the answer is **A, C and D**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: single
+    q: 'Which pair of System F types is **not** alpha-equivalent?'
+    options:
+      - '$\forall a.\, \forall b.\, a \to b$ and $\forall b.\, \forall a.\, b \to a$'
+      - '$\forall a.\, \forall b.\, a \to b$ and $\forall a.\, \forall b.\, b \to a$'
+      - '$\forall a.\, a \to a$ and $\forall c.\, c \to c$'
+      - '$\forall a.\, a \to b$ and $\forall c.\, c \to b$, with $b$ free'
+    answer: B
+    solution: |
+      1. Two types are alpha-equivalent when their binders correspond and every variable refers to the corresponding binder (free variables matching by name).
+      2. A: in both, the argument is bound by the **outer** quantifier and the result by the **inner** one. Equivalent.
+      3. B: on the left the argument comes from the outer binder; on the right it comes from the inner one. Not equivalent. (In de Bruijn terms: $\forall.\forall.\, 1 \to 0$ against $\forall.\forall.\, 0 \to 1$.)
+      4. C: a simple renaming of the bound variable. Equivalent.
+      5. D: the bound variables correspond, and the free $b$ is the same name on both sides. Equivalent.
+      6. The lesson's `alpha_eq` returns `True` for A, C and D and `False` for B.
+      7. So the answer is **B**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: single
+    q: 'The HM program `let id = λx. x in twice (id (λn. succ n)) (id 0)` is accepted. Why is it rejected if the `let` is replaced by `(λid. twice (id (λn. succ n)) (id 0)) (λx. x)`?'
+    options:
+      - 'Because $\lambda$-bound variables get a monotype, so `id` cannot be used at both $\mathsf{Nat}\to\mathsf{Nat}$ and $\mathsf{Nat}$'
+      - 'Because $\lambda x.\, x$ has no type in HM'
+      - 'Because `twice` cannot be applied to `id`'
+      - 'Because the program loops'
+    answer: A
+    solution: |
+      1. HM generalises only at `let`: there `id` gets the type scheme $\forall \alpha.\, \alpha \to \alpha$, and each use is instantiated separately. The lesson's elaboration shows `id [Nat → Nat]` and `id [Nat]`.
+      2. A $\lambda$-bound parameter gets a single **monotype**. The first use forces it to be $(\mathsf{Nat}\to\mathsf{Nat})\to(\mathsf{Nat}\to\mathsf{Nat})$ and the second $\mathsf{Nat}\to\mathsf{Nat}$; unification fails.
+      3. Accepting it would require a rank-2 type for the parameter, the territory where Wells proved inference undecidable.
+      4. B is false: $\alpha \to \alpha$ is its principal type. C is beside the point. D is false: the `let` version evaluates normally.
+      5. So the answer is **A**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: 'Which statements about elaborating Hindley-Milner programs into System F are true? Select all that apply.'
+    options:
+      - 'A $\Lambda$ is inserted at each `let`-generalisation'
+      - 'A type application is inserted at each use of a polymorphic variable'
+      - '$\lambda$-bound variables are given type schemes with $\forall$'
+      - 'GHC elaborates Haskell into a System F variant called Core'
+      - 'The elaborated term carries no type annotations'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: generalising the type of a `let`-bound term wraps it in $\Lambda \alpha_1 \ldots \alpha_n$.
+      2. B is true: instantiating a scheme at a variable use becomes `x [?1] ... [?n]`, as in the lesson's Algorithm W code.
+      3. C is false: only `let`-bound variables get schemes; $\lambda$ parameters get monotypes (written as annotations in the elaborated term).
+      4. D is true, as the lesson states; later optimisations work on explicitly typed terms.
+      5. E is false: the whole point of elaboration is an **explicitly typed** term, with annotations on every $\lambda$, which an independent System F checker can check.
+      6. So the answer is **A, B and D**.
+
+  - id: q076
+    lesson: 5
+    level: advanced
+    type: single
+    q: 'In System F, which type has **no** closed inhabitant?'
+    options:
+      - '$\forall \alpha.\, \alpha \to \alpha$'
+      - '$\forall \alpha.\, \alpha$'
+      - '$\forall \alpha.\, \alpha \to \alpha \to \alpha$'
+      - '$\forall \alpha.\, (\alpha\to\alpha)\to\alpha\to\alpha$'
+    answer: B
+    solution: |
+      1. A term of type $\forall \alpha.\, \alpha$ would produce a value of **any** type, with nothing given. Parametricity rules this out: there is no way to build an element of an unknown type from nothing.
+      2. Logically (Curry-Howard), $\forall \alpha.\, \alpha$ says "every proposition holds": it is falsehood. System F is strongly normalising (Girard), so it is consistent, and this type is empty.
+      3. A is inhabited by the identity. C by the two projections $\Lambda\alpha.\, \lambda x\, y.\, x$ and $\Lambda\alpha.\, \lambda x\, y.\, y$. D by every Church numeral.
+      4. So the answer is **B**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: multi
+    q: 'Which statements about **existential types** are true? Select all that apply.'
+    options:
+      - 'The side condition $\alpha \notin \mathrm{FV}(T_2)$ in T-Unpack stops the abstract type escaping its scope'
+      - '$\exists \alpha.\, T$ can be encoded as $\forall \beta.\, (\forall \alpha.\, T \to \beta) \to \beta$'
+      - 'A client that unpacks a package can test whether the hidden type $\alpha$ is $\mathsf{Nat}$'
+      - '$\{{*}\mathsf{Nat}, (0, \mathsf{succ}, \lambda n.\, n)\} \mathbin{\mathsf{as}} \exists \alpha.\, \alpha \times (\alpha\to\alpha) \times (\alpha\to\mathsf{Nat})$ type-checks, given suitable annotations'
+      - 'Existential types model generic functions such as `map`'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: without it, `let {α, x} = pkg in x` would have type $\alpha$ outside the scope of $\alpha$.
+      2. B is true: "give me a consumer that works for any representation, and I will run it on mine", exactly the encoding in the lesson.
+      3. C is false: after unpacking, $\alpha$ is a fresh type variable that the rest of the program cannot equate with anything. That is how abstraction is enforced.
+      4. D is true: T-Pack needs the components to have type $T[\alpha := \mathsf{Nat}] = \mathsf{Nat} \times (\mathsf{Nat}\to\mathsf{Nat}) \times (\mathsf{Nat}\to\mathsf{Nat})$, which $0$, $\mathsf{succ}$ and the identity have. This is the lesson's counter module with $\mathsf{Nat}$ as representation.
+      5. E is false: generic functions are **universal** types. Existentials model **abstract data types** (Mitchell and Plotkin).
+      6. So the answer is **A, B and D**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: single
+    q: 'Wells proved typability for unannotated System F terms undecidable. Which restriction gives Hindley-Milner decidable inference with principal types?'
+    options:
+      - 'Removing type variables entirely'
+      - 'Allowing $\forall$ anywhere, but only over base types'
+      - 'Requiring every $\lambda$ to be annotated'
+      - 'Allowing $\forall$ only at the front of type schemes (rank 1), and giving schemes only to `let`-bound variables'
+    answer: D
+    solution: |
+      1. HM separates monotypes $\tau$ (no $\forall$) from type schemes $\sigma ::= \tau \mid \forall \alpha.\, \sigma$, with all quantifiers in front: **prenex**, rank-1 polymorphism.
+      2. Only `let` generalises. Under this restriction Algorithm W (Damas and Milner) is decidable and finds a principal scheme.
+      3. A would remove polymorphism altogether. B is not the HM restriction; the problem is **where** $\forall$ may appear, not what it ranges over. C describes explicit typing, which makes checking easy but is not inference.
+      4. So the answer is **D**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: single
+    q: '`sort` is not parametric: its free theorem $\mathsf{map}\ g \circ \mathsf{sort} = \mathsf{sort} \circ \mathsf{map}\ g$ holds only for monotone $g$. On the list `[1, 2]`, which $g$ breaks the law?'
+    options:
+      - '$g(x) = 2x$'
+      - '$g(x) = x + 1$'
+      - '$g(x) = -x$'
+      - '$g(x) = x$'
+    answer: C
+    solution: |
+      1. Compute both sides for each $g$ on `[1, 2]`, which is already sorted.
+      2. $g(x) = -x$: left side `map g (sort [1, 2])` $=$ `[-1, -2]`; right side `sort (map g [1, 2])` $=$ `sort [-1, -2]` $=$ `[-2, -1]`. Different: the law fails.
+      3. A, B and D are monotone (they preserve order), so mapping before or after sorting gives the same list: `[2, 4]`, `[2, 3]`, `[1, 2]` on both sides.
+      4. Running both sides in Python for the four functions gives `True, True, False, True` for "the sides agree".
+      5. This is why the lesson says `sort`'s real type carries an `Ord` constraint, which weakens its free theorem.
+      6. So the answer is **C**.
+
+  - id: q080
+    lesson: 6
+    level: basic
+    type: single
+    q: 'With width, depth and permutation subtyping and $\mathsf{Nat} <: \mathsf{Int}$, which record type is a **subtype** of $\{x : \mathsf{Int}\}$?'
+    options:
+      - '$\{y : \mathsf{Nat}\}$'
+      - '$\{y : \mathsf{Int}, x : \mathsf{Nat}\}$'
+      - '$\{\}$, the empty record'
+      - '$\mathsf{Top}$'
+    answer: B
+    solution: |
+      1. $S <: \{x : \mathsf{Int}\}$ needs $S$ to have a field $x$ whose type is a subtype of $\mathsf{Int}$; extra fields and any order are allowed.
+      2. B has field $x : \mathsf{Nat}$, and $\mathsf{Nat} <: \mathsf{Int}$ (depth); the extra $y$ is fine (width), and the order does not matter (permutation). Subtype.
+      3. A has no $x$ field. C has no fields at all: it is a **supertype** of every record. D is the top type, a supertype of everything.
+      4. The lesson's `is_subtype` returns `True` only for B.
+      5. So the answer is **B**.
+
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: 'What does the subsumption rule T-Sub, $\dfrac{\Gamma \vdash t : S \quad S <: T}{\Gamma \vdash t : T}$, say?'
+    options:
+      - 'A term of a subtype may be used wherever the supertype is expected'
+      - 'A term of a supertype may be used wherever the subtype is expected'
+      - 'Every term has a unique minimal type'
+      - 'Subtyping is decidable'
+    answer: A
+    solution: |
+      1. Read the rule: if $t$ has type $S$ and $S$ is a subtype of $T$, then $t$ also has type $T$. So a value of type $S$ can be used in every context expecting a $T$.
+      2. This is Liskov's substitution principle turned into one typing rule; everything else is the definition of $<:$.
+      3. B reverses the direction: a point cannot stand in where a coloured point is needed.
+      4. C is a property of the **algorithmic** system (minimal types), not what T-Sub says; in fact T-Sub gives terms many types. D is unrelated (and false for full $F_{<:}$).
+      5. So the answer is **A**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: multi
+    q: 'Which subtyping statements hold, using width, depth, permutation, S-Top and S-Bot, with $\mathsf{Nat} <: \mathsf{Int}$? Select all that apply.'
+    options:
+      - '$\{x : \mathsf{Nat}, y : \mathsf{Bool}\} <: \{y : \mathsf{Bool}\}$'
+      - '$\{x : \{a : \mathsf{Nat}, b : \mathsf{Nat}\}\} <: \{x : \{a : \mathsf{Nat}\}\}$'
+      - '$\{x : \mathsf{Nat}\} <: \{x : \mathsf{Nat}, y : \mathsf{Nat}\}$'
+      - '$\mathsf{Bot} <: \{x : \mathsf{Nat}\}$'
+      - '$\{x : \mathsf{Int}\} <: \{x : \mathsf{Nat}\}$'
+    answer: [A, B, D]
+    solution: |
+      1. A: width subtyping drops the extra field $x$; permutation makes the order irrelevant. Holds.
+      2. B: depth subtyping, with the field's own type related by width: $\{a, b\} <: \{a\}$. Holds.
+      3. C: the left record lacks $y$, so it cannot be used where a $y$ is read. Fails (it is the other way round).
+      4. D: S-Bot makes the empty type a subtype of every type. Holds.
+      5. E: depth would need $\mathsf{Int} <: \mathsf{Nat}$, which is false (a negative integer is not a natural). Fails.
+      6. The lesson's `is_subtype` returns `True, True, False, True, False` for the five pairs.
+      7. So the answer is **A, B and D**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: single
+    q: 'Which function type is a subtype of $\{x{:}\mathsf{Nat}, c{:}\mathsf{Bool}\} \to \{x{:}\mathsf{Nat}\}$?'
+    options:
+      - '$\{x{:}\mathsf{Nat}, c{:}\mathsf{Bool}, d{:}\mathsf{Nat}\} \to \{x{:}\mathsf{Nat}\}$'
+      - '$\{x{:}\mathsf{Nat}\} \to \{\}$'
+      - '$\{x{:}\mathsf{Nat}, c{:}\mathsf{Bool}\} \to \{y{:}\mathsf{Nat}\}$'
+      - '$\{x{:}\mathsf{Nat}\} \to \{x{:}\mathsf{Nat}, y{:}\mathsf{Nat}\}$'
+    answer: D
+    solution: |
+      1. S-Arrow: $S_1 \to S_2 <: T_1 \to T_2$ needs $T_1 <: S_1$ (arguments, contravariant) and $S_2 <: T_2$ (results, covariant). Here $T_1 = \{x, c\}$ and $T_2 = \{x\}$.
+      2. D: $\{x, c\} <: \{x\}$ by width, and $\{x, y\} <: \{x\}$ by width. Both hold: a function that accepts any point and returns a richer one can replace the expected function.
+      3. A: needs $\{x, c\} <: \{x, c, d\}$, false: the replacement would read a $d$ that callers do not supply.
+      4. B: the result $\{\}$ has no $x$, so it is not a subtype of $\{x\}$.
+      5. C: the result $\{y\}$ has no $x$.
+      6. The lesson's `is_subtype` accepts only D.
+      7. So the answer is **D**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: single
+    q: 'Which type is the lesson''s $\mathsf{Bot}$, the type of an expression that never returns, such as `throw`?'
+    options:
+      - 'Java''s `Object`'
+      - 'TypeScript''s `unknown`'
+      - 'Rust''s `!` (also TypeScript''s `never`)'
+      - 'The unit type'
+    answer: C
+    solution: |
+      1. $\mathsf{Bot}$ is the empty type with no values, a subtype of every type (S-Bot). An expression of type $\mathsf{Bot}$ cannot produce a value, so it never returns normally.
+      2. The lesson's examples are TypeScript's `never`, Rust's `!` and Scala's `Nothing`.
+      3. A and B are examples of $\mathsf{Top}$, the type of everything. D has exactly one value, so it is not empty.
+      4. So the answer is **C**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: multi
+    q: 'Which of these are **covariant** positions or declarations? Select all that apply.'
+    options:
+      - 'The result type of a function type'
+      - 'The argument type of a function type'
+      - 'Kotlin''s `out T`'
+      - 'Java''s `List<? super T>`'
+      - 'Scala''s `List[+A]`'
+    answer: [A, C, E]
+    solution: |
+      1. A: S-Arrow relates results in the same direction as the function types. Covariant.
+      2. B: arguments go the other way. Contravariant.
+      3. C: `out T` marks a producer: $T$ appears only in output positions. Covariant.
+      4. D: `? super T` is the consumer side of PECS ("consumer super"). Contravariant.
+      5. E: the `+` marks a covariant parameter, as in the lesson's variance table.
+      6. So the answer is **A, C and E**.
+
+  - id: q086
+    lesson: 6
+    level: intermediate
+    type: single
+    q: 'With $\mathsf{Nat} <: \mathsf{Int}$, which statement holds?'
+    options:
+      - '$(\mathsf{Int}\to\mathsf{Nat})\to\mathsf{Nat} \;<:\; (\mathsf{Nat}\to\mathsf{Int})\to\mathsf{Int}$'
+      - '$(\mathsf{Nat}\to\mathsf{Int})\to\mathsf{Nat} \;<:\; (\mathsf{Int}\to\mathsf{Nat})\to\mathsf{Int}$'
+      - '$\mathsf{Nat}\to\mathsf{Nat} \;<:\; \mathsf{Int}\to\mathsf{Nat}$'
+      - '$\mathsf{Int}\to\mathsf{Int} \;<:\; \mathsf{Nat}\to\mathsf{Nat}$'
+    answer: B
+    solution: |
+      1. B, outer arrow: results $\mathsf{Nat} <: \mathsf{Int}$ hold. Arguments, reversed: need $(\mathsf{Int}\to\mathsf{Nat}) <: (\mathsf{Nat}\to\mathsf{Int})$.
+      2. That inner check needs $\mathsf{Nat} <: \mathsf{Int}$ (its arguments, reversed) and $\mathsf{Nat} <: \mathsf{Int}$ (its results). Both hold, so B holds.
+      3. A: its outer rule needs $(\mathsf{Nat}\to\mathsf{Int}) <: (\mathsf{Int}\to\mathsf{Nat})$, which needs $\mathsf{Int} <: \mathsf{Nat}$. Fails.
+      4. C: arguments reversed need $\mathsf{Int} <: \mathsf{Nat}$. Fails: a function on naturals cannot accept negative integers.
+      5. D: results need $\mathsf{Int} <: \mathsf{Nat}$. Fails.
+      6. The lesson's `is_subtype` returns `False, True, False, False`. Note how the inner argument, left of two arrows, behaves covariantly: the signs multiply.
+      7. So the answer is **B**.
+
+  - id: q087
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: 'With $\mathsf{Nat} <: \mathsf{Int}$ and no $\mathsf{Bot}$ involved, which statements about **joins** (least upper bounds) are true? Select all that apply.'
+    options:
+      - 'The join of $\mathsf{Nat}$ and $\mathsf{Int}$ is $\mathsf{Int}$'
+      - 'The join of $\{a{:}\mathsf{Nat}, b{:}\mathsf{Bool}\}$ and $\{a{:}\mathsf{Nat}, c{:}\mathsf{Bool}\}$ is $\{a{:}\mathsf{Nat}\}$'
+      - 'The join of $\mathsf{Nat}$ and $\mathsf{Bool}$ is $\mathsf{Top}$'
+      - 'The join of $\{x{:}\mathsf{Nat}\}$ and $\{y{:}\mathsf{Bool}\}$ is $\{x{:}\mathsf{Nat}, y{:}\mathsf{Bool}\}$'
+      - 'The join of $\mathsf{Nat}\to\mathsf{Nat}$ and $\mathsf{Int}\to\mathsf{Nat}$ is $\mathsf{Int}\to\mathsf{Nat}$'
+    answer: [A, B, C]
+    solution: |
+      1. A: $\mathsf{Nat} <: \mathsf{Int}$, so the larger of the two is the join. True.
+      2. B: a join of records keeps only the common labels, here $a$, at the join of their types. True.
+      3. C: two unrelated base types have only $\mathsf{Top}$ above them. True.
+      4. D: that record is the **meet** (it has all fields). The join keeps only common labels, and there are none: $\{\}$. False.
+      5. E: $\mathsf{Int}\to\mathsf{Nat} <: \mathsf{Nat}\to\mathsf{Nat}$ (it accepts more), so the join is the **larger** type $\mathsf{Nat}\to\mathsf{Nat}$. Equivalently, join of arrows is meet of arguments $\to$ join of results. False.
+      6. The lesson's `join` returns `Int`, `{a: Nat}`, `Top`, `{}` and `(Nat → Nat)`.
+      7. So the answer is **A, B and C**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: single
+    q: 'With $\mathsf{Nat} <: \mathsf{Int}$, what is the minimal type of $\mathsf{if}\ b\ \mathsf{then}\ f\ \mathsf{else}\ g$, where $f : \{x{:}\mathsf{Nat}\} \to \{x{:}\mathsf{Int}\}$ and $g : \{y{:}\mathsf{Bool}\} \to \{x{:}\mathsf{Nat}, z{:}\mathsf{Bool}\}$?'
+    options:
+      - '$\{x{:}\mathsf{Nat}, y{:}\mathsf{Bool}\} \to \{x{:}\mathsf{Int}\}$'
+      - '$\{\} \to \{x{:}\mathsf{Int}\}$'
+      - '$\{x{:}\mathsf{Nat}, y{:}\mathsf{Bool}\} \to \{x{:}\mathsf{Nat}, z{:}\mathsf{Bool}\}$'
+      - '$\mathsf{Top}$'
+    answer: A
+    solution: |
+      1. The algorithmic rule for `if` takes the join of the branch types. Neither function type is a subtype of the other, so use the arrow case: (meet of arguments) $\to$ (join of results).
+      2. Meet of $\{x{:}\mathsf{Nat}\}$ and $\{y{:}\mathsf{Bool}\}$: all fields of both, $\{x{:}\mathsf{Nat}, y{:}\mathsf{Bool}\}$. A caller must supply both, because either branch may run.
+      3. Join of $\{x{:}\mathsf{Int}\}$ and $\{x{:}\mathsf{Nat}, z{:}\mathsf{Bool}\}$: common label $x$ at $\mathsf{Int} \vee \mathsf{Nat} = \mathsf{Int}$, giving $\{x{:}\mathsf{Int}\}$.
+      4. Result: $\{x{:}\mathsf{Nat}, y{:}\mathsf{Bool}\} \to \{x{:}\mathsf{Int}\}$. The lesson's `join` prints exactly this.
+      5. B takes the join of the arguments, which is unsound: $g$ would then be called without a $y$. C takes the meet of the results, promising a $z$ that $f$ does not return. D is an upper bound but not the least one.
+      6. So the answer is **A**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: 'Split references into $\mathsf{Source}\ T$ (read only, covariant) and $\mathsf{Sink}\ T$ (write only, contravariant), with $\mathsf{Ref}\ T <: \mathsf{Source}\ T$ and $\mathsf{Ref}\ T <: \mathsf{Sink}\ T$. Let $P_2 = \{x{:}\mathsf{Nat}, y{:}\mathsf{Nat}\} <: P = \{x{:}\mathsf{Nat}\}$. Which hold? Select all that apply.'
+    options:
+      - '$\mathsf{Source}\ P_2 <: \mathsf{Source}\ P$'
+      - '$\mathsf{Sink}\ P <: \mathsf{Sink}\ P_2$'
+      - '$\mathsf{Ref}\ P_2 <: \mathsf{Source}\ P$'
+      - '$\mathsf{Ref}\ P_2 <: \mathsf{Sink}\ P$'
+      - '$\mathsf{Ref}\ P_2 <: \mathsf{Ref}\ P$'
+    answer: [A, B, C]
+    solution: |
+      1. A: reading a $P_2$ where a $P$ is expected is safe; $\mathsf{Source}$ is covariant. Holds.
+      2. B: a sink that accepts any $P$ certainly accepts $P_2$s; $\mathsf{Sink}$ is contravariant. Holds.
+      3. C: $\mathsf{Ref}\ P_2 <: \mathsf{Source}\ P_2 <: \mathsf{Source}\ P$, by transitivity. Holds: a reference may be handed out read-only at a supertype.
+      4. D: we have $\mathsf{Ref}\ P_2 <: \mathsf{Sink}\ P_2$, but $\mathsf{Sink}\ P_2 <: \mathsf{Sink}\ P$ would need $P <: P_2$. Fails: someone could write a plain $P$ into a cell whose readers expect a $y$.
+      5. E: $\mathsf{Ref}$ is invariant, so it needs $P <: P_2$ as well. Fails; this is Java's covariant-array hole.
+      6. So the answer is **A, B and C**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: single
+    q: 'In the lesson''s object encoding, suppose `counter_class` defined `inc3` to call its **own local** `inc` function three times, instead of `self()["inc"]()`. After `i = new(instrumented_class, x=0, calls=0)` and `i["inc3"]()`, what do `i["get"]()` and `i["calls"]()` return?'
+    options:
+      - '3 and 3'
+      - '3 and 0'
+      - '0 and 3'
+      - '0 and 0'
+    answer: B
+    solution: |
+      1. `inc3` still increments `x` three times through the parent's `inc`, so `get()` returns 3.
+      2. But it no longer goes through `self`, so it does not see the **overriding** `inc` of `instrumented_class`, which is the only code that increments `calls`. So `calls()` stays 0.
+      3. This is the loss of **open recursion** (late binding): the parent's method is bound to the parent's version at creation time. Running the modified classes prints `3 0`, while the lesson's original prints `3 with 3 calls`.
+      4. A is the behaviour of the original, self-calling `inc3`. C and D wrongly suggest `x` does not change.
+      5. So the answer is **B**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: 'In the lesson''s effect system, with judgements $\Gamma \vdash t : T \mathbin{!} \varepsilon$ and arrows $T_1 \xrightarrow{\varepsilon} T_2$, which statements are true? Select all that apply.'
+    options:
+      - 'An application $t_1\ t_2$ has the effects of $t_1$, of $t_2$, and the latent effect of the function'
+      - 'A function with latent effect $\{\mathsf{io}\}$ is a subtype of the same function type with latent effect $\{\mathsf{io}, \mathsf{exn}\}$'
+      - 'A function with latent effect $\{\mathsf{io}, \mathsf{exn}\}$ is a subtype of the same function type with latent effect $\{\mathsf{io}\}$'
+      - 'Java lets an overriding method throw fewer checked exceptions, an instance of the same rule'
+      - 'Effects are contravariant, like function arguments'
+    answer: [A, B, D]
+    solution: |
+      1. A: the lesson's application rule gives $\varepsilon_1 \cup \varepsilon_2 \cup \varepsilon$. True.
+      2. B: the subtyping rule needs $\varepsilon \subseteq \varepsilon'$: a function with fewer effects can stand in for one allowed more. $\{\mathsf{io}\} \subseteq \{\mathsf{io}, \mathsf{exn}\}$. True.
+      3. C: $\{\mathsf{io}, \mathsf{exn}\} \not\subseteq \{\mathsf{io}\}$; a caller not prepared for exceptions could receive one. False.
+      4. D: `throws` clauses are an effect system, and overriding with fewer exceptions is covariance of effects. True.
+      5. E: effects are **covariant** (the same direction as results). False.
+      6. So the answer is **A, B and D**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: single
+    q: 'In which type does the type variable $\alpha$ occur **only covariantly** (in positive positions)?'
+    options:
+      - '$\alpha \to \mathsf{Nat}$'
+      - '$(\alpha \to \mathsf{Nat}) \to \mathsf{Nat}$'
+      - '$\mathsf{Ref}\ \alpha$'
+      - '$(\mathsf{Nat} \to \alpha) \to \mathsf{Nat}$'
+    answer: B
+    solution: |
+      1. Each time you pass to the left of an arrow the polarity flips; to the right it stays. $\mathsf{Ref}$ is invariant: any occurrence counts as both.
+      2. A: $\alpha$ is left of one arrow: negative only.
+      3. B: $\alpha$ is left of the inner arrow (flip) and the inner arrow is left of the outer one (flip again): two flips, positive. Like $(-1)\times(-1) = +1$ in the lesson's variance puzzle.
+      4. C: under $\mathsf{Ref}$ it is both positive and negative.
+      5. D: $\alpha$ is right of the inner arrow (positive) but the inner arrow is left of the outer one (flip): negative.
+      6. The `variance` function from the lesson's exercise returns `{'-'}`, `{'+'}`, `{'+', '-'}` and `{'-'}`.
+      7. So the answer is **B**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: multi
+    q: 'Which statements about objects as records of closures with open recursion are true? Select all that apply.'
+    options:
+      - '`self` must refer to the final object, including any subclass overrides, which does not exist yet when the class function runs'
+      - 'A superclass constructor that calls an overridable method runs the subclass''s version before the subclass''s fields exist'
+      - 'Late binding means a parent method always calls the parent''s own version of other methods'
+      - 'Encapsulation needs a special language mechanism beyond closure scope'
+      - 'Passing `self` as a thunk is the call-by-value fixed point $Z$ in object-oriented clothing'
+    answer: [A, B, E]
+    solution: |
+      1. A is true: this is why the encoding makes a class a function of `self` and ties the knot only in `new`.
+      2. B is true: it is the lesson's fifth common mistake, a classic bug in Java and C++.
+      3. C is false: late binding is the opposite. A parent method calling through `self` gets the **overriding** version, which is how `inc3` reached the instrumented `inc`.
+      4. D is false: in this model, hidden state is captured in the methods' closures, so encapsulation is just closure scope.
+      5. E is true: the lesson says delaying the lookup with a thunk is lesson 1's $Z$ combinator in object-oriented form.
+      6. So the answer is **A, B and E**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: single
+    q: 'Why does the algorithmic subtyping function `is_subtype` need no case for S-Trans?'
+    options:
+      - 'Because subtyping is not transitive'
+      - 'Because only base types can be compared'
+      - 'Because the algorithm searches over all intermediate types $U$'
+      - 'Because transitivity (and reflexivity) are admissible: once the record rules are combined, removing them does not change the relation'
+    answer: D
+    solution: |
+      1. The declarative S-Trans asks for an intermediate type $U$, which an algorithm cannot guess, and it makes the rules non-syntax-directed.
+      2. Pierce's chapter 16 shows that S-Refl and S-Trans are **admissible**: every statement they derive can already be derived without them, provided width, depth and permutation are merged into one record rule. So the algorithm is a plain recursion on the two types.
+      3. A is false: the relation is transitive; it just does not need a rule for it. C is the slow, unnecessary approach the lesson warns against. B is false: the function compares arrows, records and references.
+      4. So the answer is **D**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: multi
+    q: 'Which statements are true? Select all that apply.'
+    options:
+      - 'Subtyping in full System $F_{<:}$ (bounded quantification) is undecidable'
+      - 'Subtyping for Java''s generics turned out to be undecidable'
+      - 'Bounded quantification $\forall \alpha <: T.\, U$ is the model of Java''s `<T extends Comparable<T>>`'
+      - 'Algorithmic subtyping for records and arrows must search for an intermediate type'
+      - 'Eiffel''s covariant method arguments are sound without run-time checks'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: Benjamin Pierce proved it in 1992; practical languages restrict the rule for comparing bounded quantifiers.
+      2. B is true: Radu Grigore showed it in 2017.
+      3. C is true: System $F_{<:}$ (Cardelli and Wegner, 1985) models bounded generics; `T extends Comparable<T>` is F-bounded, a refinement of the same idea.
+      4. D is false: transitivity is admissible, so the algorithm is a direct recursion on the two types.
+      5. E is false: covariant arguments break S-Arrow, and Eiffel needed run-time "catcall" checks.
+      6. So the answer is **A, B and C**.
+
+  - id: q096
+    lesson: 7
+    level: basic
+    type: single
+    q: 'Under Curry-Howard, what does the type $\Sigma(n{:}\mathsf{Nat}).\, \mathsf{Eq}\ \mathsf{Nat}\ (n + n)\ 6$ express, and what is a proof of it?'
+    options:
+      - '"For every $n$, $n + n = 6$"; a function from numbers to proofs'
+      - '"There is an $n$ with $n + n = 6$"; a pair such as $(3, \mathsf{refl})$'
+      - '"$n + n = 6$ or $n = 6$"; a tagged union'
+      - '"$6$ is a natural number"; the term $6$'
+    answer: B
+    solution: |
+      1. A $\Sigma$ type is a dependent pair: the type of the second component depends on the first. Read logically, it is an **existential** quantifier.
+      2. A proof is a witness together with evidence: $(3, \mathsf{refl})$, where $\mathsf{refl}$ proves $3 + 3 = 6$ because both sides compute to $6$.
+      3. A is the reading of a $\Pi$ type (universal quantifier). C misreads $\Sigma$ as "or", one of the lesson's common mistakes. D ignores the equation.
+      4. So the answer is **B**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: multi
+    q: 'Which rows of the Curry-Howard correspondence are correct? Select all that apply.'
+    options:
+      - 'Conjunction $A \land B$ corresponds to the product $A \times B$'
+      - 'Disjunction $A \lor B$ corresponds to the sum $A + B$'
+      - 'The empty type corresponds to truth $\top$'
+      - 'Proof normalisation corresponds to beta reduction, that is, running the program'
+      - 'When $B$ does not mention $x$, $\Pi(x{:}A).\, B$ is just $A \times B$'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: a proof of $A \land B$ is a pair of proofs.
+      2. B is true: a proof of $A \lor B$ is a tagged proof of one side (intuitionistically, it says which side holds).
+      3. C is false: the empty type, with no values, is **falsehood** $\bot$; truth $\top$ is $\mathsf{Unit}$.
+      4. D is true: simplifying a proof is running the program.
+      5. E is false: a non-dependent $\Pi$ is the **function** type $A \to B$ (implication). It is the non-dependent $\Sigma$ that is $A \times B$.
+      6. So the answer is **A, B and D**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: single
+    q: 'Why does a dependent type theory need the **conversion rule** T-Conv, $\dfrac{\Gamma \vdash t : A \quad A \equiv B}{\Gamma \vdash t : B}$?'
+    options:
+      - 'Because $\mathsf{Vec}\ \mathsf{Nat}\ (2 + 2)$ and $\mathsf{Vec}\ \mathsf{Nat}\ 4$ are different syntax but should be the same type'
+      - 'Because every term must be converted to a value before it is typed'
+      - 'Because propositional equality must be decided by the checker'
+      - 'Because universes must be converted to one another'
+    answer: A
+    solution: |
+      1. Types can now contain terms, and different terms can compute to the same thing. A vector of length $2 + 2$ should be accepted where a vector of length $4$ is expected.
+      2. T-Conv lets a term have any type **definitionally equal** (equal by computation) to one it already has. So type checking involves evaluation.
+      3. B is false: terms are typed, not evaluated first. C is false: propositional equality (like $n + 0 = n$ for a variable $n$) is proved by the user with terms, not decided by the checker. D is unrelated.
+      4. So the answer is **A**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: single
+    q: 'Why do proof assistants use a hierarchy $\mathsf{Type}_0 : \mathsf{Type}_1 : \mathsf{Type}_2 : \cdots$ instead of a single universe with $\mathsf{Type} : \mathsf{Type}$?'
+    options:
+      - 'To make type checking faster'
+      - 'Because a single universe cannot contain function types'
+      - 'Because $\mathsf{Nat}$ is not a type'
+      - 'Because $\mathsf{Type} : \mathsf{Type}$ makes the logic inconsistent (Girard''s paradox)'
+    answer: D
+    solution: |
+      1. The lesson says that with $\mathsf{Type} : \mathsf{Type}$ the system is inconsistent: **Girard's paradox**, a type-theoretic Burali-Forti paradox, lets you build a proof of $\bot$.
+      2. A stratified hierarchy avoids it, as in the lesson's checker, where $\mathsf{Type}_i : \mathsf{Type}_{i+1}$.
+      3. A is not the reason. C is false: $\mathsf{Nat} : \mathsf{Type}_0$. B is false: $\Pi$ types live in a universe like any other type.
+      4. So the answer is **D**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: single
+    q: '**Linear logic** treats hypotheses as resources that must be used exactly once. Which structural rules does it give up?'
+    options:
+      - 'Weakening (discarding a hypothesis) and contraction (duplicating one)'
+      - 'Only weakening'
+      - 'Only contraction'
+      - 'Exchange (reordering hypotheses)'
+    answer: A
+    solution: |
+      1. "Exactly once" forbids two things: using a hypothesis zero times (that needs **weakening**, which discards it) and using it twice (that needs **contraction**, which duplicates it).
+      2. The typing rules reflect this: the context is split between subterms, and the variable rule has a context containing **only** $x$.
+      3. B describes **relevant** typing (use at least once). C describes **affine** typing (use at most once), which is Rust's ownership. D is not what the lesson discusses; reordering is harmless.
+      4. So the answer is **A**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: multi
+    q: 'Lean''s `Nat.add` recurses on its **second** argument: $a + 0 = a$ and $a + (b + 1) = (a + b) + 1$. For variables $n$ and $m$, which equations hold by `rfl` (definitional equality) alone? Select all that apply.'
+    options:
+      - '$n + 0 = n$'
+      - '$0 + n = n$'
+      - '$2 + 2 = 4$'
+      - '$n + (m + 1) = (n + m) + 1$'
+      - '$(n + 1) + m = (n + m) + 1$'
+    answer: [A, C, D]
+    solution: |
+      1. An equation holds by `rfl` exactly when both sides compute to the same normal form. With recursion on the second argument, $a + b$ computes only when $b$ is a constructor ($0$ or $\ldots + 1$).
+      2. A: the second argument is $0$, so $n + 0$ computes to $n$ by the first equation. Holds.
+      3. B: the second argument is the variable $n$, so $0 + n$ is stuck. True, but only **propositionally**, by induction (`zero_add'` in the lesson). Not by `rfl`.
+      4. C: closed arithmetic computes completely. Holds.
+      5. D: the second argument is $m + 1$, a constructor, so one unfolding gives the right side. Holds.
+      6. E: the second argument is the variable $m$, so the left side is stuck. It needs induction on $m$.
+      7. This mirrors the lesson's Python checker with the roles swapped: its `plus` recurses on the first argument, so `plus 0 n` computes and `plus n 0` is stuck.
+      8. So the answer is **A, C and D**.
+
+  - id: q102
+    lesson: 7
+    level: intermediate
+    type: single
+    q: 'Suppose $p : \Pi(n{:}\mathsf{Nat}).\, \mathsf{Eq}\ \mathsf{Nat}\ (\mathit{plus}\ 0\ n)\ n$. What is the type of $p\ 3$?'
+    options:
+      - '$\mathsf{Eq}\ \mathsf{Nat}\ (\mathit{plus}\ 0\ n)\ n$'
+      - '$\mathsf{Nat}$'
+      - '$\mathsf{Eq}\ \mathsf{Nat}\ (\mathit{plus}\ 0\ 3)\ 3$, which normalises to $3 = 3$'
+      - '$\Pi(n{:}\mathsf{Nat}).\, \mathsf{Eq}\ \mathsf{Nat}\ (\mathit{plus}\ 0\ 3)\ 3$'
+    answer: C
+    solution: |
+      1. The dependent application rule: if $f : \Pi(x{:}A).\, B$ and $a : A$, then $f\ a : B[x := a]$. The result type depends on the **argument**.
+      2. Here $B[n := 3] = \mathsf{Eq}\ \mathsf{Nat}\ (\mathit{plus}\ 0\ 3)\ 3$: applying a proof of "for all $n$" to $3$ gives a proof about $3$.
+      3. In the lesson's checker, inferring the type of `p 3` and quoting it prints `3 = 3`, the normal form.
+      4. A forgets to substitute the argument. B confuses the proof with a number. D keeps the binder after it has been consumed.
+      5. So the answer is **C**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: 'In the lesson''s checker, `plus` recurses on its first argument with `natrec`. What does $\mathit{plus}\ n\ 0$ normalise to when $n$ is a variable?'
+    options:
+      - '$n$'
+      - '$0$'
+      - 'A neutral term: a `natrec` stuck on the variable $n$'
+      - 'Evaluation loops forever'
+    answer: C
+    solution: |
+      1. $\mathit{plus}\ m\ n$ unfolds to $\mathsf{natrec}\ (\lambda \_.\, \mathsf{Nat})\ n\ (\lambda k\, r.\, \mathsf{succ}\ r)\ m$, which computes only when $m$ is $\mathsf{zero}$ or $\mathsf{succ}$ of something.
+      2. For $\mathit{plus}\ n\ 0$, the scrutinee is the variable $n$. The `natrec` function returns a neutral value `("VNe", ("natrec", ...))`.
+      3. Quoting it prints `natrec (λ#1. Nat) (0) (λ#1. λ#2. succ (#2)) (#0)`, and that is why `plus_zero_by_refl` is rejected: this is not the same normal form as `#0`.
+      4. A is what the equation says propositionally, but not by computation. B confuses the arguments. D is false: NbE terminates here; neutral terms simply stop.
+      5. So the answer is **C**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: 'Lean''s `Vec.append : Vec α m → Vec α n → Vec α (n + m)`, with `+` recursing on its second argument. Which statements are true? Select all that apply.'
+    options:
+      - 'The `nil` case type-checks because $n + 0$ computes to $n$'
+      - 'The `cons` case type-checks because $n + (k + 1)$ computes to $(n + k) + 1$'
+      - 'With result type `Vec α (m + n)`, the `nil` case would need $0 + n \equiv n$, which holds only propositionally'
+      - '`Vec.head : Vec α (n + 1) → α` needs a case for `nil`'
+      - 'With result type `Vec α (m + n)`, Lean accepts the same definition unchanged'
+    answer: [A, B, C]
+    solution: |
+      1. A: in the `nil` case $m = 0$, so the goal `Vec α (n + 0)` is definitionally `Vec α n`, and `ys` fits by conversion. True.
+      2. B: in the `cons` case $m = k + 1$, and the goal `Vec α (n + (k + 1))` computes to `Vec α ((n + k) + 1)`, which is the type of `cons x (append xs ys)`. True.
+      3. C: $0 + n$ is stuck because the recursion is on the second argument, a variable. The equation needs a lemma such as `zero_add'`. True.
+      4. D: false. The index $0$ of `nil` can never equal $n + 1$, so no `nil` case is needed: that is the point of the opening example.
+      5. E: false, by C: Lean rejects it unless you rewrite with the lemmas.
+      6. So the answer is **A, B and C**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: 'The lesson proves $\Pi(n{:}\mathsf{Nat}).\, \mathsf{Eq}\ \mathsf{Nat}\ (\mathit{plus}\ n\ 0)\ n$ with $\mathsf{natrec}$. Which statements about that proof are true? Select all that apply.'
+    options:
+      - 'The motive is $P = \lambda n.\, \mathsf{Eq}\ \mathsf{Nat}\ (\mathit{plus}\ n\ 0)\ n$'
+      - 'The base case is $\mathsf{refl}$, because $\mathit{plus}\ 0\ 0$ computes to $0$'
+      - 'The step can return the induction hypothesis $\mathit{ih}$ directly'
+      - 'The step needs congruence (applying $\mathsf{succ}$ to both sides), built with $\mathsf{subst}$'
+      - 'The whole proof could be $\lambda n.\, \mathsf{refl}$, without induction'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the motive is the statement to prove, as a function of $n$.
+      2. B is true: $P\ 0 = (\mathit{plus}\ 0\ 0 = 0)$, and the left side computes to $0$.
+      3. C is false: the goal $P\,(\mathsf{succ}\ k)$ computes to $\mathsf{succ}\,(\mathit{plus}\ k\ 0) = \mathsf{succ}\ k$, while $\mathit{ih} : \mathit{plus}\ k\ 0 = k$. The checker rejects this version, reporting the two types it could not equate.
+      4. D is true: the lesson uses $Q = \lambda y.\, \mathsf{succ}\,(\mathit{plus}\ k\ 0) = \mathsf{succ}\ y$ and $\mathsf{subst}\ Q\ \mathit{ih}\ \mathsf{refl}$.
+      5. E is false: $\mathit{plus}\ n\ 0$ is stuck on the variable $n$, and `plus_zero_by_refl` is rejected.
+      6. So the answer is **A, B and D**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: 'Which statements about the lesson''s **normalisation by evaluation** (NbE) checker are true? Select all that apply.'
+    options:
+      - '`quote` names bound variables by de Bruijn levels, so alpha-equivalent normal forms come out identical'
+      - 'A neutral value is a computation stuck on an unknown variable'
+      - 'Definitional equality is tested by quoting both values and comparing the normal forms'
+      - 'Binders are stored as syntax trees and instantiated with capture-avoiding substitution'
+      - 'Checking may loop on well-typed input, because NbE needs general recursion'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: `quote` writes `#lvl` for each bound variable, so the names chosen in the source are gone.
+      2. B is true: for example `natrec` on a variable returns `("VNe", ("natrec", ...))`.
+      3. C is true: `conv(u, v, lvl)` is `quote(u, lvl) == quote(v, lvl)`.
+      4. D is false: a binder's value holds a **Python function**, so substitution is Python's own function call. That is the point of NbE.
+      5. E is false: the language is total (only structural `natrec`), so evaluation of well-typed terms terminates. Termination is exactly what makes conversion checking safe.
+      6. So the answer is **A, B and C**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: 'Which proposition is **not** provable in the intuitionistic type theory of the lesson ($\lnot X$ means $X \to \bot$)?'
+    options:
+      - '$\Pi(A\ B : \mathsf{Type}).\, A \to B \to A$'
+      - '$\Pi(A\ B : \mathsf{Type}).\, (A \to B) \to \lnot B \to \lnot A$'
+      - '$\Pi(A : \mathsf{Type}).\, \lnot\lnot A \to A$'
+      - '$\Pi(A : \mathsf{Type})\,(P : A \to \mathsf{Type}).\, (\Sigma(x{:}A).\, P\ x) \to \lnot(\Pi(x{:}A).\, \lnot P\ x)$'
+    answer: C
+    solution: |
+      1. A is proved by $\lambda A\, B\, a\, b.\ a$.
+      2. B (contraposition) is proved by $\lambda A\, B\, f\, nb\, a.\ nb\,(f\, a)$.
+      3. D is proved by $\lambda A\, P\, w\, h.\ h\,(\mathsf{fst}\ w)\,(\mathsf{snd}\ w)$: a witness refutes "nobody has $P$".
+      4. C is **double-negation elimination**, equivalent to excluded middle. No program can extract an actual $A$ from a function that merely refutes $\lnot A$, for arbitrary $A$. It is classically valid and corresponds to a control operator.
+      5. So the answer is **C**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: multi
+    q: 'In the lesson''s checker (where `plus` recurses on its first argument), which annotated terms are **accepted**? Select all that apply.'
+    options:
+      - '$\lambda n.\, \mathsf{refl} : \Pi(n{:}\mathsf{Nat}).\, \mathsf{Eq}\ \mathsf{Nat}\ (\mathit{plus}\ 0\ n)\ n$'
+      - '$\mathsf{refl} : \mathsf{Eq}\ \mathsf{Nat}\ (\mathit{plus}\ 2\ 3)\ 5$'
+      - '$\lambda n.\, \mathsf{refl} : \Pi(n{:}\mathsf{Nat}).\, \mathsf{Eq}\ \mathsf{Nat}\ (\mathit{plus}\ n\ 1)\ (\mathsf{succ}\ n)$'
+      - '$\lambda n.\, \mathsf{refl} : \Pi(n{:}\mathsf{Nat}).\, \mathsf{Eq}\ \mathsf{Nat}\ (\mathit{plus}\ 1\ n)\ (\mathsf{succ}\ n)$'
+      - '$\mathsf{refl} : \mathsf{Eq}\ \mathsf{Nat}\ (\mathit{plus}\ 2\ 2)\ 5$'
+    answer: [A, B, D]
+    solution: |
+      1. $\mathsf{refl}$ is accepted exactly when both sides have the same normal form. `plus` computes when its **first** argument is a constructor.
+      2. A: $\mathit{plus}\ 0\ n$ computes to $n$. Accepted (this is the lesson's `zero_plus`).
+      3. B: closed arithmetic computes to $5$. Accepted.
+      4. C: the first argument is the variable $n$, so $\mathit{plus}\ n\ 1$ is a stuck `natrec`; it is true for every $n$, but only provable by induction. Rejected.
+      5. D: $\mathit{plus}\ 1\ n = \mathit{plus}\ (\mathsf{succ}\ 0)\ n$ unfolds once to $\mathsf{succ}\,(\mathit{plus}\ 0\ n)$, then to $\mathsf{succ}\ n$. Accepted.
+      6. E: $2 + 2$ computes to $4 \ne 5$. Rejected.
+      7. Running the five declarations through the lesson's `infer` accepts A, B and D and rejects C and E with "not definitionally equal".
+      8. So the answer is **A, B and D**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: multi
+    q: 'Curry-Howard is a pattern, not one correspondence. Which pairings does the lesson describe? Select all that apply.'
+    options:
+      - 'Classical logic with control operators: `call/cc` has the type of Peirce''s law $((A \to B) \to A) \to A$'
+      - 'Linear logic with linear types'
+      - 'Peirce''s law is provable intuitionistically, so `call/cc` adds nothing'
+      - 'Modal logic with staged computation'
+      - 'Affine typing forbids weakening and allows contraction'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: Timothy Griffin's 1990 observation. A classical proof is a program that may jump.
+      2. B is true: Girard's linear logic corresponds to linear types, where each variable is used exactly once.
+      3. C is false: Peirce's law is classically valid but **not** intuitionistically provable; that is exactly why its proof needs a control operator.
+      4. D is true: the lesson lists modal logic with staged computation among the other pairings.
+      5. E is false, backwards: affine typing (use at most once, as in Rust) **allows** weakening (dropping a value) and **forbids** contraction (copying it).
+      6. So the answer is **A, B and D**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: multi
+    q: 'A term is **linear** when every bound variable is used exactly once in its scope. Which terms are linear? Select all that apply.'
+    options:
+      - '$\lambda x.\, \lambda y.\, (y, x)$'
+      - '$\lambda x.\, (x, x)$'
+      - '$\lambda x.\, \lambda y.\, x$'
+      - '$\lambda f.\, \lambda x.\, f\, x$'
+      - '$\lambda p.\, \mathsf{let}\ (x, y) = p\ \mathsf{in}\ (y, x)$'
+    answer: [A, D, E]
+    solution: |
+      1. Count the uses of each bound variable.
+      2. A: $x$ once, $y$ once (the order does not matter). Linear.
+      3. B: $x$ twice. Not linear: it needs **contraction**.
+      4. C: $y$ is never used. Not linear: it needs **weakening**. (It would be fine in an affine system such as Rust's.)
+      5. D: $f$ once, $x$ once. Linear: this is the type $(A \multimap B) \multimap A \multimap B$.
+      6. E: $p$ once (consumed by the `let`), and $x$, $y$ once each. Linear: swapping a pair.
+      7. The `is_linear` function from the lesson's exercise returns `True, False, False, True, True`.
+      8. So the answer is **A, D and E**.

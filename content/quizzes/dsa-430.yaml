@@ -1,0 +1,2172 @@
+module: dsa-430
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Approximation algorithms
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      For a **minimisation** problem, what does it mean for an algorithm $A$ to be an $\alpha$-approximation (with $\alpha \ge 1$)?
+    options:
+      - 'On random inputs, $\mathrm{cost}(A(I)) \le \alpha \cdot \mathrm{OPT}(I)$ on average'
+      - '$A$ runs in polynomial time and $\mathrm{cost}(A(I)) \le \alpha \cdot \mathrm{OPT}(I)$ for every instance $I$'
+      - '$A$ runs in polynomial time and $\mathrm{cost}(A(I)) \le \mathrm{OPT}(I) + \alpha$ for every instance $I$'
+      - '$A$ returns an optimal solution with probability at least $1/\alpha$'
+    answer: B
+    solution: |
+      1. The lesson's definition has two parts: polynomial running time, and $\mathrm{cost}(A(I)) \le \alpha \cdot \mathrm{OPT}(I)$ on **every** instance.
+      2. The ratio is a worst-case guarantee: one bad instance breaks it. That is option B.
+      3. A is wrong: an average over random inputs is not a guarantee; the lesson stresses that inputs no one has seen must also be covered.
+      4. C describes an *additive* error, not a multiplicative ratio.
+      5. D describes a randomised exact algorithm, which is a different notion.
+      6. So the answer is **B**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      The **lower-bound trick** proves $\mathrm{cost}(A) \le \alpha\,\mathrm{OPT}$ for a minimisation problem without knowing $\mathrm{OPT}$. Which pair of facts does it use?
+    options:
+      - '$\mathrm{OPT} \le L$ and $\mathrm{cost}(A) \le \alpha L$'
+      - '$L \le \mathrm{cost}(A)$ and $L \le \mathrm{OPT}$'
+      - '$L \le \mathrm{OPT}$ and $\mathrm{cost}(A) \le \alpha L$'
+      - '$L \le \mathrm{OPT}$ and $\mathrm{cost}(A) \ge \alpha L$'
+    answer: C
+    solution: |
+      1. We want an easy quantity $L$ that never exceeds the optimum: $L \le \mathrm{OPT}$.
+      2. Then we prove the algorithm is within $\alpha$ of that quantity: $\mathrm{cost}(A) \le \alpha L$.
+      3. Chaining: $\mathrm{cost}(A) \le \alpha L \le \alpha\,\mathrm{OPT}$. That is C.
+      4. A uses an *upper* bound on OPT; then $\mathrm{cost}(A) \le \alpha L$ says nothing about the ratio to OPT, because $L$ may be far above OPT.
+      5. B only says $L$ is below both numbers; it puts no upper limit on $\mathrm{cost}(A)$, so the algorithm could be arbitrarily bad.
+      6. D has the inequality on the algorithm's cost the wrong way round; it gives a lower bound on the cost, not an upper bound.
+      7. So the answer is **C**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which of these are valid **lower bounds** on the optimum that the lesson uses? Select all that apply.
+    options:
+      - 'The size of any matching is at most the minimum vertex cover size'
+      - 'The sum of all job lengths is at most the optimal makespan'
+      - 'The longest job is at most the optimal makespan'
+      - 'The weight of a minimum spanning tree is at most the length of an optimal TSP tour'
+      - 'The optimal knapsack value is at most the largest single item value $v_{\max}$'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: every vertex cover needs a distinct endpoint of each edge of a matching (the edges are disjoint), so $|M| \le \mathrm{OPT}$.
+      2. B is false: the sum of all lengths is an *upper* bound on the makespan (one machine could do everything). The lower bound is the *average* load $\frac1m\sum_j p_j$.
+      3. C is true: the longest job runs on some machine, so that machine's load is at least $p_{\max}$.
+      4. D is true: delete one edge of an optimal tour to get a spanning path, which is a spanning tree, so the MST weighs at most OPT.
+      5. E has the inequality backwards: knapsack is a maximisation problem and the lesson uses $v_{\max} \le \mathrm{OPT}$ (after discarding items heavier than $W$).
+      6. So the answer is **A, C, D**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      The lesson's `matching_cover` is run on the path $0 - 1 - 2 - 3 - 4 - 5$. What does the code print?
+    code: |
+      def matching_cover(edges):
+          cover = set()
+          for u, v in edges:
+              if u not in cover and v not in cover:
+                  cover |= {u, v}
+          return cover
+
+      print(len(matching_cover([(0, 1), (1, 2), (2, 3), (3, 4), (4, 5)])))
+    options:
+      - '3'
+      - '4'
+      - '5'
+      - '6'
+    answer: D
+    solution: |
+      1. Edge $(0, 1)$: both free, so the cover becomes $\{0, 1\}$.
+      2. Edge $(1, 2)$: 1 is already in the cover, skip.
+      3. Edge $(2, 3)$: both free, cover $\{0, 1, 2, 3\}$.
+      4. Edge $(3, 4)$: 3 is taken, skip.
+      5. Edge $(4, 5)$: both free, cover $\{0, 1, 2, 3, 4, 5\}$.
+      6. The matching has 3 edges and the code takes both endpoints of each: 6 vertices. Running it prints `6`.
+      7. A (3) is the *optimum* (for example $\{1, 3, 5\}$), not what this algorithm returns; it shows the ratio 2 is reached here. B and C would need the matching to have a different size; the algorithm always returns an even number.
+      8. So the answer is **D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about **greedy weighted set cover** are true? Select all that apply.
+    options:
+      - 'It repeatedly picks the set with the smallest cost per newly covered element'
+      - 'In the pricing proof, the prices of all elements add up exactly to greedy''s cost'
+      - 'In the pricing proof, an element is charged again every time a later set covers it'
+      - 'Its worst-case ratio $H_n$ cannot be improved for weighted instances'
+    answer: [A, B, D]
+    solution: |
+      1. A is the greedy rule from the lesson.
+      2. B is true: when a set covering $k$ new elements is picked, each of them is charged $c(S)/k$, so the charges for that set add up to $c(S)$.
+      3. C is false: each element is charged once, when it is *first* covered. That is exactly why the prices add up to the greedy cost.
+      4. D is true: the lesson's example with singletons of cost $1/i$ and one big set of cost $1 + \varepsilon$ makes greedy pay $H_n$ against $\mathrm{OPT} = 1 + \varepsilon$.
+      5. So the answer is **A, B, D**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In a set cover instance every set has at most 4 elements. What ratio does the greedy theorem guarantee?
+    options:
+      - '$H_4 = 25/12 \approx 2.083$'
+      - '4'
+      - '$\ln 4 \approx 1.386$'
+      - '2'
+    answer: A
+    solution: |
+      1. The theorem says greedy costs at most $H_d \cdot \mathrm{OPT}$ when every set has at most $d$ elements.
+      2. $H_4 = 1 + \tfrac12 + \tfrac13 + \tfrac14 = \tfrac{12 + 6 + 4 + 3}{12} = \tfrac{25}{12} \approx 2.083$.
+      3. B is the frequency-style bound $f$ from LP rounding, a different quantity.
+      4. C uses $\ln d$ alone; $H_d \approx \ln d + 0.577$, and the bound is $H_d$ exactly.
+      5. D is the vertex cover ratio, not the set cover bound.
+      6. So the answer is **A**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about makespan scheduling on $m$ identical machines are true? Select all that apply.
+    options:
+      - 'List scheduling has makespan at most $(2 - 1/m)\,\mathrm{OPT}$'
+      - 'LPT is list scheduling with the jobs sorted longest first'
+      - 'With $m = 1$ machine, list scheduling is optimal'
+      - 'LPT always finds an optimal schedule'
+    answer: [A, B, C]
+    solution: |
+      1. A is Graham's 1966 bound.
+      2. B is the definition of LPT (longest processing time first).
+      3. C is true: with one machine every schedule has makespan $\sum_j p_j$; the bound $2 - 1/1 = 1$ agrees.
+      4. D is false: LPT's guarantee is $\tfrac43 - \tfrac1{3m}$, and it is tight. For example, on 2 machines with jobs $3, 3, 2, 2, 2$ LPT gets 7 while the optimum is 6.
+      5. So the answer is **A, B, C**.
+
+  - id: q008
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which running times are allowed for the algorithm $A_\varepsilon$ of a **PTAS** (polynomial-time approximation scheme)? Select all that apply.
+    options:
+      - '$O(n^{1/\varepsilon})$'
+      - '$O(n^3/\varepsilon)$'
+      - '$O(2^n/\varepsilon)$'
+      - '$O(2^{1/\varepsilon} n^2)$'
+    answer: [A, B, D]
+    solution: |
+      1. A PTAS needs, for each *fixed* $\varepsilon > 0$, a running time polynomial in $n$. The dependence on $\varepsilon$ may be anything.
+      2. A: for fixed $\varepsilon$, $n^{1/\varepsilon}$ is a polynomial (of high degree). The lesson says explicitly that this is allowed.
+      3. B: polynomial in $n$ (and even in $1/\varepsilon$, so it would also qualify as an FPTAS).
+      4. C is exponential in $n$ for every $\varepsilon$: not allowed.
+      5. D: for fixed $\varepsilon$, $2^{1/\varepsilon}$ is a constant, so this is $O(n^2)$.
+      6. So the answer is **A, B, D**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Jobs $2, 3, 4, 6, 2, 2$ (in this order) are scheduled on $m = 3$ machines. What makespans do list scheduling (given order) and LPT give?
+    options:
+      - 'List scheduling 7, LPT 7'
+      - 'List scheduling 8, LPT 8'
+      - 'List scheduling 8, LPT 7'
+      - 'List scheduling 9, LPT 7'
+    answer: C
+    solution: |
+      1. List scheduling, loads start $(0, 0, 0)$. Job 2 goes to machine 1: $(2, 0, 0)$. Job 3 to machine 2: $(2, 3, 0)$. Job 4 to machine 3: $(2, 3, 4)$.
+      2. Job 6 goes to the least loaded, machine 1: $(8, 3, 4)$. Job 2 to machine 2: $(8, 5, 4)$. Job 2 to machine 3: $(8, 5, 6)$. Makespan **8**.
+      3. LPT sorts to $6, 4, 3, 2, 2, 2$. Loads: $(6, 0, 0)$, $(6, 4, 0)$, $(6, 4, 3)$, then 2 to machine 3: $(6, 4, 5)$, 2 to machine 2: $(6, 6, 5)$, 2 to machine 3: $(6, 6, 7)$. Makespan **7**.
+      4. The optimum is also 7 ($\{6\}$, $\{4, 3\}$, $\{2, 2, 2\}$), since the average load is $19/3 > 6$ and loads are integers. Brute force over all $3^6$ assignments confirms 7.
+      5. A is wrong for list scheduling: the long job 6 arrives late and lands on top of a 2. B is wrong for LPT. D overcounts the list-scheduling load (it adds the last job to machine 1 instead of the least loaded one).
+      6. So the answer is **C**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Graham's proof shows that the makespan $C$ of list scheduling satisfies $C \le \frac1m\sum_k p_k + \bigl(1 - \frac1m\bigr)p_j$, where $p_j$ is the last job placed on the machine that finishes last. With $m = 4$ machines, total work $\sum_k p_k = 100$ and $p_j = 12$, what upper bound does this give?
+    options:
+      - '25'
+      - '34'
+      - '37'
+      - '46'
+    answer: B
+    solution: |
+      1. Average load: $\frac1m\sum_k p_k = 100/4 = 25$.
+      2. Second term: $\bigl(1 - \tfrac14\bigr) \cdot 12 = 0.75 \cdot 12 = 9$.
+      3. Sum: $25 + 9 = 34$.
+      4. A is only the average load, which is a *lower* bound on OPT, not an upper bound on $C$.
+      5. C adds the whole job, $25 + 12 = 37$; the proof gains the factor $1 - 1/m$ because $p_j$ is part of the total already counted in the average.
+      6. D doubles something wrongly ($2 \cdot 25 - 4$); it is not the formula.
+      7. So the answer is **B**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      The knapsack FPTAS runs with $n = 5$ items (all fit alone), $v_{\max} = 200$ and $\varepsilon = 0.25$. What are the scaling factor $K$ and the scaled value $v_i' = \lfloor v_i / K \rfloor$ of an item worth $137$?
+    options:
+      - '$K = 10$, $v_i'' = 13$'
+      - '$K = 10$, $v_i'' = 14$'
+      - '$K = 50$, $v_i'' = 2$'
+      - '$K = 2.5$, $v_i'' = 54$'
+    answer: A
+    solution: |
+      1. $K = \varepsilon v_{\max}/n = 0.25 \cdot 200 / 5 = 10$.
+      2. $v_i' = \lfloor 137/10 \rfloor = \lfloor 13.7 \rfloor = 13$.
+      3. B rounds up; the algorithm rounds **down**, which is why $K v_i' \le v_i$ in the proof.
+      4. C forgets to divide by $n$: $0.25 \cdot 200 = 50$.
+      5. D divides by $n$ twice or misplaces $\varepsilon$; $K$ must be $\varepsilon v_{\max}/n$.
+      6. Note that every scaled value is at most $v_{\max}/K = n/\varepsilon = 20$, which is what makes the DP polynomial.
+      7. So the answer is **A**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about **Christofides' algorithm** for metric TSP are true? Select all that apply.
+    options:
+      - 'The number of odd-degree vertices of the minimum spanning tree $T$ is even'
+      - 'The matching $M$ is a minimum-weight perfect matching on all $n$ vertices'
+      - '$w(M) \le \mathrm{OPT}/2$, because an optimal tour shortcut to the odd vertices splits into two perfect matchings of them'
+      - '$T \cup M$ is already a Hamiltonian cycle, so no shortcutting is needed'
+      - 'Shortcutting the Euler tour of $T \cup M$ never increases its length, by the triangle inequality'
+    answer: [A, C, E]
+    solution: |
+      1. A is true by the handshake lemma: the degrees of any graph add up to an even number, so an even number of them are odd.
+      2. B is false: $M$ is a matching on the odd-degree set $O$ only. Matching all vertices would add far too much weight and would not fix the degrees.
+      3. C is the proof's key step: the shortcut tour on $O$ has length at most OPT and alternates between two perfect matchings of $O$, so the cheaper one costs at most $\mathrm{OPT}/2$.
+      4. D is false: $T \cup M$ has all degrees even, so it has an *Euler* tour, which may revisit vertices; we must shortcut to get a Hamiltonian cycle.
+      5. E is true and is exactly where the metric assumption is used.
+      6. So the answer is **A, C, E**.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Run greedy set cover on $U = \{1, \dots, 6\}$ with sets $S_1 = \{1, 2, 3\}$ (cost 3), $S_2 = \{4, 5, 6\}$ (cost 2.8), $S_3 = U$ (cost 7), $S_4 = \{1, 4\}$ (cost 1.5). What does greedy pay, and what is the optimum?
+    options:
+      - 'Greedy 7, optimum 5.8'
+      - 'Greedy 7.3, optimum 7'
+      - 'Greedy 5.8, optimum 5.8'
+      - 'Greedy 7.3, optimum 5.8'
+    answer: D
+    solution: |
+      1. Round 1, cost per element: $S_1$: $3/3 = 1$; $S_2$: $2.8/3 \approx 0.93$; $S_3$: $7/6 \approx 1.17$; $S_4$: $1.5/2 = 0.75$. Greedy takes $S_4$; uncovered $\{2, 3, 5, 6\}$.
+      2. Round 2, cost per *new* element: $S_1$ covers $\{2, 3\}$: $1.5$; $S_2$ covers $\{5, 6\}$: $1.4$; $S_3$ covers all four: $1.75$. Greedy takes $S_2$; uncovered $\{2, 3\}$.
+      3. Round 3: $S_1$: $3/2 = 1.5$; $S_3$: $7/2 = 3.5$. Greedy takes $S_1$.
+      4. Greedy cost: $1.5 + 2.8 + 3 = 7.3$.
+      5. Optimum: $S_1 \cup S_2 = U$ costs $5.8$; $S_3$ alone costs 7; every other cover contains one of these. Brute force over all 15 collections gives 5.8.
+      6. A stops after imagining greedy took $S_3$. B takes $S_3$ as optimal, but $S_1 + S_2$ is cheaper. C assumes greedy is optimal; the early cheap-looking $S_4$ costs it $1.5$ extra.
+      7. So the answer is **D**.
+
+  - id: q014
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which running times qualify for the algorithm $A_\varepsilon$ of an **FPTAS** (fully polynomial-time approximation scheme)? Select all that apply.
+    options:
+      - '$O(n^3/\varepsilon)$'
+      - '$O(n^{1/\varepsilon})$'
+      - '$O(n^2/\varepsilon^2)$'
+      - '$O(2^{1/\varepsilon}\, n)$'
+    answer: [A, C]
+    solution: |
+      1. An FPTAS must run in time polynomial in **both** $n$ and $1/\varepsilon$.
+      2. A: polynomial in both; this is the knapsack FPTAS's bound.
+      3. B: the exponent of $n$ grows with $1/\varepsilon$, so it is not polynomial in $1/\varepsilon$. It is a PTAS running time only.
+      4. C: polynomial in both.
+      5. D: exponential in $1/\varepsilon$, so a PTAS but not an FPTAS.
+      6. So the answer is **A, C**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      To show that general TSP has no $\alpha$-approximation, the reduction from Hamiltonian cycle sets $d(u, v) = 1$ on edges of $G$ and $d(u, v) = \alpha n + 1$ on non-edges. Which property of this construction lets us decide Hamiltonicity by comparing the approximate tour's cost with $\alpha n$?
+    options:
+      - 'The distances satisfy the triangle inequality'
+      - 'Every tour that uses at least one non-edge costs more than $\alpha n$'
+      - 'The optimum is exactly $n$ whether or not $G$ has a Hamiltonian cycle'
+      - 'All distances are integers'
+    answer: B
+    solution: |
+      1. If $G$ has a Hamiltonian cycle, $\mathrm{OPT} = n$, so the $\alpha$-approximation returns a tour of cost at most $\alpha n$.
+      2. Any tour that uses a non-edge costs at least $(n - 1) \cdot 1 + (\alpha n + 1) > \alpha n$. So a returned cost of at most $\alpha n$ means the tour uses only edges of $G$: it *is* a Hamiltonian cycle.
+      3. If $G$ has no Hamiltonian cycle, every tour uses a non-edge and costs more than $\alpha n$. Comparing with $\alpha n$ therefore decides the NP-complete problem, so such an approximation would give P = NP.
+      4. A is false: the construction deliberately *breaks* the triangle inequality (a non-edge is far longer than a two-edge path). That is why metric TSP escapes this argument.
+      5. C is false: without a Hamiltonian cycle the optimum exceeds $\alpha n$.
+      6. D is irrelevant: $\alpha n$ need not be an integer, and integrality plays no role.
+      7. So the answer is **B**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about approximation schemes are true? Select all that apply.
+    options:
+      - 'Bin packing has no FPTAS unless P = NP'
+      - 'The knapsack FPTAS shows that knapsack is not NP-hard'
+      - 'For a problem with integer costs, running an FPTAS with $\varepsilon < 1/\mathrm{OPT}$ returns an optimal solution'
+      - 'Metric TSP has an FPTAS'
+      - 'The knapsack value DP running in $O(nP)$ is polynomial in the bit length of the input'
+    answer: [A, C]
+    solution: |
+      1. A is true: bin packing is strongly NP-hard, and the lesson explains that strongly NP-hard problems have no FPTAS unless P = NP.
+      2. B is false: knapsack is NP-hard. The FPTAS only *approximates*; exact solution still takes pseudo-polynomial time.
+      3. C is true: the error is less than $\varepsilon\,\mathrm{OPT} < 1$, and with integer costs an error below 1 means no error. This is exactly the argument against an FPTAS for strongly NP-hard problems, where $\mathrm{OPT}$ is polynomially bounded and so $1/\varepsilon$ stays polynomial.
+      4. D is false: metric TSP is strongly NP-hard (and APX-hard), so it has no FPTAS unless P = NP.
+      5. E is false: $P = \sum v_i$ can be exponential in the number of bits; that is the definition of pseudo-polynomial.
+      6. So the answer is **A, C**.
+
+  - id: q017
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      Someone implements the knapsack FPTAS but **forgets to discard items heavier than $W$**. Instance: values $(900, 10, 10)$, weights $(100, 5, 5)$, $W = 10$, $\varepsilon = 0.5$. What happens?
+    options:
+      - 'It still returns value 20, the optimum'
+      - 'It returns value 10, exactly $(1 - \varepsilon)\,\mathrm{OPT}$'
+      - 'It can return value 0, violating the guarantee $(1 - \varepsilon)\,\mathrm{OPT} = 10$'
+      - 'It returns the heavy item, which does not fit'
+    answer: C
+    solution: |
+      1. Without discarding, $v_{\max} = 900$ comes from an item that cannot be packed, and $K = \varepsilon v_{\max}/n = 0.5 \cdot 900/3 = 150$.
+      2. Scaled values: $\lfloor 900/150 \rfloor = 6$, $\lfloor 10/150 \rfloor = 0$, $\lfloor 10/150 \rfloor = 0$.
+      3. The heavy item (weight 100) never fits, so the best reachable scaled value within weight 10 is 0. The empty set already achieves scaled value 0, so the lesson's table code returns the empty set: true value **0**. Running the lesson's function with the filter removed prints `[]` and 0.
+      4. $\mathrm{OPT} = 20$ (both small items), so the guarantee $(1 - 0.5) \cdot 20 = 10$ is violated.
+      5. The proof broke at $\mathrm{OPT} \ge v_{\max}$: here $20 < 900$, so the additive error $nK = 450$ is not small relative to OPT.
+      6. A and B assume the guarantee still holds. D is wrong: the DP only adds an item when the weight stays within $W$, so infeasible items are never chosen.
+      7. So the answer is **C**.
+
+  - id: q018
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      On $m = 2$ machines with jobs $3, 3, 2, 2, 2$, what are LPT's makespan and the optimum, and how does the ratio compare with LPT's bound $\tfrac43 - \tfrac1{3m}$?
+    options:
+      - 'LPT 6, OPT 6: ratio 1, well below the bound'
+      - 'LPT 7, OPT 6: ratio $7/6$, exactly equal to the bound'
+      - 'LPT 7, OPT 6: ratio $7/6$, below the bound $4/3$'
+      - 'LPT 8, OPT 6: ratio $4/3$, above the bound'
+    answer: B
+    solution: |
+      1. LPT order is $3, 3, 2, 2, 2$. Loads: $(3, 0)$, $(3, 3)$, $(5, 3)$, $(5, 5)$, $(7, 5)$. Makespan 7.
+      2. Optimum: $\{3, 3\}$ and $\{2, 2, 2\}$ both have load 6; total work is 12, so 6 is also the average-load lower bound. OPT $= 6$.
+      3. Bound for $m = 2$: $\tfrac43 - \tfrac16 = \tfrac86 - \tfrac16 = \tfrac76$. The ratio $7/6$ equals it, so this instance shows Graham's LPT bound is tight for $m = 2$.
+      4. A miscomputes LPT (it pairs the jobs as the optimum does, which LPT cannot see). C uses $4/3$ and forgets the $-\tfrac1{3m}$ term. D miscounts the loads; a ratio above the proved bound is impossible.
+      5. So the answer is **B**.
+
+  - id: q019
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      What is known about approximating **minimum vertex cover**? Select all that apply.
+    options:
+      - 'Under the Unique Games Conjecture, a $(2 - \varepsilon)$-approximation is impossible in polynomial time'
+      - 'It is NP-hard to approximate within $\sqrt2 - \varepsilon$'
+      - 'Vertex cover has a PTAS'
+      - 'The ratio 2 of the matching-based algorithm is tight for that algorithm'
+    answer: [A, B, D]
+    solution: |
+      1. A: Khot and Regev's result under the Unique Games Conjecture, quoted in the lesson.
+      2. B: Dinur and Safra showed NP-hardness of beating about 1.36, improved to $\sqrt2$ by Khot, Minzer and Safra.
+      3. C is false: vertex cover is APX-hard, so a PTAS would beat the hardness constant and imply P = NP.
+      4. D: on a perfect matching the algorithm takes all $2|M|$ vertices while $|M|$ suffice.
+      5. So the answer is **A, B, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: LP rounding and primal-dual methods
+  # ------------------------------------------------------------------
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Why is $\mathrm{OPT}_{LP} \le \mathrm{OPT}$ for the LP relaxation of a minimisation ILP such as set cover?
+    options:
+      - 'Because LP solvers always return integral solutions'
+      - 'Because the LP has more constraints than the ILP'
+      - 'Because rounding an LP solution never increases its cost'
+      - 'Because every integral solution is also feasible for the LP, and the LP minimises over this larger set'
+    answer: D
+    solution: |
+      1. The relaxation replaces $x_j \in \{0, 1\}$ by $0 \le x_j \le 1$. Every 0/1 vector satisfying the covering constraints satisfies the relaxed ones too.
+      2. Minimising over a larger feasible set can only give a value that is equal or smaller: $\mathrm{OPT}_{LP} \le \mathrm{OPT}$. That is D.
+      3. A is false: the LP optimum is often fractional (all $\tfrac12$ on a triangle).
+      4. B has it backwards: the LP has *fewer* restrictions (integrality is dropped).
+      5. C is false: rounding usually *increases* the cost; that is why we need a ratio $\alpha$.
+      6. So the answer is **D**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      How does the lesson define the **integrality gap** of a relaxation of a minimisation problem?
+    options:
+      - '$\sup_I \mathrm{OPT}(I) / \mathrm{OPT}_{LP}(I)$, the worst ratio over all instances'
+      - '$\mathrm{OPT}(I) - \mathrm{OPT}_{LP}(I)$ on a given instance'
+      - 'The ratio of the rounded solution''s cost to $\mathrm{OPT}$'
+      - '$\inf_I \mathrm{OPT}_{LP}(I) / \mathrm{OPT}(I)$, the best ratio over all instances'
+    answer: A
+    solution: |
+      1. The integrality gap is the worst ratio between the integral and the fractional optimum, taken over all instances: $\sup_I \mathrm{OPT}/\mathrm{OPT}_{LP}$.
+      2. B is an additive difference on one instance, not the gap.
+      3. C is an algorithm's ratio, which can be worse than the gap; the gap belongs to the formulation, not the algorithm.
+      4. D takes the best case and inverts the fraction; the gap is about the worst case.
+      5. So the answer is **A**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about the **relax, solve, round** recipe are true? Select all that apply.
+    options:
+      - 'The relaxation replaces $x_j \in \{0, 1\}$ by $0 \le x_j \le 1$'
+      - 'For a minimisation problem, the LP optimum is a lower bound on the true optimum'
+      - 'For set cover the LP optimum is always integral'
+      - 'The LP relaxation can be solved in polynomial time'
+      - 'Rounding never increases the cost of the solution'
+    answer: [A, B, D]
+    solution: |
+      1. A is the definition of the relaxation.
+      2. B: every integral solution is LP-feasible, so $\mathrm{OPT}_{LP} \le \mathrm{OPT}$.
+      3. C is false: the lesson's running instance has LP solution $\tfrac12$ on four sets, and the triangle gives all-$\tfrac12$ for vertex cover.
+      4. D: linear programs are solvable in polynomial time; that is what makes the recipe efficient.
+      5. E is false: rounding a fractional value up to 1 increases cost; the proofs bound *how much* (by $f$, or by $O(\log n)$).
+      6. So the answer is **A, B, D**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Viewed as set cover (elements are edges, sets are the edges at a vertex), weighted vertex cover has frequency $f = 2$. Which rule does threshold rounding use, and what ratio does it give?
+    options:
+      - 'Take $v$ when $x^*_v > 0$; ratio 2'
+      - 'Take $v$ when $x^*_v \ge \tfrac12$; ratio 2'
+      - 'Take $v$ when $x^*_v = 1$; ratio 1'
+      - 'Take $v$ when $x^*_v \ge \tfrac12$; ratio $H_2 = 1.5$'
+    answer: B
+    solution: |
+      1. Each edge lies in exactly two "sets" (its endpoints), so $f = 2$ and the threshold is $1/f = \tfrac12$.
+      2. The constraint $x_u + x_v \ge 1$ forces one endpoint to have value at least $\tfrac12$, so the rounded set is a cover.
+      3. Each chosen vertex has $w_v \le 2 w_v x^*_v$, so the cost is at most $2\,\mathrm{OPT}_{LP}$.
+      4. A covers every edge but gives no cost bound, since $x^*_v$ may be tiny. C may fail to cover (on a triangle all values are $\tfrac12$, so nothing is taken). D mixes in the greedy harmonic bound, which does not apply to this rounding.
+      5. So the answer is **B**.
+
+  - id: q024
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      In one round of randomised rounding for set cover, an element lies in exactly two sets with LP values $0.6$ and $0.4$. What is the probability that it stays uncovered in that round?
+    options:
+      - '$0.24$'
+      - '$0$'
+      - '$e^{-1} \approx 0.37$'
+      - '$0.76$'
+    answer: A
+    solution: |
+      1. Each set is included independently with probability equal to its LP value.
+      2. The element stays uncovered only if neither set is picked: $(1 - 0.6)(1 - 0.4) = 0.4 \times 0.6 = 0.24$.
+      3. B would need some value equal to 1; the values only *sum* to 1.
+      4. C is the upper bound $e^{-\sum x_j} = e^{-1}$ from the proof, which is larger than the exact value.
+      5. D is the probability that the element *is* covered.
+      6. So the answer is **A**.
+
+  - id: q025
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about the **primal-dual** algorithm of Bar-Yehuda and Even for weighted vertex cover are true? Select all that apply.
+    options:
+      - 'There is one dual variable $y_e \ge 0$ per edge'
+      - 'Each vertex gives a dual constraint $\sum_{e \ni v} y_e \le w_v$'
+      - 'A vertex is added to the cover only when its dual constraint becomes tight'
+      - 'For an uncovered edge, $y_{uv}$ is raised until **both** endpoints are tight'
+    answer: [A, B, C]
+    solution: |
+      1. A: the primal has one constraint per edge, so the dual has one variable per edge.
+      2. B: the dual constraints are the packing constraints, "no vertex is overpaid".
+      3. C: that is the primal complementary slackness condition, kept exactly.
+      4. D is false: $y_{uv}$ is raised only until the **first** endpoint becomes tight; raising further would break dual feasibility at that endpoint.
+      5. So the answer is **A, B, C**.
+
+  - id: q026
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Setting each variable true independently with probability $\tfrac12$, with what probability is a MAX-SAT clause with 3 literals (on 3 different variables) satisfied?
+    options:
+      - '$\tfrac12$'
+      - '$\tfrac18$'
+      - '$\tfrac34$'
+      - '$\tfrac78$'
+    answer: D
+    solution: |
+      1. The clause fails only if all 3 literals are false; each is false with probability $\tfrac12$, independently.
+      2. $\Pr[\text{fail}] = 2^{-3} = \tfrac18$, so $\Pr[\text{satisfied}] = 1 - \tfrac18 = \tfrac78$.
+      3. A is the bound for the worst case, a unit clause. B is the failure probability. C is $1 - 2^{-2}$, the value for 2-literal clauses.
+      4. So the answer is **D**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Run the lesson's `primal_dual_vc` on the path $a - b - c - d$ with weights $w = (2, 3, 1, 4)$, processing edges in order $ab, bc, cd$. What cover, cost and dual value result?
+    code: |
+      def primal_dual_vc(n, edges, w):
+          resid = list(w)
+          y, C = {}, set()
+          for u, v in edges:
+              if u in C or v in C:
+                  continue
+              delta = min(resid[u], resid[v])
+              y[(u, v)] = delta
+              resid[u] -= delta
+              resid[v] -= delta
+              C |= {x for x in (u, v) if resid[x] == 0}
+          return C, y
+
+      C, y = primal_dual_vc(4, [(0, 1), (1, 2), (2, 3)], [2, 3, 1, 4])
+    options:
+      - 'Cover $\{a, b, c\}$, cost 6, dual value 3'
+      - 'Cover $\{a, c\}$, cost 3, dual value 3'
+      - 'Cover $\{b, c\}$, cost 4, dual value 3'
+      - 'Cover $\{a, b, c, d\}$, cost 10, dual value 5'
+    answer: A
+    solution: |
+      1. Start: `resid = [2, 3, 1, 4]`, $C = \emptyset$.
+      2. Edge $ab$ = `(0, 1)`: neither endpoint in $C$. `delta = min(2, 3) = 2`, so $y_{ab} = 2$; `resid = [0, 1, 1, 4]`. Vertex $a$ is tight: $C = \{a\}$.
+      3. Edge $bc$ = `(1, 2)`: neither in $C$. `delta = min(1, 1) = 1`, $y_{bc} = 1$; `resid = [0, 0, 0, 4]`. **Both** $b$ and $c$ become tight: $C = \{a, b, c\}$.
+      4. Edge $cd$ = `(2, 3)`: $c \in C$, skip.
+      5. Cost $2 + 3 + 1 = 6$; dual value $2 + 1 = 3$. So the cost is exactly twice the dual, the worst the theorem allows. The true optimum is $\{a, c\}$ with cost 3, which matches the dual: the dual certifies that 3 is optimal, but this run did not find it.
+      6. B is the optimum, not the algorithm's output (it adds $b$ because $b$ became tight at the same time as $c$). C and D miscount which vertices are tight.
+      7. So the answer is **A**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Unweighted vertex cover on a triangle. What are $\mathrm{OPT}_{LP}$, the cost of threshold rounding at $\tfrac12$, and $\mathrm{OPT}$?
+    options:
+      - '$\mathrm{OPT}_{LP} = 2$, rounding 2, $\mathrm{OPT} = 2$'
+      - '$\mathrm{OPT}_{LP} = 1.5$, rounding 2, $\mathrm{OPT} = 2$'
+      - '$\mathrm{OPT}_{LP} = 1.5$, rounding 3, $\mathrm{OPT} = 2$'
+      - '$\mathrm{OPT}_{LP} = 1$, rounding 3, $\mathrm{OPT} = 2$'
+    answer: C
+    solution: |
+      1. LP: minimise $x_1 + x_2 + x_3$ with $x_i + x_j \ge 1$ for each of the 3 edges. Adding the three constraints gives $2(x_1 + x_2 + x_3) \ge 3$, so the LP value is at least $1.5$, and all-$\tfrac12$ achieves it. `linprog` returns $(0.5, 0.5, 0.5)$, value $1.5$.
+      2. Threshold rounding takes every vertex with $x_v \ge \tfrac12$: all three, cost 3. This is within the bound $2 \cdot 1.5 = 3$, with equality.
+      3. The optimum is 2 (any two vertices cover the triangle; one vertex misses the opposite edge).
+      4. A assumes the LP is integral. B assumes rounding picks only two vertices, but all three values equal the threshold. D underestimates the LP: value 1 violates the summed constraint.
+      5. So the answer is **C**.
+
+  - id: q029
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Randomised rounding for set cover is run with $n = 1000$ elements and $t = \lceil \ln n \rceil + 2$ rounds. Which statements are true? Select all that apply.
+    options:
+      - '$t = 9$'
+      - 'The expected cost is at most $9\,\mathrm{OPT}_{LP}$'
+      - 'Each fixed element stays uncovered after all rounds with probability at most $e^{-9} \le e^{-2}/n$'
+      - 'A single round covers all elements with probability at least $1 - 1/e$'
+    answer: [A, B, C]
+    solution: |
+      1. $\ln 1000 \approx 6.91$, so $\lceil \ln n \rceil = 7$ and $t = 9$: A is true.
+      2. Each round costs $\mathrm{OPT}_{LP}$ in expectation, so $t$ rounds cost at most $9\,\mathrm{OPT}_{LP}$: B is true.
+      3. One round leaves a fixed element uncovered with probability at most $e^{-1}$, so 9 independent rounds give $e^{-9} \approx 1.23 \times 10^{-4}$, which is at most $e^{-2}/1000 \approx 1.35 \times 10^{-4}$: C is true.
+      4. D is false: $1 - 1/e$ is the coverage probability of **one element** in one round. Covering all 1000 at once needs the extra $\ln n$ rounds and the union bound (mistake 3 in the lesson).
+      5. So the answer is **A, B, C**.
+
+  - id: q030
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Consider the vertex cover LP on the complete graph $K_n$. Which statements are true? Select all that apply.
+    options:
+      - 'Setting every $x_v = \tfrac12$ is feasible, so $\mathrm{OPT}_{LP} \le n/2$'
+      - 'The minimum vertex cover has size $n - 1$'
+      - 'On $K_4$ the ratio $\mathrm{OPT}/\mathrm{OPT}_{LP}$ is $1.5$'
+      - 'As $n$ grows, the ratio exceeds 2'
+    answer: [A, B, C]
+    solution: |
+      1. A: every edge constraint $x_u + x_v \ge 1$ holds with equality at all-$\tfrac12$, giving value $n/2$.
+      2. B: if two vertices were both left out, the edge between them would be uncovered, so a cover misses at most one vertex: size $n - 1$, and $n - 1$ suffices.
+      3. C: on $K_4$, $\mathrm{OPT} = 3$ and the LP solver returns $\mathrm{OPT}_{LP} = 2$, so the ratio is $3/2 = 1.5$.
+      4. D is false: the ratio is $\frac{n-1}{n/2} = 2 - \frac2n$, which approaches 2 from below. It never exceeds 2, as threshold rounding's guarantee requires.
+      5. So the answer is **A, B, C**.
+
+  - id: q031
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      In LP rounding for MAX-SAT, a clause with $k = 2$ literals is satisfied with probability at least $\bigl(1 - (1 - \tfrac1k)^k\bigr) z^*_c$. What is this factor for $k = 2$?
+    options:
+      - '$1 - 1/e \approx 0.632$'
+      - '$\tfrac34$'
+      - '$\tfrac12$'
+      - '$\tfrac78$'
+    answer: B
+    solution: |
+      1. $(1 - \tfrac12)^2 = \tfrac14$, so the factor is $1 - \tfrac14 = \tfrac34$.
+      2. A is the limit as $k \to \infty$; for every finite $k$ the factor is larger.
+      3. C is uniform rounding's worst case (unit clauses). D is uniform rounding on 3-literal clauses.
+      4. So the answer is **B**.
+
+  - id: q032
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      In the relaxed complementary slackness analysis of the Bar-Yehuda–Even algorithm, why is $\alpha = 2$?
+    options:
+      - 'Because the LP integrality gap of vertex cover is 2'
+      - 'Because each dual variable is raised at most twice'
+      - 'Because each edge (primal constraint) has two endpoints, so at most two chosen vertices can cover it'
+      - 'Because the algorithm runs in two phases'
+    answer: C
+    solution: |
+      1. The dual condition requires $\sum_j a_{ij} x_j \le \alpha$ whenever $y_i > 0$: each primal constraint is over-satisfied at most $\alpha$ times.
+      2. For vertex cover, the constraint for edge $uv$ is $x_u + x_v \ge 1$; with integral $x$ the left side is at most 2, since the edge has only two endpoints. So $\alpha = 2$.
+      3. A is a related fact but not the reason the proof gives 2; the gap limits what *any* LP analysis can prove.
+      4. B is false: each $y_e$ is set once.
+      5. D is not a feature of the algorithm.
+      6. So the answer is **C**.
+
+  - id: q033
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      In the analysis of randomised rounding, one attempt fails if the result is not a cover (probability at most $e^{-2}$) or costs more than $4t\,\mathrm{OPT}_{LP}$ (probability at most $\tfrac14$ by Markov). If we repeat attempts until one succeeds, what does the analysis give?
+    options:
+      - 'Each attempt fails with probability at most $\tfrac14$, so about 1.33 attempts are expected'
+      - 'Each attempt fails with probability at most about $0.385$, so fewer than 2 attempts are expected'
+      - 'Each attempt fails with probability at most $e^{-2} \approx 0.135$, so about 1.16 attempts are expected'
+      - 'Each attempt fails with probability at most about $0.385$, so about 2.6 attempts are expected'
+    answer: B
+    solution: |
+      1. Union bound over the two bad events: $\Pr[\text{fail}] \le e^{-2} + \tfrac14 \approx 0.1353 + 0.25 = 0.3853$.
+      2. Attempts are independent, so the number of attempts is geometric with success probability at least $1 - 0.3853 = 0.6147$, and its mean is at most $1/0.6147 \approx 1.63 < 2$.
+      3. A and C each ignore one of the two bad events.
+      4. D computes the mean as $1/0.385$, the reciprocal of the *failure* probability instead of the success probability.
+      5. So the answer is **B**.
+
+  - id: q034
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      For a clause with $k$ literals, uniform rounding satisfies it with probability at least $(1 - 2^{-k})z_c$ and LP rounding with at least $\bigl(1 - (1 - \tfrac1k)^k\bigr)z_c$. Which statements are true? Select all that apply.
+    options:
+      - 'For $k = 1$ the average of the two factors is exactly $\tfrac34$'
+      - 'For $k = 2$ the average of the two factors is exactly $\tfrac34$'
+      - 'For $k = 3$ the average of the two factors is about $0.789$'
+      - 'Uniform rounding alone guarantees $\tfrac34\,\mathrm{OPT}$'
+      - 'LP rounding alone guarantees at least $\tfrac34 z_c$ on every 3-literal clause'
+    answer: [A, B, C]
+    solution: |
+      1. $k = 1$: uniform gives $\tfrac12$, LP gives $1 - 0 = 1$; average $\tfrac34$. A is true.
+      2. $k = 2$: uniform gives $\tfrac34$, LP gives $1 - \tfrac14 = \tfrac34$; average $\tfrac34$. B is true.
+      3. $k = 3$: uniform gives $\tfrac78 = 0.875$, LP gives $1 - (\tfrac23)^3 = \tfrac{19}{27} \approx 0.704$; average $\approx 0.789$. C is true.
+      4. D is false: on unit clauses uniform rounding only guarantees $\tfrac12$.
+      5. E is false: $0.704 < 0.75$. Each method is weak where the other is strong, which is why the better of the two achieves $\tfrac34$.
+      6. So the answer is **A, B, C**.
+
+  - id: q035
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which changes to the primal-dual vertex cover algorithm would **break** the proof that $w(C) \le 2\,\mathrm{OPT}$? Select all that apply.
+    options:
+      - 'Raising $y_{uv}$ beyond the point where the first endpoint becomes tight'
+      - 'Adding a vertex to $C$ even though its dual constraint is not tight'
+      - 'Processing the edges in a different order'
+      - 'Skipping edges that are already covered by $C$'
+    answer: [A, B]
+    solution: |
+      1. A breaks dual feasibility: some vertex receives more than $w_v$, so $\sum_e y_e$ is no longer guaranteed to be at most OPT (weak duality needs a *feasible* dual).
+      2. B breaks the primal condition: the proof writes $w_v = \sum_{e \ni v} y_e$ for every chosen $v$, which only holds for tight vertices.
+      3. C is harmless: any order gives a cover, a feasible dual and the factor 2 (the result may differ, but the guarantee holds).
+      4. D is what the algorithm already does; it keeps $y_e = 0$ for those edges, which is fine.
+      5. So the answer is **A, B**.
+
+  - id: q036
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which statements about integrality gaps are true? Select all that apply.
+    options:
+      - 'The gap is a property of the formulation, not of a particular algorithm'
+      - 'Adding valid inequalities, such as "each triangle needs two vertices", can shrink the gap'
+      - 'An analysis that only compares with $\mathrm{OPT}_{LP}$ cannot prove a ratio below the gap'
+      - 'If an algorithm achieves a ratio equal to the gap, no polynomial-time algorithm can do better'
+      - 'The set cover LP has integrality gap $\Theta(\log n)$'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: the lesson says exactly this.
+      2. B: valid inequalities hold for every integral solution but cut off bad fractional ones, so the LP value rises toward OPT.
+      3. C: on the worst instance, any rounding costs at least $\mathrm{OPT} = \text{gap} \cdot \mathrm{OPT}_{LP}$.
+      4. D is false: a stronger relaxation, or an algorithm not based on this LP, may do better. The gap limits one proof technique, not the problem.
+      5. E: the lesson states the set cover LP's gap is $\Theta(\log n)$, matching greedy and randomised rounding.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q037
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      What did Goemans and Williamson achieve for MAX-CUT with semidefinite programming?
+    options:
+      - 'A ratio of about $0.878$ by random-hyperplane rounding of unit vectors, optimal under the Unique Games Conjecture'
+      - 'An exact polynomial-time algorithm'
+      - 'A ratio of $\tfrac12$ by setting each vertex on a random side'
+      - 'A ratio of $\tfrac34$ by combining uniform and LP rounding'
+    answer: A
+    solution: |
+      1. They relax each vertex to a unit vector, maximise $\sum_{uv}(1 - v_u \cdot v_v)/2$, and cut with a random hyperplane: ratio about $0.878$.
+      2. Khot, Kindler, Mossel and O'Donnell showed that beating this constant is hard under the Unique Games Conjecture.
+      3. B is false: MAX-CUT is NP-hard.
+      4. C is the trivial random-cut algorithm, which the SDP improves on.
+      5. D is their 1994 MAX-SAT result, not MAX-CUT.
+      6. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Online algorithms
+  # ------------------------------------------------------------------
+  - id: q038
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      When is a deterministic online algorithm **$c$-competitive**?
+    options:
+      - 'When $\mathrm{ALG}(\sigma) \le c \cdot \mathrm{OPT}(\sigma)$ on random sequences, on average'
+      - 'When it is at most $c$ times worse than the best other online algorithm'
+      - 'When there is a constant $b$ with $\mathrm{ALG}(\sigma) \le c \cdot \mathrm{OPT}(\sigma) + b$ for every request sequence $\sigma$, where OPT is the optimal offline cost'
+      - 'When it runs in time $O(c)$ per request'
+    answer: C
+    solution: |
+      1. The lesson's definition compares the online cost with the optimal **offline** cost on the **same** sequence, for every sequence, allowing an additive constant $b$.
+      2. A replaces the worst case by an average, which is not competitive analysis.
+      3. B compares with the wrong benchmark (mistake 1 in the lesson).
+      4. D is about running time; online algorithms lose because of missing information, not computing time.
+      5. So the answer is **C**.
+
+  - id: q039
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which describe the **oblivious adversary** used to analyse randomised online algorithms? Select all that apply.
+    options:
+      - 'It knows the algorithm, including its probability distributions'
+      - 'It does not see the algorithm''s coin flips'
+      - 'It must fix the whole request sequence in advance'
+      - 'It chooses each request after seeing the algorithm''s random choices so far'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C are the lesson's description: the oblivious adversary knows the algorithm but not its coin flips, and fixes $\sigma$ in advance.
+      2. D describes an *adaptive* adversary. Against it, randomisation does not help paging at all (mistake 2 in the lesson).
+      3. So the answer is **A, B, C**.
+
+  - id: q040
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Ski rental with buying price $B = 8$ and rent 1 per day. The break-even algorithm rents for 7 days and buys on day 8. The season lasts 12 days. What do break-even and OPT pay?
+    options:
+      - 'Break-even 12, OPT 8'
+      - 'Break-even 15, OPT 8'
+      - 'Break-even 20, OPT 12'
+      - 'Break-even 16, OPT 8'
+    answer: B
+    solution: |
+      1. Break-even rents on days 1 to 7 (cost 7) and buys on day 8 (cost 8); days 9 to 12 are free. Total $7 + 8 = 15$.
+      2. OPT knows the season lasts 12 days and pays $\min(12, 8) = 8$ by buying on day 1.
+      3. The ratio is $15/8 = 1.875 = 2 - 1/8$, the break-even bound.
+      4. A is the cost of renting every day, which break-even does not do. C rents all 12 days and then buys. D buys on day 9 instead of day 8.
+      5. So the answer is **B**.
+
+  - id: q041
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which descriptions of paging eviction rules are correct? Select all that apply.
+    options:
+      - 'LRU evicts the cached page whose most recent request is oldest'
+      - 'FIFO evicts the cached page that was loaded longest ago'
+      - 'Belady''s rule (FIF) evicts the cached page whose next request is furthest in the future'
+      - 'LFU evicts the cached page that has been requested most often'
+    answer: [A, B, C]
+    solution: |
+      1. A is LRU, "least recently used".
+      2. B is FIFO: the order of loading, not of use, decides.
+      3. C is Belady's offline rule, which is optimal and serves as OPT.
+      4. D is backwards: LFU ("least frequently used") evicts the page requested *least* often.
+      5. So the answer is **A, B, C**.
+
+  - id: q042
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      With cache size $k = 2$, how many **phases** does the sequence `a b a b c a c b` have?
+    options:
+      - '2'
+      - '3'
+      - '4'
+      - '8'
+    answer: B
+    solution: |
+      1. A phase is the longest stretch containing at most $k = 2$ distinct pages.
+      2. Phase 1: `a b a b` uses $\{a, b\}$; the next request `c` would be a third page.
+      3. Phase 2 starts at `c`: `c a c` uses $\{c, a\}$; the next request `b` would be a third.
+      4. Phase 3 starts at `b` and the sequence ends. Three phases.
+      5. A merges phases 2 and 3, but they contain $\{c, a, b\}$, three distinct pages. C starts a new phase at a repeated page, which is not allowed. D counts requests, not phases (mistake 4 in the lesson).
+      6. So the answer is **B**.
+
+  - id: q043
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      The lesson proves that no deterministic paging algorithm is better than $k$-competitive. Which statements describe that proof? Select all that apply.
+    options:
+      - 'The adversary uses only $k + 1$ distinct pages'
+      - 'Once the cache is full, the adversary always requests the one page missing from the algorithm''s cache'
+      - 'On the same sequence, Belady''s rule faults at most once every $k$ requests after the first $k$ faults'
+      - 'The same sequence also forces randomised marking to fault on every request'
+    answer: [A, B, C]
+    solution: |
+      1. A: with $k + 1$ pages and a cache of $k$, exactly one page is always missing.
+      2. B: a deterministic algorithm is predictable, so the adversary can always request the missing page, forcing a fault every time.
+      3. C: after a fault, FIF evicts the page whose next request is furthest, so at least $k - 1$ requests to other pages come before the next fault.
+      4. D is false: the oblivious adversary cannot know which page a randomised algorithm evicted. On the cyclic sequence over $k + 1$ pages, marking faults far less often; that is the whole point of randomisation.
+      5. So the answer is **A, B, C**.
+
+  - id: q044
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about the **list update** model are true? Select all that apply.
+    options:
+      - 'Accessing the item at position $i$ (counting from 1) costs $i$'
+      - 'After an access, the accessed item may be moved forward for free'
+      - 'Swapping any other adjacent pair costs 1'
+      - 'The "transpose" rule (swap the accessed item one place forward) is constant-competitive'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C are the definitions of access cost, free exchanges and paid exchanges in the lesson.
+      2. D is false: the lesson says transpose and frequency count are **not** constant-competitive; move-to-front is the one that is 2-competitive.
+      3. So the answer is **A, B, C**.
+
+  - id: q045
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Cache size $k = 3$, sequence `a b c a d b a e`. How many faults do LRU and Belady's furthest-in-future rule make?
+    options:
+      - 'LRU 5, FIF 5'
+      - 'LRU 6, FIF 6'
+      - 'LRU 7, FIF 5'
+      - 'LRU 6, FIF 5'
+    answer: D
+    solution: |
+      1. LRU: `a b c` are cold faults (3). `a` hits; recency order (oldest first) is `b c a`.
+      2. `d` faults and evicts `b` (least recent): cache `c a d`. `b` faults and evicts `c`: cache `a d b`. `a` hits: order `d b a`. `e` faults and evicts `d`. LRU total $3 + 3 = 6$.
+      3. FIF: `a b c` cold (3). `a` hits. `d` faults; next requests are `a` at position 7, `b` at 6, `c` never, so evict `c`. `b` and `a` hit. `e` faults. FIF total $3 + 2 = 5$.
+      4. Running the lesson's `lru_faults` and `opt_faults` prints 6 and 5.
+      5. A and B assume both make the same choices; LRU evicts `b`, which is needed two steps later, while FIF evicts `c`, which is never needed again. C overcounts LRU (the second `a` is a hit).
+      6. So the answer is **D**.
+
+  - id: q046
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Ski rental with $B = 10$. A deterministic algorithm buys on day $j = 5$. What is its worst-case ratio, and which season length achieves it?
+    options:
+      - '$2.8$, when the season ends on day 5'
+      - '$1.9$, when the season lasts at least 10 days'
+      - '$2.8$, when the season lasts 10 days'
+      - '$1.5$, when the season ends on day 5'
+    answer: A
+    solution: |
+      1. The adversary ends the season right after the purchase, on day $d = 5$.
+      2. The algorithm pays $(j - 1) + B = 4 + 10 = 14$; OPT pays $\min(5, 10) = 5$. Ratio $14/5 = 2.8$, which matches the lesson's formula $1 + \frac{B - 1}{j} = 1 + \frac95$.
+      3. For longer seasons the ratio only falls: at $d = 10$ it is $14/10 = 1.4$. The lesson's `ratio_of_buying_on(5, 10)` returns 2.8.
+      4. B is break-even's ratio $2 - 1/10$, which needs $j = B$. C names the wrong season length. D does not match any season length.
+      5. So the answer is **A**.
+
+  - id: q047
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      The phase argument proves $\mathrm{ALG} \le k \cdot \mathrm{OPT} + k$ for some paging algorithms. To which does it apply? Select all that apply.
+    options:
+      - 'LRU'
+      - 'FIFO'
+      - 'Any marking algorithm that never evicts a page requested in the current phase'
+      - 'LFU'
+    answer: [A, B, C]
+    solution: |
+      1. The argument needs only that the algorithm faults at most once per distinct page in a phase, which holds when a page requested in the current phase is never evicted during that phase.
+      2. A: the lesson proves it for LRU. B and C: the lesson says the same proof works for FIFO and for any marking-style algorithm.
+      3. D is false: LFU keeps pages with high historical counts and may evict a page just requested in this phase (its count is low), so the phase argument fails. In fact LFU is not competitive at all: a page requested many times long ago can stay in the cache forever while the other pages keep faulting.
+      4. So the answer is **A, B, C**.
+
+  - id: q048
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Move-to-front starts with the list `a b c d` and serves the accesses `d`, `c`, `d`. What is the total access cost?
+    options:
+      - '8'
+      - '9'
+      - '10'
+      - '12'
+    answer: C
+    solution: |
+      1. Access `d`: it is at position 4, cost 4. Move it to the front: `d a b c`.
+      2. Access `c`: position 4, cost 4. List becomes `c d a b`.
+      3. Access `d`: position 2, cost 2. List becomes `d c a b`.
+      4. Total $4 + 4 + 2 = 10$, and a short simulation gives the same.
+      5. A forgets that `c` drifted back to position 4 after `d` moved ahead. B counts positions from 0 on one access. D charges position 4 every time, ignoring move-to-front.
+      6. So the answer is **C**.
+
+  - id: q049
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      In the potential-function proof for move-to-front, $\Phi$ counts inversions between MTF's list and the other algorithm's list. If MTF's list is `d c a b` and the other list is `a b c d`, what is $\Phi$?
+    options:
+      - '3'
+      - '4'
+      - '5'
+      - '6'
+    answer: C
+    solution: |
+      1. An inversion is a pair ordered one way in one list and the other way in the other. There are $\binom42 = 6$ pairs.
+      2. In `d c a b`: $d$ is before $c$, $a$, $b$; in `a b c d` it is after all of them: 3 inversions.
+      3. $c$ is before $a$ and $b$ in MTF's list, after them in the other: 2 more.
+      4. $a$ before $b$ in both: not an inversion.
+      5. Total $3 + 2 = 5$; counting the pairs in code gives 5.
+      6. A counts only the pairs with $d$. B misses one of the pairs with $c$. D counts all 6 pairs, including $(a, b)$, which is ordered the same way in both lists.
+      7. So the answer is **C**.
+
+  - id: q050
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Randomised marking has the proved bound $2H_k$; LRU has $k$. Compare them for $k = 4$ and for $k = 1000$.
+    options:
+      - 'For $k = 4$, $2H_4 \approx 4.17$, slightly above 4; for $k = 1000$, $2H_k \approx 15$, far below 1000'
+      - 'For $k = 4$, $2H_4 \approx 2.08$, below 4; for $k = 1000$, about 7.5'
+      - 'For $k = 4$, $2H_4 = 8$; for $k = 1000$, about 2000'
+      - 'For both values, $2H_k \approx \ln k$, so marking is always better'
+    answer: A
+    solution: |
+      1. $H_4 = 1 + \tfrac12 + \tfrac13 + \tfrac14 = \tfrac{25}{12} \approx 2.083$, so $2H_4 \approx 4.17$. For this small cache, the proved bound for marking is no better than LRU's 4.
+      2. $H_{1000} \approx \ln 1000 + 0.577 \approx 7.49$, so $2H_{1000} \approx 14.97$, the lesson's "about 15 instead of 1000".
+      3. B forgets the factor 2. C confuses $H_k$ with $k$. D drops the factor 2 and the constant, and ignores that for small $k$ the bound is not better.
+      4. So the answer is **A**.
+
+  - id: q051
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      In the proof that MTF is 2-competitive, an access to $x$ has $k$ items in front of $x$ in both lists and $\ell$ items in front of $x$ in MTF's list but behind it in the other list $A$. Which statements are true? Select all that apply.
+    options:
+      - 'MTF pays $k + \ell + 1$'
+      - '$A$ pays at least $k + 1$'
+      - 'Moving $x$ to the front creates at most $k$ inversions and removes $\ell$'
+      - 'The potential starts at $n(n-1)/2$ and decreases'
+    answer: [A, B, C]
+    solution: |
+      1. A: $x$ has $k + \ell$ items in front of it in MTF's list, so it sits at position $k + \ell + 1$.
+      2. B: $x$ has at least those $k$ items in front of it in $A$'s list.
+      3. C: jumping over the $k$ items creates inversions with them (they are ahead of $x$ in $A$); jumping over the $\ell$ items fixes the inversions with them.
+      4. So the amortised cost is at most $(k + \ell + 1) + k - \ell = 2k + 1 \le 2A_t - 1$.
+      5. D is false: both lists start equal, so $\Phi$ starts at **0**; that is why summing amortised costs bounds the real cost (mistake 6 in the lesson).
+      6. So the answer is **A, B, C**.
+
+  - id: q052
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Cache size $k = 3$ and the cyclic sequence `a b c d a b c d ...` of length 30 over 4 pages. How many faults do LRU and Belady's rule make?
+    options:
+      - 'LRU 30, FIF 12'
+      - 'LRU 30, FIF 10'
+      - 'LRU 27, FIF 12'
+      - 'LRU 30, FIF 30'
+    answer: A
+    solution: |
+      1. LRU: the requested page is always the one requested 4 steps ago, which is exactly the least recently used page and was just evicted. Every request faults: 30.
+      2. FIF: 3 cold faults (`a b c`). At the first `d` it evicts the page needed furthest ahead, and from then on, as the lesson's proof shows, at least $k - 1 = 2$ requests to cached pages come between faults: faults at positions 4, 7, 10, ..., 28, that is 9 more. Total 12.
+      3. The lesson's `lru_faults` and `opt_faults` print 30 and 12. The theorem's bound $\mathrm{OPT} \le n/k + k = 10 + 3 = 13$ holds.
+      4. B forgets the cold faults. C assumes LRU hits sometimes; it never does on this sequence. D assumes FIF behaves like LRU.
+      5. So the answer is **A**.
+
+  - id: q053
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about randomised paging are true? Select all that apply.
+    options:
+      - 'Randomised marking is $2H_k$-competitive against an oblivious adversary'
+      - 'No randomised paging algorithm beats $H_k$ against an oblivious adversary'
+      - 'Against an adaptive adversary that sees the coin flips, randomisation does not help paging'
+      - 'Yao''s principle: the best randomised algorithm against the worst input is no better than the best deterministic algorithm against the worst input distribution'
+      - 'Marking evicts a page chosen uniformly among all cached pages'
+    answer: [A, B, C, D]
+    solution: |
+      1. A is the Fiat, Karp, Luby, McGeoch, Sleator and Young theorem.
+      2. B is their lower bound, proved with Yao's principle using uniformly random requests over $k + 1$ pages.
+      3. C is mistake 2 in the lesson: an adversary who sees the evictions can always request the missing page.
+      4. D is the statement of Yao's principle.
+      5. E is false: marking chooses uniformly among the **unmarked** cached pages. Evicting a marked page (one requested this phase) would break the analysis.
+      6. So the answer is **A, B, C, D**.
+
+  - id: q054
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      The marking proof bounds the expected faults in a phase with $m_i$ new pages by $m_i\bigl(1 + H_k - H_{m_i}\bigr)$. What is this for $k = 4$ and $m_i = 1$?
+    options:
+      - '$1$'
+      - '$25/12 \approx 2.08$'
+      - '$4$'
+      - '$37/12 \approx 3.08$'
+    answer: B
+    solution: |
+      1. $H_4 = 25/12$ and $H_1 = 1$.
+      2. $m_i(1 + H_k - H_{m_i}) = 1 \cdot (1 + \tfrac{25}{12} - 1) = \tfrac{25}{12} \approx 2.08$.
+      3. Interpretation: the new page faults once, and each of the 3 old pages faults with probability at most $\frac{1}{4}, \frac13, \frac12$ in turn, adding $\tfrac{13}{12}$.
+      4. A counts only the new page. C is the deterministic worst case $k$. D forgets to subtract $H_{m_i}$.
+      5. So the answer is **B**.
+
+  - id: q055
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which conclusions about competitive analysis of paging are correct? Select all that apply.
+    options:
+      - 'LRU and FIFO have the same competitive ratio, even though LRU usually does better on real programs'
+      - 'The ratio $k$ of LRU says nothing about locality of reference in real workloads'
+      - 'A randomised paging algorithm cannot beat ratio $k$ against an oblivious adversary'
+      - 'The competitive ratio of LRU compares it with the best online algorithm'
+    answer: [A, B]
+    solution: |
+      1. A is true: both are $k$-competitive, and competitive analysis cannot tell them apart.
+      2. B is true: competitive analysis assumes nothing about the input, which is both its strength and its weakness; real programs with locality make LRU far better than $k$ times optimal.
+      3. C is false: randomised marking achieves $2H_k = O(\log k)$.
+      4. D is false: the benchmark is the optimal **offline** cost on the same sequence (Belady's rule), not another online algorithm.
+      5. So the answer is **A, B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Streaming and sketching
+  # ------------------------------------------------------------------
+  - id: q056
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      For the stream `a b a c a b`, what are the frequency moments $F_0$, $F_1$ and $F_2$?
+    options:
+      - '$F_0 = 3$, $F_1 = 6$, $F_2 = 14$'
+      - '$F_0 = 6$, $F_1 = 3$, $F_2 = 14$'
+      - '$F_0 = 3$, $F_1 = 6$, $F_2 = 36$'
+      - '$F_0 = 3$, $F_1 = 6$, $F_2 = 6$'
+    answer: A
+    solution: |
+      1. Frequencies: $f_a = 3$, $f_b = 2$, $f_c = 1$.
+      2. $F_0$ counts the distinct items: 3. $F_1 = \sum f_i = 6$, the stream length.
+      3. $F_2 = 3^2 + 2^2 + 1^2 = 9 + 4 + 1 = 14$.
+      4. B swaps $F_0$ and $F_1$. C squares the total, $(\sum f_i)^2 = 36$, instead of summing squares. D uses $F_1$ for $F_2$.
+      5. So the answer is **A**.
+
+  - id: q057
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What is the difference between the **cash-register** and **turnstile** streaming models?
+    options:
+      - 'In the cash-register model the stream is read twice; in the turnstile model only once'
+      - 'In the cash-register model items only arrive; in the turnstile model each update is $(i, \pm c)$, so counts can also decrease'
+      - 'The cash-register model allows real-valued items; the turnstile model only integers'
+      - 'The turnstile model has no frequency vector'
+    answer: B
+    solution: |
+      1. The lesson defines the cash-register model as arrivals only, and the turnstile model as updates $(i, \pm c)$ that may decrease a count.
+      2. Linear sketches such as Count-Min and AMS work in the turnstile model; Misra–Gries does not handle deletions.
+      3. A is false: both models read the stream once. C and D invent differences that the definitions do not contain; both models define a frequency vector $f$.
+      4. So the answer is **B**.
+
+  - id: q058
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Reservoir sampling with $k = 10$ has processed 50 items. What is the probability that the item at position 7 is in the reservoir?
+    options:
+      - '$7/50$'
+      - '$1/50$'
+      - '$10/50 = 0.2$'
+      - '$1$, because it was among the first 10'
+    answer: C
+    solution: |
+      1. The theorem says each of the first $t$ positions is in the reservoir with probability $k/t$, regardless of its position.
+      2. $k/t = 10/50 = 0.2$.
+      3. A wrongly makes the probability depend on the position. B is the probability for $k = 1$. D forgets that early items can be evicted later: the item was certainly in at $t = 10$, but each later step evicts it with probability $1/t$.
+      4. So the answer is **C**.
+
+  - id: q059
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about what streaming algorithms can and cannot do are true? Select all that apply.
+    options:
+      - 'Counting distinct elements exactly and deterministically needs $\Omega(n)$ bits'
+      - 'Even approximating $F_0$ or $F_2$ deterministically needs linear space'
+      - '$F_1 = m$ can be computed exactly with one counter of $O(\log m)$ bits'
+      - 'The Count-Min sketch is deterministic'
+    answer: [A, B, C]
+    solution: |
+      1. A: after half the stream, the memory must record which items appeared, an arbitrary subset of $[n]$.
+      2. B: Alon, Matias and Szegedy proved this, so both randomness and approximation are needed.
+      3. C: the length of the stream is just a counter.
+      4. D is false: Count-Min draws random hash functions, and its guarantee holds with probability $1 - \delta$.
+      5. So the answer is **A, B, C**.
+
+  - id: q060
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Misra–Gries runs with $k = 4$ counters on a stream of $m = 1000$ items. Its theorem guarantees that every item with $f_x > T$ still has a counter at the end. What is the smallest threshold $T$ the theorem gives?
+    options:
+      - '$T = 250$'
+      - '$T = 200$'
+      - '$T = 4$'
+      - '$T = 1000$'
+    answer: B
+    solution: |
+      1. The bound $\hat f_x \ge f_x - \frac{m}{k + 1}$ gives $\hat f_x > 0$ whenever $f_x > \frac{1000}{5} = 200$.
+      2. A uses $m/k = 250$. Items above 250 are covered too, but so are items between 200 and 250, so 250 is not the smallest threshold the theorem gives.
+      3. C confuses the number of counters with the threshold.
+      4. D is the whole stream length; the theorem says much more than that.
+      5. So the answer is **B**.
+
+  - id: q061
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about the **Count-Min** sketch (cash-register model) are true? Select all that apply.
+    options:
+      - 'Its point estimate never underestimates the true frequency'
+      - 'Its error guarantee is additive, $\varepsilon m$'
+      - 'Each row uses a hash function from a pairwise independent family'
+      - 'It guarantees a small relative error even for rare items'
+    answer: [A, B, C]
+    solution: |
+      1. A: each row's cell holds $f_i$ plus the non-negative counts of colliding items, so the minimum is still at least $f_i$.
+      2. B: $\Pr[\hat f_i > f_i + \varepsilon m] \le \delta$.
+      3. C: pairwise independence gives $\Pr[h(x) = h(y)] \le 1/w$, which the proof uses.
+      4. D is false: an item seen 10 times in $10^9$ may be estimated at $10^5$ (mistake 4 in the lesson). The error is relative to $m$, not to $f_i$.
+      5. So the answer is **A, B, C**.
+
+  - id: q062
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      A **linear sketch** stores $Sf$ for a random matrix $S$. Which operations does linearity make easy? Select all that apply.
+    options:
+      - 'Processing deletions, by adding $-c$ times column $i$'
+      - 'Merging sketches of two streams by adding them'
+      - 'Sketching the difference of two streams by subtracting sketches'
+      - 'Recovering every frequency $f_i$ exactly from the sketch'
+    answer: [A, B, C]
+    solution: |
+      1. An update $(i, c)$ adds $c$ times column $i$ of $S$, so A, B and C follow from $S(f + g) = Sf + Sg$ and $S(f - g) = Sf - Sg$.
+      2. D is false: the sketch has far fewer entries than $f$, so it cannot store every frequency exactly; it only estimates them.
+      3. So the answer is **A, B, C**.
+
+  - id: q063
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A KMV sketch with $k = 100$ finds that the 100th smallest distinct hash value is $v_{(k)} = 0.002$. What is its estimate of the number of distinct elements?
+    options:
+      - '$50{,}000$'
+      - '$0.2$'
+      - '$49{,}500$'
+      - '$99$'
+    answer: C
+    solution: |
+      1. The estimator is $\hat F_0 = \frac{k - 1}{v_{(k)}} = \frac{99}{0.002} = 49{,}500$.
+      2. A uses $k/v_{(k)}$; the lesson explains that $k - 1$ makes the estimate unbiased.
+      3. B multiplies instead of dividing. D is just $k - 1$.
+      4. So the answer is **C**.
+
+  - id: q064
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Run Misra–Gries with $k = 2$ counters on the stream `a b c a b a d a`. What are the final counters?
+    options:
+      - '`{a: 4}`'
+      - '`{a: 2}`'
+      - '`{a: 2, d: 1}`'
+      - '`{a: 3, b: 1}`'
+    answer: B
+    solution: |
+      1. `a` → `{a: 1}`; `b` → `{a: 1, b: 1}`.
+      2. `c`: no counter and no room, so decrement all: both reach 0 and are deleted → `{}`; `c` is discarded.
+      3. `a` → `{a: 1}`; `b` → `{a: 1, b: 1}`; `a` → `{a: 2, b: 1}`.
+      4. `d`: decrement all → `{a: 1}` (`b` deleted); `d` discarded.
+      5. `a` → `{a: 2}`. Running the lesson's `misra_gries` gives `{'a': 2}`.
+      6. Check: $m = 8$, two decrement steps destroyed $2 \cdot 3 = 6$ units, so the counters total $8 - 6 = 2$. And $f_a - m/(k+1) = 4 - 2.67 \le 2 \le 4$.
+      7. A is the true count, but counters undercount. C keeps `d`, which was discarded. D skips the first decrement step.
+      8. So the answer is **B**.
+
+  - id: q065
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A Count-Min sketch must have additive error at most $0.005\,m$ with failure probability at most $0.001$ per query. Which width $w$ and depth $d$ does the theorem give?
+    options:
+      - '$w = 200$, $d = 1000$'
+      - '$w = 544$, $d = 3$'
+      - '$w = 7$, $d = 544$'
+      - '$w = 544$, $d = 7$'
+    answer: D
+    solution: |
+      1. $w = \lceil e/\varepsilon \rceil = \lceil 2.71828/0.005 \rceil = \lceil 543.66 \rceil = 544$.
+      2. $d = \lceil \ln(1/\delta) \rceil = \lceil \ln 1000 \rceil = \lceil 6.91 \rceil = 7$.
+      3. A forgets the factor $e$ in the width and uses $1/\delta$ rows instead of $\ln(1/\delta)$.
+      4. B uses $\log_{10}$ instead of the natural log for the depth.
+      5. C swaps width and depth.
+      6. So the answer is **D**.
+
+  - id: q066
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Three items have frequencies $f = (3, 1, 2)$ and AMS signs $s = (+1, -1, +1)$. What is this copy's estimate $Z^2$, and what is the true $F_2$?
+    options:
+      - '$Z^2 = 16$, $F_2 = 14$'
+      - '$Z^2 = 36$, $F_2 = 14$'
+      - '$Z^2 = 14$, $F_2 = 14$'
+      - '$Z^2 = 16$, $F_2 = 36$'
+    answer: A
+    solution: |
+      1. $Z = \sum_i s(i) f_i = 3 - 1 + 2 = 4$, so $Z^2 = 16$.
+      2. $F_2 = 9 + 1 + 4 = 14$.
+      3. One copy is only correct in expectation: here the cross terms $2\sum_{i<j} s(i)s(j)f_if_j = 2(-3 + 6 - 2) = 2$ add 2. Averaging many copies with independent signs brings the estimate near 14.
+      4. B ignores the signs ($Z = 6$). C assumes one copy is exact. D squares $F_1$ for the true value.
+      5. So the answer is **A**.
+
+  - id: q067
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the AMS estimator $Z^2$ for $F_2$ are true? Select all that apply.
+    options:
+      - '$\mathbb{E}[Z^2] = F_2$ needs only pairwise independent signs'
+      - 'The bound $\mathrm{Var}[Z^2] \le 2F_2^2$ uses four-wise independence of the signs'
+      - 'The variance bound still holds when the signs are only pairwise independent'
+      - 'The AMS sketch cannot handle deletions'
+      - 'For two streams, $(Z_f - Z_g)^2$ estimates $\|f - g\|_2^2$'
+    answer: [A, B, E]
+    solution: |
+      1. A: the cross terms vanish because $\mathbb{E}[s(i)s(j)] = 0$ for $i \ne j$, which needs only pairwise independence.
+      2. B: the variance computation expands $Z^4$ and needs $\mathbb{E}[s(i)s(j)s(k)s(l)] = 0$ unless indices pair up, which needs four-wise independence.
+      3. C is false: with only pairwise independence the mean is right but the variance is uncontrolled (mistake 2 in the lesson).
+      4. D is false: $Z$ is linear in $f$, so a deletion just subtracts $s(i)$.
+      5. E is true by linearity: $Z_f - Z_g = \sum_i s(i)(f_i - g_i)$.
+      6. So the answer is **A, B, E**.
+
+  - id: q068
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      In reservoir sampling with $k = 5$, item $t = 20$ arrives. What is the probability that one particular item already in the reservoir is evicted at this step?
+    options:
+      - '$5/20$'
+      - '$1/20$'
+      - '$1/5$'
+      - '$1/100$'
+    answer: B
+    solution: |
+      1. The new item enters with probability $k/t = 5/20$.
+      2. If it enters, it replaces a uniformly random slot, so a given resident item is hit with probability $1/k = 1/5$.
+      3. Together: $\frac{5}{20} \cdot \frac15 = \frac1{20}$, the "$1/t$" of the proof.
+      4. A is the probability that the new item enters. C is the probability of being chosen given that it enters. D multiplies $1/20$ by $1/5$ again.
+      5. So the answer is **B**.
+
+  - id: q069
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      KMV's relative standard error is about $1/\sqrt{k - 2}$. Roughly what error does $k = 402$ give when the stream has a billion distinct items?
+    options:
+      - 'About 5%'
+      - 'About 0.25%'
+      - 'About 50%'
+      - 'It depends on the billion: roughly $1/\sqrt{10^9}$'
+    answer: A
+    solution: |
+      1. $1/\sqrt{402 - 2} = 1/\sqrt{400} = 1/20 = 0.05$: about 5%.
+      2. The error depends on $k$ only, not on the number of distinct items, so D is wrong.
+      3. B uses $1/(k - 2)$ without the square root. C is far too large.
+      4. So the answer is **A**.
+
+  - id: q070
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      A Count-Min sketch will answer $10^5$ point queries, and we want **all** of them within $\varepsilon m$ with probability at least $0.99$. Using a union bound, how many rows $d$ are needed?
+    options:
+      - '$d = 5$'
+      - '$d = 7$'
+      - '$d = 12$'
+      - '$d = 17$'
+    answer: D
+    solution: |
+      1. By the union bound, if each query fails with probability $\delta$, all $10^5$ succeed with probability at least $1 - 10^5\delta$. We need $10^5\delta \le 0.01$, so $\delta = 10^{-7}$.
+      2. $d = \lceil \ln(1/\delta) \rceil = \lceil \ln 10^7 \rceil = \lceil 16.12 \rceil = 17$.
+      3. A is the depth for $\delta = 0.01$ per query, ignoring the union bound.
+      4. B uses $\log_{10} 10^7 = 7$ instead of the natural log.
+      5. C uses $\ln 10^5 \approx 11.5$, forgetting the extra factor $1/0.01$.
+      6. So the answer is **D**.
+
+  - id: q071
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which steps of the Misra–Gries analysis are correct? Select all that apply.
+    options:
+      - 'Each decrement step destroys $k + 1$ units of count, from distinct arrivals'
+      - 'There are at most $m/(k + 1)$ decrement steps'
+      - 'An estimate $\hat f_x$ can exceed $f_x$ when $x$ arrives right after a decrement step'
+      - 'The final counters add up to $m - (k + 1) \cdot (\text{number of decrement steps})$'
+    answer: [A, B, D]
+    solution: |
+      1. A: $k$ counters lose one unit each, and the arriving item is discarded: $k + 1$ units.
+      2. B: only $m$ units ever exist, so at most $m/(k + 1)$ steps can each destroy $k + 1$.
+      3. C is false: a counter only increases on arrivals of its own item, so $\hat f_x \le f_x$ always.
+      4. D: every arrival adds one unit, and each decrement step removes $k + 1$. In q064's trace, $8 - 2 \cdot 3 = 2$.
+      5. So the answer is **A, B, D**.
+
+  - id: q072
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      A skewed stream has $m = 10^6$ and $F_2 = 10^{10}$. With $\varepsilon = 0.01$, compare Count-Min's error bound $\varepsilon m$ with Count-Sketch's $\varepsilon\sqrt{F_2}$.
+    options:
+      - 'Count-Min $10^4$, Count-Sketch $10^3$: Count-Sketch is tighter here'
+      - 'Count-Min $10^4$, Count-Sketch $10^8$: Count-Min is tighter here'
+      - 'Both are $10^4$'
+      - 'Count-Min $10^2$, Count-Sketch $10^3$: Count-Min is tighter here'
+    answer: A
+    solution: |
+      1. Count-Min: $\varepsilon m = 0.01 \cdot 10^6 = 10^4$.
+      2. Count-Sketch: $\sqrt{F_2} = 10^5$, so $\varepsilon\sqrt{F_2} = 10^3$.
+      3. Count-Sketch's bound is ten times smaller. In general $\sqrt{F_2} \le F_1 = m$, so Count-Sketch's bound is never worse in this comparison, and for skewed data (a few very heavy items) it is much better relative to the long tail.
+      4. B forgets the square root. C assumes equal bounds. D mis-scales $\varepsilon m$.
+      5. So the answer is **A**.
+
+  - id: q073
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      The lesson's `kmv(stream, k=400)` runs on a stream of 5000 items containing only 250 distinct values. What does it return?
+    options:
+      - 'About 250, with roughly 5% error'
+      - 'Exactly 250'
+      - 'Exactly 400'
+      - 'About 5000'
+    answer: B
+    solution: |
+      1. The sketch keeps the $k$ smallest **distinct** hash values. With only 250 distinct values the heap never fills to $k = 400$.
+      2. The code then returns `len(heap)`, the exact count of distinct hash values: 250 (assuming no hash collisions, which with 64-bit hashes is overwhelmingly likely). Running it returns 250.
+      3. A applies the estimator's error to a case where no estimation happens. C returns $k$. D counts the stream length, but repeated items hash to the same value and are skipped.
+      4. So the answer is **B**.
+
+  - id: q074
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about hashing in sketches are true? Select all that apply.
+    options:
+      - 'In Python, `hash(5)` returns `5`, so the built-in hash is not a random function on integers'
+      - 'Using the same hash function in every row of a Count-Min sketch gives $d$ copies of the same error'
+      - '$((ax + b) \bmod p) \bmod w$ with random $a, b$ is (essentially) a pairwise independent family'
+      - 'Python''s string hash is the same in every run, so it is a good seeded hash'
+    answer: [A, B, C]
+    solution: |
+      1. A: small integers hash to themselves, as `hash(5) == 5` confirms (mistake 1 in the lesson).
+      2. B: the $e^{-d}$ argument needs independent rows; identical rows fail together (mistake 3).
+      3. C: the lesson's `CountMin` uses this family with a Mersenne prime, "pairwise independent up to rounding".
+      4. D is false twice: Python randomises string hashes between runs by default, and anyway the built-in hash is not a seeded random family.
+      5. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Parameterised algorithms
+  # ------------------------------------------------------------------
+  - id: q075
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      When is a parameterised problem **fixed-parameter tractable** (FPT)?
+    options:
+      - 'When it can be solved in time $n^{f(k)}$'
+      - 'When it can be solved in polynomial time for every fixed $k$'
+      - 'When it has a polynomial-time approximation scheme'
+      - 'When it can be solved in time $f(k) \cdot n^{O(1)}$, with the degree of the polynomial independent of $k$'
+    answer: D
+    solution: |
+      1. The lesson defines FPT as time $f(k) \cdot n^{O(1)}$ for a computable $f$, where the exponent of $n$ does not depend on $k$.
+      2. A is the definition of XP.
+      3. B also describes XP: $n^k$ is polynomial for each fixed $k$, but it is not FPT (mistake 1 in the lesson).
+      4. C is an approximation notion, unrelated to exact parameterised solving.
+      5. So the answer is **D**.
+
+  - id: q076
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which running times are FPT in the parameter $k$? Select all that apply.
+    options:
+      - '$O(2^k \cdot n)$'
+      - '$O(k! \cdot n^3)$'
+      - '$O(n^k)$'
+      - '$O(n^{\log k})$'
+      - '$O(1.28^k + kn)$'
+    answer: [A, B, E]
+    solution: |
+      1. FPT means $f(k) \cdot n^c$ with a fixed $c$.
+      2. A: $f(k) = 2^k$, $c = 1$. B: $f(k) = k!$, $c = 3$; any computable $f$ is allowed.
+      3. C and D: the exponent of $n$ grows with $k$, so they are XP, not FPT.
+      4. E: $1.28^k + kn \le 1.28^k \cdot k \cdot n$, which has the FPT form; it is the shape of the best vertex cover bounds.
+      5. So the answer is **A, B, E**.
+
+  - id: q077
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      The simple branching algorithm for vertex cover picks an edge $uv$. What does it do next, and what running time results?
+    options:
+      - 'Branch on "$u$ in the cover" or "$v$ in the cover", reducing $k$ by 1 in each branch; time $O(2^k m)$'
+      - 'Add both $u$ and $v$ to the cover; time $O(m)$'
+      - 'Try all $\binom{n}{k}$ subsets containing $u$; time $O(n^k)$'
+      - 'Branch on "$u$ in" or "$u$ out" without changing $k$; time $O(2^n)$'
+    answer: A
+    solution: |
+      1. Every cover contains $u$ or $v$, so the algorithm tries both: delete $u$ and look for a cover of size $k - 1$, or do the same with $v$.
+      2. The recursion tree is binary with depth at most $k$, so at most $2^{k+1}$ nodes, each doing $O(m)$ work: $O(2^k m)$.
+      3. B is the 2-approximation, which is not exact. C is the brute force the lesson contrasts with. D does not decrease the parameter in one branch, so the tree is not bounded by a function of $k$ (mistake 2).
+      4. So the answer is **A**.
+
+  - id: q078
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Why is Buss's rule "a vertex of degree more than $k$ goes into the cover" safe?
+    options:
+      - 'Because high-degree vertices are always in every minimum cover'
+      - 'Because otherwise all of its more than $k$ neighbours would have to be in the cover, which exceeds the budget $k$'
+      - 'Because removing it reduces the number of edges below $k^2$'
+      - 'Because the greedy algorithm would pick it first'
+    answer: B
+    solution: |
+      1. If the vertex $v$ is left out, each of its edges must be covered by the other endpoint, so all its neighbours are in the cover.
+      2. It has more than $k$ neighbours, so such a cover has more than $k$ vertices. Hence every cover of size at most $k$ contains $v$.
+      3. A is false in general: a minimum cover can be larger than $k$, and then high-degree vertices need not be in it (a star's centre is, but in other graphs a vertex of large degree can be left out).
+      4. C confuses the rule with the kernel's size check. D is an unrelated heuristic.
+      5. So the answer is **B**.
+
+  - id: q079
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Colour coding colours vertices uniformly with $k$ colours. For $k = 3$, what is the probability that a fixed path on 3 vertices becomes **colourful**?
+    options:
+      - '$1/27$'
+      - '$1/3$'
+      - '$2/9$'
+      - '$1/6$'
+    answer: C
+    solution: |
+      1. The 3 vertices get $3^3 = 27$ equally likely colourings.
+      2. Colourful ones give each vertex a different colour: $3! = 6$ of them.
+      3. Probability $6/27 = 2/9 \approx 0.222$, which is above the lesson's bound $e^{-3} \approx 0.05$.
+      4. A counts only one colourful assignment. B and D are not $k!/k^k$ for $k = 3$.
+      5. So the answer is **C**.
+
+  - id: q080
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which of these graphs have treewidth exactly 2? Select all that apply.
+    options:
+      - 'The cycle $C_5$'
+      - 'A tree with 15 vertices'
+      - 'The triangle $K_3$'
+      - 'The complete graph $K_4$'
+    answer: [A, C]
+    solution: |
+      1. The lesson lists: trees have treewidth 1, cycles 2, $K_n$ has $n - 1$.
+      2. A: $C_5$ is a cycle, treewidth 2.
+      3. B: a tree has treewidth 1.
+      4. C: $K_3$ is the cycle $C_3$, treewidth $3 - 1 = 2$.
+      5. D: $K_4$ has treewidth $4 - 1 = 3$.
+      6. So the answer is **A, C**.
+
+  - id: q081
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about the hypotheses behind parameterised and fine-grained lower bounds are correct? Select all that apply.
+    options:
+      - 'ETH: there is a $\delta > 0$ such that 3-SAT on $n$ variables needs time $2^{\delta n}$'
+      - 'SETH: for every $\varepsilon > 0$ there is a $k$ such that $k$-SAT cannot be solved in time $2^{(1-\varepsilon)n}$'
+      - 'Under ETH, vertex cover has no $2^{o(k)} n^{O(1)}$ algorithm'
+      - 'SETH rules out an $O(n^2/\log^2 n)$ algorithm for edit distance'
+    answer: [A, B, C]
+    solution: |
+      1. A and B are the lesson's statements of ETH (Impagliazzo and Paturi) and SETH.
+      2. C is one of the tight bounds the lesson derives from ETH.
+      3. D is false: SETH rules out only $O(n^{2-\varepsilon})$ algorithms. Log-factor speed-ups such as the Four Russians $O(n^2/\log^2 n)$ remain possible (mistake 6 in the lesson).
+      4. So the answer is **A, B, C**.
+
+  - id: q082
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A branching rule creates two branches, reducing $k$ by 1 and by 4. What is its branching number $\lambda$ (the root greater than 1 of $\lambda^{-1} + \lambda^{-4} = 1$)?
+    options:
+      - 'About 1.618'
+      - 'About 1.4656'
+      - 'About 1.3803'
+      - 'About 1.25'
+    answer: C
+    solution: |
+      1. Multiply $\lambda^{-1} + \lambda^{-4} = 1$ by $\lambda^4$: $\lambda^3 + 1 = \lambda^4$.
+      2. Check: at $\lambda = 1.38$, $\lambda^4 \approx 3.627$ and $\lambda^3 + 1 \approx 3.628$, so the root is about 1.38. The lesson's bisection `branching_number((1, 4))` returns 1.3803.
+      3. A is the vector $(1, 2)$ (golden ratio). B is $(1, 3)$. D is too small: at $1.25$, $\lambda^{-1} + \lambda^{-4} = 0.8 + 0.41 > 1$, so the root lies higher.
+      4. A larger second reduction gives a smaller $\lambda$, a faster search tree.
+      5. So the answer is **C**.
+
+  - id: q083
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Apply Buss's rules with $k = 4$ to this graph: vertex $x$ adjacent to $1, \dots, 6$; vertex $y$ adjacent to $7, \dots, 11$; plus the edges $12$–$13$ and $14$–$15$. What is the resulting kernel and answer?
+    options:
+      - 'Rule 1 takes $x$ only; kernel has $k = 3$ and 7 edges; answer no'
+      - 'Rule 1 takes $x$ and $y$; kernel has $k = 2$ and 2 edges; answer yes'
+      - 'Rule 1 takes $x$ and $y$; kernel has 2 edges but $k = 2 < 4$ vertices remain, so answer no'
+      - 'No rule applies, because no vertex has degree more than $k^2 = 16$'
+    answer: B
+    solution: |
+      1. $\deg(x) = 6 > 4$: take $x$, $k$ becomes 3.
+      2. Now $\deg(y) = 5 > 3$: take $y$, $k$ becomes 2. (The threshold drops as $k$ drops; that is why $y$ is taken too.)
+      3. Delete isolated vertices ($1, \dots, 11$). Left: edges $12$–$13$ and $14$–$15$, 4 vertices.
+      4. $2 \le k^2 = 4$ edges, so the kernel survives, and two disjoint edges need exactly 2 vertices: answer **yes**, for example $\{x, y, 12, 14\}$. Brute force confirms the minimum cover has size 4.
+      5. A forgets to re-apply rule 1 with the new $k$. C confuses the number of remaining vertices with the cover size. D uses the wrong threshold: rule 1 fires at degree more than $k$, not $k^2$.
+      6. So the answer is **B**.
+
+  - id: q084
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Use the tree DP for maximum-weight independent set. Root $r$ (weight 3) has children $a$ (5) and $b$ (2); $a$ has children $c$ (4) and $d$ (1). What is the optimum?
+    options:
+      - '7'
+      - '8'
+      - '9'
+      - '10'
+    answer: B
+    solution: |
+      1. Leaves: $\mathrm{in}(c) = 4$, $\mathrm{out}(c) = 0$; $\mathrm{in}(d) = 1$, $\mathrm{out}(d) = 0$; $\mathrm{in}(b) = 2$, $\mathrm{out}(b) = 0$.
+      2. $a$: $\mathrm{in}(a) = 5 + \mathrm{out}(c) + \mathrm{out}(d) = 5$; $\mathrm{out}(a) = \max(4, 0) + \max(1, 0) = 5$.
+      3. $r$: $\mathrm{in}(r) = 3 + \mathrm{out}(a) + \mathrm{out}(b) = 3 + 5 + 0 = 8$; $\mathrm{out}(r) = \max(5, 5) + \max(2, 0) = 7$.
+      4. Answer $\max(8, 7) = 8$, achieved by $\{r, c, d\}$. Brute force over all independent sets agrees.
+      5. A is $\mathrm{out}(r)$, for example $\{a, b\}$ or $\{c, d, b\}$. C and D come from adding weights of adjacent vertices, such as $\{a, b, r\}$, which is not independent.
+      6. So the answer is **B**.
+
+  - id: q085
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which conditions are part of the definition of a **tree decomposition** and its width? Select all that apply.
+    options:
+      - 'Every vertex lies in some bag'
+      - 'Both endpoints of every edge lie together in some bag'
+      - 'The bags containing any one vertex form a connected subtree'
+      - 'The bags are pairwise disjoint'
+      - 'The width is the largest bag size'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C are the three conditions in the lesson.
+      2. D is false: bags must overlap, otherwise no edge could connect vertices in different bags and condition C would be meaningless.
+      3. E is off by one: the width is the largest bag size **minus one**, so that trees have width 1.
+      4. So the answer is **A, B, C**.
+
+  - id: q086
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Colour coding for a path on $k = 5$ vertices repeats $\lceil e^k \ln(1/\delta) \rceil$ times. How many repetitions for $\delta = 0.01$?
+    options:
+      - '149'
+      - '461'
+      - '684'
+      - '3125'
+    answer: C
+    solution: |
+      1. $e^5 \approx 148.41$ and $\ln(1/0.01) = \ln 100 \approx 4.605$.
+      2. $148.41 \times 4.605 \approx 683.5$, so $\lceil 683.5 \rceil = 684$.
+      3. A is $\lceil e^5 \rceil$ without the $\ln(1/\delta)$ factor. B is too few: with 461 repetitions the failure bound is $e^{-461/e^5} \approx e^{-3.1} \approx 0.045 > 0.01$. D is $5^5 = k^k$, the number of colourings of the path, not the repetition count.
+      4. So the answer is **C**.
+
+  - id: q087
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Williams' reduction turns a CNF formula with $n = 20$ variables and $m = 50$ clauses into an orthogonal vectors instance. What are the sizes?
+    options:
+      - 'Two lists of $2^{10} = 1024$ vectors each, in dimension 50'
+      - 'Two lists of $2^{20}$ vectors each, in dimension 50'
+      - 'Two lists of 1024 vectors each, in dimension 20'
+      - 'Two lists of 50 vectors each, in dimension 1024'
+    answer: A
+    solution: |
+      1. The variables are split into halves of $n/2 = 10$; each half has $2^{10} = 1024$ assignments, one vector each.
+      2. Each vector has one coordinate per clause: dimension $m = 50$.
+      3. B enumerates all variables on each side, which would be no faster than brute force. C uses the number of variables as the dimension. D swaps the roles of clauses and assignments.
+      4. So the answer is **A**.
+
+  - id: q088
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the parameterised complexity of these problems are correct? Select all that apply.
+    options:
+      - 'Graph colouring parameterised by the number of colours is not FPT unless P = NP'
+      - '$k$-Clique is W[1]-complete'
+      - 'Dominating set parameterised by solution size is W[2]-complete'
+      - 'Independent set parameterised by solution size is FPT'
+    answer: [A, B, C]
+    solution: |
+      1. A: 3-colouring is NP-hard already for $k = 3$, so an $f(k) n^{O(1)}$ algorithm would solve it in polynomial time.
+      2. B and C are stated in the lesson.
+      3. D is false: independent set is $k$-Clique in the complement graph, so it is W[1]-complete and believed not to be FPT.
+      4. So the answer is **A, B, C**.
+
+  - id: q089
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Reduce $(x_1 \lor \lnot x_3) \land (x_2 \lor x_4) \land (\lnot x_1 \lor \lnot x_2)$ to OV with $V_1 = \{x_1, x_2\}$ and $V_2 = \{x_3, x_4\}$. For $\alpha$: $x_1 = \text{true}$, $x_2 = \text{false}$, which assignments $\beta$ of $(x_3, x_4)$ give a vector $b_\beta$ orthogonal to $a_\alpha$? Select all that apply.
+    options:
+      - '$x_3 = \text{false}$, $x_4 = \text{false}$'
+      - '$x_3 = \text{false}$, $x_4 = \text{true}$'
+      - '$x_3 = \text{true}$, $x_4 = \text{false}$'
+      - '$x_3 = \text{true}$, $x_4 = \text{true}$'
+    answer: [B, D]
+    solution: |
+      1. $a_\alpha$ has a 0 where $\alpha$ satisfies the clause and 1 otherwise. Clause 1: $x_1$ is true, 0. Clause 2: $x_2$ is false and $x_4$ is not in $V_1$, 1. Clause 3: $\lnot x_2$ is true, 0. So $a_\alpha = (0, 1, 0)$.
+      2. $b_\beta$ is orthogonal exactly when $b_\beta[2] = 0$, that is, when $\beta$ satisfies clause 2, which needs $x_4 = \text{true}$.
+      3. B: $b = (0, 0, 1)$ (clause 1 by $\lnot x_3$; clause 3 has no $V_2$ variable). Dot product 0.
+      4. D: $b = (1, 0, 1)$. Dot product $0 \cdot 1 + 1 \cdot 0 + 0 \cdot 1 = 0$.
+      5. A and C have $x_4 = \text{false}$, so $b[2] = 1$ and the dot product is 1.
+      6. The code from the lesson's example confirms these vectors, and brute force confirms that exactly these two extensions of $\alpha$ satisfy the formula.
+      7. So the answer is **B, D**.
+
+  - id: q090
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about kernels are true? Select all that apply.
+    options:
+      - 'A decidable parameterised problem is FPT if and only if it has a kernel'
+      - 'Vertex cover has a kernel with $2k$ vertices, from the LP relaxation (Nemhauser and Trotter)'
+      - 'The $k$-path problem has a polynomial-size kernel'
+      - 'In the proof that FPT implies a kernel, when $n \ge f(k)$ the algorithm is run and a constant-size yes- or no-instance is output'
+    answer: [A, B, D]
+    solution: |
+      1. A is the characterisation theorem.
+      2. B: the half-integral LP solution identifies vertices that can safely be taken or discarded.
+      3. C is false: the lesson says $k$-path provably has no polynomial-size kernel unless the polynomial hierarchy collapses. It still has a kernel (it is FPT), just not a polynomial one.
+      4. D: when $n \ge f(k)$, the FPT algorithm runs in $f(k) n^c \le n^{c+1}$, polynomial, so we can solve and output a trivial instance; otherwise the instance itself has size below $f(k)$.
+      5. So the answer is **A, B, D**.
+
+  - id: q091
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Suppose someone found an OV algorithm running in $O(N^{1.9}\,\mathrm{poly}(d))$. Through Williams' reduction, how fast would CNF-SAT on $n$ variables become?
+    options:
+      - '$2^{0.45n}\,\mathrm{poly}(m)$'
+      - '$2^{0.9n}\,\mathrm{poly}(m)$'
+      - '$2^{1.9n}\,\mathrm{poly}(m)$'
+      - '$2^{0.95n}\,\mathrm{poly}(m)$'
+    answer: D
+    solution: |
+      1. The reduction builds $N = 2^{n/2}$ vectors per side.
+      2. $N^{1.9} = 2^{1.9 \cdot n/2} = 2^{0.95n}$. Building the vectors costs only $O(2^{n/2} m n)$, which is smaller.
+      3. With $\varepsilon = 0.1$ this is the lesson's $2^{(1 - \varepsilon/2)n}$, which would contradict SETH.
+      4. A would follow from an $O(N^{0.9})$ algorithm, and B from an $O(N^{1.8})$ one, not from $N^{1.9}$. C uses $N = 2^n$, the count of all assignments, instead of $2^{n/2}$ per side.
+      5. So the answer is **D**.
+
+  - id: q092
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Colour coding for a path on $k = 3$ vertices (which exists in the graph) is repeated 10 times with independent colourings. What is the probability that **every** repetition misses it, and what kind of error is this?
+    options:
+      - 'About $0.081$; a false "no" (one-sided error)'
+      - 'About $0.222$; a false "yes"'
+      - 'About $0.919$; a false "no"'
+      - '0, because colour coding is exact'
+    answer: A
+    solution: |
+      1. One colouring makes the fixed path colourful with probability $3!/3^3 = 2/9$, so it misses with probability $7/9$.
+      2. Ten independent repetitions all miss with probability $(7/9)^{10} \approx 0.081$. (Other paths may only help, so this is an upper bound on failure.)
+      3. The error is one-sided: a colourful path is always a real simple path, so "yes" is never wrong; only "no" can be wrong.
+      4. B is the success probability of a single colouring, and colour coding never gives a false "yes". C is the probability that at least one repetition succeeds. D ignores the randomness.
+      5. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Algorithm engineering
+  # ------------------------------------------------------------------
+  - id: q093
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A program takes 1.0 s, 2.1 s and 4.3 s on inputs of size $n$, $2n$ and $4n$. What growth does this doubling experiment suggest?
+    options:
+      - 'Quadratic, $n^2$'
+      - 'Cubic, $n^3$'
+      - 'About linear, or $n\log n$'
+      - 'Constant time'
+    answer: C
+    solution: |
+      1. Doubling ratios: $2.1/1.0 = 2.1$ and $4.3/2.1 \approx 2.05$.
+      2. If $T(n) \approx cn^b$ then $T(2n)/T(n) = 2^b$; a ratio of about 2 means $b \approx 1$. A ratio slightly above 2 is what $n\log n$ gives.
+      3. A would give ratios near 4, B near 8, and D near 1.
+      4. So the answer is **C**.
+
+  - id: q094
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which access patterns make good use of **spatial locality** (using every byte of each 64-byte cache line fetched)? Select all that apply.
+    options:
+      - 'Scanning an array of float64 values from the first to the last'
+      - 'In a structure-of-arrays layout, looping over one field stored contiguously'
+      - 'Probing random slots of a large hash table'
+      - 'Reading every 16th value of a float64 array'
+    answer: [A, B]
+    solution: |
+      1. A: consecutive addresses, so each line fetched supplies 8 values in a row.
+      2. B: storing each field contiguously is exactly why the lesson recommends structure-of-arrays.
+      3. C: random probes touch a new line almost every time and use only a few bytes of it.
+      4. D: a stride of 16 float64 values is 128 bytes, so every access lands on a new line; the lesson's experiment shows this is several times slower for the same number of additions.
+      5. So the answer is **A, B**.
+
+  - id: q095
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which are lessons that the algorithm engineering section draws from decades of practice? Select all that apply.
+    options:
+      - 'Constant factors and lower-order terms matter'
+      - 'The memory hierarchy often dominates running time'
+      - 'Worst-case bounds can be very pessimistic, as smoothed analysis of the simplex method explains'
+      - 'An algorithm with a better asymptotic bound, such as Dijkstra with a Fibonacci heap, is always faster in practice'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C are the three lessons listed in the section.
+      2. D is false: the lesson opens with the counter-example. Fibonacci heaps have the better $O(m + n\log n)$ bound but are slower on real road networks because of scattered pointers and large constants.
+      3. So the answer is **A, B, C**.
+
+  - id: q096
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A cache line is 64 bytes. How many float64 values does one line hold?
+    options:
+      - '4'
+      - '8'
+      - '16'
+      - '64'
+    answer: B
+    solution: |
+      1. A float64 takes 8 bytes, so a 64-byte line holds $64/8 = 8$ values.
+      2. This is why the lesson's stride of 16 values (128 bytes) touches a new cache line on every access.
+      3. A assumes 16-byte values. C is the stride in the experiment, not the line capacity. D counts bytes, not values.
+      4. So the answer is **B**.
+
+  - id: q097
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      In a **performance profile** (Dolan and Moré), what does a solver's value at $\tau = 1$ mean?
+    options:
+      - 'Its average running time over the benchmark set'
+      - 'The fraction of instances it solved within one second'
+      - 'Its running time on the hardest instance'
+      - 'The fraction of instances on which it was the fastest (within factor 1 of the best)'
+    answer: D
+    solution: |
+      1. The profile plots, for each factor $\tau \ge 1$, the fraction of instances where the solver is within a factor $\tau$ of the best solver on that instance.
+      2. At $\tau = 1$, "within factor 1 of the best" means it *is* the best: how often it wins.
+      3. A is the average the lesson warns against, since a few hard instances dominate it. B uses absolute seconds instead of a ratio to the best. C is a single number, not a fraction.
+      4. So the answer is **D**.
+
+  - id: q098
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which Python operations, inside a loop over $n$ items, can silently turn an $O(n \log n)$ design into $O(n^2)$ code? Select all that apply.
+    options:
+      - '`list.pop(0)`'
+      - '`x in some_list`'
+      - '`key in some_dict`'
+      - 'Building a string by repeated `s = s + piece`'
+      - '`some_list.append(x)`'
+    answer: [A, B, D]
+    solution: |
+      1. A: removing the first element shifts all the others, $O(n)$ each time.
+      2. B: membership in a list is a linear scan.
+      3. C is false: dictionary lookup is $O(1)$ on average.
+      4. D: each concatenation may copy the whole string so far; the lesson lists it among the hidden quadratic steps.
+      5. E is false: `append` is amortised $O(1)$.
+      6. So the answer is **A, B, D**.
+
+  - id: q099
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about Python's built-in sort (Timsort) are true according to the lesson? Select all that apply.
+    options:
+      - 'It detects runs that are already sorted in the input'
+      - 'It switches to insertion sort for short runs'
+      - 'It is a quicksort with a random pivot'
+      - 'Since Python 3.11 its merge policy is Munro and Wild''s Powersort'
+    answer: [A, B, D]
+    solution: |
+      1. A: it is adaptive to real data, which often contains sorted runs.
+      2. B: insertion sort has small constants on short runs.
+      3. C is false: Timsort is a merge sort. Quicksort variants (introsort, pattern-defeating quicksort) are what C++ standard libraries use.
+      4. D is stated in the lesson.
+      5. So the answer is **A, B, D**.
+
+  - id: q100
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Running times on sizes $n, 2n, 4n, 8n$ are 0.5 s, 1.1 s, 2.4 s and 5.2 s. What exponent does a log-log fit give, and what does it suggest?
+    options:
+      - 'About 2.2, so slightly worse than quadratic'
+      - 'About 1.13, consistent with $n\log n$'
+      - 'About 2, quadratic'
+      - 'About 0.5, sublinear'
+    answer: B
+    solution: |
+      1. Doubling ratios: $1.1/0.5 = 2.2$, $2.4/1.1 \approx 2.18$, $5.2/2.4 \approx 2.17$.
+      2. Exponent from the endpoints: $\log_2(5.2/0.5)/3 = \log_2(10.4)/3 \approx 3.378/3 \approx 1.13$. A least-squares fit of $\log T$ against $\log n$ also gives 1.13.
+      3. An exponent slightly above 1, with ratios slightly above 2, is the signature of $n\log n$.
+      4. A confuses the doubling ratio (2.2) with the exponent; the exponent is $\log_2$ of the ratio. C would need ratios near 4. D would need ratios near $\sqrt2$.
+      5. So the answer is **B**.
+
+  - id: q101
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A $\Theta(n^3)$ algorithm takes 2 s at $n = 1000$. Roughly how long should it take at $n = 3000$?
+    options:
+      - '6 s'
+      - '18 s'
+      - '54 s'
+      - '162 s'
+    answer: C
+    solution: |
+      1. If $T(n) \approx cn^3$, tripling $n$ multiplies the time by $3^3 = 27$.
+      2. $2 \times 27 = 54$ s.
+      3. A assumes linear growth ($\times 3$). B assumes quadratic ($\times 9$). D multiplies by $81 = 3^4$.
+      4. So the answer is **C**.
+
+  - id: q102
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A heuristic TSP tour has length 60 and a 1-tree lower bound for the instance is 50. What can you certify?
+    options:
+      - 'The tour is at most 20% longer than an optimal tour'
+      - 'The tour is exactly 20% longer than an optimal tour'
+      - 'The tour is at most 16.7% longer than an optimal tour'
+      - 'The optimal tour has length 50'
+    answer: A
+    solution: |
+      1. Every tour is a 1-tree, so $\mathrm{OPT} \ge 50$.
+      2. The certified gap is $(\mathrm{cost} - L)/L = (60 - 50)/50 = 20\%$, and since $\mathrm{OPT} \ge L$, the true gap $(60 - \mathrm{OPT})/\mathrm{OPT}$ is at most 20%.
+      3. B and D assume the bound is tight; the lesson notes the plain 1-tree bound is often about 10% below the optimum.
+      4. C divides by the tour length, $10/60$, instead of by the lower bound; if $\mathrm{OPT}$ were 50, the tour would be 20% longer, so 16.7% is not guaranteed.
+      5. So the answer is **A**.
+
+  - id: q103
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      The corners of the unit square are $0 = (0, 0)$, $1 = (1, 0)$, $2 = (1, 1)$, $3 = (0, 1)$. The tour `0 2 1 3` crosses itself. What length does the lesson's `two_opt` reach from it?
+    options:
+      - '$2 + 2\sqrt2 \approx 4.83$ (no improving move exists)'
+      - '$2\sqrt2 \approx 2.83$'
+      - '4'
+      - '$1 + 2\sqrt2 \approx 3.83$'
+    answer: C
+    solution: |
+      1. The starting tour uses two diagonals ($\sqrt2$ each) and two sides: $2 + 2\sqrt2 \approx 4.83$.
+      2. 2-opt removes edges $(0, 2)$ and $(1, 3)$ and reconnects as $(0, 1)$ and $(2, 3)$, reversing the segment between them: tour `0 1 2 3`.
+      3. The new tour is the square's perimeter, length 4, and no further move improves it. Running `two_opt` returns `[0, 1, 2, 3]` with length 4.0.
+      4. A ignores the improving move; removing a crossing always helps in the plane. B and D are not lengths of any tour through all four corners (every tour has at least length 4).
+      5. So the answer is **C**.
+
+  - id: q104
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's branch-and-bound vertex cover, a node has 5 vertices chosen, a greedy maximal matching of the remaining graph has 4 edges, and the best cover found so far has size 9. What happens at this node?
+    options:
+      - 'It is pruned: every cover below it has at least $5 + 4 = 9$ vertices, so none can beat 9'
+      - 'It is explored, because $5 + 4 = 9$ is not greater than 9'
+      - 'It is pruned, because $4 < 5$'
+      - 'It is explored, because the bound should be $5 + 2 \cdot 4 = 13$'
+    answer: A
+    solution: |
+      1. Any cover of the remaining graph needs at least one endpoint of each of the 4 disjoint matching edges, so every completion has at least $5 + 4 = 9$ vertices.
+      2. The best known cover already has 9, so this subtree cannot give a *better* one. The code tests `chosen + matching_lb(live) >= best[0]`, which is true, and returns.
+      3. B uses a strict comparison; equality is enough to prune, since we only want strictly better covers.
+      4. C compares two unrelated numbers.
+      5. D uses $2|M|$, the size of the 2-approximation's cover, which is an *upper* bound on the remaining cover, not a lower bound.
+      6. So the answer is **A**.
+
+  - id: q105
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which are engineering responses to the memory hierarchy described in the lesson? Select all that apply.
+    options:
+      - 'Blocking: processing a matrix in tiles that fit in cache'
+      - 'Structure-of-arrays layouts that store each field contiguously'
+      - 'The Eytzinger (breadth-first) layout of a sorted array for binary search'
+      - 'Storing graphs as lists of separately allocated node objects instead of compressed sparse row arrays'
+    answer: [A, B, C]
+    solution: |
+      1. A: tiles are reused while cached; tuned and naive matrix multiplication differ by 10 to 100 times.
+      2. B: improves spatial locality for loops over one field.
+      3. C: the first levels of the search share cache lines and allow prefetching (Khuong and Morin).
+      4. D is backwards: the lesson recommends compact CSR adjacency arrays *instead of* lists of objects, whose pointers scatter across memory.
+      5. So the answer is **A, B, C**.
+
+  - id: q106
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      In the external memory model, sorting costs $\Theta\bigl(\frac nB \log_{M/B}\frac nB\bigr)$ block transfers. Evaluate it (without the constant) for $n = 2^{30}$ items, block size $B = 2^{10}$ and fast memory $M = 2^{20}$.
+    options:
+      - 'About 2.1 million transfers'
+      - 'About 1 billion transfers'
+      - 'About 21 million transfers'
+      - 'About 32 billion transfers'
+    answer: A
+    solution: |
+      1. $n/B = 2^{30}/2^{10} = 2^{20}$ blocks, and $M/B = 2^{10}$.
+      2. $\log_{2^{10}} 2^{20} = 20/10 = 2$: two passes over the data.
+      3. Total: $2 \cdot 2^{20} = 2^{21} \approx 2.1$ million transfers.
+      4. B is $n$, as if every item caused one transfer. C uses $\log_2(n/B) = 20$ instead of the base $M/B$, which is the RAM-model merge sort's pass count. D is $n\log_2 n$ comparisons, the internal-memory count.
+      5. So the answer is **A**.
+
+  - id: q107
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      A colleague's graph code doubles its time by about 4 each time the number of edges doubles, starting at $m = 10^5$. Which conclusions are justified? Select all that apply.
+    options:
+      - 'The data falsify the claim that this implementation runs in $O(m\log m)$ on these inputs'
+      - 'The data prove that the algorithm is quadratic in the worst case'
+      - 'The slope of $\log T$ against $\log m$ estimates the exponent, here about 2'
+      - 'For $m\log m$ the doubling ratio at $m = 10^5$ would be about $2\log(2m)/\log m \approx 2.12$'
+    answer: [A, C, D]
+    solution: |
+      1. A: $O(m\log m)$ predicts ratios near 2.1, not 4, so the observed ratios contradict it for this implementation.
+      2. B is false: an experiment on some inputs cannot prove a worst-case bound; it only falsifies a claim, and the quadratic behaviour may come from a hidden step such as `list.pop(0)` rather than from the algorithm.
+      3. C: if $T \approx cm^b$ then $\log T = \log c + b\log m$; ratios of 4 give $b = 2$.
+      4. D: $\frac{2m\log(2m)}{m\log m} = 2\frac{\log(2 \cdot 10^5)}{\log 10^5} \approx 2 \cdot \frac{12.21}{11.51} \approx 2.12$.
+      5. So the answer is **A, C, D**.
+
+  - id: q108
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      An $O(n\log_2 n)$ algorithm costs $100\,n\log_2 n$ steps and an $O(n^2)$ one costs $n^2$ steps. Around which $n$ does the first become faster?
+    options:
+      - 'About 10'
+      - 'About 100'
+      - 'About 1000'
+      - 'About $10^6$'
+    answer: C
+    solution: |
+      1. They are equal when $100\,n\log_2 n = n^2$, that is $n = 100\log_2 n$.
+      2. At $n = 1000$: $100\log_2 1000 \approx 997$, almost equal. A root finder gives $n \approx 996$.
+      3. Below that, $n^2$ is smaller; above it, $100\,n\log_2 n$ wins. This matches the lesson's "until $n \approx 1000$".
+      4. A and B are far too small: at $n = 100$, $100 \cdot 100 \cdot 6.6 = 66{,}400$ against $n^2 = 10{,}000$, so the quadratic one is still faster. D is far past the crossover.
+      5. So the answer is **C**.
+
+  - id: q109
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A road network has $n = 10^7$ vertices and $m = 2.5 \times 10^7$ edges. Compare the operation-count bounds of Dijkstra with a binary heap, $m\log_2 n$, and with a Fibonacci heap, $m + n\log_2 n$ (ignoring constants). Roughly what factor does the Fibonacci heap save, and what does the lesson say happens in practice?
+    options:
+      - 'About $2.3\times$, a factor easily lost to the Fibonacci heap''s scattered pointers and large constants, so binary heaps usually win'
+      - 'About $23\times$, so Fibonacci heaps always win in practice'
+      - 'About $10^7\times$, the difference between quadratic and near-linear'
+      - 'No saving at all: the two bounds are equal on sparse graphs'
+    answer: A
+    solution: |
+      1. $\log_2 10^7 \approx 23.25$.
+      2. Binary heap: $m\log_2 n \approx 2.5 \times 10^7 \times 23.25 \approx 5.8 \times 10^8$.
+      3. Fibonacci heap: $m + n\log_2 n \approx 2.5 \times 10^7 + 2.3 \times 10^8 \approx 2.6 \times 10^8$.
+      4. Ratio about $5.8/2.6 \approx 2.3$. A cache miss costs about 100 operations, so a pointer-heavy structure easily loses this factor; the lesson says production route planners use binary heaps or simpler structures.
+      5. B divides by the wrong quantity ($\log n$ alone). C confuses the comparison with a change of complexity class. D is false: the $n\log n$ term is still smaller than $m\log n$.
+      6. So the answer is **A**.
+
+  - id: q110
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about heuristics and certified bounds for TSP are true? Select all that apply.
+    options:
+      - 'The reported gap $(\mathrm{cost} - L)/L$ is an upper bound on the true gap to the optimum'
+      - 'A 1-tree is a valid lower bound because every tour is a 1-tree'
+      - 'Held and Karp''s vertex penalties, optimised by subgradient steps, tighten the 1-tree bound'
+      - 'Helsgaun''s LKH proves its tours optimal'
+      - 'Concorde combines the Held–Karp LP with cutting planes to prove optimality'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: since $L \le \mathrm{OPT}$, dividing by $L$ can only overstate the gap.
+      2. B: a tour is a spanning path on the other vertices (a tree) plus two edges at the special vertex, so the minimum 1-tree weighs at most OPT.
+      3. C: the Lagrangian penalties typically bring the bound within about 1% of the optimum.
+      4. D is false: LKH is a heuristic (Lin–Kernighan style local search); it finds excellent tours but certifies nothing by itself.
+      5. E: Concorde is an exact solver that proved a 85,900-city instance optimal.
+      6. So the answer is **A, B, C, E**.
