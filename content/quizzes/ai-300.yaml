@@ -1,0 +1,2421 @@
+module: ai-300
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: From linear models to neural networks
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Two linear layers are stacked with no activation between them: $\mathbf{x} \mapsto (\mathbf{x}W_1 + \mathbf{b}_1)W_2 + \mathbf{b}_2$ (row convention), with $W_1$ of shape $2 \times 5$ and $W_2$ of shape $5 \times 3$. Which single linear layer $\mathbf{x}W + \mathbf{b}$ computes exactly the same function?
+    options:
+      - '$W = W_2W_1$, $\mathbf{b} = \mathbf{b}_1 + \mathbf{b}_2$'
+      - '$W = W_1W_2$, $\mathbf{b} = \mathbf{b}_1 + \mathbf{b}_2$'
+      - '$W = W_1W_2$, $\mathbf{b} = \mathbf{b}_1W_2 + \mathbf{b}_2$'
+      - 'None exists: two layers can represent more than one layer'
+    answer: C
+    solution: |
+      1. Expand the product: $(\mathbf{x}W_1 + \mathbf{b}_1)W_2 + \mathbf{b}_2 = \mathbf{x}(W_1W_2) + (\mathbf{b}_1W_2 + \mathbf{b}_2)$.
+      2. So the single layer has $W = W_1W_2$ (shape $2 \times 3$, as it must be to map 2 inputs to 3 outputs) and $\mathbf{b} = \mathbf{b}_1W_2 + \mathbf{b}_2$ (length 3). The lesson's code checks exactly this with `np.allclose`.
+      3. A multiplies in the wrong order: $W_2W_1$ would be $5 \times 3$ times $2 \times 5$, which does not even multiply.
+      4. B has the right weight matrix but forgets that $\mathbf{b}_1$ passes through $W_2$; also $\mathbf{b}_1$ has length 5 and $\mathbf{b}_2$ length 3, so they cannot be added.
+      5. D is wrong: a composition of affine maps is affine, so with no nonlinearity depth buys nothing.
+      6. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      An MLP reads $28 \times 28 = 784$ pixels, has one hidden layer of 128 units and outputs 10 logits. How many parameters (weights and biases) does it have?
+    options:
+      - '101,632'
+      - '100,480'
+      - '101,770'
+      - '1,003,520'
+    answer: C
+    solution: |
+      1. The lesson's count is $\sum_\ell (h_{\ell-1}h_\ell + h_\ell)$: weights plus one bias per unit.
+      2. Layer 1: $784 \times 128 = 100{,}352$ weights and 128 biases, $100{,}480$.
+      3. Layer 2: $128 \times 10 = 1{,}280$ weights and 10 biases, $1{,}290$.
+      4. Total: $100{,}480 + 1{,}290 = 101{,}770$.
+      5. A counts the weights only ($100{,}352 + 1{,}280$). B is the first layer alone. D multiplies all three sizes together, which is not how parameters are counted.
+      6. So the answer is **C**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      For which of these activation functions does the derivative $\phi'(z)$ shrink towards 0 as $z \to +\infty$? Select all that apply.
+    options:
+      - 'sigmoid'
+      - 'ReLU'
+      - 'tanh'
+      - 'leaky ReLU'
+      - 'GELU'
+    answer: [A, C]
+    solution: |
+      1. Sigmoid: $\sigma'(z) = \sigma(z)(1 - \sigma(z))$, and $\sigma(z) \to 1$, so the derivative tends to $1 \cdot 0 = 0$. It **saturates**.
+      2. ReLU: for $z > 0$ the slope is exactly 1, however large $z$ is. Not saturating for positive inputs.
+      3. tanh: $1 - \tanh^2 z \to 1 - 1 = 0$. It saturates too.
+      4. Leaky ReLU: slope 1 for $z > 0$, like ReLU.
+      5. GELU: $z\Phi(z)$ behaves like $z$ for large $z$ because $\Phi(z) \to 1$, so its slope tends to 1.
+      6. So the answer is **A, C**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What is the largest value the derivative of the sigmoid, $\sigma'(z) = \sigma(z)(1 - \sigma(z))$, ever takes?
+    options:
+      - '$1$, at $z = 0$'
+      - '$\tfrac14$, at $z = 0$'
+      - '$\tfrac12$, at $z = 0$'
+      - 'It grows without bound as $z \to \infty$'
+    answer: B
+    solution: |
+      1. Write $p = \sigma(z) \in (0, 1)$. The derivative is $p(1 - p)$, a downward parabola in $p$.
+      2. It is largest at $p = \tfrac12$, which happens at $z = 0$, giving $\tfrac12 \cdot \tfrac12 = \tfrac14$. The lesson's table notes "derivative at most $\tfrac14$".
+      3. A is the maximum slope of **tanh**, $1 - \tanh^2 0 = 1$, not of the sigmoid.
+      4. C is the value of $\sigma(0)$ itself, not of its derivative.
+      5. D is wrong: as $z \to \infty$, $p \to 1$ and the derivative goes to 0 (saturation).
+      6. So the answer is **B**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about ReLU hidden units are true? Select all that apply.
+    options:
+      - 'A unit whose pre-activation is negative for every input gets zero gradient and never recovers (a dead ReLU)'
+      - 'ReLU saturates for large positive inputs, like the sigmoid'
+      - 'Leaky ReLU never has exactly zero slope, which avoids dead units'
+      - 'ReLU is cheap to compute and became the default hidden-layer activation for deep networks'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: on the flat half the slope is 0, so if $z < 0$ for all inputs, no gradient ever reaches that unit's weights and they stop changing.
+      2. B is false: for $z > 0$ ReLU's slope is 1, so it does **not** saturate there. Saturation is the sigmoid's and tanh's problem.
+      3. C is true: leaky ReLU has slope $\alpha > 0$ for negative inputs, so a little gradient always flows.
+      4. D is true: it is a single comparison and, because it does not saturate for positive inputs, gradients survive many layers; it has been the default since about 2011.
+      5. So the answer is **A, C, D**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A freshly initialised classifier with 100 balanced classes and small random weights is run on a batch. Roughly what cross-entropy loss should you see before any training?
+    options:
+      - 'About 0.01'
+      - 'About 2.30'
+      - 'About 100'
+      - 'About 4.61'
+    answer: D
+    solution: |
+      1. Small weights give nearly equal logits, so the softmax is nearly uniform: every class gets probability about $1/100$.
+      2. The loss of one example is $-\log p_y \approx -\log(1/100) = \log 100 \approx 4.605$.
+      3. A is the probability $1/K$, not the loss.
+      4. B is $\log 10$, the value for ten classes, as in the lesson's example.
+      5. C is $K$ itself; a loss that large would mean the network is confidently wrong, a sign of bad initialisation.
+      6. So the answer is **D**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which output-layer and loss pairings are the matched pairs from the lesson's table, whose gradient with respect to the logits is "prediction minus truth"? Select all that apply.
+    options:
+      - 'Linear output with squared error $\tfrac12(z - y)^2$, for regression'
+      - 'Softmax output with squared error, for $K$ classes'
+      - 'Sigmoid output with log loss, for binary classification'
+      - 'Softmax output with cross-entropy, for $K$ classes'
+      - 'Sigmoid output with squared error, for regression of house prices'
+    answer: [A, C, D]
+    solution: |
+      1. The table pairs each task with one output layer and one loss, each a maximum-likelihood fit.
+      2. A: linear plus squared error gives gradient $z - y$. Matched.
+      3. C: sigmoid plus log loss gives $\sigma(z) - y$. Matched.
+      4. D: softmax plus cross-entropy gives $\mathbf{p} - \mathbf{e}_y$. Matched.
+      5. B is a mismatched pair named in the common mistakes: the softmax's Jacobian multiplies the error, and saturated outputs train slowly.
+      6. E is also a mistake from the list: a sigmoid squeezes outputs into $(0, 1)$, which cannot represent a house price, and it saturates.
+      7. So the answer is **A, C, D**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A network computes $\hat y = \operatorname{relu}(\mathbf{x}W_1 + \mathbf{b}_1)W_2 + b_2$ with
+      $W_1 = \begin{pmatrix}1 & -1\\ -1 & 2\end{pmatrix}$, $\mathbf{b}_1 = (0.5, 1)$, $W_2 = \begin{pmatrix}2\\ -1\end{pmatrix}$, $b_2 = 0.5$.
+      What is $\hat y$ for $\mathbf{x} = (1, 2)$?
+    options:
+      - '$-4.5$'
+      - '$-3.5$'
+      - '$-4.0$'
+      - '$-2.5$'
+    answer: B
+    solution: |
+      1. $\mathbf{x}W_1$: first column $1 \cdot 1 + 2 \cdot (-1) = -1$; second column $1 \cdot (-1) + 2 \cdot 2 = 3$. So $\mathbf{x}W_1 = (-1, 3)$.
+      2. Add the bias: $\mathbf{z}_1 = (-1 + 0.5,\ 3 + 1) = (-0.5, 4)$.
+      3. ReLU: $\mathbf{h} = (0, 4)$, because the first entry is negative.
+      4. Output: $0 \cdot 2 + 4 \cdot (-1) + 0.5 = -3.5$.
+      5. A forgets the ReLU: $-0.5 \cdot 2 + 4 \cdot (-1) + 0.5 = -4.5$.
+      6. C forgets the output bias $b_2$: $-4$.
+      7. D forgets the hidden bias $\mathbf{b}_1$: $\operatorname{relu}(-1, 3) = (0, 3)$, then $-3 + 0.5 = -2.5$.
+      8. So the answer is **B**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's XOR-by-hand network, $h_1 = \operatorname{relu}(x_1 + x_2)$, $h_2 = \operatorname{relu}(x_1 + x_2 - 1)$, $\hat y = h_1 - 2h_2$. Suppose the second hidden bias is changed from $-1$ to $-0.5$, so $h_2 = \operatorname{relu}(x_1 + x_2 - 0.5)$. What are the outputs on $(0,0), (0,1), (1,0), (1,1)$?
+    options:
+      - '$0, 1, 1, 0$'
+      - '$0, 0, 0, 1$'
+      - '$0, 1, 1, -1$'
+      - '$0, 0, 0, -1$'
+    answer: D
+    solution: |
+      1. The sum $s = x_1 + x_2$ is $0, 1, 1, 2$ on the four inputs.
+      2. $h_1 = \operatorname{relu}(s) = 0, 1, 1, 2$ (unchanged).
+      3. $h_2 = \operatorname{relu}(s - 0.5) = 0, 0.5, 0.5, 1.5$.
+      4. $\hat y = h_1 - 2h_2 = 0 - 0,\ 1 - 1,\ 1 - 1,\ 2 - 3 = 0, 0, 0, -1$.
+      5. A is the original network's output; the bias change matters because $h_2$ now switches on already at $s = 1$.
+      6. B and C come from slips in the last step (sign of the $-2$, or leaving the middle outputs at 1).
+      7. So the answer is **D**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about what neural networks can represent are true? Select all that apply.
+    options:
+      - 'A network with one hidden layer and enough units can approximate any continuous function on a bounded set'
+      - 'The universal approximation theorem says how many hidden units are needed for a given accuracy'
+      - 'The theorem does not guarantee that gradient descent will find the approximating weights'
+      - 'Every ReLU network computes a continuous piecewise linear function'
+      - 'The theorem requires the activation function to be a polynomial'
+    answer: [A, C, D]
+    solution: |
+      1. A is the universal approximation theorem (Cybenko, Hornik, Leshno and colleagues). True.
+      2. B is false: the lesson stresses that the theorem "says nothing about how many units are needed".
+      3. C is true: it is an existence result; it says nothing about whether training finds those weights.
+      4. D is true: ReLU is piecewise linear, and sums and compositions of continuous piecewise linear functions stay continuous and piecewise linear.
+      5. E is backwards: the general version holds for any **non**-polynomial activation. A polynomial activation gives a polynomial of bounded degree, which is not universal.
+      6. So the answer is **A, C, D**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      The tent map $t(x) = 2\operatorname{relu}(x) - 4\operatorname{relu}(x - \tfrac12)$ on $[0, 1]$ uses two ReLU units. You compose it 6 times, $t(t(t(t(t(t(x))))))$, as a deep narrow network. How many linear pieces does the result have, and how many hidden units does the deep network use?
+    options:
+      - '12 pieces from 12 units'
+      - '64 pieces from 12 units'
+      - '64 pieces from 64 units'
+      - '36 pieces from 12 units'
+    answer: B
+    solution: |
+      1. One tent goes up and then down: 2 linear pieces.
+      2. Each composition maps every piece onto all of $[0, 1]$ and folds it again, doubling the count: after $k$ compositions there are $2^k$ pieces. For $k = 6$ that is $2^6 = 64$ (a numerical count of slope changes confirms 64).
+      3. Each copy of $t$ uses 2 units, so 6 layers use $2 \times 6 = 12$ units.
+      4. A assumes pieces grow only linearly with units, which is the one-hidden-layer behaviour.
+      5. C gives the unit count a **shallow** network would need (about one unit per kink), not the deep one's.
+      6. D squares $k$ instead of raising 2 to the power $k$.
+      7. So the answer is **B**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's sine-with-hinges example, one hidden layer of 16 ReLU units interpolating $\sin x$ on $[0, 2\pi]$ has maximum error about $0.019$. Using the bound $h^2/8$ for knot spacing $h$, what error do you expect with 64 units?
+    options:
+      - 'About $0.0048$'
+      - 'About $0.0012$'
+      - 'About $0.0003$'
+      - 'About $0.0095$'
+    answer: B
+    solution: |
+      1. With $m$ units the spacing is $h = 2\pi/m$, and the error bound is $h^2/8 \propto 1/m^2$.
+      2. Going from 16 to 64 units multiplies $m$ by 4, so the error is divided by $4^2 = 16$: $0.0193/16 \approx 0.0012$.
+      3. Directly: $(2\pi/64)^2/8 = 0.0012048$.
+      4. A divides by 4, which is the effect of only **doubling** the units (16 to 32).
+      5. C divides by 64, as if the error fell like $1/m^3$.
+      6. D divides by 2, as if the error fell like $1/m$.
+      7. So the answer is **B**.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What does this code print? (The true derivative of $x^3$ at $x = 1$ is 3.)
+    code: |
+      f = lambda x: x ** 3
+      eps = 0.1
+      central = (f(1 + eps) - f(1 - eps)) / (2 * eps)
+      forward = (f(1 + eps) - f(1)) / eps
+      print(round(central, 4), round(forward, 4))
+    options:
+      - '`3.0 3.0`'
+      - '`3.31 3.01`'
+      - '`3.01 3.31`'
+      - '`3.01 3.01`'
+    answer: C
+    solution: |
+      1. $f(1.1) = 1.331$, $f(0.9) = 0.729$, $f(1) = 1$.
+      2. `central` $= (1.331 - 0.729)/0.2 = 0.602/0.2 = 3.01$. Its error is $0.01 = \varepsilon^2$, the order-$\varepsilon^2$ error the lesson promises (the $\varepsilon$ terms of the two Taylor expansions cancel).
+      3. `forward` $= (1.331 - 1)/0.1 = 3.31$. Its error, $0.31$, is of order $\varepsilon$: much worse.
+      4. The program prints `3.01 3.31`.
+      5. A pretends both are exact; B swaps the two; D gives the one-sided difference the central accuracy.
+      6. So the answer is **C**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      A network with one hidden layer of 50 tanh units is initialised with **every** first-layer weight equal to $0.3$, all hidden biases 0, and all output weights equal. It is then trained with mini-batch gradient descent. Which statements are true? Select all that apply.
+    options:
+      - 'All 50 hidden units compute the same function at every step of training'
+      - 'The network behaves like one with a single hidden unit (suitably scaled)'
+      - 'The noise from random mini-batches eventually makes the hidden units different'
+      - 'The output weights stay equal to each other throughout training'
+    answer: [A, B, D]
+    solution: |
+      1. At the start every hidden unit has the same incoming weights and bias, so every unit computes the same activation on every input.
+      2. Their outgoing weights are equal too, so the backward pass sends each unit the same gradient. Equal parameters plus equal updates keep them equal: by induction, A holds at every step.
+      3. B follows: 50 identical units contribute the same feature 50 times, which is the same as one unit with its output weight multiplied by 50.
+      4. D: each output weight's gradient is (error) times (its unit's activation), and all activations are equal, so these gradients are equal and the weights stay equal. True.
+      5. C is false: a mini-batch changes the gradient's value, but every unit still sees the same batch and receives the same update. Nothing in the procedure distinguishes the units; only random initialisation **breaks the symmetry**.
+      6. So the answer is **A, B, D**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      What does this code print (ignoring any warning written to standard error)?
+    code: |
+      import numpy as np
+
+      z = np.array([0.0, -800.0])
+      p = np.exp(z) / np.exp(z).sum()
+      naive = -np.log(p[1])
+      m = z.max()
+      stable = m + np.log(np.exp(z - m).sum()) - z[1]
+      print(naive, stable)
+    options:
+      - '`800.0 800.0`'
+      - '`inf 800.0`'
+      - '`nan nan`'
+      - '`inf inf`'
+    answer: B
+    solution: |
+      1. `np.exp(-800.0)` underflows to exactly `0.0` in double precision (the smallest positive double is about $5 \times 10^{-324}$, and $e^{-800} \approx 10^{-348}$).
+      2. So `p` is `[1.0, 0.0]`, and `naive = -np.log(0.0) = inf` (NumPy warns "divide by zero" and returns infinity).
+      3. The stable version uses log-sum-exp with $m = 0$: $\log(e^0 + e^{-800}) = \log 1 = 0$, minus $z_1 = -800$, gives `800.0`, the true cross-entropy.
+      4. A pretends the naive version survives the underflow. C and D would need an `inf - inf` or a log of a negative number, which never happens in the stable line.
+      5. This is why the lesson says to compute cross-entropy as $\operatorname{logsumexp}(\mathbf{z}) - z_y$, never as the log of a softmax.
+      6. So the answer is **B**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which of these models can classify all four XOR points $(0,0) \to 0$, $(0,1) \to 1$, $(1,0) \to 1$, $(1,1) \to 0$ correctly (output above or below a threshold)? Select all that apply.
+    options:
+      - 'A 2-2-1 network with two ReLU hidden units and a linear output'
+      - 'A 2-100-100-1 network with no activation functions anywhere'
+      - 'Logistic regression on the three features $x_1$, $x_2$, $x_1x_2$'
+      - 'A 2-1-1 network with a single ReLU hidden unit and a linear output'
+    answer: [A, C]
+    solution: |
+      1. A: the lesson's example gives exact weights ($h_1 = \operatorname{relu}(x_1 + x_2)$, $h_2 = \operatorname{relu}(x_1 + x_2 - 1)$, $\hat y = h_1 - 2h_2$). Yes.
+      2. B: without activations the whole network is one affine map, so its decision boundary is a straight line, and no line separates XOR. No.
+      3. C: XOR equals $x_1 + x_2 - 2x_1x_2$ on these points, a linear function of the three features, so a linear boundary in feature space works; the lesson's first code reaches nearly 100%. Yes.
+      4. D: the output is $c\,\operatorname{relu}(u) + d$ with $u = w_1x_1 + w_2x_2 + b$. It is a non-decreasing or non-increasing function of $u$, so "output above threshold" is the same as "$u$ above (or below) some value", a half-plane. A half-plane cannot separate XOR. No.
+      5. So the answer is **A, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Backpropagation from scratch
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      In the backward pass of a computational graph, $\bar v$ denotes the adjoint $\partial L/\partial v$. Which statements are true? Select all that apply.
+    options:
+      - 'The backward pass starts from $\bar L = 1$'
+      - 'If $v$ feeds into several nodes $u_j$, then $\bar v = \sum_j \bar u_j\,\partial u_j/\partial v$'
+      - 'Each node needs only its local derivative and the adjoint of its output'
+      - 'The backward pass runs from the inputs towards the loss'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: $\partial L/\partial L = 1$ seeds the backward pass.
+      2. B is true: it is the multivariable chain rule; a value used more than once collects the **sum** of its contributions.
+      3. C is true: that locality is what makes backpropagation easy to implement, one small rule per operation.
+      4. D is false: the **forward** pass runs from inputs to loss; the backward pass runs from the loss back to the inputs.
+      5. So the answer is **A, B, C**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A node computes $u = \tanh v$. In the backward pass, which expression gives $\bar v$ from $\bar u$, using only values stored in the forward pass?
+    options:
+      - '$\bar v = \bar u\,(1 - u^2)$'
+      - '$\bar v = \bar u\,(1 - v^2)$'
+      - '$\bar v = \bar u\,u(1 - u)$'
+      - '$\bar v = (1 - u^2)$, independent of $\bar u$'
+    answer: A
+    solution: |
+      1. The derivative of tanh is $1 - \tanh^2 v = 1 - u^2$, so the local derivative can be written with the stored **output** $u$.
+      2. Chain rule: $\bar v = \bar u \cdot \partial u/\partial v = \bar u(1 - u^2)$.
+      3. B squares the input instead of the output; $1 - v^2$ is not the derivative of tanh.
+      4. C is the sigmoid's derivative written in terms of its output.
+      5. D forgets to multiply by the incoming adjoint, so the gradient would ignore everything after the node.
+      6. So the answer is **A**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about forward-mode and reverse-mode differentiation are true? Select all that apply.
+    options:
+      - 'Reverse mode is the better choice for a function with one input and millions of outputs'
+      - 'For a scalar loss, reverse mode gives the whole gradient for a small constant multiple (about 2 to 4) of the cost of one evaluation'
+      - 'Reverse mode must keep the forward pass''s intermediate values in memory until the backward pass uses them'
+      - 'Forward mode needs about one pass per input to get the derivative with respect to all $P$ inputs'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: reverse mode carries one row of adjoints per **output**; with one input and many outputs, forward mode (one column per input) is the cheap one.
+      2. B is true: this is the cheap gradient principle; each vector-Jacobian product costs about as much as the forward operation.
+      3. C is true: the backward pass needs forward values (such as the $a$ in $1 - a^2$), so activations are stored; this is why training memory is dominated by activations.
+      4. D is true: forward mode builds one column per input, costing about $P$ passes, like finite differences but exact.
+      5. So the answer is **B, C, D**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A linear layer computes $Z = XW + \mathbf{b}$ with $X$ of shape $64 \times 20$ and $W$ of shape $20 \times 5$. Given `dZ`, which line computes `dX`, and what is its shape?
+    options:
+      - '`dX = X.T @ dZ`, shape $20 \times 5$'
+      - '`dX = dZ @ W.T`, shape $64 \times 20$'
+      - '`dX = W @ dZ`, shape $20 \times 64$'
+      - '`dX = dZ @ W`, shape $64 \times 20$'
+    answer: B
+    solution: |
+      1. In indices, $\bar X_{ik} = \sum_j \bar Z_{ij}W_{kj} = (\bar ZW^\top)_{ik}$.
+      2. Shapes: `dZ` is $64 \times 5$ and `W.T` is $5 \times 20$, giving $64 \times 20$, the shape of $X$, as every gradient must have.
+      3. A is the formula for `dW` (and its shape is $W$'s, not $X$'s).
+      4. C does not multiply: $20 \times 5$ times $64 \times 5$ has mismatched inner dimensions.
+      5. D does not multiply either: $64 \times 5$ times $20 \times 5$.
+      6. So the answer is **B**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      For $Z = XW + \mathbf{b}$ with a batch of $n$ rows and $\mathbf{b}$ broadcast over the rows, which statements about the bias gradient `db` are true? Select all that apply.
+    options:
+      - '`db = dZ.sum(axis=0)`'
+      - '`db` has one entry per unit (output column)'
+      - '`db = dZ.sum(axis=1)`, one entry per example'
+      - 'The sum appears because the same bias was added to every row: broadcasting forward means summing backward'
+    answer: [A, B, D]
+    solution: |
+      1. $Z_{ij} = \dots + b_j$ for every row $i$, so $\bar b_j = \sum_i \bar Z_{ij}$: a sum over the batch axis, axis 0. A is true.
+      2. That gives a vector of length $h$, one number per unit, the shape of $\mathbf{b}$. B is true.
+      3. C sums over units instead of examples; it has length $n$, not the shape of $\mathbf{b}$. False (listed in the lesson's common mistakes).
+      4. D is the lesson's rule of thumb and the reason for the sum. True.
+      5. So the answer is **A, B, D**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      You gradient-check a layer in double precision with central differences and $\varepsilon = 10^{-5}$. Which maximum relative errors should make you suspect a bug? Select all that apply.
+    options:
+      - '$3 \times 10^{-10}$'
+      - '$0.5$'
+      - '$2 \times 10^{-8}$'
+      - '$2 \times 10^{-3}$'
+    answer: [B, D]
+    solution: |
+      1. The lesson: a correct gradient gives relative errors around $10^{-7}$ to $10^{-10}$; anything above about $10^{-4}$ is a bug.
+      2. A ($3 \times 10^{-10}$) and C ($2 \times 10^{-8}$) are in the healthy range.
+      3. B ($0.5$) is enormous: the analytic gradient is off by about a factor of two or has a wrong term.
+      4. D ($2 \times 10^{-3}$) is above $10^{-4}$, so it also signals a problem, perhaps a small missing term.
+      5. So the answer is **B, D**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      One tanh neuron with squared-error loss: $L = (\tanh(\mathbf{w}^\top\mathbf{x} + b) - y)^2$, with $\mathbf{x} = (2, -1)$, $\mathbf{w} = (0.5, 0.5)$, $b = 0$ and $y = 0$. What is $\partial L/\partial w_1$, to three decimal places?
+    options:
+      - '$0.727$'
+      - '$0.924$'
+      - '$1.454$'
+      - '$-0.727$'
+    answer: C
+    solution: |
+      1. Forward: $z = 0.5 \cdot 2 + 0.5 \cdot (-1) + 0 = 0.5$; $a = \tanh 0.5 = 0.46212$; $L = a^2$.
+      2. Through the square: $\bar a = 2(a - y) = 0.92423$.
+      3. Through the tanh: $\bar z = \bar a(1 - a^2) = 0.92423 \times 0.78645 = 0.72686$.
+      4. Through the sum: $\partial z/\partial w_1 = x_1 = 2$, so $\bar w_1 = 2 \times 0.72686 = 1.454$.
+      5. A is $\bar z$ (equal to $\bar b$), forgetting the factor $x_1$. B is $\bar a$, stopping before the tanh. D is $\bar w_2$, which uses $x_2 = -1$.
+      6. So the answer is **C**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this miniature autograd engine print?
+    code: |
+      class Value:
+          def __init__(self, data, parents=()):
+              self.data, self.grad = data, 0.0
+              self._parents, self._backward = parents, lambda: None
+
+          def __add__(self, other):
+              out = Value(self.data + other.data, (self, other))
+              def _backward():
+                  self.grad += out.grad
+                  other.grad += out.grad
+              out._backward = _backward
+              return out
+
+          def __mul__(self, other):
+              out = Value(self.data * other.data, (self, other))
+              def _backward():
+                  self.grad += other.data * out.grad
+                  other.grad += self.data * out.grad
+              out._backward = _backward
+              return out
+
+          def backward(self):
+              order, seen = [], set()
+              def visit(v):
+                  if v not in seen:
+                      seen.add(v)
+                      for p in v._parents:
+                          visit(p)
+                      order.append(v)
+              visit(self)
+              self.grad = 1.0
+              for v in reversed(order):
+                  v._backward()
+
+      x = Value(3.0)
+      y = x * x + x
+      y.backward()
+      print(y.data, x.grad)
+    options:
+      - '`12.0 7.0`'
+      - '`12.0 4.0`'
+      - '`12.0 6.0`'
+      - '`9.0 7.0`'
+    answer: A
+    solution: |
+      1. Forward: `x * x` makes a node $p$ with data $9$; `p + x` makes $y$ with data $12$.
+      2. `visit` produces the topological order `[x, p, y]`, and the backward loop runs `y`, then `p`, then `x`.
+      3. `y._backward` (an addition): `p.grad += 1` and `x.grad += 1`, so `x.grad` is 1.
+      4. `p._backward` (a multiplication whose two parents are both `x`): `x.grad += 3 * 1` twice, adding 6. Now `x.grad` is 7.
+      5. `x._backward` does nothing. The print shows `12.0 7.0`, matching $\frac{d}{dx}(x^2 + x) = 2x + 1 = 7$.
+      6. B would need the multiplication to contribute only once; C forgets the path through the addition; D misreads $y$.
+      7. So the answer is **A**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      For one example ($n = 1$) with logits $\mathbf{z} = (\ln 2, 0, 0)$ and true class 0, what is the gradient of the softmax cross-entropy with respect to $\mathbf{z}$?
+    options:
+      - '$(0.5, 0.25, 0.25)$'
+      - '$(0.5, -0.25, -0.25)$'
+      - '$(-0.5, 0.25, 0.25)$'
+      - '$(0.5, -0.75, 0.25)$'
+    answer: C
+    solution: |
+      1. Softmax: $e^{z} = (2, 1, 1)$, sum 4, so $\mathbf{p} = (0.5, 0.25, 0.25)$.
+      2. The lesson's result: $\partial L/\partial\mathbf{z} = \mathbf{p} - \mathbf{e}_y$ (divided by $n = 1$).
+      3. With $y = 0$: $(0.5 - 1, 0.25, 0.25) = (-0.5, 0.25, 0.25)$.
+      4. A is $\mathbf{p}$ alone, forgetting the one-hot. B is $\mathbf{e}_y - \mathbf{p}$, the negative of the correct gradient, which would make gradient descent climb the loss. D subtracts the one-hot at the wrong class (class 1).
+      5. So the answer is **C**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      A two-layer network computes `Z1 = X @ W1 + b1`, `H1 = relu(Z1)`, `Z2 = H1 @ W2 + b2`, and `dZ2` is known. Which backward-pass lines are correct? Select all that apply.
+    options:
+      - '`dW1 = dZ1 @ X.T`'
+      - '`dW2 = H1.T @ dZ2`'
+      - '`dH1 = dZ2 @ W2.T`'
+      - '`db1 = dZ1.sum(axis=1)`'
+      - '`dZ1 = dH1 * (Z1 > 0)`'
+    answer: [B, C, E]
+    solution: |
+      1. B: the weight gradient is (layer input transposed) times (output gradient), here `H1.T @ dZ2`. Correct.
+      2. C: the input gradient of a linear layer is `dZ @ W.T`. Correct.
+      3. E: ReLU passes the gradient through active units only. Correct.
+      4. A has the factors in the wrong order: it should be `X.T @ dZ1` (shape $d \times h$, like `W1`). `dZ1 @ X.T` is $n \times n$ at best.
+      5. D sums over the wrong axis: the bias gradient sums over the batch, `axis=0`.
+      6. So the answer is **B, C, E**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      The loss is the **mean** over a batch of 4 examples, but the backward pass forgets the line `dZ2 /= n`. Every analytic gradient is therefore 4 times too large. What maximum relative error will the gradient check report?
+    options:
+      - 'About $0.75$'
+      - 'About $3$'
+      - 'About $4$'
+      - 'About $10^{-9}$, because only the scale is wrong'
+    answer: A
+    solution: |
+      1. Let the true gradient entry be $g$, so the analytic one is $4g$ and the numerical one is $g$.
+      2. Relative error: $|4g - g|/\max(|4g|, |g|) = 3|g|/4|g| = 0.75$.
+      3. B computes $|4g - g|/|g|$ and C the ratio itself; the lesson's relative error divides by the **larger** magnitude, which keeps it at most 1 whenever the two numbers have the same sign.
+      4. D is wrong: a uniform scale error is exactly what a gradient check catches. (The lesson's 8-example version gives $7/8 \approx 0.9$.)
+      5. So the answer is **A**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      An MLP with layer sizes 100, 50, 10 is trained with central finite differences instead of backpropagation. How many loss evaluations does **one** gradient step need?
+    options:
+      - '5,560'
+      - '11,120'
+      - '10,000'
+      - '2 to 4'
+    answer: B
+    solution: |
+      1. Count parameters: $100 \cdot 50 + 50 = 5{,}050$ and $50 \cdot 10 + 10 = 510$, so $P = 5{,}560$.
+      2. Central differences need two evaluations per parameter ($\theta_i \pm \varepsilon$): $2P = 11{,}120$.
+      3. A is $P$, one evaluation per parameter, which is the forward-difference count, not the central one the lesson uses.
+      4. C forgets the biases and miscounts.
+      5. D is the cost of the gradient with **reverse mode**, measured in forward passes, not with finite differences.
+      6. So the answer is **B**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      relu = lambda v: max(v, 0.0)
+      x, eps = 3e-6, 1e-5
+      numeric = (relu(x + eps) - relu(x - eps)) / (2 * eps)
+      analytic = 1.0 if x > 0 else 0.0
+      print(round(numeric, 4), analytic)
+    options:
+      - '`1.0 1.0`'
+      - '`0.5 1.0`'
+      - '`0.65 1.0`'
+      - '`0.65 0.0`'
+    answer: C
+    solution: |
+      1. `x + eps` $= 1.3 \times 10^{-5}$, positive, so `relu` returns it unchanged.
+      2. `x - eps` $= -0.7 \times 10^{-5}$, negative, so `relu` returns 0. The two points lie on **different** linear pieces: the difference straddles the kink.
+      3. `numeric` $= 1.3 \times 10^{-5}/(2 \times 10^{-5}) = 0.65$.
+      4. `analytic` is 1.0 because $x > 0$, and the true derivative there really is 1.
+      5. The output is `0.65 1.0`, a relative error of 0.35 from a correct gradient: the lesson's warning that one bad entry is usually a kink, not a bug.
+      6. A would need both points on the right of the kink; B assumes the point sits exactly at 0; D gets the analytic slope wrong.
+      7. So the answer is **C**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      A layer's forward pass stores its input in a cache, `cache = {"H1": H1}`, computes `Z2 = H1 @ W2 + b2`, and the backward pass later computes `dW2 = cache["H1"].T @ dZ2`. Between the forward and backward passes, the code runs one of the lines below. Which lines can make `dW2` wrong? Select all that apply.
+    options:
+      - '`H1 *= 0.5`'
+      - '`H1 = H1 * 0.5`'
+      - '`np.clip(H1, 0, 1, out=H1)`'
+      - '`H1_copy = H1.copy(); H1_copy[:] = 0`'
+      - '`H1[:] = 0`'
+    answer: [A, C, E]
+    solution: |
+      1. `cache["H1"]` and the name `H1` refer to the **same** array object. An in-place change through either name changes what the backward pass reads.
+      2. A: `*=` modifies the array in place, so the cache now holds halved activations and `dW2` is halved. Wrong gradient.
+      3. B: `H1 * 0.5` builds a **new** array and rebinds the name `H1` to it; the cached array is untouched. Safe.
+      4. C: `out=H1` writes the clipped values back into the cached array; any activation above 1 is changed, so `dW2` can be wrong.
+      5. D: `copy()` makes an independent array; zeroing the copy leaves the cache alone. Safe.
+      6. E: slice assignment `H1[:] = 0` overwrites the cached array's contents, so `dW2` becomes all zeros.
+      7. This is the lesson's warning about overwriting a cached activation in place: the backward pass needs the forward values exactly as they were.
+      8. So the answer is **A, C, E**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      This engine's multiplication assigns gradients with `=` instead of `+=`. What does the code print?
+    code: |
+      class Value:
+          def __init__(self, data, parents=()):
+              self.data, self.grad = data, 0.0
+              self._parents, self._backward = parents, lambda: None
+
+          def __mul__(self, other):
+              out = Value(self.data * other.data, (self, other))
+              def _backward():
+                  self.grad = other.data * out.grad      # '=' instead of '+='
+                  other.grad = self.data * out.grad
+              out._backward = _backward
+              return out
+
+      x = Value(3.0)
+      y = x * x
+      y.grad = 1.0
+      y._backward()
+      print(x.grad)
+    options:
+      - '`6.0`'
+      - '`3.0`'
+      - '`9.0`'
+      - '`0.0`'
+    answer: B
+    solution: |
+      1. In `x * x`, both `self` and `other` are the same object `x`.
+      2. The first line sets `x.grad = 3.0 * 1.0 = 3.0`.
+      3. The second line sets `x.grad = 3.0 * 1.0 = 3.0` again, **overwriting** instead of adding.
+      4. The print shows `3.0`, half of the true derivative $2x = 6$. This is the lesson's warning: writing `=` "would silently halve it".
+      5. A is the correct answer for a `+=` engine. C is the value of $y$, not a gradient. D would need the backward function never to run.
+      6. So the answer is **B**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      A training script changes its loss from the **mean** over a batch of 32 examples to the **sum**, keeps the same SGD learning rate, and fixes the backward pass so it matches the new loss. Which statements are true? Select all that apply.
+    options:
+      - 'Every gradient becomes 32 times larger'
+      - 'The training dynamics are the same as using the mean loss with a learning rate 32 times larger'
+      - 'The gradient check will now fail, because summed losses cannot be checked'
+      - 'A tied weight used in two places still receives the sum of both contributions'
+    answer: [A, B, D]
+    solution: |
+      1. A: the sum is 32 times the mean, and differentiation is linear, so every gradient scales by 32. True.
+      2. B: the SGD step is $\eta\nabla(\text{sum}) = (32\eta)\nabla(\text{mean})$. True; this is why the $1/n$ must appear exactly once.
+      3. C is false: the analytic gradient was fixed to match the new loss, and finite differences of the new loss agree with it. A gradient check tests consistency, not the choice of loss.
+      4. D is true and unrelated to the scale: any parameter used more than once collects the sum of its contributions (lesson 2's accumulation rule).
+      5. So the answer is **A, B, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Training: optimisers, initialisation and normalisation
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A training set of 60,000 examples is shuffled and split into mini-batches of 64, keeping the last, smaller batch. How many SGD steps make one epoch?
+    options:
+      - '937'
+      - '64'
+      - '60,000'
+      - '938'
+    answer: D
+    solution: |
+      1. An **epoch** is one pass through all the batches, one step per batch.
+      2. $60{,}000/64 = 937.5$, so there are 937 full batches and one partial batch of 32 examples.
+      3. Keeping the partial batch gives $937 + 1 = 938$ steps.
+      4. A drops the last batch. B is the batch size, not the number of batches. C is one step per example (batch size 1).
+      5. So the answer is **D**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      On a quadratic loss whose Hessian eigenvalues range from $0.1$ to $50$, what is the largest constant learning rate for which plain gradient descent does not diverge?
+    options:
+      - 'Just under $0.04$'
+      - 'Just under $20$'
+      - 'Just under $0.02$'
+      - 'Just under $0.0399$, which is $2/(\lambda_{\min} + \lambda_{\max})$'
+    answer: A
+    solution: |
+      1. Along an eigenvector with curvature $\lambda$ the error is multiplied by $1 - \eta\lambda$ each step, which stays bounded only when $\eta < 2/\lambda$.
+      2. The steepest direction binds: $\eta < 2/50 = 0.04$.
+      3. B uses the flattest curvature ($2/0.1$) and would blow up along the steep direction.
+      4. C is $1/\lambda_{\max}$, safe but not the limit.
+      5. D is the **best** constant step for convergence speed, not the edge of divergence; rates between $0.0399$ and $0.04$ still converge.
+      6. So the answer is **A**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      With heavy-ball momentum $\mathbf{v} \leftarrow \beta\mathbf{v} + \mathbf{g}$, $\boldsymbol\theta \leftarrow \boldsymbol\theta - \eta\mathbf{v}$, and a gradient that stays the same for many steps, what effective step size does momentum reach when $\beta = 0.99$?
+    options:
+      - '$0.99\,\eta$'
+      - '$10\,\eta$'
+      - '$100\,\eta$'
+      - '$1.99\,\eta$'
+    answer: C
+    solution: |
+      1. With a constant gradient $\mathbf{g}$, the velocity tends to the fixed point $\mathbf{v} = \beta\mathbf{v} + \mathbf{g}$, so $\mathbf{v} = \mathbf{g}/(1 - \beta)$.
+      2. The step is $\eta\mathbf{v} = \eta\mathbf{g}/(1 - \beta)$: an effective learning rate of $\eta/(1 - 0.99) = 100\eta$.
+      3. B is the value for $\beta = 0.9$, the lesson's example.
+      4. A and D treat $\beta$ as a multiplier or an addition rather than summing the geometric series $1 + \beta + \beta^2 + \dots$
+      5. So the answer is **C**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about Adam are true? Select all that apply.
+    options:
+      - 'It keeps running averages of the gradient and of the squared gradient for each parameter'
+      - 'Bias correction removes the shrinking towards zero caused by starting the averages at zero'
+      - 'It uses one shared step size for all parameters, like plain SGD'
+      - 'On its very first step each parameter moves by about $\eta$, whatever the size of its gradient'
+      - 'Its usual defaults are $\beta_1 = 0.9$ and $\beta_2 = 0.999$'
+    answer: [A, B, D, E]
+    solution: |
+      1. A: $\mathbf{m}$ averages $\mathbf{g}$ and $\mathbf{v}$ averages $\mathbf{g}^2$, element by element. True.
+      2. B: $\mathbb{E}[\mathbf{m}_t] = (1 - \beta_1^t)\bar{\mathbf{g}}$, and dividing by $1 - \beta_1^t$ removes the bias. True.
+      3. C is false: dividing by $\sqrt{\hat{\mathbf{v}}}$ gives each parameter its own effective step size; that is what "adaptive" means.
+      4. D: at $t = 1$, $\hat m = g$ and $\hat v = g^2$, so the step is $\eta\,g/|g| = \pm\eta$. True.
+      5. E: those are the defaults in the lesson's formula. True.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q037
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A single parameter starts at $\theta_0 = 1$ with velocity $v_0 = 0$. Momentum SGD with $\eta = 0.1$ and $\beta = 0.9$ sees gradients $g_1 = 2$ and then $g_2 = -1$. What is $\theta$ after the two steps?
+    options:
+      - '$0.9$'
+      - '$0.72$'
+      - '$0.62$'
+      - '$0.82$'
+    answer: B
+    solution: |
+      1. Step 1: $v_1 = 0.9 \cdot 0 + 2 = 2$; $\theta_1 = 1 - 0.1 \cdot 2 = 0.8$.
+      2. Step 2: $v_2 = 0.9 \cdot 2 + (-1) = 0.8$; $\theta_2 = 0.8 - 0.1 \cdot 0.8 = 0.72$.
+      3. The second gradient is negative, so on its own it would push $\theta$ back up; yet $\theta$ keeps moving down, because the velocity remembers the first gradient.
+      4. A is plain SGD: $1 - 0.2 + 0.1 = 0.9$.
+      5. C uses $v_2 = 0.9 \cdot 2 + 1$ (dropping the sign of $g_2$): $0.8 - 0.18 = 0.62$.
+      6. D uses $v_2 = 0.2$, scaling $v$ by $1 - \beta$ instead of $\beta$.
+      7. So the answer is **B**.
+
+  - id: q038
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Adam ($\beta_1 = 0.9$, $\beta_2 = 0.999$, $\epsilon$ ignored) starts from $m_0 = v_0 = 0$. One parameter sees gradient $g_1 = 2$ and then $g_2 = 0$. How far does it move on the **second** step, in units of $\eta$?
+    options:
+      - '$0$, because the second gradient is zero'
+      - 'About $15.0\,\eta$'
+      - 'About $0.127\,\eta$'
+      - 'About $0.670\,\eta$'
+    answer: D
+    solution: |
+      1. After step 1: $m_1 = 0.1 \cdot 2 = 0.2$, $v_1 = 0.001 \cdot 4 = 0.004$.
+      2. After step 2: $m_2 = 0.9 \cdot 0.2 = 0.18$, $v_2 = 0.999 \cdot 0.004 = 0.003996$.
+      3. Bias correction at $t = 2$: $\hat m = 0.18/(1 - 0.81) = 0.9474$; $\hat v = 0.003996/(1 - 0.998001) = 1.9990$.
+      4. Step: $\eta\,\hat m/\sqrt{\hat v} = \eta \times 0.9474/1.4139 = 0.670\,\eta$ (checked with NumPy).
+      5. A is plain SGD; Adam's momentum keeps moving.
+      6. B forgets to correct $v$: $0.9474/\sqrt{0.003996} \approx 15.0$, the "far too large" early steps the lesson warns about.
+      7. C forgets to correct $m$: $0.18/1.4139 \approx 0.127$.
+      8. So the answer is **D**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about learning-rate schedules are true? Select all that apply.
+    options:
+      - 'Cosine decay $\eta_t = \eta_{\min} + \tfrac12(\eta_{\max} - \eta_{\min})(1 + \cos(\pi t/T))$ starts at $\eta_{\max}$ and ends at $\eta_{\min}$'
+      - 'Halfway through cosine decay ($t = T/2$) the rate is the average of $\eta_{\max}$ and $\eta_{\min}$'
+      - 'Warm-up is used with Adam because its early estimates of $\mathbf{v}$ are unreliable'
+      - 'Step decay multiplies the learning rate by 10 at fixed epochs'
+      - 'A constant learning rate is ideal near a minimum, because gradient noise vanishes there'
+    answer: [A, B, C]
+    solution: |
+      1. A: at $t = 0$, $\cos 0 = 1$ gives $\eta_{\max}$; at $t = T$, $\cos\pi = -1$ gives $\eta_{\min}$. True.
+      2. B: at $t = T/2$, $\cos(\pi/2) = 0$ gives $\eta_{\min} + \tfrac12(\eta_{\max} - \eta_{\min}) = \tfrac12(\eta_{\max} + \eta_{\min})$. True.
+      3. C: the lesson's reason for warm-up in transformers and large-batch training. True.
+      4. D is false: step decay **divides** by 10.
+      5. E is false: mini-batch gradient noise does not vanish near a minimum, and a large constant step keeps the optimiser bouncing around it; that is why schedules lower $\eta$.
+      6. So the answer is **A, B, C**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      On a quadratic with condition number $\kappa = 9$, by what factor does the error shrink per step for gradient descent with its best constant step, and for heavy-ball momentum with its best settings (long-run rate)?
+    options:
+      - '$0.8$ for gradient descent, $0.5$ for momentum'
+      - '$0.5$ for gradient descent, $0.8$ for momentum'
+      - '$0.8$ for both'
+      - '$0.89$ for gradient descent, $0.67$ for momentum'
+    answer: A
+    solution: |
+      1. Gradient descent at its best step shrinks the error by $(\kappa - 1)/(\kappa + 1) = 8/10 = 0.8$ per step.
+      2. Momentum's rate is $(\sqrt\kappa - 1)/(\sqrt\kappa + 1) = (3 - 1)/(3 + 1) = 0.5$.
+      3. Smaller is faster: momentum halves the error every step, while gradient descent needs about three steps to do the same ($0.8^3 \approx 0.51$).
+      4. B swaps the two. C ignores the $\sqrt\kappa$ improvement. D uses $1 - 1/\kappa$ and $1 - 1/\sqrt\kappa$, rough approximations that are not the formulas from the lesson.
+      5. So the answer is **A**.
+
+  - id: q041
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A ReLU layer has fan-in $n = 512$. What standard deviation does He (Kaiming) initialisation give its weights?
+    options:
+      - '$0.0625$'
+      - '$0.0442$'
+      - '$0.0039$'
+      - '$0.01$'
+    answer: A
+    solution: |
+      1. He initialisation sets the variance to $\sigma_w^2 = 2/n$, because ReLU zeroes half of a symmetric input and so halves the mean square.
+      2. Here $\sigma_w^2 = 2/512 = 0.00390625$, so $\sigma_w = \sqrt{0.00390625} = 0.0625$.
+      3. B is $\sqrt{1/512}$, the scale that suits tanh-like activations, not ReLU.
+      4. C is the **variance** $2/512$, not the standard deviation.
+      5. D is the "fixed small constant" the lesson's common mistakes warn against; it makes a deep ReLU network's signal vanish.
+      6. So the answer is **A**.
+
+  - id: q042
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about batch normalisation and layer normalisation are true? Select all that apply.
+    options:
+      - 'Batch norm standardises each unit (column) over the examples in the batch'
+      - 'Layer norm standardises each example (row) over its features'
+      - 'Batch norm behaves identically in training and evaluation mode'
+      - 'When batch norm follows a linear layer, that layer''s bias becomes redundant'
+      - 'Layer norm is the normalisation used in transformers and recurrent networks'
+    answer: [A, B, D, E]
+    solution: |
+      1. A: $\mu_j$ and $\sigma_j^2$ are averages over the batch index $i$ for each unit $j$. True.
+      2. B: layer norm averages over the features of one example instead, so it needs no batch statistics. True.
+      3. C is false: in training mode batch norm uses the current batch's statistics, in evaluation mode its running averages. Forgetting to switch is a classic bug.
+      4. D: subtracting the batch mean removes any constant added before it, and the shift $\beta$ does the bias's job. True.
+      5. E: the lesson names layer norm as the choice for RNNs and transformers. True.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      In training mode, one unit of a batch-norm layer receives the batch of pre-activations $(1, 3, 5, 7)$, with $\gamma = 2$, $\beta = 1$ and $\epsilon$ negligible. What output does it give for the example whose pre-activation is 7?
+    options:
+      - '$2.342$'
+      - '$3.683$'
+      - '$7.0$'
+      - '$3.324$'
+    answer: B
+    solution: |
+      1. Batch mean: $\mu = (1 + 3 + 5 + 7)/4 = 4$.
+      2. Batch variance (dividing by $B$, as in the lesson): $((-3)^2 + (-1)^2 + 1^2 + 3^2)/4 = 20/4 = 5$, so $\sigma = \sqrt5 = 2.236$.
+      3. Standardise: $\hat z = (7 - 4)/2.236 = 1.342$.
+      4. Scale and shift: $y = \gamma\hat z + \beta = 2 \times 1.342 + 1 = 3.683$.
+      5. A forgets the scale $\gamma$ ($1.342 + 1$). C returns the input unchanged. D divides the variance by $B - 1 = 3$ (the sample variance), giving $\sigma = 2.582$ and $2 \times 1.162 + 1 = 3.324$; the lesson's formula divides by $B$.
+      6. So the answer is **B**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Gradient clipping by norm uses $\mathbf{g} \leftarrow \mathbf{g}\cdot\min(1, c/\lVert\mathbf{g}\rVert)$. What is the clipped gradient for $\mathbf{g} = (6, 8)$ and threshold $c = 5$?
+    options:
+      - '$(5, 5)$'
+      - '$(6, 8)$'
+      - '$(0.6, 0.8)$'
+      - '$(3, 4)$'
+    answer: D
+    solution: |
+      1. The norm is $\sqrt{36 + 64} = 10$, which exceeds $c = 5$.
+      2. The factor is $\min(1, 5/10) = 0.5$, so $\mathbf{g}$ becomes $(3, 4)$, with norm exactly 5 and the same direction.
+      3. A clips each entry separately at 5, which changes the direction.
+      4. B ignores the threshold.
+      5. C normalises to length 1 instead of length $c$.
+      6. So the answer is **D**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      A 3-class spiral network is trained with a very large learning rate. After a few steps the loss bounces around values just above $1.099$, and every first-layer ReLU unit is zero on every training example. Which statements are true? Select all that apply.
+    options:
+      - 'The network now gives the same probabilities for every input, so its loss cannot fall below $\log 3$'
+      - 'The dead first-layer units receive zero gradient, so they cannot recover by themselves'
+      - 'The loss keeps moving because the later biases still receive gradients and take large steps'
+      - 'Training longer at the same rate will eventually revive the units'
+      - 'Checking the initial loss against $\log K$ would have caught this before training'
+    answer: [A, B, C]
+    solution: |
+      1. A: with all first-layer outputs zero, everything after them sees the same input for every example, so the output is constant; the best constant prediction for balanced classes is uniform, with loss $\log 3 \approx 1.099$. True.
+      2. B: a ReLU with negative pre-activation on every input passes no gradient back, so its weights never change. True.
+      3. C: the biases of the later layers still get gradients, and at a huge rate they overshoot, which is why the loss bounces above $1.099$ (the lesson's $\eta = 10$ run). True.
+      4. D is false: no gradient reaches the dead units, so time alone does nothing. Lower the rate and restart.
+      5. E is false: at initialisation the network was fine (its initial loss was normal); the damage was done by the first large steps.
+      6. So the answer is **A, B, C**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A deep ReLU network of wide layers is initialised with weight variance $\sigma_w^2 = 1/n_{\text{in}}$ (instead of He's $2/n_{\text{in}}$), zero biases, and an input with mean square 1. By roughly what factor has the RMS size of the activations changed after 10 layers?
+    options:
+      - 'About $1$ (unchanged)'
+      - 'About $0.5$'
+      - 'About $0.031$'
+      - 'About $0.001$'
+    answer: C
+    solution: |
+      1. Per layer, $\operatorname{Var}(z) = n\sigma_w^2\,\mathbb{E}[h^2] = \mathbb{E}[h^2]$ with $\sigma_w^2 = 1/n$.
+      2. ReLU then halves the mean square: $\mathbb{E}[\operatorname{relu}(z)^2] = \tfrac12\operatorname{Var}(z)$. So each layer multiplies the mean square by $\tfrac12$.
+      3. After 10 layers the mean square is $2^{-10}$ of the input's, so the RMS is $\sqrt{2^{-10}} = 2^{-5} = 1/32 \approx 0.031$. (A NumPy simulation with width 1000 gives about 0.03.)
+      4. A is what He initialisation would give. B is one layer's effect on the mean square, with the other nine layers forgotten. D is $2^{-10}$, the change of the **mean square** after ten layers, not of the RMS.
+      5. So the answer is **C**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      For a batch-norm layer in training mode, the lesson gives $\bar Z_{ij} = \frac{1}{Bs_j}\big(B\,\bar{\hat Z}_{ij} - \sum_k \bar{\hat Z}_{kj} - \hat Z_{ij}\sum_k \bar{\hat Z}_{kj}\hat Z_{kj}\big)$. Which statements are true? Select all that apply.
+    options:
+      - 'For every unit $j$, $\sum_i \bar Z_{ij} = 0$'
+      - 'Taking $\epsilon = 0$, for every unit $j$, $\sum_i \bar Z_{ij}\hat Z_{ij} = 0$'
+      - '$\bar\beta_j = \sum_i \bar Y_{ij}$'
+      - '$\bar Z_{ij}$ depends only on example $i$, not on the other examples in the batch'
+    answer: [A, B, C]
+    solution: |
+      1. A: summing the bracket over $i$ gives $B\sum_i\bar{\hat Z}_{ij} - B\sum_k\bar{\hat Z}_{kj} - (\sum_i\hat Z_{ij})(\dots) = 0$, because $\sum_i \hat Z_{ij} = 0$. Adding a constant to a whole column leaves the output unchanged, so the gradient has no component along that direction. True (a NumPy check gives sums around $10^{-16}$).
+      2. B: multiply by $\hat Z_{ij}$ and sum: the middle term vanishes again, and with $\epsilon = 0$, $\sum_i\hat Z_{ij}^2 = B$, so the first and last terms cancel. Scaling a column leaves the output unchanged too. True (with $\epsilon = 10^{-5}$ it is only approximately zero).
+      3. C: $Y = \gamma\hat Z + \beta$, so the shift's gradient sums the output gradients over the batch. True.
+      4. D is false: the sums over $k$ bring in every example of the batch; batch norm couples the examples, forwards and backwards.
+      5. So the answer is **A, B, C**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A network with batch norm is accidentally run in **training** mode on a batch containing a single example. What does a batch-norm layer output for that example (ignoring $\epsilon$'s effect on the formula's tiny details)?
+    options:
+      - '$\beta$, for every unit, whatever the input'
+      - 'The same output as in evaluation mode'
+      - 'The input itself, unchanged'
+      - '$\gamma + \beta$, for every unit'
+    answer: A
+    solution: |
+      1. With $B = 1$, the batch mean of each unit is the example's own value, $\mu_j = Z_{1j}$, and the variance is 0.
+      2. So $\hat Z_{1j} = (Z_{1j} - Z_{1j})/\sqrt{0 + \epsilon} = 0$ exactly, and $Y_{1j} = \gamma_j \cdot 0 + \beta_j = \beta_j$.
+      3. Every input gives the same output, so the prediction carries no information about the example. This is why the lesson's code labels a training-mode pass on one example "meaningless".
+      4. B is wrong: evaluation mode uses the running averages and gives a useful, input-dependent result.
+      5. C would need the layer to do nothing. D would need $\hat Z = 1$.
+      6. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Convolutional networks
+  # ------------------------------------------------------------------
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A $28 \times 28$ single-channel image goes through a $5 \times 5$ convolution with no padding and stride 1. What is the output's height and width?
+    options:
+      - '$28 \times 28$'
+      - '$23 \times 23$'
+      - '$24 \times 24$'
+      - '$14 \times 14$'
+    answer: C
+    solution: |
+      1. Use $n_{\text{out}} = \lfloor(n + 2p - k)/s\rfloor + 1$ with $n = 28$, $k = 5$, $p = 0$, $s = 1$.
+      2. $n_{\text{out}} = (28 - 5)/1 + 1 = 24$.
+      3. A would need "same" padding $p = 2$. B forgets the $+1$. D would need stride 2.
+      4. So the answer is **C**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      How many parameters does a $3 \times 3$ convolutional layer with 64 input channels and 128 output channels (with biases) have?
+    options:
+      - '73,728'
+      - '73,856'
+      - '1,280'
+      - 'It depends on the image size'
+    answer: B
+    solution: |
+      1. The kernel has shape $C_{\text{out}} \times C_{\text{in}} \times k \times k = 128 \times 64 \times 3 \times 3$: $73{,}728$ weights.
+      2. Add one bias per output channel: $73{,}728 + 128 = 73{,}856$.
+      3. A forgets the biases. C forgets that each filter spans all 64 input channels ($128 \times 9 + 128$).
+      4. D is wrong: weight sharing makes the count independent of height and width.
+      5. So the answer is **B**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements describe the ideas that convolutional layers build into the architecture? Select all that apply.
+    options:
+      - 'Each output unit looks only at a small patch of the input, its receptive field'
+      - 'The same kernel weights are used at every position of the input'
+      - 'Each output unit has its own private weights for every pixel of the image'
+      - 'Weight sharing makes the layer translation equivariant: shift the input and the feature maps shift too'
+    answer: [A, B, D]
+    solution: |
+      1. A is **local connectivity**. True.
+      2. B is **weight sharing**: one filter scans the whole image. True.
+      3. C describes a fully connected layer, the thing convolutions restrict. False.
+      4. D is the consequence of weight sharing that the lesson checks with `np.roll`. True.
+      5. So the answer is **A, B, D**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about "convolution" in deep-learning libraries are true? Select all that apply.
+    options:
+      - 'Libraries compute cross-correlation: they slide the kernel without flipping it'
+      - 'A mathematician''s convolution flips the kernel before sliding it'
+      - 'Because the kernel is learned, the flip makes no difference to what the network can represent'
+      - 'Libraries flip the kernel in the forward pass, which is why the backward pass does not'
+    answer: [A, B, C]
+    solution: |
+      1. A: $Y_{ij} = b + \sum_{u,v}K_{uv}X_{i+u,j+v}$, with no flip, is cross-correlation. True.
+      2. B: a true convolution flips the kernel first. True.
+      3. C: a network that needs the flipped kernel simply learns it flipped. True.
+      4. D is backwards: the forward pass does **not** flip; it is the input gradient in the backward pass that uses the flipped kernel.
+      5. So the answer is **A, B, C**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A $1 \times 1$ convolution maps 256 channels to 64 channels on a $14 \times 14$ feature map. How many parameters does it have, including biases?
+    options:
+      - '16,448'
+      - '16,384'
+      - '0, because a $1 \times 1$ convolution only copies pixels'
+      - '3,211,328'
+    answer: A
+    solution: |
+      1. The kernel is $64 \times 256 \times 1 \times 1$: $16{,}384$ weights, plus 64 biases, giving $16{,}448$.
+      2. It is a learned linear map from 256 to 64 channels applied at every pixel, a cheap way to change the number of channels.
+      3. B forgets the biases. C is the mistake the lesson's quiz warns about: a $1 \times 1$ convolution mixes channels. D multiplies the weights by the $14 \times 14 = 196$ positions ($16{,}384 \times 196 + 64$), but the weights are shared across positions.
+      4. So the answer is **A**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about pooling are true? Select all that apply.
+    options:
+      - 'A pooling layer has no learnable parameters'
+      - 'In the backward pass, max pooling sends each gradient entirely to the position that held the maximum'
+      - 'Max pooling has a learnable weight for each position in its window'
+      - 'Global average pooling turns a $C \times H \times W$ map into a vector of length $C$, whatever the image size'
+      - 'Average pooling sends each gradient only to the largest input of its window'
+    answer: [A, B, D]
+    solution: |
+      1. A: pooling is a fixed operation (max or mean). True.
+      2. B: the maximum depends only on the winning input, so it alone receives the gradient. True.
+      3. C is false: there are no weights at all.
+      4. D: averaging each whole channel gives one number per channel. True.
+      5. E is false: average pooling spreads each gradient **equally** over its window; "only the winner" is the max-pooling rule.
+      6. So the answer is **A, B, D**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import numpy as np
+
+      X = np.array([[1, 2, 0, 1],
+                    [0, 1, 3, 2],
+                    [2, 0, 1, 1],
+                    [1, 1, 0, 2]])
+      K = np.array([[1, 0],
+                    [0, -1]])
+      Y = np.zeros((3, 3), dtype=int)
+      for i in range(3):
+          for j in range(3):
+              Y[i, j] = np.sum(K * X[i:i + 2, j:j + 2])
+      print(Y)
+    options:
+      - |
+        ```text
+        [[ 0 -1 -2]
+         [ 0  0  2]
+         [ 1  0 -1]]
+        ```
+      - |
+        ```text
+        [[ 0  1  2]
+         [ 0  0 -2]
+         [-1  0  1]]
+        ```
+      - |
+        ```text
+        [[ 0 -1 -2]
+         [ 0  0  2]]
+        ```
+      - |
+        ```text
+        [[2 5 2]
+         [0 2 4]
+         [3 0 3]]
+        ```
+    answer: A
+    solution: |
+      1. With this kernel each output is (top-left of the window) minus (bottom-right): $Y_{ij} = X_{ij} - X_{i+1,j+1}$.
+      2. Row 0: $1 - 1 = 0$, $2 - 3 = -1$, $0 - 2 = -2$.
+      3. Row 1: $0 - 0 = 0$, $1 - 1 = 0$, $3 - 1 = 2$.
+      4. Row 2: $2 - 1 = 1$, $0 - 0 = 0$, $1 - 2 = -1$.
+      5. A $4 \times 4$ input and a $2 \times 2$ kernel give $(4 - 2) + 1 = 3$ rows and columns, matching A.
+      6. B is the result with the kernel flipped (a true convolution computes bottom-right minus top-left here). C has the wrong output size. D adds the two corners instead of using the kernel's $-1$.
+      7. So the answer is **A**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      AlexNet's first layer applies $11 \times 11$ filters with stride 4 and no padding to a $227 \times 227$ image. What is the output's height and width?
+    options:
+      - '$56 \times 56$'
+      - '$57 \times 57$'
+      - '$54 \times 54$'
+      - '$55 \times 55$'
+    answer: D
+    solution: |
+      1. $n_{\text{out}} = \lfloor(227 + 0 - 11)/4\rfloor + 1 = \lfloor 216/4\rfloor + 1 = 54 + 1 = 55$.
+      2. A divides the input size by the stride and ignores the kernel size: $\lfloor 227/4 \rfloor = 56$.
+      3. B is $\lceil 227/4\rceil + 0 = 57$, the size "same" padding would give.
+      4. C forgets the $+1$.
+      5. So the answer is **D**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Three $3 \times 3$ convolutions are stacked with strides 1, 2 and 1 (in that order). Using $r_L = 1 + \sum_\ell (k_\ell - 1)\prod_{j<\ell}s_j$, what is the receptive field of a unit after the third layer?
+    options:
+      - '$7 \times 7$'
+      - '$9 \times 9$'
+      - '$11 \times 11$'
+      - '$13 \times 13$'
+    answer: B
+    solution: |
+      1. Layer 1: $(3 - 1) \times 1 = 2$ (no earlier strides).
+      2. Layer 2: $(3 - 1) \times s_1 = 2 \times 1 = 2$.
+      3. Layer 3: $(3 - 1) \times s_1s_2 = 2 \times 2 = 4$.
+      4. $r = 1 + 2 + 2 + 4 = 9$.
+      5. A ignores the stride (three stride-1 layers give 7). C and D apply the stride to too many layers (for example multiplying layer 2's term by its own stride).
+      6. So the answer is **B**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A 1D convolution computes $y_i = \sum_j w_jx_{i+j}$ with $\mathbf{x} = (1, 2, 3, 4)$ and $\mathbf{w} = (w_0, w_1) = (1, -1)$, so $\mathbf{y}$ has 3 entries. The output gradient is $\bar{\mathbf{y}} = (1, 0, 2)$. What is $\bar{\mathbf{w}} = (\partial L/\partial w_0, \partial L/\partial w_1)$?
+    options:
+      - '$(7, 10)$'
+      - '$(1, -1)$'
+      - '$(3, 3)$'
+      - '$(10, 7)$'
+    answer: A
+    solution: |
+      1. The lesson's rule: $\partial L/\partial w_j = \sum_i \bar y_i\,x_{i+j}$, a cross-correlation of the input with the output gradient (every use of $w_j$ adds a term).
+      2. $j = 0$: $1 \cdot x_0 + 0 \cdot x_1 + 2 \cdot x_2 = 1 + 0 + 6 = 7$.
+      3. $j = 1$: $1 \cdot x_1 + 0 \cdot x_2 + 2 \cdot x_3 = 2 + 0 + 8 = 10$.
+      4. B is $\mathbf{w}$ itself. C sums $\bar{\mathbf{y}}$ instead of weighting the inputs. D swaps the two entries (as if the kernel were flipped).
+      5. So the answer is **A**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      This code applies $2 \times 2$ max pooling with stride 2 and then routes an output gradient back. What does it print?
+    code: |
+      import numpy as np
+
+      X = np.array([[1, 5, 2, 0],
+                    [3, 2, 1, 4],
+                    [0, 1, 6, 2],
+                    [2, 7, 3, 3]], dtype=float)
+      P = X.reshape(2, 2, 2, 2).max(axis=(1, 3))
+      print(P)
+      dP = np.array([[10, 20], [30, 40]], dtype=float)
+      dX = np.zeros_like(X)
+      for a in range(2):
+          for b in range(2):
+              win = X[2 * a:2 * a + 2, 2 * b:2 * b + 2]
+              i, j = np.unravel_index(win.argmax(), (2, 2))
+              dX[2 * a + i, 2 * b + j] = dP[a, b]
+      print(dX[3])
+    options:
+      - |
+        ```text
+        [[5. 4.]
+         [7. 6.]]
+        [ 7.5  7.5 10.  10. ]
+        ```
+      - |
+        ```text
+        [[5. 4.]
+         [7. 6.]]
+        [ 0. 30.  0. 40.]
+        ```
+      - |
+        ```text
+        [[5. 4.]
+         [7. 6.]]
+        [ 0. 30.  0.  0.]
+        ```
+      - |
+        ```text
+        [[3. 4.]
+         [2. 7.]]
+        [ 0. 30.  0.  0.]
+        ```
+    answer: C
+    solution: |
+      1. `X.reshape(2, 2, 2, 2)` indexes rows as (block, row in block) and columns as (block, column in block); the max over axes 1 and 3 takes the maximum of each $2 \times 2$ block.
+      2. Blocks: top-left $\{1, 5, 3, 2\} \to 5$; top-right $\{2, 0, 1, 4\} \to 4$; bottom-left $\{0, 1, 2, 7\} \to 7$; bottom-right $\{6, 2, 3, 3\} \to 6$. So `P` is `[[5, 4], [7, 6]]`.
+      3. Backward: each gradient goes to its window's winner. The 7 sits at row 3, column 1, so `dX[3, 1] = 30`. The 6 sits at row 2, column 2, so the 40 lands in row 2, not row 3.
+      4. Row 3 of `dX` is therefore `[0, 30, 0, 0]`.
+      5. A spreads gradients evenly, the average-pooling rule. B puts the 40 in row 3, but the bottom-right maximum is in row 2. D takes the maximum of the wrong groups of four.
+      6. So the answer is **C**.
+
+  - id: q060
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about backpropagation through a convolution $Y = X \star K + b$ are true? Select all that apply.
+    options:
+      - 'The kernel gradient is a cross-correlation of the input with the output gradient'
+      - 'The input gradient is a full convolution: pad $\bar Y$ with $k - 1$ zeros and cross-correlate with the flipped kernel'
+      - 'The bias gradient of filter $f$ sums $\bar Y$ over the batch and all positions'
+      - 'The input gradient uses the kernel unflipped, exactly as in the forward pass'
+      - 'The backward pass costs about the same as the forward pass, because both parts are convolutions'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: $\bar K_{f,c,u,v} = \sum_{n,i,j}\bar Y_{n,f,i,j}X_{n,c,i+u,j+v}$. True.
+      2. B: each $x_m$ feeds outputs $y_{m-j}$, and $\sum_j \bar y_{m-j}w_j$ is a full convolution with the flipped kernel. True.
+      3. C: the bias was added at every position of every example, so its gradient sums over all of them. True.
+      4. D is false: the flip is needed; the lesson's common mistakes say a gradient check catches it at once.
+      5. E: both gradients are convolutions of similar size. True.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about how CNNs respond to shifted inputs are true? Select all that apply.
+    options:
+      - 'A max-pooling stage makes the whole network exactly invariant to every shift'
+      - 'A stride-1 convolution is translation equivariant except near the borders'
+      - 'A stride-2 layer can respond differently to a 1-pixel shift than to the unshifted image, beyond a simple shift of its output'
+      - 'Global max pooling over a convolutional feature map gives nearly the same output wherever a pattern appears'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: the lesson warns that strided layers and pooling break equivariance for shifts that are not multiples of the stride, and small shifts can change a CNN's prediction.
+      2. B: away from the border windows, shifting the input shifts the feature maps exactly (the lesson's `np.roll` check). True.
+      3. C: with stride 2 the layer samples every other position; a 1-pixel shift moves the pattern between sampled and skipped positions, so the output is not just shifted. True.
+      4. D: global max pooling keeps the strongest response wherever it occurs; this is why the lesson's small CNN classified strokes in columns it had never seen. True.
+      5. So the answer is **B, C, D**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      A small CNN on single-channel images has one convolution with 16 filters of size $5 \times 5$ (with biases), ReLU, global max pooling, and a linear layer (with biases) to 10 classes. How many parameters does it have?
+    options:
+      - '570'
+      - '426'
+      - '586'
+      - 'It depends on the image size'
+    answer: C
+    solution: |
+      1. Convolution: $16 \times 1 \times 5 \times 5 = 400$ weights plus 16 biases: 416.
+      2. Global max pooling has no parameters and outputs one number per filter: a vector of length 16.
+      3. Linear layer: $16 \times 10 = 160$ weights plus 10 biases: 170.
+      4. Total: $416 + 170 = 586$, independent of the image size thanks to weight sharing and global pooling.
+      5. A forgets the convolution's 16 biases. B forgets the linear layer's weights and counts only $416 + 10$.
+      6. So the answer is **C**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import numpy as np
+      from numpy.lib.stride_tricks import sliding_window_view
+
+      X = np.zeros((2, 3, 10, 10))
+      K = np.zeros((4, 3, 3, 3))
+      win = sliding_window_view(X, (3, 3), axis=(2, 3))
+      Y = np.einsum("nchwij,fcij->nfhw", win, K)
+      print(win.shape, Y.shape)
+    options:
+      - '`(2, 3, 8, 8, 3, 3) (2, 4, 8, 8)`'
+      - '`(2, 3, 10, 10, 3, 3) (2, 4, 10, 10)`'
+      - '`(2, 3, 8, 8, 3, 3) (2, 3, 8, 8)`'
+      - '`(2, 3, 3, 3, 8, 8) (4, 2, 8, 8)`'
+    answer: A
+    solution: |
+      1. `sliding_window_view` over axes 2 and 3 with a $3 \times 3$ window gives $10 - 3 + 1 = 8$ window positions in each direction and appends the window's two axes at the end: `(2, 3, 8, 8, 3, 3)`.
+      2. The `einsum` string sums over the repeated letters `c`, `i`, `j` (input channels and the window) and keeps `n`, `f`, `h`, `w`: shape `(2, 4, 8, 8)`, batch first, then the 4 filters.
+      3. B pretends there is padding. C keeps the input channels instead of the filters. D puts the window axes in the middle and the filters first, which neither the view nor the output string does.
+      4. So the answer is **A**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Compare two stacked $3 \times 3$ convolutions (stride 1) with a single $5 \times 5$ convolution, both mapping $C = 64$ channels to 64 channels. Ignoring biases, which statements are true? Select all that apply.
+    options:
+      - 'Both see a $5 \times 5$ receptive field'
+      - 'The stack has $2 \times 9 \times 64^2 = 73{,}728$ weights against $25 \times 64^2 = 102{,}400$ for the single layer'
+      - 'If the first $3 \times 3$ layer had stride 2, the stack''s receptive field would be $7 \times 7$'
+      - 'The stack has a $9 \times 9$ receptive field because $3 \times 3 = 9$'
+    answer: [A, B, C]
+    solution: |
+      1. A: $r = 1 + 2 + 2 = 5$ for the stack, and a $5 \times 5$ kernel sees 5 directly. True.
+      2. B: $2 \cdot 9 \cdot 4096 = 73{,}728$ against $25 \cdot 4096 = 102{,}400$: the stack is cheaper (the lesson's 18 against 25 per channel pair), and it adds a second nonlinearity. True.
+      3. C: $r = 1 + (3 - 1) + (3 - 1) \times 2 = 7$. True.
+      4. D multiplies kernel sizes, a mistake the lesson's quick check names; receptive fields add $k - 1$ per stride-1 layer.
+      5. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Sequence models
+  # ------------------------------------------------------------------
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A plain RNN cell has input size $D = 10$ and hidden size $H = 20$. How many parameters do $W_{xh}$, $W_{hh}$ and $\mathbf{b}_h$ have together, and how many would an LSTM cell of the same sizes have?
+    options:
+      - '620 for the RNN, 1,860 for the LSTM'
+      - '600 for the RNN, 2,400 for the LSTM'
+      - '620 for the RNN, 2,480 for the LSTM'
+      - '420 for the RNN, 1,680 for the LSTM'
+    answer: C
+    solution: |
+      1. RNN: $DH + H^2 + H = 200 + 400 + 20 = 620$.
+      2. An LSTM computes four gate blocks, each with its own $W_x$, $W_h$ and bias: $4 \times 620 = 2{,}480$.
+      3. A multiplies by 3, the GRU's factor.
+      4. B forgets the biases. D gives $W_{hh}$ the shape $D \times H$ instead of $H \times H$: $200 + 200 + 20 = 420$, and $4 \times 420$ for the LSTM.
+      5. So the answer is **C**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      How many parameters does an LSTM layer with input size 32 and hidden size 64 have (input weights, recurrent weights and biases, as in the lesson's table)?
+    options:
+      - '6,208'
+      - '18,624'
+      - '24,576'
+      - '24,832'
+    answer: D
+    solution: |
+      1. One block: $DH + H^2 + H = 32 \cdot 64 + 64^2 + 64 = 2{,}048 + 4{,}096 + 64 = 6{,}208$.
+      2. The LSTM has four such blocks (input, forget and output gates and the candidate): $4 \times 6{,}208 = 24{,}832$.
+      3. A is a plain RNN. B is a GRU (three blocks). C forgets the four bias vectors ($4 \times 6{,}144$).
+      4. So the answer is **D**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which pairings of task and RNN shape are correct? Select all that apply.
+    options:
+      - 'Classifying a review''s sentiment from the final hidden state: many-to-one'
+      - 'Predicting the next character at every step: many-to-many, aligned'
+      - 'Translating a sentence with an encoder RNN and a decoder RNN: sequence to sequence'
+      - 'Tagging every word with its part of speech: many-to-one'
+    answer: [A, B, C]
+    solution: |
+      1. A: the whole review is read and one label comes out of $\mathbf{h}_T$. Correct.
+      2. B: one output per input step, the shape of a language model. Correct.
+      3. C: the encoder reads the source, the decoder generates the target, and the lengths can differ. Correct.
+      4. D is wrong: tagging produces one label **per word**, which is many-to-many, aligned.
+      5. So the answer is **A, B, C**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about truncated backpropagation through time are true? Select all that apply.
+    options:
+      - 'The sequence is cut into chunks, and gradients flow only within each chunk'
+      - 'The hidden state''s value is carried from one chunk to the next'
+      - 'The hidden state''s gradient is also carried across chunks, back to the start of the sequence'
+      - 'In PyTorch, `h = h.detach()` cuts the graph between chunks'
+    answer: [A, B, D]
+    solution: |
+      1. A: chunks of 25 to 200 steps are backpropagated separately. True.
+      2. B: the model keeps its memory of earlier chunks through the state's value. True.
+      3. C is false: carrying the gradient back would make the backward pass reach through the whole history, which is exactly what truncation avoids (and memory would grow without bound).
+      4. D: `detach()` keeps the value and drops the graph. True.
+      5. So the answer is **A, B, D**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A character language model is sampled at temperature $\tau = 2$ instead of $\tau = 1$. What happens?
+    options:
+      - 'The distribution becomes flatter, giving more surprising text with more errors'
+      - 'The distribution becomes sharper, giving safer and more repetitive text'
+      - 'Nothing changes, because the softmax normalises the logits anyway'
+      - 'The model always picks the most likely character'
+    answer: A
+    solution: |
+      1. Sampling uses $\operatorname{softmax}(\mathbf{z}/\tau)$. Dividing by $\tau = 2$ halves the gaps between logits.
+      2. Smaller gaps mean probabilities closer to uniform: unlikely characters are chosen more often, so the text is more surprising and makes more mistakes.
+      3. B describes $\tau < 1$. C is wrong: the softmax depends on the gaps, which the temperature changes. D is the limit $\tau \to 0$ (greedy decoding).
+      4. So the answer is **A**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about the LSTM cell are true? Select all that apply.
+    options:
+      - 'The input, forget and output gates use sigmoids, so their values lie in $(0, 1)$'
+      - 'The cell is updated additively: $\mathbf{c}_t = \mathbf{f}_t\odot\mathbf{c}_{t-1} + \mathbf{i}_t\odot\mathbf{g}_t$'
+      - 'A common trick initialises the forget-gate bias to a large negative number, so the cell forgets by default'
+      - 'The hidden state is $\mathbf{h}_t = \mathbf{o}_t\odot\tanh(\mathbf{c}_t)$'
+      - 'The candidate $\mathbf{g}_t$ also uses a sigmoid'
+    answer: [A, B, D]
+    solution: |
+      1. A: gates are small sigmoid networks. True.
+      2. B: this additive update is what lets information and gradients survive. True.
+      3. C is backwards: the forget-gate bias is set to **1 or 2**, so that remembering is the default.
+      4. D: the output gate decides how much of the squashed cell to reveal. True.
+      5. E is false: the candidate uses **tanh**, so it can write negative as well as positive values.
+      6. So the answer is **A, B, D**.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      An RNN step computes $\mathbf{h}_t = \tanh(\mathbf{x}_tW_{xh} + \mathbf{h}_{t-1}W_{hh} + \mathbf{b}_h)$ with row vectors. The input is the one-hot vector of character 1 (out of 3), and
+      $W_{xh} = \begin{pmatrix}0.5 & -0.5\\ 1 & 0\\ 0 & 2\end{pmatrix}$, $W_{hh} = \begin{pmatrix}1 & 0\\ 0.5 & -1\end{pmatrix}$, $\mathbf{b}_h = (0, 0.5)$, $\mathbf{h}_{t-1} = (0.5, 1)$.
+      What is $\mathbf{h}_t$ (rounded)?
+    options:
+      - '$(0.905, -0.245)$'
+      - '$(0.964, -0.462)$'
+      - '$(0.964, -0.762)$'
+      - '$(2.0, -0.5)$'
+    answer: B
+    solution: |
+      1. The one-hot input selects row 1 of $W_{xh}$: $(1, 0)$, the embedding lookup.
+      2. $\mathbf{h}_{t-1}W_{hh} = (0.5 \cdot 1 + 1 \cdot 0.5,\ 0.5 \cdot 0 + 1 \cdot (-1)) = (1, -1)$.
+      3. Pre-activation: $(1, 0) + (1, -1) + (0, 0.5) = (2, -0.5)$.
+      4. $\tanh$: $(\tanh 2, \tanh(-0.5)) = (0.964, -0.462)$.
+      5. A uses $W_{hh}\mathbf{h}_{t-1}^\top$ (the column convention), which gives $(0.5, -0.75)$ instead of $(1, -1)$. C forgets the bias. D forgets the tanh.
+      6. So the answer is **B**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A model has two parameter arrays with gradients $\mathbf{g}_1 = (3, 0)$ and $G_2 = \begin{pmatrix}0 & 4\\ 0 & 12\end{pmatrix}$. You clip by **global** norm with threshold $c = 6.5$. What does $G_2$ become?
+    options:
+      - '$\begin{pmatrix}0 & 2\\ 0 & 6\end{pmatrix}$'
+      - '$\begin{pmatrix}0 & 2.06\\ 0 & 6.17\end{pmatrix}$'
+      - '$\begin{pmatrix}0 & 4\\ 0 & 6.5\end{pmatrix}$'
+      - '$\begin{pmatrix}0 & 4\\ 0 & 12\end{pmatrix}$'
+    answer: A
+    solution: |
+      1. The global norm takes all gradients together: $\sqrt{3^2 + 0 + 0 + 4^2 + 0 + 12^2} = \sqrt{169} = 13$.
+      2. It exceeds 6.5, so every gradient is multiplied by $6.5/13 = 0.5$: $G_2$ becomes $\begin{pmatrix}0 & 2\\ 0 & 6\end{pmatrix}$ (and $\mathbf{g}_1$ becomes $(1.5, 0)$).
+      3. B clips each array by its own norm ($\lVert G_2\rVert = \sqrt{160} \approx 12.65$), which changes the overall direction.
+      4. C clips entries one by one. D ignores the threshold.
+      5. So the answer is **A**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A scalar RNN has $h_t = \tanh(w\,h_{t-1} + x_t)$ with $w = 0.8$. Each factor of $\partial h_{t+k}/\partial h_t$ is $w(1 - h_s^2)$. What is the best upper bound on $|\partial h_{30}/\partial h_0|$?
+    options:
+      - '$0.8 \times 30 = 24$'
+      - '$0.8^{30} \approx 1.2 \times 10^{-3}$'
+      - '$1$, because tanh is bounded'
+      - '$0.8^{3} \approx 0.51$'
+    answer: B
+    solution: |
+      1. The derivative is a product of 30 factors $w(1 - h_s^2)$.
+      2. Each $1 - h_s^2 \le 1$, so each factor is at most $|w| = 0.8$ in size.
+      3. The product is at most $0.8^{30} = 0.00124$, and the tanh factors can only make it smaller: a vanishing gradient.
+      4. A adds the factors instead of multiplying them. C confuses the bounded value of $h$ with its derivative. D uses the wrong exponent.
+      5. So the answer is **B**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the BPTT code in the lesson are true? Select all that apply.
+    options:
+      - 'The gradients of $W_{hh}$, $W_{xh}$ and $\mathbf{b}_h$ are sums of contributions from every time step'
+      - '`dh_next` carries the gradient arriving at $\mathbf{h}_t$ from $\mathbf{h}_{t+1}$'
+      - 'The gradient of $W_{hh}$ at step $t$ is $\mathbf{h}_t^\top\bar{\mathbf{a}}_t$'
+      - '`np.add.at` is used for the embedding gradient because a batch may look up the same row more than once'
+    answer: [A, B, D]
+    solution: |
+      1. A: the weights are shared across time, so each use contributes and the contributions add. True.
+      2. B: $\bar{\mathbf{h}}_t = \bar{\mathbf{z}}_tW_{hy}^\top + \bar{\mathbf{a}}_{t+1}W_{hh}^\top$, and the second term is `dh_next`. True.
+      3. C is false: $W_{hh}$ multiplies $\mathbf{h}_{t-1}$ in $\mathbf{a}_t$, so its gradient is $\mathbf{h}_{t-1}^\top\bar{\mathbf{a}}_t$ (in the code, `hs[t].T @ da`, because `hs[t]` holds $\mathbf{h}_{t-1}$).
+      4. D: a plain `+=` with repeated indices adds only once; `np.add.at` accumulates every occurrence. True.
+      5. So the answer is **A, B, D**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import numpy as np
+
+      idx = np.array([0, 2, 0])
+      G = np.zeros(3)
+      G[idx] += 1
+      H = np.zeros(3)
+      np.add.at(H, idx, 1)
+      print(G, H)
+    options:
+      - '`[2. 0. 1.] [2. 0. 1.]`'
+      - '`[1. 0. 1.] [1. 0. 1.]`'
+      - '`[1. 0. 1.] [2. 0. 1.]`'
+      - '`[2. 0. 1.] [1. 0. 1.]`'
+    answer: C
+    solution: |
+      1. `G[idx] += 1` is evaluated as `G[idx] = G[idx] + 1`: it reads `[0, 0, 0]`, adds 1 to get `[1, 1, 1]`, and writes back to positions 0, 2, 0. Position 0 is written twice with the same value 1, so `G` is `[1, 0, 1]`.
+      2. `np.add.at(H, idx, 1)` performs an unbuffered addition for every index, so position 0 receives two additions: `H` is `[2, 0, 1]`.
+      3. The output is `[1. 0. 1.] [2. 0. 1.]`.
+      4. This is the lesson's warning: an embedding gradient with repeated tokens must use `np.add.at`, or repeated rows are counted only once. A, B and D each give one of the two arrays the other's behaviour.
+      5. So the answer is **C**.
+
+  - id: q076
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A GRU unit has update gate $u_t = 0.25$, previous state $h_{t-1} = 0.8$ and candidate $\tilde h_t = -0.4$. With the lesson's formula $h_t = (1 - u_t)h_{t-1} + u_t\tilde h_t$, what is $h_t$? And what would the PyTorch convention $h_t = (1 - u_t)\tilde h_t + u_t h_{t-1}$ give with the same numbers?
+    options:
+      - '$0.5$ with the lesson''s formula, $-0.1$ with PyTorch''s'
+      - '$-0.1$ with the lesson''s formula, $0.5$ with PyTorch''s'
+      - '$0.5$ with both, because they are the same model'
+      - '$0.2$ with the lesson''s formula, $-0.3$ with PyTorch''s'
+    answer: A
+    solution: |
+      1. Lesson: $h_t = 0.75 \times 0.8 + 0.25 \times (-0.4) = 0.6 - 0.1 = 0.5$. A small update gate keeps most of the old state.
+      2. PyTorch: $h_t = 0.75 \times (-0.4) + 0.25 \times 0.8 = -0.3 + 0.2 = -0.1$. The same gate value now means mostly "write the candidate".
+      3. The two conventions describe the same family of models with the gate relabelled ($u \leftrightarrow 1 - u$), but the **same numbers** give different results; a trained gate would simply learn the complementary value.
+      4. B swaps the two. C confuses "same model family" with "same output for the same gate value". D reports the two separate terms of PyTorch's formula ($0.25 \times 0.8$ and $0.75 \times (-0.4)$) instead of adding them.
+      5. So the answer is **A**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Along the LSTM cell path, $\partial\mathbf{c}_t/\partial\mathbf{c}_{t-1} = \operatorname{diag}(\mathbf{f}_t)$. If one unit's forget gate stays at $0.99$ for 50 steps, what fraction of the gradient on $c_{50}$ reaches $c_0$ along that path? What if the gate stays at $0.9$?
+    options:
+      - 'About $0.005$ at $0.99$, and $0.605$ at $0.9$'
+      - 'About $0.605$ at $0.99$, and $0.005$ at $0.9$'
+      - 'About $0.99$ at $0.99$, and $0.9$ at $0.9$'
+      - 'About $49.5$ at $0.99$, and $45$ at $0.9$'
+    answer: B
+    solution: |
+      1. Along the cell path the factors are just the forget-gate values, so the product over 50 steps is $f^{50}$.
+      2. $0.99^{50} = 0.605$: most of the gradient survives 50 steps.
+      3. $0.9^{50} = 0.0052$: a gate only slightly lower makes it vanish. The network learns where to remember by pushing gates towards 1.
+      4. A swaps the two. C forgets to raise to the 50th power. D multiplies by 50 instead.
+      5. So the answer is **B**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about variations on the plain RNN are true? Select all that apply.
+    options:
+      - 'Bidirectional RNNs suit tagging and classification but not left-to-right generation'
+      - 'An encoder-decoder RNN squeezes the whole source sentence into one fixed-size vector, a bottleneck for long sentences'
+      - 'Causal 1D convolutions can process all time steps of a training sequence in parallel'
+      - 'A plain RNN can compute step $t$ in parallel with step $t - 1$ during training'
+      - 'Making the hidden state large enough removes the encoder-decoder bottleneck entirely'
+    answer: [A, B, C]
+    solution: |
+      1. A: the backward RNN reads the future, which generation does not have. True.
+      2. B: the decoder starts from the encoder's final state only; the lesson notes quality fell sharply for long sentences. True.
+      3. C: each output depends only on current and past inputs, all of which are known during training, so every position is computed at once. True.
+      4. D is false: $\mathbf{h}_t$ needs $\mathbf{h}_{t-1}$, so the steps are sequential; this is the RNN's deepest limitation.
+      5. E is false: the lesson says quality fell "however large the state"; the fix was attention.
+      6. So the answer is **A, B, C**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      A character model over a 27-character vocabulary is trained with cross-entropy measured in nats. Which statements are true? Select all that apply.
+    options:
+      - 'A model that guesses uniformly has a loss of $\log 27 \approx 3.30$ nats per character'
+      - 'A loss of $1.10$ nats means the correct next character gets a geometric-average probability of about $e^{-1.1} \approx 0.33$'
+      - 'A loss of $1.10$ nats is about as uncertain as choosing among 3 equally likely characters'
+      - 'A loss of $1.10$ nats means the model is right 110% more often than chance'
+    answer: [A, B, C]
+    solution: |
+      1. A: uniform probability $1/27$ gives $-\log(1/27) = \log 27 = 3.296$. True.
+      2. B: the average of $-\log p$ is 1.10, so the geometric mean of $p$ is $e^{-1.10} = 0.333$, as in the lesson's $e^{-0.17} \approx 0.84$ check. True.
+      3. C: a uniform choice among 3 has loss $\log 3 = 1.099$. True.
+      4. D is meaningless: a loss in nats is not a percentage or an accuracy ratio.
+      5. So the answer is **A, B, C**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import numpy as np
+
+      def probs(z, tau):
+          e = np.exp(z / tau - np.max(z / tau))
+          return e / e.sum()
+
+      z = np.array([2.0, 1.0, 0.0])
+      print(probs(z, 1.0).round(3))
+      print(probs(z, 0.5).round(3))
+    options:
+      - |
+        ```text
+        [0.665 0.245 0.09 ]
+        [0.506 0.307 0.186]
+        ```
+      - |
+        ```text
+        [0.665 0.245 0.09 ]
+        [0.867 0.117 0.016]
+        ```
+      - |
+        ```text
+        [0.667 0.333 0.   ]
+        [0.8   0.2   0.   ]
+        ```
+      - |
+        ```text
+        [0.867 0.117 0.016]
+        [0.665 0.245 0.09 ]
+        ```
+    answer: B
+    solution: |
+      1. At $\tau = 1$: $e^{0}, e^{-1}, e^{-2}$ after subtracting the maximum, that is $1, 0.368, 0.135$, sum $1.503$, giving $(0.665, 0.245, 0.090)$.
+      2. At $\tau = 0.5$ the logits become $(4, 2, 0)$, gaps doubled: $1, e^{-2}, e^{-4} = 1, 0.135, 0.018$, sum $1.154$, giving $(0.867, 0.117, 0.016)$.
+      3. A lower temperature sharpens the distribution towards the top character.
+      4. A shows the $\tau = 2$ result on the second line (flatter, not sharper). C normalises the raw logits linearly instead of with a softmax. D swaps the two lines.
+      5. So the answer is **B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Attention, the idea
+  # ------------------------------------------------------------------
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Attention scores keys against a query, $s_i = \mathbf{q}^\top\mathbf{k}_i$, turns the scores into weights $\alpha_i$ with a softmax, and returns $\mathbf{o} = \sum_i\alpha_i\mathbf{v}_i$. Which statement about the output is true?
+    options:
+      - 'It is always exactly one of the values, as in a Python dictionary'
+      - 'It is the value whose key has the largest score, plus a small correction'
+      - 'It is the sum of the values, each multiplied by its raw score'
+      - 'It is a weighted average of the values, with positive weights that sum to 1'
+    answer: D
+    solution: |
+      1. The softmax makes every $\alpha_i$ positive and makes them sum to 1, so $\sum_i\alpha_i\mathbf{v}_i$ is a weighted average of the values.
+      2. A describes a hard lookup, which is not differentiable; attention is the soft version. It only approaches a single value when one score dominates.
+      3. B is not how the formula works: every value contributes in proportion to its weight.
+      4. C skips the softmax: raw scores can be negative and do not sum to 1.
+      5. So the answer is **D**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Queries and keys have independent entries with mean 0 and variance 1 in $d = 256$ dimensions. What is the standard deviation of $\mathbf{q}^\top\mathbf{k}$, and of the scaled score $\mathbf{q}^\top\mathbf{k}/\sqrt d$?
+    options:
+      - '256 and 16'
+      - '16 and 1'
+      - '1 and $1/16$'
+      - '16 and $1/16$'
+    answer: B
+    solution: |
+      1. $\mathbf{q}^\top\mathbf{k} = \sum_{j=1}^{256}q_jk_j$ is a sum of 256 independent terms, each with variance $1 \times 1 = 1$, so its variance is 256 and its standard deviation $\sqrt{256} = 16$.
+      2. Dividing by $\sqrt{d} = 16$ brings the standard deviation back to 1, whatever $d$ is.
+      3. A confuses variance with standard deviation. C and D divide by $\sqrt d$ once too often.
+      4. So the answer is **B**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements comparing a recurrent network with a transformer layer are true? Select all that apply.
+    options:
+      - 'In a transformer layer, any two positions are connected by a path of length 1'
+      - 'A transformer layer''s attention cost grows like $n^2d$ in the sequence length $n$'
+      - 'A transformer can be trained in parallel over all positions of a sequence; an RNN cannot'
+      - 'An RNN''s memory of the past when generating grows with the length of the text'
+      - 'A transformer has order built in, so it needs no positional information'
+    answer: [A, B, C]
+    solution: |
+      1. A: every query attends to every key directly; in an RNN positions $i$ and $j$ are $|i - j|$ steps apart. True.
+      2. B: the attention matrix is $n \times n$, and each entry costs $d$ multiplications. True.
+      3. C: all queries are computed with matrix products at once, while an RNN's step $t$ needs step $t - 1$. True.
+      4. D is reversed: the RNN keeps a **fixed-size** state; it is the transformer's KV cache that grows with $n$.
+      5. E is reversed too: self-attention ignores order, and positional encodings add it back.
+      6. So the answer is **A, B, C**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about queries, keys, values and masks are true? Select all that apply.
+    options:
+      - 'In self-attention, $Q$, $K$ and $V$ are all computed from the same sequence $X$'
+      - 'In cross-attention, the decoder''s queries attend to the encoder''s keys and values'
+      - 'A causal mask hides every key whose position is later than the query''s'
+      - 'A padding mask hides the future tokens of the sequence'
+    answer: [A, B, C]
+    solution: |
+      1. A: $Q = XW_Q$, $K = XW_K$, $V = XW_V$ with one input $X$. True.
+      2. B: this is Bahdanau's idea in its modern form, used in encoder-decoder transformers. True.
+      3. C: query $t$ may see keys $1..t$ only, so a language model cannot read the answer. True.
+      4. D is false: a padding mask hides the **padding** tokens added to make sequences in a batch equal length; hiding the future is the causal mask's job.
+      5. So the answer is **A, B, C**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A multi-head attention layer has model width $d = 512$ and $h = 8$ heads. What is each head's dimension, and by what number are its scores divided?
+    options:
+      - 'Head dimension 512; scores divided by $\sqrt{512} \approx 22.6$'
+      - 'Head dimension 64; scores divided by 64'
+      - 'Head dimension 4,096; scores divided by 8'
+      - 'Head dimension 64; scores divided by $\sqrt{64} = 8$'
+    answer: D
+    solution: |
+      1. Each head works in a subspace of size $d/h = 512/8 = 64$.
+      2. The scale uses the dimension of the vectors whose dot product forms the score, the head dimension: $\sqrt{64} = 8$.
+      3. A gives each head the full width; using $\sqrt{512}$ for a 64-dimensional head is one of the lesson's common mistakes (scores then start too small).
+      4. B divides by the dimension instead of its square root.
+      5. C multiplies instead of dividing.
+      6. So the answer is **D**.
+
+  - id: q086
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Using the lesson's estimate of about $12d^2$ parameters per transformer block (attention plus MLP, biases and layer norms ignored), roughly how many parameters does one block with $d = 768$ have?
+    options:
+      - 'About 2.4 million'
+      - 'About 4.7 million'
+      - 'About 7.1 million'
+      - 'About 9,216'
+    answer: C
+    solution: |
+      1. Attention: $W_Q, W_K, W_V, W_O$, each $d \times d$: $4d^2$.
+      2. MLP: $d \to 4d \to d$, two matrices of $4d^2$ each: $8d^2$.
+      3. Total $12d^2 = 12 \times 589{,}824 = 7{,}077{,}888 \approx 7.1$ million.
+      4. A counts only the attention part ($4d^2$). B counts only the MLP ($8d^2$). D is $12d$, forgetting to square.
+      5. So the answer is **C**.
+
+  - id: q087
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about positional information in transformers are true? Select all that apply.
+    options:
+      - 'Without positional information, "dog bites man" and "man bites dog" look the same to self-attention'
+      - 'The original transformer added fixed sinusoidal encodings to the input'
+      - 'Many models learn the positional encoding $P$ as a parameter instead'
+      - 'Rotary embeddings rotate queries and keys by position-dependent angles'
+      - 'Positional encodings are only needed when a causal mask is used'
+    answer: [A, B, C, D]
+    solution: |
+      1. A: self-attention is permutation equivariant, a model of sets, so word order is invisible without positions. True.
+      2. B: $P_{t,2i} = \sin(t/10000^{2i/d})$ and $P_{t,2i+1} = \cos(\dots)$, added to $X$. True.
+      3. C: learned position embeddings are common. True.
+      4. D: recent models use rotary embeddings, as the lesson mentions. True.
+      5. E is false: encoder-only models (unmasked) need positions just as much; the mask restricts which positions are seen, but does not tell attention which is which.
+      6. So the answer is **A, B, C, D**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A query $\mathbf{q} = (0, 2)$ attends over three items with keys $(1, 0)$, $(0, 1)$, $(1, 1)$ and scalar values $1, 2, 3$, using scores $\mathbf{q}^\top\mathbf{k}_i/\sqrt2$. What is the output, to two decimal places?
+    options:
+      - '$2.00$'
+      - '$2.40$'
+      - '$3.00$'
+      - '$2.34$'
+    answer: D
+    solution: |
+      1. Dot products: $0$, $2$, $2$. Scaled by $1/\sqrt2$: $s = (0, 1.414, 1.414)$.
+      2. Exponentials: $1, 4.113, 4.113$, sum $9.226$, so $\boldsymbol\alpha = (0.108, 0.446, 0.446)$.
+      3. Output: $0.108 \times 1 + 0.446 \times 2 + 0.446 \times 3 = 2.34$ (NumPy gives $2.337$).
+      4. A is the plain mean of the values, as if all weights were equal.
+      5. B forgets the $1/\sqrt2$ scale (weights $1, e^2, e^2$ normalised give $2.40$).
+      6. C takes the value of the last best-matching key only, a hard lookup.
+      7. So the answer is **D**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      This code applies a causal mask to the scores of one query two ways. What does it print?
+    code: |
+      import numpy as np
+
+      def softmax(s):
+          e = np.exp(s - s.max())
+          return e / e.sum()
+
+      s = np.array([1.0, 1.0, 5.0, 5.0])          # scores of query 2 against keys 1..4
+      future = np.array([False, False, True, True])
+      before = softmax(np.where(future, -np.inf, s))
+      after = softmax(s) * ~future
+      print(before.round(3), after.round(3), round(after.sum(), 3))
+    options:
+      - '`[0.5 0.5 0.  0. ] [0.5 0.5 0.  0. ] 1.0`'
+      - '`[0.5 0.5 0.  0. ] [0.009 0.009 0.    0.   ] 0.018`'
+      - '`[0.009 0.009 0.    0.   ] [0.5 0.5 0.  0. ] 1.0`'
+      - '`[0.25 0.25 0.25 0.25] [0.5 0.5 0.  0. ] 1.0`'
+    answer: B
+    solution: |
+      1. `before`: the future scores become $-\infty$, whose exponentials are exactly 0. The two visible scores are equal, so each gets weight $0.5$: `[0.5, 0.5, 0, 0]`.
+      2. `after`: the softmax of the full row is $e^{1}, e^{1}, e^{5}, e^{5}$ normalised; $e^1/(2e^1 + 2e^5) = 0.0089$. Zeroing the last two leaves `[0.009, 0.009, 0, 0]`.
+      3. That row sums to $0.018$, not 1, and the future scores still controlled the normaliser. This is the lesson's warning: mask the **scores** before the softmax.
+      4. A pretends the two orders agree. C swaps the two results. D ignores the mask entirely in `before`.
+      5. So the answer is **B**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      In the lesson's `mha` function, $X$ has shape $(n, d) = (10, 64)$ and there are $h = 4$ heads. Which shapes are correct? Select all that apply.
+    options:
+      - 'After `split`, $Q$ has shape $(4, 10, 16)$'
+      - 'The score array `S` has shape $(4, 10, 10)$'
+      - 'The score array `S` has shape $(4, 16, 16)$'
+      - 'The concatenated heads, before $W_O$, have shape $(10, 64)$'
+      - '$W_O$ has shape $(16, 64)$'
+    answer: [A, B, D]
+    solution: |
+      1. A: `split` reshapes $(10, 64)$ to $(10, 4, 16)$ and moves the head axis first: $(4, 10, 16)$, with head dimension $64/4 = 16$. True.
+      2. B: each head computes $QK^\top$ for 10 queries and 10 keys: $(4, 10, 10)$. True.
+      3. C confuses the attention matrix (positions by positions) with something over the feature axis. False.
+      4. D: the heads' outputs $(4, 10, 16)$ are moved back and reshaped to $(10, 64)$. True.
+      5. E is false: $W_O$ mixes the full concatenation, so it is $d \times d = 64 \times 64$.
+      6. So the answer is **A, B, D**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      With $d = 4$ and the sinusoidal encoding $P_{t,2i} = \sin(t/10000^{2i/d})$, $P_{t,2i+1} = \cos(t/10000^{2i/d})$, what is the encoding of position $t = 2$, rounded to three decimals?
+    options:
+      - '$(0.909, -0.416, 0.020, 1.000)$'
+      - '$(0.909, -0.416, 0.909, -0.416)$'
+      - '$(0.841, 0.540, 0.010, 1.000)$'
+      - '$(0.020, 1.000, 0.909, -0.416)$'
+    answer: A
+    solution: |
+      1. The pairs use $i = 0$ and $i = 1$, with frequencies $10000^{0} = 1$ and $10000^{2/4} = 100$.
+      2. Pair 0: $\sin 2 = 0.909$, $\cos 2 = -0.416$.
+      3. Pair 1: $\sin(2/100) = 0.020$, $\cos(0.02) = 1.000$ (to three decimals).
+      4. B forgets that the second pair has a lower frequency. C is position $t = 1$. D puts the slow pair first.
+      5. So the answer is **A**.
+
+  - id: q092
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A row of attention weights is $\mathbf{a} = \operatorname{softmax}(\mathbf{s}) = (0.5, 0.3, 0.2)$, and the gradient arriving at the weights is $\bar{\mathbf{a}} = (1, 0, 0)$. Using $\bar s_j = a_j\big(\bar a_j - \sum_k\bar a_ka_k\big)$, what is $\bar{\mathbf{s}}$?
+    options:
+      - '$(0.5, 0, 0)$'
+      - '$(0.25, -0.15, -0.1)$'
+      - '$(1, 0, 0)$'
+      - '$(0.25, 0.15, 0.1)$'
+    answer: B
+    solution: |
+      1. $\sum_k\bar a_ka_k = 1 \times 0.5 + 0 + 0 = 0.5$.
+      2. $\bar s_1 = 0.5(1 - 0.5) = 0.25$; $\bar s_2 = 0.3(0 - 0.5) = -0.15$; $\bar s_3 = 0.2(0 - 0.5) = -0.1$.
+      3. Check: the entries sum to 0, as they must, because adding a constant to every score leaves the softmax unchanged.
+      4. A multiplies element by element and forgets the subtracted term. C passes the gradient straight through, as if softmax were the identity. D drops the minus signs; its entries do not sum to 0.
+      5. So the answer is **B**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Consider masked softmax over one row of scores, computed stably by subtracting the row maximum first. Which statements are true? Select all that apply.
+    options:
+      - 'If **every** entry of the row is masked with $-\infty$, the result is NaN'
+      - 'If every entry is masked with $-10^9$ instead, the result is a uniform row'
+      - 'Applying the softmax to the full row, zeroing the masked weights and then renormalising the row gives the same weights as masking the scores first'
+      - 'Masking with $-\infty$ makes the attention cost linear in the sequence length'
+    answer: [A, B, C]
+    solution: |
+      1. A: the maximum is $-\infty$, and $-\infty - (-\infty)$ is NaN, so every entry becomes NaN (NumPy confirms). True; this is why padding-only rows need care.
+      2. B: all entries equal $-10^9$, so after subtracting the maximum they are all 0, and the softmax is uniform. True.
+      3. C: after renormalising, weight $j$ is $e^{s_j}/\sum_{k\text{ visible}}e^{s_k}$, exactly the masked softmax (NumPy gives identical rows). True. The lesson's warning is about zeroing **without** renormalising, which leaves rows that do not sum to 1.
+      4. D is false: the full $n \times n$ score matrix is still formed; masking skips work only if an implementation exploits it, and the cost stays quadratic.
+      5. So the answer is **A, B, C**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      A decoder-only transformer generates text one token at a time with a **KV cache**. Which statements are true? Select all that apply.
+    options:
+      - 'At each new step only the newest token''s query, key and value are computed; earlier keys and values are reused from the cache'
+      - 'The cache''s memory grows linearly with the number of tokens generated'
+      - 'Each new token''s attention still looks at all earlier positions, so its cost grows with the length so far'
+      - 'With a cache, the model no longer needs a causal mask during training'
+    answer: [A, B, C]
+    solution: |
+      1. A: with a causal mask, earlier positions' keys and values do not change when a token is appended, so they can be stored and reused. True.
+      2. B: one key and one value vector per token, per head and per layer, are stored. True; the lesson's table notes the transformer's memory "grows with $n$".
+      3. C: the new query attends over every cached key, so step $t$ costs about $t\,d$ per head. True.
+      4. D is false: training processes whole sequences in parallel and still needs the causal mask so that position $t$ cannot see token $t + 1$. The cache is a generation-time trick.
+      5. So the answer is **A, B, C**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      One pair of sinusoidal dimensions holds $(\sin\omega t, \cos\omega t)$. Shifting the position by $k$ gives $(\sin\omega(t + k), \cos\omega(t + k))$. Which matrix $R$, multiplying the column vector $(\sin\omega t, \cos\omega t)^\top$, produces the shifted pair for every $t$?
+    options:
+      - '$\begin{pmatrix}\cos\omega k & -\sin\omega k\\ \sin\omega k & \cos\omega k\end{pmatrix}$'
+      - '$\begin{pmatrix}\cos\omega k & 0\\ 0 & \cos\omega k\end{pmatrix}$'
+      - 'No fixed matrix works, because the shift depends on $t$'
+      - '$\begin{pmatrix}\cos\omega k & \sin\omega k\\ -\sin\omega k & \cos\omega k\end{pmatrix}$'
+    answer: D
+    solution: |
+      1. Addition formulas: $\sin(a + b) = \sin a\cos b + \cos a\sin b$ and $\cos(a + b) = \cos a\cos b - \sin a\sin b$, with $a = \omega t$, $b = \omega k$.
+      2. First row: $(\cos\omega k, \sin\omega k)$ times $(\sin\omega t, \cos\omega t)$ gives the new sine. Second row: $(-\sin\omega k, \cos\omega k)$ gives the new cosine. That is option D (a NumPy check confirms it and rejects A).
+      3. The matrix depends only on $k$, not on $t$: a shift by $k$ is a fixed rotation of each pair, which is why the lesson says the network can learn to read relative position. So C is false.
+      4. A is the transpose, the rotation in the opposite direction, which shifts by $-k$. B ignores the mixing between sine and cosine.
+      5. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Deep learning in practice with PyTorch
+  # ------------------------------------------------------------------
+  - id: q096
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      What should a PyTorch classifier pass to `nn.CrossEntropyLoss` as its first argument?
+    options:
+      - 'The raw logits, because the loss applies log-softmax internally'
+      - 'The softmax probabilities'
+      - 'The sigmoid of each logit'
+      - 'The predicted class indices from `argmax`'
+    answer: A
+    solution: |
+      1. `nn.CrossEntropyLoss` fuses log-softmax and the negative log-likelihood, using the log-sum-exp trick, exactly like the fused softmax cross-entropy you wrote. It expects **logits** and integer labels.
+      2. B is the classic bug the lesson warns about: a softmax applied twice still trains, but badly.
+      3. C squashes each logit separately into $(0, 1)$; the loss then treats those numbers as logits, so the differences between classes can never exceed 1 and the model cannot express confident predictions. It trains poorly.
+      4. D gives integers with no gradient: `argmax` is not differentiable.
+      5. So the answer is **A**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Which order of the four calls in one iteration of a standard PyTorch training loop is correct?
+    options:
+      - '`loss.backward()`, `opt.zero_grad()`, forward pass, `opt.step()`'
+      - 'forward pass, `opt.step()`, `loss.backward()`, `opt.zero_grad()`'
+      - '`opt.zero_grad()`, forward pass, `opt.step()`, `loss.backward()`'
+      - '`opt.zero_grad()`, forward pass and loss, `loss.backward()`, `opt.step()`'
+    answer: D
+    solution: |
+      1. Gradients accumulate, so first clear the old ones: `opt.zero_grad()`.
+      2. Then compute the loss (forward), fill the gradients (`backward`), and finally use them (`step`).
+      3. A zeroes the gradients right after computing them, so `step` sees zeros.
+      4. B steps before any gradient for this batch exists.
+      5. C steps before `backward`, using the cleared gradients.
+      6. So the answer is **D**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about `model.train()` and `model.eval()` are true? Select all that apply.
+    options:
+      - '`model.eval()` turns dropout off'
+      - '`model.eval()` makes batch norm use its running statistics'
+      - '`model.eval()` stops PyTorch from recording the computational graph'
+      - '`model.train()` switches dropout back on for training'
+    answer: [A, B, D]
+    solution: |
+      1. A: in evaluation mode dropout does nothing. True.
+      2. B: batch norm switches from batch statistics to its running averages. True.
+      3. C is false: graph recording is controlled by `torch.no_grad()`, a separate switch; the lesson's loop uses both for evaluation.
+      4. D: after evaluating, the next epoch must call `model.train()` again. True.
+      5. So the answer is **A, B, D**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which habits keep a PyTorch training run from wasting memory or computation? Select all that apply.
+    options:
+      - 'Logging `loss.item()` rather than the tensor `loss`'
+      - 'Wrapping evaluation in `with torch.no_grad():`'
+      - 'Appending the loss tensor to a history list every step, so it can be plotted later'
+      - 'In truncated BPTT, carrying the hidden state across chunks with `h = h.detach()`'
+    answer: [A, B, D]
+    solution: |
+      1. A: `.item()` is a plain Python number; the tensor would drag its whole graph along. True.
+      2. B: no graph is recorded, which is faster and uses less memory. True.
+      3. C is the bug in the lesson's table: memory grows every step because each stored tensor keeps its graph alive.
+      4. D: detaching cuts the graph so the backward pass does not reach back through the whole history. True.
+      5. So the answer is **A, B, D**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Inverted dropout with $p = 0.5$ keeps a unit whose activation is 3.0. What value does the layer pass on during training, and what does it pass on for the same activation at test time?
+    options:
+      - '3.0 in training, 1.5 at test time'
+      - '6.0 in training, 3.0 at test time'
+      - '1.5 in training, 3.0 at test time'
+      - '6.0 in training, 6.0 at test time'
+    answer: B
+    solution: |
+      1. Inverted dropout divides each surviving activation by the keep probability $1 - p = 0.5$: $3.0/0.5 = 6.0$. This keeps the **expected** activation at 3.0.
+      2. At test time the layer does nothing, so it passes 3.0.
+      3. A is the older convention that scales at test time instead; it is not what inverted dropout does.
+      4. C multiplies by the keep probability instead of dividing.
+      5. D rescales at test time too, the double-scaling mistake in the lesson's list.
+      6. So the answer is **B**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about regularisation in deep learning are true? Select all that apply.
+    options:
+      - 'Data augmentation should be applied to the training set only'
+      - 'Early stopping keeps the weights with the best validation score and stops after a number of epochs without improvement'
+      - 'Label smoothing trains against targets that put a little probability on every class, which discourages overconfident logits'
+      - 'Regularise first, before checking that the model can overfit the training set'
+    answer: [A, B, C]
+    solution: |
+      1. A: augmenting the validation set makes its scores noisy and pessimistic (a bug in the lesson's table). True.
+      2. B: the waiting period is the **patience**. True.
+      3. C: the true class gets $1 - \varepsilon + \varepsilon/K$ and every other class $\varepsilon/K$. True.
+      4. D is backwards: the recipe says get the training loss down first; regularising a model that cannot fit makes things worse.
+      5. So the answer is **A, B, C**.
+
+  - id: q102
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about 16-bit training are true? Select all that apply.
+    options:
+      - 'A gradient of $10^{-8}$ stored in `float16` becomes exactly 0'
+      - 'Multiplying the loss by 1024 before `backward()` turns that gradient into about $1.0 \times 10^{-5}$, which `float16` can store as a non-zero number'
+      - 'After a loss-scaled backward pass, the gradients must be divided by the same factor before the update'
+      - '`bfloat16` has a much smaller range than `float16`, so it needs more loss scaling'
+    answer: [A, B, C]
+    solution: |
+      1. A: `float16`'s smallest normal number is about $6.1 \times 10^{-5}$ and its smallest subnormal about $6 \times 10^{-8}$; $10^{-8}$ rounds to 0 (NumPy's `np.float16(1e-8)` is `0.0`). True.
+      2. B: $1024 \times 10^{-8} \approx 1.02 \times 10^{-5}$; `np.float16` stores it as `1.025e-05`, non-zero (as a subnormal). True.
+      3. C: otherwise every update would be 1024 times too large. True; dynamic loss scaling also lowers the factor when gradients overflow.
+      4. D is reversed: `bfloat16` has the range of `float32` and usually needs no scaling; `float16` tops out at 65,504.
+      5. So the answer is **A, B, C**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      A parameter $\theta = 1$ takes its **first** AdamW step with gradient $g = 0.5$, learning rate $\eta = 0.01$ and weight decay $\lambda = 0.1$ ($\epsilon$ ignored). Using $\theta \leftarrow \theta - \eta\big(\hat m/\sqrt{\hat v} + \lambda\theta\big)$, what is $\theta$ afterwards?
+    options:
+      - '$0.990$'
+      - '$0.994$'
+      - '$0.989$'
+      - '$0.995$'
+    answer: C
+    solution: |
+      1. On the first step Adam's bias-corrected ratio is $\hat m/\sqrt{\hat v} = g/|g| = 1$.
+      2. AdamW adds the decay separately: $\theta = 1 - 0.01(1 + 0.1 \times 1) = 1 - 0.011 = 0.989$.
+      3. A is Adam with an L2 term folded into the gradient: the gradient becomes $0.5 + 0.1 = 0.6$, but the first-step ratio is still exactly 1, so the decay disappears and $\theta = 0.99$.
+      4. B is SGD with L2: $1 - 0.01 \times 0.6$.
+      5. D is plain SGD without decay: $1 - 0.01 \times 0.5$.
+      6. So the answer is **C**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      A batch of 64 does not fit in memory, so you accumulate gradients over 4 micro-batches of 16, where each micro-batch loss is a **mean** over its 16 examples, and call `opt.step()` once. Which statements are true? Select all that apply.
+    options:
+      - 'Dividing each micro-batch loss by 4 before `backward()` gives the same gradient as the mean loss over all 64 examples'
+      - '`opt.zero_grad()` should be called once before the 4 micro-batches, not before each of them'
+      - 'Calling `backward()` on each micro-batch loss without dividing gives a gradient 4 times too large'
+      - 'Gradient accumulation makes batch norm see batches of 64'
+    answer: [A, B, C]
+    solution: |
+      1. A: the mean over 64 equals the average of the 4 micro-batch means; since gradients add up across `backward()` calls, dividing each by 4 gives exactly that average. True.
+      2. B: zeroing inside the loop would throw away the earlier micro-batches' gradients. True.
+      3. C: four unscaled means add to 4 times the overall mean, so the step would be 4 times too large. True.
+      4. D is false: batch norm computes its statistics inside each forward pass, so it still sees batches of 16. Accumulation matches the large batch's gradient only for layers that do not mix examples.
+      5. So the answer is **A, B, C**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      Which pairings of PyTorch bug and symptom are correct? Select all that apply.
+    options:
+      - 'Forgetting `model.eval()` before testing a model with dropout or batch norm: test accuracy changes between runs or with batch size'
+      - '`history.append(loss)` every step: memory grows steadily'
+      - 'Target of shape `(N, 1)` with an output of shape `(N,)` in `nn.MSELoss`: the difference silently broadcasts to `(N, N)`'
+      - 'Applying a softmax before `nn.CrossEntropyLoss`: an immediate runtime error'
+      - 'Forgetting `opt.zero_grad()`: gradients build up across steps and training becomes erratic'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: dropout stays random and batch norm uses batch statistics, so test predictions vary. Correct.
+      2. B: each stored tensor keeps its graph alive. Correct.
+      3. C: broadcasting a column of shape `(N, 1)` against a row of shape `(N,)` gives `(N, N)` (NumPy shows `(4, 4)` for $N = 4$); the loss then compares every prediction with every target. Correct.
+      4. D is wrong: nothing crashes; the model trains slowly and plateaus. That silence is what makes it dangerous.
+      5. E: gradients accumulate by design, so without zeroing each step adds the previous ones. Correct.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      What does this inverted-dropout code print?
+    code: |
+      import numpy as np
+
+      h = np.array([1.0, 2.0, 3.0, 4.0])
+      mask = np.array([1, 0, 1, 1])
+      p = 0.25
+      train_out = h * mask / (1 - p)
+      print(train_out.round(3), train_out.mean().round(3), h.mean())
+    options:
+      - '`[1.333 0.    4.    5.333] 2.667 2.5`'
+      - '`[1. 0. 3. 4.] 2.0 2.5`'
+      - '`[4. 0. 12. 16.] 8.0 2.5`'
+      - '`[1.333 2.667 4.    5.333] 3.333 2.5`'
+    answer: A
+    solution: |
+      1. `h * mask` zeroes the second unit: `[1, 0, 3, 4]`.
+      2. Dividing by $1 - p = 0.75$ gives `[1.333, 0, 4, 5.333]`.
+      3. Its mean is $10.667/4 = 2.667$; `h.mean()` is $2.5$. For this one mask the means differ, but **on average** over random masks (each unit kept with probability 0.75) the rescaling makes the expected output equal `h`.
+      4. B forgets the division. C divides by $p$ instead of $1 - p$. D rescales without applying the mask.
+      5. So the answer is **A**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      A weight $\theta = 1$ has a long history of large gradients, so Adam's $\sqrt{\hat v} \approx 100$. With $\eta = 10^{-3}$ and $\lambda = 10^{-2}$, compare the shrinkage per step caused by the decay term under (a) `Adam` with an L2 penalty added to the gradient and (b) `AdamW`.
+    options:
+      - 'About $10^{-7}$ under Adam with L2, and $10^{-5}$ under AdamW'
+      - 'About $10^{-5}$ under both, because they implement the same algorithm'
+      - 'About $10^{-5}$ under Adam with L2, and $10^{-7}$ under AdamW'
+      - 'About $10^{-3}$ under both, because Adam''s steps have size $\eta$'
+    answer: A
+    solution: |
+      1. Adam with L2 adds $\lambda\theta = 0.01$ to the gradient, and that term is divided by $\sqrt{\hat v} \approx 100$ like the rest: its share of the step is about $\eta\lambda\theta/\sqrt{\hat v} = 10^{-3} \times 10^{-2}/100 = 10^{-7}$.
+      2. AdamW subtracts $\eta\lambda\theta = 10^{-5}$ directly, whatever the gradient history.
+      3. So a weight with large gradients is decayed 100 times less under Adam with L2: the reason AdamW decouples the decay.
+      4. B is the misconception in the lesson's common mistakes: `Adam(weight_decay=...)` and `AdamW` are different algorithms. C swaps the two. D confuses the whole step with the decay term.
+      5. So the answer is **A**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      With label smoothing $\varepsilon = 0.3$ over $K = 3$ classes, the target puts $1 - \varepsilon + \varepsilon/K$ on the true class and $\varepsilon/K$ on each other class. For logits $\mathbf{z} = (2, 0, 0)$ and true class 0, what is the smoothed cross-entropy $-\sum_k T_k\log\operatorname{softmax}(\mathbf{z})_k$, to two decimals?
+    options:
+      - '$0.24$'
+      - '$0.84$'
+      - '$0.64$'
+      - '$0.62$'
+    answer: C
+    solution: |
+      1. Targets: $T = (1 - 0.3 + 0.1,\ 0.1,\ 0.1) = (0.8, 0.1, 0.1)$.
+      2. Log-softmax: $\operatorname{logsumexp}(\mathbf{z}) = \log(e^2 + 2) = 2.2395$, so $\log\mathbf{p} = (-0.2395, -2.2395, -2.2395)$.
+      3. Loss: $0.8 \times 0.2395 + 0.1 \times 2.2395 + 0.1 \times 2.2395 = 0.1916 + 0.4479 = 0.6395 \approx 0.64$.
+      4. A is the ordinary cross-entropy with a hard target, $0.2395$.
+      5. B uses targets $(0.7, 0.15, 0.15)$, putting all of $\varepsilon$ on the wrong classes, which gives $0.84$.
+      6. D uses $(0.7, 0.1, 0.1)$, forgetting the $\varepsilon/K$ on the true class, so the targets sum to only $0.9$: $0.7 \times 0.2395 + 0.2 \times 2.2395 = 0.62$.
+      7. So the answer is **C**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      What does this early-stopping loop print?
+    code: |
+      val = [0.90, 0.70, 0.62, 0.64, 0.61, 0.63, 0.65, 0.66, 0.60]
+      best, best_epoch, waited, patience = float("inf"), None, 0, 3
+      for epoch, loss in enumerate(val, start=1):
+          if loss < best:
+              best, best_epoch, waited = loss, epoch, 0
+          else:
+              waited += 1
+              if waited == patience:
+                  print("stop after epoch", epoch, "restore epoch", best_epoch, "loss", best)
+                  break
+    options:
+      - '`stop after epoch 6 restore epoch 3 loss 0.62`'
+      - '`stop after epoch 9 restore epoch 9 loss 0.6`'
+      - '`stop after epoch 7 restore epoch 5 loss 0.61`'
+      - '`stop after epoch 8 restore epoch 5 loss 0.61`'
+    answer: D
+    solution: |
+      1. Epochs 1 to 3 improve each time: best $0.62$ at epoch 3, `waited = 0`.
+      2. Epoch 4 ($0.64$): no improvement, `waited = 1`.
+      3. Epoch 5 ($0.61$): improvement, best $0.61$ at epoch 5, `waited` resets to 0.
+      4. Epochs 6, 7, 8 ($0.63, 0.65, 0.66$): no improvement, `waited` becomes 1, 2, 3; at 3 the loop prints and stops after epoch 8.
+      5. Output: `stop after epoch 8 restore epoch 5 loss 0.61`. The better value at epoch 9 is never seen: patience is a trade-off.
+      6. A treats epoch 5 as not improving, so it counts epochs 4, 5 and 6 and keeps epoch 3. B ignores the patience. C stops after only two non-improving epochs, a patience of 2.
+      7. So the answer is **D**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      You load a pretrained ResNet-18, freeze every parameter, and replace its final layer with `nn.Linear(model.fc.in_features, 5)`, where `in_features` is 512. How many parameters will the optimiser actually train?
+    options:
+      - '2,560'
+      - '2,565'
+      - 'About 11.7 million, the whole network'
+      - '517'
+    answer: B
+    solution: |
+      1. Setting `requires_grad = False` on the backbone freezes it; only the new head is trainable (**linear probing**).
+      2. The head is a $512 \to 5$ linear layer: $512 \times 5 = 2{,}560$ weights plus 5 biases, $2{,}565$ parameters.
+      3. A forgets the biases. C counts the frozen backbone, which receives no gradient. D adds the sizes instead of multiplying them.
+      4. So the answer is **B**.

@@ -1,0 +1,2494 @@
+module: se-370
+questions:
+  # ---------------- Lesson 1: Design patterns ----------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: "Each pattern in the Gang of Four catalogue is described by four parts. Which of these is **not** one of them?"
+    options:
+      - "Name"
+      - "Consequences"
+      - "Implementation language"
+      - "Problem"
+    answer: C
+    solution: |
+      1. The lesson lists the four parts of every GoF pattern: **name** (what we call it), **problem** (when it applies and which forces pull against each other), **solution** (the shape of the classes, objects or functions) and **consequences** (what it costs and what it buys).
+      2. A, "Name", is one of the four: it lets a team talk about a whole design in one word. So A is not the answer.
+      3. B, "Consequences", is one of the four, and the lesson stresses it: a pattern always adds cost. So B is not the answer.
+      4. D, "Problem", is one of the four: without the problem, the pattern has no reason to exist. So D is not the answer.
+      5. C, "Implementation language", is not a part. A pattern is a *design* you adapt to any language; the book used C++ and Smalltalk only for its examples, and the lesson shows the same patterns in Python.
+      6. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which of these are **structural** patterns in the GoF classification? Select all that apply."
+    options:
+      - "Adapter"
+      - "Strategy"
+      - "Decorator"
+      - "Singleton"
+      - "Facade"
+    answer: [A, C, E]
+    solution: |
+      1. The GoF families are: **creational** (how objects are made), **structural** (how objects are composed) and **behavioural** (how objects share work).
+      2. A, Adapter: wraps an object to give it a different interface, a question of composition. Structural. Correct.
+      3. B, Strategy: interchangeable algorithms behind one interface, a question of how work is shared. Behavioural, so wrong.
+      4. C, Decorator: wraps an object to add behaviour while keeping its interface. Structural. Correct.
+      5. D, Singleton: controls how many instances are *created*. Creational, so wrong.
+      6. E, Facade: a simple interface composed over a complicated subsystem. Structural. Correct.
+      7. So the answer is **A, C and E**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: "Peter Norvig observed that in languages with first-class functions many GoF patterns become simpler or disappear into the language. Which Python feature does the lesson identify as *being* the Iterator pattern?"
+    options:
+      - "The `@functools.cache` decorator"
+      - "The `key=` argument of `sorted`"
+      - "The `for` loop"
+      - "The `dataclass` decorator"
+    answer: C
+    solution: |
+      1. The Iterator pattern lets client code walk through the elements of a collection without knowing how the collection is stored.
+      2. Python builds this in: any object with `__iter__` works in a `for` loop, and the loop drives the iteration. The lesson says "Python's `for` loop *is* the Iterator pattern": **C**.
+      3. A is wrong: the lesson names `@functools.cache` as a ready-made **Decorator** (it wraps a function and adds caching, same interface).
+      4. B is wrong: `key=` in `sorted` is a **Strategy**, a function passed in to vary one step of the algorithm.
+      5. D is wrong: `dataclass` generates methods for a class; the lesson does not tie it to any pattern.
+      6. So the answer is **C**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: "In the lesson's Strategy example, adding a new pricing rule means writing one new class, and `checkout` is not edited at all. Which design principle does this illustrate?"
+    options:
+      - "The open/closed principle: open for extension, closed for modification"
+      - "The Liskov substitution principle: subclasses must be usable wherever their base class is"
+      - "Don't repeat yourself: every fact has one home"
+      - "You aren't gonna need it: do not build for imagined futures"
+    answer: A
+    solution: |
+      1. `checkout(order, pricing)` calls `pricing.total(order)` and never asks *which* pricing it has.
+      2. So new behaviour arrives by **adding** code (a new strategy class) without **modifying** the existing context. The lesson names this the **open/closed principle**: **A**.
+      3. B is wrong: Liskov substitution is about subclasses honouring their base class's contract; the strategies here are not subclasses of one another (they only share a `Protocol`), and the point of the example is extension without editing.
+      4. C is wrong: DRY is about duplicated knowledge. It is related (the old `if` chains repeated the list of kinds), but the property described, "new rule = new class, nothing else changes", is open/closed.
+      5. D is wrong: YAGNI argues *against* adding structure early; it is the reason not to introduce Strategy before the variants exist.
+      6. So the answer is **A**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: "Your code expects `charge(amount_in_riyals)`. A vendor library offers only `make_payment(halalas, currency_code)` returning a status dictionary. You write a class with a `charge` method that converts the amount, calls the vendor and checks the status. Which pattern is that class?"
+    options:
+      - "Decorator"
+      - "Adapter"
+      - "Observer"
+      - "Command"
+    answer: B
+    solution: |
+      1. The class converts the interface the vendor *has* (`make_payment` in halalas, a dict back) into the interface the client *expects* (`charge` in riyals, a receipt id back).
+      2. Changing one interface into another is exactly the **Adapter** pattern: **B**. It is also the one place that knows about halalas, so changing vendor means writing a new adapter only.
+      3. A is wrong: a Decorator **keeps** the same interface and adds behaviour (caching, logging). The lesson's rule: if your "decorator" has different method names, it is an adapter.
+      4. C is wrong: Observer is about notifying a list of subscribers when an event happens.
+      5. D is wrong: Command turns a request into an object that can be queued or undone; nothing here is queued or undone.
+      6. So the answer is **B**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Why does the lesson say the Singleton pattern has a bad name? Select all that apply."
+    options:
+      - "It is a global variable in disguise, so dependencies become hidden"
+      - "Tests can interfere with each other through its shared state"
+      - "It cannot be written in Python at all"
+      - "\"Exactly one instance\" often stops being true, for example two databases or one per test"
+    answer: [A, B, D]
+    solution: |
+      1. Singleton guarantees one instance with a global access point. The lesson lists its problems in the aside "Why the Singleton has a bad name".
+      2. A: any code can reach the instance without receiving it, so you cannot see from a function's parameters what it depends on. Correct.
+      3. B: state left in the single shared object by one test leaks into the next, making tests order-dependent. Correct.
+      4. C is false: it can be written in Python; the lesson even notes that a Python **module** already behaves as a single instance. The advice is to create one shared object at start-up and *inject* it, not that the pattern is impossible.
+      5. D: requirements change, and "one database" becomes two, or each test wants its own. Correct.
+      6. So the answer is **A, B and D**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: "What is **dependency injection**, as the lesson defines it?"
+    options:
+      - "A class constructs its own collaborators inside its constructor, so callers need not know about them"
+      - "A security attack in which a malicious package replaces a dependency"
+      - "A class receives its collaborators from outside, usually as constructor arguments, instead of constructing them"
+      - "A registry that creates objects by looking up a name in a dictionary"
+    answer: C
+    solution: |
+      1. The lesson calls dependency injection "the simplest creational technique of all": instead of constructing its collaborators, a class or function **receives** them, usually as arguments: **C**.
+      2. This is what lets a test pass a fake (an in-memory store, a list-based notifier) instead of the real database or mail server.
+      3. A describes the opposite, the situation injection removes; the lesson's symptom table lists "constructors calling `new` on concrete collaborators, untestable" as the problem injection solves.
+      4. B confuses the name with supply-chain attacks (lesson 6); it is not a design technique.
+      5. D describes a **Registry**, a kind of factory; a registry may be used together with injection but is not the same thing.
+      6. So the answer is **C**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "What does this program print?"
+    code: |
+      def percentage(pct):
+          return lambda subtotal: round(subtotal * (1 - pct / 100), 2)
+
+      def checkout(subtotal, pricing=lambda s: s):
+          return pricing(subtotal)
+
+      rules = [percentage(p) for p in (10, 50)]
+      print(checkout(80), [checkout(80, r) for r in rules])
+    options:
+      - "`80 [40.0, 40.0]`"
+      - "`80 [72.0, 40.0]`"
+      - "`80.0 [72.0, 40.0]`"
+      - "`80 [8.0, 40.0]`"
+    answer: B
+    solution: |
+      1. `percentage(pct)` is a strategy **factory**: it returns a closure that remembers the value of its own parameter `pct`.
+      2. The list comprehension calls `percentage(10)` and then `percentage(50)`. Each call has its own `pct`, so the two closures remember 10 and 50.
+      3. `checkout(80)` uses the default strategy `lambda s: s`, which returns `80` unchanged, an `int`, printed as `80`.
+      4. `checkout(80, rules[0])`: `round(80 * (1 - 10/100), 2) = round(80 * 0.9, 2) = 72.0`.
+      5. `checkout(80, rules[1])`: `round(80 * (1 - 50/100), 2) = round(40.0, 2) = 40.0`.
+      6. Output: `80 [72.0, 40.0]`, option **B**. Running the code confirms it.
+      7. A is the famous late-binding trap, and it would happen if you wrote `[lambda s: ... p ... for p in (10, 50)]` directly: every lambda would read the loop variable `p` after the loop ended (50). Passing `p` as an argument to `percentage` gives each closure its own variable, so the trap does not apply.
+      8. C is wrong because the default strategy returns its argument untouched; no arithmetic turns `80` into `80.0`.
+      9. D computes the discount (10% of 80 = 8) instead of the price after the discount.
+      10. So the answer is **B**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "A hand-written event loop lets a handler unsubscribe itself. What does this program print?"
+    code: |
+      handlers = []
+      def a():
+          print("a"); handlers.remove(a)
+      def b():
+          print("b")
+      def c():
+          print("c")
+
+      handlers += [a, b, c]
+      for h in handlers:
+          h()
+    options:
+      - "`a`, `b`, `c` (three lines)"
+      - "`a` only"
+      - "`a`, `c` (two lines)"
+      - "A `RuntimeError` because the list changed during iteration"
+    answer: C
+    solution: |
+      1. A `for` loop over a list keeps an internal index: it fetches `handlers[0]`, then `handlers[1]`, and so on, re-reading the list each time.
+      2. Index 0: `h` is `a`. It prints `a` and removes itself, so the list becomes `[b, c]`.
+      3. Index 1: the loop now reads `handlers[1]`, which is `c` (`b` slid down to index 0). It prints `c`.
+      4. Index 2: the list has only 2 elements, so the loop ends. `b` never runs.
+      5. Output: `a` then `c`, option **C**. Running the code confirms it.
+      6. A is what you get if you iterate over a **copy**, `for h in list(handlers):`, which is exactly why the lesson's `EventBus.publish` copies the list ("handlers may unsubscribe").
+      7. B is wrong: the loop continues after `a`; only `b` is skipped.
+      8. D is wrong: Python raises `RuntimeError` for a *dictionary* or *set* that changes size during iteration, not for a list. Lists fail silently, which makes this bug worse.
+      9. So the answer is **C**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "Using the lesson's `SlowWeather`, `Cached` and `Logged` classes, the decorators are stacked the *other* way round: `weather = Cached(Logged(source, log))`. After the loop, what are `source.calls` and `len(log)`?"
+    code: |
+      source, log = SlowWeather(), []
+      weather = Cached(Logged(source, log))     # caching outside, logging inside
+      for city in ["Riyadh", "Dublin", "Riyadh", "Riyadh", "Dublin"]:
+          weather.temperature(city)
+      print(source.calls, len(log))
+    options:
+      - "`2 5`"
+      - "`5 5`"
+      - "`2 2`"
+      - "`5 2`"
+    answer: C
+    solution: |
+      1. Each call goes to the **outermost** wrapper first. Here that is `Cached`; only on a cache miss does it call its inner object, `Logged`, which calls `source` and appends a log line.
+      2. Call 1, "Riyadh": cache miss. `Logged` runs: `source.calls = 1`, log has 1 line. Cache stores Riyadh.
+      3. Call 2, "Dublin": cache miss. `source.calls = 2`, log has 2 lines.
+      4. Calls 3, 4 and 5 ("Riyadh", "Riyadh", "Dublin") are cache hits: `Cached` returns the stored value and never calls `Logged`.
+      5. So `source.calls = 2` and `len(log) = 2`: `2 2`, option **C**. Running the code confirms it.
+      6. A, `2 5`, is the lesson's original order `Logged(Cached(source))`: logging outside sees *every* request (5 lines), while caching inside still limits real calls to 2.
+      7. B and D would need the cache to be bypassed; with `Cached` outermost, repeated cities never reach the source.
+      8. The general point: decorators stack, and the order decides what each layer sees.
+      9. So the answer is **C**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: "Consider this registry. Which statements are true? Select all that apply."
+    code: |
+      SENDERS = {}
+      def register(name):
+          def deco(cls):
+              if name in SENDERS:
+                  raise ValueError(f"duplicate {name!r}")
+              SENDERS[name] = cls
+              return cls
+          return deco
+
+      @register("sms")
+      class Sms:
+          pass
+
+      print(Sms.__name__, list(SENDERS))
+    options:
+      - "It prints `Sms ['sms']`"
+      - "`SENDERS[\"sms\"]` holds an instance of `Sms`, created when the class is defined"
+      - "If `deco` forgot the line `return cls`, the name `Sms` would be bound to `None`"
+      - "Defining a second class with `@register(\"sms\")` raises `ValueError` as soon as that class definition runs"
+    answer: [A, C, D]
+    solution: |
+      1. `@register("sms")` first calls `register("sms")`, which returns `deco`; then Python calls `deco(Sms)` and binds the name `Sms` to whatever `deco` returns.
+      2. A: `deco` stores the class under `"sms"` and returns it unchanged, so `Sms.__name__` is `"Sms"` and `list(SENDERS)` is `['sms']`. The program prints `Sms ['sms']`. True.
+      3. B: the dictionary stores `cls`, the **class** itself, not `cls()`. (The lesson's notification refactoring used `CHANNELS[name] = cls()`, which does store an instance, but this code does not.) False.
+      4. C: a decorator's return value *replaces* the decorated name. Without `return cls`, `deco` returns `None`, so `Sms` becomes `None`. Running a version without the return confirms that the name is bound to `None`. True.
+      5. D: the duplicate check runs inside `deco`, and `deco` runs at the moment the decorated class statement is executed, normally at import time. A second `@register("sms")` raises `ValueError: duplicate 'sms'` right then. True, and useful: plug-in name clashes are caught at start-up rather than on the first request.
+      6. So the answer is **A, C and D**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "Using the lesson's `TRANSITIONS` table and `Order` class (which raises `ValueError` for a disallowed event and leaves the state unchanged), what does this print?"
+    code: |
+      o = Order()
+      skipped = []
+      for e in ["pay", "cancel", "ship", "refund", "deliver"]:
+          try:
+              o.handle(e)
+          except ValueError:
+              skipped.append(e)
+      print(" -> ".join(o.history), skipped)
+    options:
+      - "`created -> paid -> cancelled ['ship', 'refund', 'deliver']`"
+      - "`created -> paid -> shipped -> refunded ['deliver']`"
+      - "`created -> paid -> shipped -> delivered []`"
+      - "`created -> paid -> shipped -> delivered ['cancel', 'refund']`"
+    answer: D
+    solution: |
+      1. The table: `created` allows `pay`, `cancel`; `paid` allows `ship`, `refund`; `shipped` allows `deliver`; the final states allow nothing.
+      2. `pay` in `created`: allowed, state becomes `paid`; history `created, paid`.
+      3. `cancel` in `paid`: `paid` allows only `ship` and `refund`, so `ValueError`; state stays `paid`; `skipped = ['cancel']`.
+      4. `ship` in `paid`: allowed, state `shipped`.
+      5. `refund` in `shipped`: `shipped` allows only `deliver`, so `ValueError`; `skipped = ['cancel', 'refund']`.
+      6. `deliver` in `shipped`: allowed, state `delivered`.
+      7. Output: `created -> paid -> shipped -> delivered ['cancel', 'refund']`, option **D**. Running the code confirms it.
+      8. A assumes `cancel` is allowed after payment; the table only allows it from `created`.
+      9. B assumes `refund` is allowed after shipping; it is only allowed from `paid`.
+      10. C forgets that refused events are recorded in `skipped`.
+      11. So the answer is **D**.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "Using the lesson's `Insert` command and `Editor` class, what happens at the last line?"
+    code: |
+      ed = Editor()
+      ed.run(Insert(0, "abc"))
+      ed.run(Insert(3, "def"))
+      ed.undo()
+      ed.run(Insert(0, "X"))
+      ed.redo()
+    options:
+      - "The document becomes `'Xabcdef'`, because redo re-applies the undone insert"
+      - "The document becomes `'abcdef'`, because redo discards the newest edit"
+      - "`IndexError: pop from empty list`, because `run` cleared the redo stack; the document stays `'Xabc'`"
+      - "Nothing happens: redo with nothing to redo is silently ignored"
+    answer: C
+    solution: |
+      1. `run(Insert(0, "abc"))`: doc `'abc'`; undo stack `[I1]`; redo stack cleared.
+      2. `run(Insert(3, "def"))`: doc `'abcdef'`; undo stack `[I1, I2]`.
+      3. `undo()`: pops `I2`, removes 3 characters at position 3: doc `'abc'`; redo stack `[I2]`.
+      4. `run(Insert(0, "X"))`: doc `'Xabc'`; undo stack `[I1, I3]`; and `run` **clears the redo stack**, so it is now `[]`.
+      5. `redo()`: `self.redo_stack.pop()` on an empty list raises `IndexError: pop from empty list` before the document is touched, so it stays `'Xabc'`: **C**. Running the code confirms it.
+      6. A is what would happen if `run` did not clear the redo stack, and it would be wrong: `I2` was recorded at position 3 of `'abc'`, but the document has changed, so replaying old "future" edits after a new edit can corrupt the text. That is why the lesson clears it.
+      7. B invents a behaviour redo does not have.
+      8. D is wrong for this `Editor`: it has no check. (The exercise's `History` raises `IndexError` deliberately, with a clear message.)
+      9. So the answer is **C**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: single
+    q: "Using the lesson's `Deposit`, `Withdraw` and `Macro` commands (a macro undoes its completed steps in reverse order and re-raises if one fails), what happens here?"
+    code: |
+      acc = {"balance": 100}
+      Macro([Deposit(50), Withdraw(120), Withdraw(100), Deposit(10)]).do(acc)
+    options:
+      - "`ValueError` is raised and the balance is 30"
+      - "`ValueError` is raised and the balance is 100"
+      - "No error: the failed withdrawal is skipped and the balance is 40"
+      - "`ValueError` is raised and the balance is 150"
+    answer: B
+    solution: |
+      1. `Deposit(50)`: balance 100 → 150; `done = [D50]`.
+      2. `Withdraw(120)`: 150 ≥ 120, so balance → 30; `done = [D50, W120]`.
+      3. `Withdraw(100)`: 30 < 100, so it raises `ValueError("insufficient funds")` and changes nothing.
+      4. The macro's `except` undoes `done` in **reverse**: `W120.undo` gives 30 + 120 = 150, then `D50.undo` gives 150 − 50 = 100. Then it re-raises.
+      5. `Deposit(10)` never runs. Final: `ValueError` and balance 100, the starting value: **B**. Running the code confirms it.
+      6. A stops after the failure without compensating; the account would be left half-changed, which is exactly what a macro must prevent.
+      7. C describes "skip and continue", but the macro is all-or-nothing and re-raises.
+      8. D undoes only the withdrawal and forgets the deposit.
+      9. This compensating behaviour is a tiny transaction; at the scale of services the same idea is the saga pattern.
+      10. So the answer is **B**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: multi
+    q: "The lesson pairs code symptoms with the pattern that usually helps. Which pairings are right? Select all that apply."
+    options:
+      - "`status` checks scattered everywhere and illegal transitions possible → State / transition table"
+      - "A third-party interface does not match yours → Decorator"
+      - "Caching, logging or retries tangled into business logic → Decorator"
+      - "Actions must be undone, queued, logged or replayed → Command"
+      - "One event must trigger a growing list of reactions → Strategy"
+    answer: [A, C, D]
+    solution: |
+      1. A: a transition table puts every legal move in one place, replacing scattered `if self.status == ...` checks. Right.
+      2. B: a mismatched interface calls for an **Adapter**, which changes the interface. A Decorator keeps the interface the same, so it cannot fix a mismatch. Wrong.
+      3. C: cross-cutting behaviour wrapped around an unchanged interface is exactly what Decorator is for, and such wrappers stack. Right.
+      4. D: turning each action into an object with `do`/`undo` is the Command pattern, the basis of undo stacks and migration tools. Right.
+      5. E: a growing list of reactions to one event is **Observer** (or an event bus). Strategy chooses *one* of several interchangeable algorithms. Wrong.
+      6. So the answer is **A, C and D**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: single
+    q: "A colleague's pull request adds `PricingStrategy`, `PricingStrategyFactory` and `PricingStrategyRegistry`, with one strategy, `RegularPricing`, \"in case we need more later\". What does the lesson advise?"
+    options:
+      - "Approve it: introducing patterns early is cheaper than refactoring later"
+      - "Replace the classes with a Singleton so there is only one pricing object"
+      - "Ask for the direct code now, and refactor towards Strategy, under tests, when a second or third variant actually arrives"
+      - "Approve it, but ask for an Observer so other modules are told when the price changes"
+    answer: C
+    solution: |
+      1. Three new types for one behaviour is the se-270 smell of **speculative generality**: indirection that every reader pays for today, for a benefit that may never come.
+      2. The lesson's working rule is to let patterns **emerge through refactoring**: write the direct code; when the second or third variant arrives and conditionals start to repeat, refactor towards the pattern with tests protecting you (Kerievsky's *Refactoring to Patterns*). That is **C**.
+      3. A states the "pattern-first design" mistake the lesson warns against: it produces layers of interfaces with one implementation each.
+      4. B swaps one unneeded pattern for the most criticised one; it addresses nothing.
+      5. D adds yet another pattern without a stated need, the "golden hammer" anti-pattern.
+      6. So the answer is **C**.
+
+  - id: q017
+    lesson: 1
+    level: advanced
+    type: single
+    q: "This memoising decorator forgets `functools.wraps`. What does the program print?"
+    code: |
+      def memo(func):
+          cache = {}
+          def wrapper(*args):
+              if args not in cache:
+                  cache[args] = func(*args)
+              return cache[args]
+          return wrapper
+
+      calls = 0
+      @memo
+      def fib(n):
+          global calls
+          calls += 1
+          return n if n < 2 else fib(n - 1) + fib(n - 2)
+
+      print(fib(20), calls, fib.__name__)
+    options:
+      - "`6765 21 fib`"
+      - "`6765 21891 wrapper`"
+      - "`6765 21 wrapper`"
+      - "`6765 20 wrapper`"
+    answer: C
+    solution: |
+      1. After decoration, the module-level name `fib` refers to `wrapper`. Inside the original function body, the recursive calls `fib(n - 1)` and `fib(n - 2)` look up the global name `fib` at call time, so they go through the **cache** too.
+      2. So the original body runs once for each distinct `n` from 20 down to 0: 21 times. `calls == 21`. Every later request for an `n` already computed is a cache hit.
+      3. `fib(20)` is the 20th Fibonacci number, 6765.
+      4. `wrapper` was not decorated with `functools.wraps(func)`, so it keeps its own name: `fib.__name__ == "wrapper"`.
+      5. Output: `6765 21 wrapper`, option **C**. Running the code confirms it.
+      6. A would be right only with `@functools.wraps(func)`, which copies `__name__` and `__doc__` from the original function.
+      7. B, 21,891 calls, is the count for plain recursion **without** a cache; the decorator removes the repeated work.
+      8. D forgets `n = 0`: the values 0 to 20 are 21 distinct arguments.
+      9. So the answer is **C**.
+
+  - id: q018
+    lesson: 1
+    level: advanced
+    type: multi
+    q: "In the worked example \"Untangle the notification service\", the `if channel == ...` functions were replaced by a registry of channel classes. Which statements about that refactoring are true? Select all that apply."
+    options:
+      - "A characterisation test recorded the old outputs first, so the new code could be checked against them"
+      - "The new `format_message` and `cost` must be edited each time a channel is added"
+      - "For an unknown channel the old code returned `None` and the new code raises `KeyError`; this behaviour change should be a deliberate decision recorded in the pull request"
+      - "Each channel became a Strategy object with two methods, because two operations vary with the channel"
+    answer: [A, C, D]
+    solution: |
+      1. A: the plan was to pin current behaviour with a characterisation test before restructuring (step 1 recorded outputs for short and long texts on both channels). True.
+      2. B: the whole point is the opposite. After the change, `format_message` and `cost` are one-line look-ups, and the push channel was added as one new class with `@channel("push")`, with no edits elsewhere. False.
+      3. C: the lesson's **Check** notes exactly this. The old functions fell off the end of the `if` chain and returned `None`; `CHANNELS[name]` raises `KeyError`. It is an improvement, but it is a behaviour change, so it must be intentional and documented, not an accident. True.
+      4. D: what varies is the channel, and two operations (`format` and `cost`) vary with it, so each channel became an object with both methods, looked up in a registry. True.
+      5. So the answer is **A, C and D**.
+
+  # ---------------- Lesson 2: Software architecture ----------------
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: "According to the lesson's practical definition, what is software architecture?"
+    options:
+      - "The set of decisions about a system's structure that are expensive to change later"
+      - "Every design decision in a codebase, including variable names"
+      - "The diagrams drawn before coding begins"
+      - "The choice of programming language and framework"
+    answer: A
+    solution: |
+      1. The lesson defines architecture as the decisions about structure that are **expensive to change later**: how the system is split into parts, how they communicate, where data lives and what may depend on what: **A**.
+      2. B is too broad: the lesson contrasts choosing a variable name (design) with splitting the system into networked services (architecture).
+      3. C confuses the decisions with one way of drawing them; the lesson warns that architecture that exists only as diagrams decays, and should be checked by tools.
+      4. D is too narrow: language choice can be architectural, but so are many other structural decisions, such as layering and data ownership.
+      5. So the answer is **A**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which of these are **quality attributes** (non-functional requirements) in the lesson's sense? Select all that apply."
+    options:
+      - "Deployability: how often and how safely we can release"
+      - "A customer can cancel an order until it ships"
+      - "Availability: what fraction of the time it works"
+      - "The invoice page shows a total in riyals"
+      - "Modifiability: how costly a typical change is"
+    answer: [A, C, E]
+    solution: |
+      1. Quality attributes are properties of the system **as a whole**, not features. The lesson's table lists performance, availability, scalability, modifiability, deployability, testability and security.
+      2. A, deployability: in the table. Correct.
+      3. B describes something the system *does* for a user: a **functional** requirement (it is the example used in lesson 3). Wrong.
+      4. C, availability: in the table. Correct.
+      5. D is also a feature (functional), not a property of the whole system. Wrong.
+      6. E, modifiability: in the table. Correct.
+      7. So the answer is **A, C and E**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: "In hexagonal architecture (ports and adapters), who owns the **ports**, and which way do dependencies point?"
+    options:
+      - "The adapters own the ports; dependencies point outwards from the domain to the adapters"
+      - "The domain/application centre owns the ports; adapters implement them, so dependencies point inwards"
+      - "A shared library owns the ports; the domain and adapters depend on each other in both directions"
+      - "The database owns the ports; everything depends on the database layer"
+    answer: B
+    solution: |
+      1. A port is an interface for what the centre needs from the outside world (store an order, send a message) or what it offers. The centre **owns** it.
+      2. Adapters (SQL, e-mail, web, in-memory for tests) implement those ports, so they import the centre, and all source-code dependencies point **inwards**: **B**.
+      3. A reverses the arrows: that would make the domain depend on technology again.
+      4. C describes a dependency cycle, which the lesson's cycle detector treats as something to remove.
+      5. D is the weakness of plain layering (the domain sits above and depends on the database layer), which hexagonal architecture fixes with dependency inversion.
+      6. So the answer is **B**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: single
+    q: "What does **Conway's law** state?"
+    options:
+      - "The number of services should never exceed the number of engineers"
+      - "Every network call halves availability"
+      - "Organisations design systems whose structure copies their own communication structure"
+      - "A module's instability is its efferent coupling divided by its total coupling"
+    answer: C
+    solution: |
+      1. Melvin Conway (1968) observed that organisations design systems that mirror their communication structure: **C**. Teams that do not talk build parts that do not fit; one team owning five services has built a monolith with network calls in the middle.
+      2. The "inverse Conway manoeuvre" applies the law on purpose: shape the teams to match the architecture you want.
+      3. A is not a law; the lesson's start-up story shows the problem of too many services per engineer, but states no such rule.
+      4. B is false: chained availabilities multiply (99.9% × 99.9% ≈ 99.8%); they do not halve.
+      5. D is Robert Martin's **instability** metric, $I = C_e/(C_a + C_e)$.
+      6. So the answer is **C**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: single
+    q: "Module `billing` imports 3 other modules, and 1 module imports `billing`. What is its instability $I = C_e/(C_a + C_e)$, and what does it suggest?"
+    options:
+      - "$I = 0.25$: very stable, hard to change"
+      - "$I = 0.75$: fairly unstable, relatively cheap to change"
+      - "$I = 3$: the module is badly designed"
+      - "$I = 0.33$: balanced"
+    answer: B
+    solution: |
+      1. **Efferent** coupling $C_e$ counts the modules `billing` depends on: 3. **Afferent** coupling $C_a$ counts the modules that depend on it: 1.
+      2. $I = 3 / (1 + 3) = 0.75$.
+      3. Close to 1 means it depends on others and few depend on it, so changing it affects little: fairly unstable, cheap to change: **B**.
+      4. A swaps the two couplings ($1/4$).
+      5. C forgets the denominator; $I$ always lies between 0 and 1.
+      6. D computes $C_a/C_e = 1/3$, which is not the formula.
+      7. So the answer is **B**.
+
+  - id: q024
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which statements correctly describe **microservices** compared with a monolith, according to the lesson's comparison table? Select all that apply."
+    options:
+      - "Each service can be deployed independently"
+      - "A call between parts is a function call taking nanoseconds that cannot be \"down\""
+      - "Each service owns its own database, so there are no cross-service transactions"
+      - "Debugging needs distributed tracing to follow a request"
+      - "Operational cost is low"
+    answer: [A, C, D]
+    solution: |
+      1. A: independent deployment is the defining benefit. True.
+      2. B describes the **monolith** column: in microservices a call between parts is a network call, taking milliseconds, and it can fail. False.
+      3. C: one database per service and no cross-service transactions. True.
+      4. D: a request crosses several processes, so one stack trace is not enough; distributed tracing (lesson 5) is needed. True.
+      5. E is the opposite of the table: operational cost is **high** (many deployments, dashboards, on-call rotas). False.
+      6. So the answer is **A, C and D**.
+
+  - id: q025
+    lesson: 2
+    level: basic
+    type: single
+    q: "Which practice replaces a legacy system piece by piece, by routing one capability at a time to new code until the old system can be switched off?"
+    options:
+      - "The strangler fig pattern"
+      - "The inverse Conway manoeuvre"
+      - "A hedged request"
+      - "Expand and contract"
+    answer: A
+    solution: |
+      1. Martin Fowler named the **strangler fig** pattern after a vine that slowly grows around a tree: put a routing layer in front of the old system, build one capability beside it, route its traffic to the new code, repeat: **A**.
+      2. B reorganises *teams* to shape the architecture, not code migration.
+      3. C is a latency technique: send a backup copy of a slow request to another replica.
+      4. D (lesson 4) is the method for backward-compatible database schema changes, a smaller-scale relative of the same "small reversible steps" idea, but not the name of this pattern.
+      5. So the answer is **A**.
+
+  - id: q026
+    lesson: 2
+    level: basic
+    type: single
+    q: "A message queue offers **at-least-once** delivery. What does that guarantee?"
+    options:
+      - "Every message is delivered exactly once"
+      - "A message may be lost, but is never delivered twice"
+      - "A message is never lost, but may be delivered more than once"
+      - "Messages are always delivered in the order they were sent"
+    answer: C
+    solution: |
+      1. At-least-once means no message is lost, but duplicates are possible, for example when a consumer crashes after processing a message but before acknowledging it, and the queue redelivers: **C**.
+      2. A is not something a queue alone guarantees; "exactly-once" behaviour is built on top of at-least-once by making consumers **idempotent**.
+      3. B describes **at-most-once** delivery.
+      4. D is a separate property; the lesson's last exercise assumes a queue that delivers at least once *and* may reorder.
+      5. So the answer is **C**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "A system is a load balancer (99.99%) in series with two redundant web servers (99% each, either is enough), in series with a database (99.9%). Failures are independent. What is the system's availability, approximately?"
+    options:
+      - "97.9%"
+      - "99.88%"
+      - "99.9%"
+      - "98.9%"
+    answer: B
+    solution: |
+      1. Redundant parts fail only if **all** fail: the web tier is unavailable with probability $0.01 \times 0.01 = 0.0001$, so its availability is $0.9999$.
+      2. Parts in series must **all** work, so multiply: $0.9999 \times 0.9999 \times 0.999$.
+      3. Computing in Python: `0.9999 * (1 - 0.01**2) * 0.999` gives `0.99880...`, about **99.88%**: **B**.
+      4. A treats the two web servers as a chain ($0.99^2 = 0.9801$) instead of as replicas: $0.9999 \times 0.9801 \times 0.999 \approx 97.9\%$.
+      5. C is the database alone; a chain can never beat its weakest single component, and the other parts lower it a little further.
+      6. D uses one web server ($0.9999 \times 0.99 \times 0.999 \approx 98.9\%$), ignoring the redundancy.
+      7. So the answer is **B**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "A search request fans out to 500 index servers in parallel and must wait for all of them. Each server is slow (over 1 s) on 0.1% of responses, independently. Roughly what fraction of user requests is slow?"
+    options:
+      - "0.1%"
+      - "about 61%"
+      - "about 39%"
+      - "50%"
+    answer: C
+    solution: |
+      1. A request is fast only if **all** 500 responses are fast: probability $(1 - 0.001)^{500} = 0.999^{500}$.
+      2. $0.999^{500} \approx e^{-500 \times 0.001} = e^{-0.5} \approx 0.606$. Python gives `0.999**500 = 0.6064`.
+      3. So $P(\text{slow}) = 1 - 0.606 \approx 0.394$, about **39%**: **C**.
+      4. A ignores the fan-out: it is the per-server rate, not the per-request rate.
+      5. B is $0.999^{500}$ itself, the probability that a request is *fast*.
+      6. D is a guess with no basis; $1 - e^{-0.5}$ is not $0.5$.
+      7. The lesson's point (from *The Tail at Scale*): a rare slow server becomes a common slow request.
+      8. So the answer is **C**.
+
+  - id: q029
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "The lesson's import checker is run on a different miniature codebase. The rule: a module may import only modules in the same or a lower layer. Which violations does it report?"
+    code: |
+      SOURCES = {
+          "shop.web":      "import shop.usecases",
+          "shop.usecases": "import shop.domain\nfrom shop.web import render",
+          "shop.domain":   "import json\nimport shop.ports",
+          "shop.ports":    "import shop.domain",
+          "shop.sql":      "import shop.ports\nimport sqlite3",
+      }
+      LAYER = {"shop.web": 3, "shop.usecases": 2, "shop.ports": 1,
+               "shop.domain": 0, "shop.sql": 3}
+      # imports_of() and the graph/violations lines are exactly as in the lesson:
+      # graph keeps only imports that are keys of SOURCES;
+      # a violation is (a, b) with LAYER[b] > LAYER[a].
+    options:
+      - "`[('shop.usecases', 'shop.web')]`"
+      - "`[('shop.usecases', 'shop.web'), ('shop.domain', 'shop.ports')]`"
+      - "`[('shop.usecases', 'shop.web'), ('shop.domain', 'shop.ports'), ('shop.domain', 'json'), ('shop.sql', 'sqlite3')]`"
+      - "`[]`"
+    answer: B
+    solution: |
+      1. `imports_of` collects names from both `import x` and `from x import y` (it records the module `x`). The graph keeps only names that are keys of `SOURCES`, so `json` and `sqlite3` are dropped.
+      2. Graph: `web -> [usecases]`, `usecases -> [domain, web]`, `domain -> [ports]`, `ports -> [domain]`, `sql -> [ports]`.
+      3. Check each edge with layers web 3, usecases 2, ports 1, domain 0, sql 3:
+      4. `web(3) -> usecases(2)`: downwards, fine. `usecases(2) -> domain(0)`: fine. `usecases(2) -> web(3)`: **upwards**, violation.
+      5. `domain(0) -> ports(1)`: **upwards** under this numbering, violation. `ports(1) -> domain(0)`: fine. `sql(3) -> ports(1)`: fine.
+      6. Result: `[('shop.usecases', 'shop.web'), ('shop.domain', 'shop.ports')]`: **B**. Running the code confirms it.
+      7. A finds the `from shop.web import render` violation but misses `domain -> ports`, which breaks this particular layer numbering (ports sit above the domain here).
+      8. C forgets that external modules are filtered out by `& SOURCES.keys()`.
+      9. D would need every import to point down or sideways.
+      10. So the answer is **B**.
+
+  - id: q030
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "For this dependency graph (`module -> modules it imports`), what is the instability $I = C_e/(C_a+C_e)$ of `billing` and of `auth`?"
+    code: |
+      g = {"api":     ["billing", "auth", "models"],
+           "billing": ["models", "auth"],
+           "auth":    ["models"],
+           "reports": ["billing", "models"],
+           "models":  []}
+    options:
+      - "`billing` 0.5, `auth` 0.33"
+      - "`billing` 0.67, `auth` 0.5"
+      - "`billing` 0.5, `auth` 0.67"
+      - "`billing` 1.0, `auth` 0.5"
+    answer: A
+    solution: |
+      1. `billing`: it imports `models` and `auth`, so $C_e = 2$. It is imported by `api` and `reports`, so $C_a = 2$. $I = 2/(2+2) = 0.5$.
+      2. `auth`: it imports `models`, so $C_e = 1$. It is imported by `api` and `billing`, so $C_a = 2$. $I = 1/(2+1) \approx 0.33$.
+      3. So `billing` 0.5 and `auth` 0.33: **A**. The lesson's `instability` function gives the same values (`models` 0.0, `api` and `reports` 1.0).
+      4. B counts `billing`'s afferent coupling as 1 (forgetting `reports`) and gives `auth` equal couplings.
+      5. C swaps the roles for `auth`: $C_a/(C_a+C_e) = 2/3$.
+      6. D treats `billing` as having no dependants, which is true only of `api` and `reports`.
+      7. So the answer is **A**.
+
+  - id: q031
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "A queue delivers each message at least once. Which consumer operations give the correct end state even if a message is delivered twice? Select all that apply."
+    options:
+      - "Set order 17's status to `shipped`"
+      - "Increase a page-view counter by 1"
+      - "Insert the payment row keyed by the message's unique id, ignoring the insert if that id already exists"
+      - "Append the message text to an audit log file"
+      - "Delete user 9's session, treating \"already deleted\" as success"
+    answer: [A, C, E]
+    solution: |
+      1. An operation is **idempotent** if doing it twice has the same effect as doing it once. Those are safe under at-least-once delivery without extra deduplication.
+      2. A: setting a value twice leaves the same value. Idempotent.
+      3. B: a counter increment applied twice counts the view twice. Not idempotent.
+      4. C: keying by the message id is exactly the deduplication of the lesson's idempotent payment consumer, done by the database. The second insert is ignored. Idempotent.
+      5. D: the second delivery appends a second copy of the line. Not idempotent.
+      6. E: deleting something already gone leaves the same end state, as long as "already deleted" is not an error. Idempotent.
+      7. So the answer is **A, C and E**.
+
+  - id: q032
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "What does the lesson's `find_cycles` (three-colour depth-first search, visiting modules in sorted order and recording one cycle per back edge) return for this graph?"
+    code: |
+      g = {"a": ["b"], "b": ["c", "d"], "c": ["a"], "d": ["b"], "e": ["e"]}
+      print(find_cycles(g))
+    options:
+      - "`[['a', 'b', 'c', 'a']]`"
+      - "`[['a', 'b', 'c', 'a'], ['b', 'd', 'b']]`"
+      - "`[['a', 'b', 'c', 'a'], ['b', 'd', 'b'], ['e', 'e']]`"
+      - "`[['e', 'e'], ['b', 'd', 'b'], ['a', 'b', 'c', 'a']]`"
+    answer: C
+    solution: |
+      1. `visit('a')`: path `[a]`, `a` grey. Its dependency `b` is white: visit it.
+      2. `visit('b')`: path `[a, b]`. First dependency `c` is white: visit it.
+      3. `visit('c')`: path `[a, b, c]`. Its dependency `a` is **grey** (on the path): record `path[path.index('a'):] + ['a'] = ['a', 'b', 'c', 'a']`. `c` finishes (black), path back to `[a, b]`.
+      4. Back in `b`: next dependency `d` is white: visit it, path `[a, b, d]`. `d -> b`, and `b` is grey: record `['b', 'd', 'b']`. `d` finishes.
+      5. `b` and `a` finish. Sorted order continues: `b`, `c`, `d` are black; `e` is white.
+      6. `visit('e')`: path `[e]`; `e -> e` and `e` is grey (itself): record `['e', 'e']`.
+      7. Result: `[['a', 'b', 'c', 'a'], ['b', 'd', 'b'], ['e', 'e']]`: **C**. Running the code confirms it.
+      8. A and B stop too early: each back edge (`c→a`, `d→b`, `e→e`) produces one record, and a self-import counts.
+      9. D has the right cycles in the wrong order; the search visits `a` first because modules are taken in sorted order.
+      10. So the answer is **C**.
+
+  - id: q033
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "A request passes synchronously through 10 services, each 99.95% available, failing independently. About how many hours a year is the chain unavailable?"
+    options:
+      - "About 4.4 hours"
+      - "About 44 hours"
+      - "About 438 hours"
+      - "About 8.8 hours"
+    answer: B
+    solution: |
+      1. Chain availability is the product: $0.9995^{10} \approx 0.99501$ (Python: `0.9995**10 = 0.995011`).
+      2. Unavailability $\approx 1 - 0.99501 = 0.00499$.
+      3. Hours in a year: $365 \times 24 = 8760$. Downtime $\approx 0.00499 \times 8760 \approx 43.7$ hours: **B**.
+      4. A is the downtime of **one** service ($0.0005 \times 8760 = 4.38$ h): it ignores the other nine.
+      5. C misplaces the decimal point (5% instead of 0.5% unavailability).
+      6. D doubles one service's downtime, as if there were two services.
+      7. Rule of thumb from the lesson: for small unavailabilities, chained services roughly **add** their unavailabilities ($10 \times 0.05\% = 0.5\%$).
+      8. So the answer is **B**.
+
+  - id: q034
+    lesson: 2
+    level: advanced
+    type: single
+    q: "A request fans out to 100 servers and waits for all. Each response is slow with probability 1%. With **hedging**, a request to a server counts as slow only if both the original and a backup copy are slow, independently. Ignoring the small delay before the backup is sent, what fraction of user requests is slow, before and after hedging?"
+    options:
+      - "63% before, 1% after"
+      - "63% before, 31.5% after"
+      - "1% before, 0.01% after"
+      - "63% before, 0.01% after"
+    answer: A
+    solution: |
+      1. Before: $1 - 0.99^{100} \approx 1 - 0.366 = 0.634$, about **63%**.
+      2. With hedging, one server's answer is slow only if both copies are slow: $p = 0.01 \times 0.01 = 0.0001$.
+      3. After: $1 - (1 - 0.0001)^{100} \approx 100 \times 0.0001 = 0.0099$, about **1%** (Python: `1 - 0.9999**100 = 0.00995`).
+      4. So 63% before and about 1% after: **A**. This is why the lesson's simulation shows such a dramatic cut for about 5% extra load.
+      5. B assumes hedging merely halves the problem; squaring a small probability shrinks it far more.
+      6. C forgets the fan-out in both numbers (1% and 0.01% are per-server rates).
+      7. D applies the per-server hedged rate to the whole request, forgetting that the request still waits for 100 servers.
+      8. So the answer is **A**.
+
+  - id: q035
+    lesson: 2
+    level: advanced
+    type: multi
+    q: "Which are warning signs that a system of services has become a **distributed monolith**? Select all that apply."
+    options:
+      - "Services must be released together on a \"release train\""
+      - "Several services read and write the same database schema"
+      - "Each team releases its service on its own schedule"
+      - "Changing one service's API breaks three others"
+      - "Services communicate through a queue with idempotent consumers"
+    answer: [A, B, D]
+    solution: |
+      1. A distributed monolith has the costs of distribution (network calls, partial failure) **without** the independence that justifies them.
+      2. A: if services must deploy together, independent deployment is lost. A warning sign, named in the lesson.
+      3. B: a shared database couples schemas and deployments; the lesson lists it among common mistakes. A warning sign.
+      4. C is the *goal* of microservices, not a symptom of failure.
+      5. D: tight API coupling means a change ripples through other services. A warning sign named in the lesson.
+      6. E is a healthy decoupling technique: asynchronous messages with idempotent consumers reduce coupling to the other side's availability.
+      7. So the answer is **A, B and D**.
+
+  - id: q036
+    lesson: 2
+    level: advanced
+    type: single
+    q: "Using the exercise's sequence-number `Consumer` (apply each sequence number once and in order, buffer early ones, ignore duplicates), what does this print?"
+    code: |
+      c = Consumer()
+      out = [c.receive(m) for m in [("A", 3, 30), ("A", 1, 10), ("A", 3, 30),
+                                    ("A", 2, 20), ("A", 1, 10), ("A", 5, 50)]]
+      print(out, c.balance, c.waiting("A"))
+    options:
+      - "`[[], [1], [], [2, 3], [], []] {'A': 60} [5]`"
+      - "`[[3], [1], [3], [2], [1], [5]] {'A': 150} []`"
+      - "`[[], [1], [], [2, 3], [], [5]] {'A': 110} []`"
+      - "`[[], [1], [3], [2], [], []] {'A': 90} [5]`"
+    answer: A
+    solution: |
+      1. Start: `last = 0`, empty buffer.
+      2. `(A, 3, 30)`: 3 > 0 and not buffered, so buffer it. `last + 1 = 1` is not in the buffer: nothing applied. Returns `[]`.
+      3. `(A, 1, 10)`: buffer 1; now 1 is present: apply it, `last = 1`, balance 10. 2 is missing, so stop. Returns `[1]`.
+      4. `(A, 3, 30)` again: 3 is already **buffered**, so it is a duplicate. Returns `[]`.
+      5. `(A, 2, 20)`: buffer 2; apply 2 (balance 30, `last = 2`), then 3 (balance 60, `last = 3`); 4 is missing. Returns `[2, 3]`.
+      6. `(A, 1, 10)` again: `1 <= last`, so it is a duplicate of an applied message. Returns `[]`.
+      7. `(A, 5, 50)`: buffered, but 4 has not arrived, so nothing is applied. Returns `[]`, and `waiting("A") == [5]`.
+      8. Output: `[[], [1], [], [2, 3], [], []] {'A': 60} [5]`: **A**. Running the code confirms it.
+      9. B is a naive consumer that applies every delivery at once, duplicates and out-of-order messages included: 30 + 10 + 30 + 20 + 10 + 50 = 150.
+      10. C applies 5 without 4, breaking the in-order rule.
+      11. D applies the duplicate 3 and applies 3 before 2.
+      12. So the answer is **A**.
+
+  - id: q037
+    lesson: 2
+    level: advanced
+    type: single
+    q: "The system is a load balancer (99.99%), two redundant web servers (99% each) and one database (99.95%), all in series and independent; its availability is about 99.930%. You can add **one** more replica anywhere. Which addition raises availability the most?"
+    options:
+      - "A third web server"
+      - "A second load balancer"
+      - "A second database replica"
+      - "All three give the same improvement"
+    answer: C
+    solution: |
+      1. Current: $0.9999 \times (1 - 0.01^2) \times 0.9995 = 0.9999 \times 0.9999 \times 0.9995 \approx 0.99930$. Unavailability comes mostly from the **database** (0.05%), then the load balancer (0.01%) and the web tier (0.01%).
+      2. A, third web server: web tier $1 - 0.01^3 = 0.999999$; system $\approx 0.99940$.
+      3. B, second load balancer: LB $1 - 0.0001^2 \approx 1$; system $\approx 0.99940$.
+      4. C, second database: DB $1 - 0.0005^2 = 0.99999975$; system $\approx 0.9999 \times 0.9999 \approx 0.99980$.
+      5. Python confirms: 0.999399 (A), 0.999400 (B), 0.999800 (C). The database replica removes the largest single source of unavailability: **C**.
+      6. A and B each remove only a 0.01% contribution; D is false by the numbers.
+      7. General lesson: put redundancy where the weakest single point of failure is, and remember that real failures are often correlated, so these figures are upper bounds.
+      8. So the answer is **C**.
+
+  # ---------------- Lesson 3: Requirements and specifications ----------------
+  - id: q038
+    lesson: 3
+    level: basic
+    type: single
+    q: "In the lesson's story of the spacecraft lost at Mars in 1999, where was the fault?"
+    options:
+      - "In the navigation code, which had an arithmetic bug"
+      - "In the specification of the interface between two programs: the unit of the numbers was never written down precisely"
+      - "In the rocket hardware, which failed during orbit insertion"
+      - "In the test suite, which was never run"
+    answer: B
+    solution: |
+      1. One team's ground software reported thruster impulse in pound-force seconds; the navigation software expected newton-seconds, a factor of about 4.45.
+      2. Both programs did what their authors intended. What failed was the **specification** of the interface between them: the unit was not written down precisely enough for anyone or any tool to notice the mismatch: **B**.
+      3. A is wrong: the lesson stresses that neither program was wrong for what its authors thought was needed.
+      4. C is wrong: the loss was traced to software, not hardware.
+      5. D is wrong: the lesson does not blame missing tests; it blames an unstated unit, which "needed exactly one more word" in the interface document.
+      6. So the answer is **B**.
+
+  - id: q039
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Which of these are **non-functional** requirements? Select all that apply."
+    options:
+      - "The checkout API succeeds for at least 99.9% of valid requests in each rolling 30-day window"
+      - "A customer can cancel an order until it ships"
+      - "Personal data is stored only in data centres inside the country, as the data-protection law requires"
+      - "The report lists every invoice overdue by more than 30 days"
+      - "99% of searches return within 300 ms at 200 searches per second"
+    answer: [A, C, E]
+    solution: |
+      1. **Functional** requirements say what the system does; **non-functional** requirements (quality attributes) say how well it does it, including legal constraints.
+      2. A: availability. Non-functional. Correct.
+      3. B: a capability the system offers. Functional. Wrong.
+      4. C: a legal constraint (data protection), which the lesson lists among non-functional requirements. Correct.
+      5. D: what the report contains. Functional. Wrong.
+      6. E: performance. Non-functional. Correct.
+      7. So the answer is **A, C and E**.
+
+  - id: q040
+    lesson: 3
+    level: basic
+    type: single
+    q: "Bill Wake's **INVEST** checklist describes a good user story. What does the final **T** stand for?"
+    options:
+      - "Traceable"
+      - "Timeboxed"
+      - "Technical"
+      - "Testable"
+    answer: D
+    solution: |
+      1. INVEST: **I**ndependent, **N**egotiable, **V**aluable, **E**stimable, **S**mall, **T**estable.
+      2. So T is **Testable**: **D**. A story must have acceptance criteria that can decide whether it is done.
+      3. A, "traceable", is a separate practice (linking requirements to tests) discussed later in the lesson, but it is not a letter of INVEST.
+      4. B, "timeboxed", belongs to planning vocabulary, not to this checklist.
+      5. C is wrong: stories are written from a *user's* point of view, not a technical one.
+      6. So the answer is **D**.
+
+  - id: q041
+    lesson: 3
+    level: basic
+    type: single
+    q: "Which EARS pattern does this requirement follow? \"While the vehicle is moving, the system shall keep all doors locked.\""
+    options:
+      - "State-driven"
+      - "Event-driven"
+      - "Unwanted behaviour"
+      - "Ubiquitous"
+    answer: A
+    solution: |
+      1. EARS (Alistair Mavin's Easy Approach to Requirements Syntax) gives each requirement a recognisable opening keyword.
+      2. **While** *state*, the *system* shall *response* is the **state-driven** template. "While the vehicle is moving" names a state that lasts, so this is **A**.
+      3. B, event-driven, starts with **When** *trigger* (a moment, such as "When the driver presses unlock").
+      4. C, unwanted behaviour, starts with **If** *condition*, **then** (such as "If a door sensor fails, then ...").
+      5. D, ubiquitous, has no condition at all: "The system shall ...".
+      6. So the answer is **A**.
+
+  - id: q042
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Which words in this requirement are **weak words** that make it untestable? \"The system should respond quickly and be robust, using a 512 MB cache.\" Select all that apply."
+    options:
+      - "should"
+      - "quickly"
+      - "cache"
+      - "robust"
+      - "512 MB"
+    answer: [A, B, D]
+    solution: |
+      1. Weak words are vague terms that no test can pass or fail. The lesson's list includes *fast*, *quickly*, *efficient*, *user-friendly*, *flexible*, *robust*, *appropriate*, *as much as possible*, *etc.* and *should*.
+      2. A, *should*: is it required or not? The lesson suggests the RFC 2119 convention (MUST, SHOULD, MAY) to fix its meaning. Weak.
+      3. B, *quickly*: no quantity, threshold, percentile or conditions. Weak.
+      4. C, *cache*, names a design element; it is precise enough (though arguably a solution rather than a need). Not a weak word.
+      5. D, *robust*: robust against what, measured how? Weak.
+      6. E, *512 MB*, is a measurable quantity, the opposite of a weak word.
+      7. So the answer is **A, B and D**.
+
+  - id: q043
+    lesson: 3
+    level: basic
+    type: single
+    q: "\"Every request is eventually answered.\" What kind of property is this?"
+    options:
+      - "A safety property"
+      - "A precondition"
+      - "A postcondition"
+      - "A liveness property"
+    answer: D
+    solution: |
+      1. The lesson names two main kinds of property for state machines. **Safety**: something bad never happens. **Liveness**: something good eventually happens.
+      2. "Eventually answered" promises that a good thing will happen in the future, so it is a **liveness** property: **D**.
+      3. A is wrong: a safety property forbids a bad state, such as "two processes are never in the critical section together"; a single bad state is enough to violate it.
+      4. B and C belong to function contracts: what a caller must guarantee before a call, and what the function guarantees when it returns. They do not talk about "eventually".
+      5. So the answer is **D**.
+
+  - id: q044
+    lesson: 3
+    level: basic
+    type: single
+    q: "In **MoSCoW** prioritisation, what does the W category mean, and why does the lesson call it the most useful part?"
+    options:
+      - "Won't have this time; it records explicitly what was deliberately left out"
+      - "Would like; it collects the stakeholders' wishes for later"
+      - "Weak words; it lists vague requirements to be rewritten"
+      - "Waiting; it holds requirements blocked by other teams"
+    answer: A
+    solution: |
+      1. MoSCoW sorts requirements into **M**ust have, **S**hould have, **C**ould have and **W**on't have this time.
+      2. The lesson says the explicit "won't" list is the most useful part, because it **records what was deliberately left out**, so nobody assumes it is coming and the decision can be revisited openly: **A**.
+      3. B is a common misreading ("would like"); the category is a decision *not* to do something now, not a wish list.
+      4. C confuses W with the weak-words idea from the same lesson.
+      5. D is invented; MoSCoW says nothing about dependencies between teams.
+      6. So the answer is **A**.
+
+  - id: q045
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "Using the lesson's nearest-rank `percentile` (sort, then take the element at 1-based rank $\\lceil p/100 \\cdot n \\rceil$, at least 1), what is the p90 of these latencies, and does it meet a 28 ms limit?"
+    code: |
+      samples = [12, 7, 30, 18, 25, 9, 40, 15, 22, 11]   # milliseconds
+      print(percentile(samples, 90), meets(samples, 90, 28))
+    options:
+      - "about `31`; fails"
+      - "`25`; meets"
+      - "`18.9`; meets"
+      - "`30`; fails"
+    answer: D
+    solution: |
+      1. Sort: `[7, 9, 11, 12, 15, 18, 22, 25, 30, 40]`, so $n = 10$.
+      2. Rank $= \lceil 0.9 \times 10 \rceil = 9$, the 9th smallest value: `30`.
+      3. The lesson's `meets` returns `(value <= limit_ms, value)`, here `(False, 30)` because `30 <= 28` is false, so the line prints `30 (False, 30)`: p90 is 30 ms and the requirement fails: **D**.
+      4. A is numpy's default interpolating percentile (`np.percentile(samples, 90)` gives about 31, printed as `30.999999999999996`). Nearest-rank always returns an actual sample; the two methods differ on small samples, which is why a requirement should state the method.
+      5. B takes rank 8 (an off-by-one error).
+      6. C is the **mean** (18.9 ms), which hides the slow tail; it says nothing about the 90th percentile.
+      7. So the answer is **D**.
+
+  - id: q046
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "A cinema writes its ticket rules as a decision table (`None` = don't care). Checking all $2^3$ combinations as in the lesson, what does the check report?"
+    code: |
+      CONDITIONS = ["student", "weekend", "matinee"]
+      RULES = [
+          ({"student": True,  "matinee": None},                    "40"),
+          ({"weekend": True,  "student": False},                   "80"),
+          ({"student": False, "weekend": False, "matinee": True},  "50"),
+          ({"matinee": True,  "student": True},                    "40"),
+      ]
+    options:
+      - "One conflict (student at a weekend matinee) and no gaps"
+      - "One gap (not a student, not weekend, not matinee) and no conflicts"
+      - "One gap and one conflict"
+      - "No gaps and no conflicts"
+    answer: B
+    solution: |
+      1. Enumerate each case (student, weekend, matinee) and collect the actions of matching rules.
+      2. Not a student (`student = False`): rule 1 and rule 4 never match. Rule 2 matches when `weekend` is true; rule 3 matches when not weekend and matinee.
+      3. (n, n, n): rule 2 needs a weekend, rule 3 needs a matinee: **no rule matches**, a gap.
+      4. (n, n, Y): only rule 3, "50". (n, Y, n) and (n, Y, Y): only rule 2, "80" (rule 3 needs `weekend = False`).
+      5. Student (`student = True`): rule 1 always matches ("40"); rule 4 also matches when matinee, but its action is also "40". Rules 2 and 3 need `student = False`. So every student case has the single action "40".
+      6. Result: one gap at (False, False, False), and **no** conflicts, because two matching rules with the *same* action do not disagree: **B**. Running the lesson's checker confirms it.
+      7. A mistakes rules 1 and 4 for a conflict; a conflict needs *different* actions.
+      8. C adds the same non-conflict.
+      9. D misses the gap: the prose never said what a non-student pays for an ordinary weekday evening show.
+      10. So the answer is **B**.
+
+  - id: q047
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: "In the lesson's miniature BDD runner, each step pattern is compiled as `re.compile(pattern + \"$\")` and tried with `.match` on the line after the Given/When/Then/And keyword. Which step texts does this step definition match? Select all that apply."
+    code: |
+      @step(r"the report lists (\d+) orders?")
+      def check_count(ctx, n):
+          assert len(ctx["report"]) == int(n)
+    options:
+      - "`the report lists 1 order`"
+      - "`the report lists 3 orders`"
+      - "`the report lists 3 orders today`"
+      - "`the report shows 2 orders`"
+      - "`the report lists two orders`"
+    answer: [A, B]
+    solution: |
+      1. `.match` anchors at the start, and the added `$` anchors at the end, so the **whole** text must fit the pattern.
+      2. `(\d+)` needs one or more digits; `orders?` means "order" with an optional "s".
+      3. A: digits `1`, then `order` (the `s` is optional). Matches.
+      4. B: digits `3`, then `orders`. Matches.
+      5. C: the pattern ends after `orders?`, but the text continues with ` today`, so `$` fails. No match; the runner would raise `LookupError: no step matches`.
+      6. D: "shows" is not "lists". No match.
+      7. E: "two" is a word, not digits. No match.
+      8. Running the patterns in Python confirms: only A and B match.
+      9. So the answer is **A and B**.
+
+  - id: q048
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: "Which of these requirements are testable as written? Select all that apply."
+    options:
+      - "The login page must load fast on mobile phones."
+      - "95% of logins complete within 1.5 s, measured at the server, at 300 logins per second."
+      - "A first-time user completes a purchase without help in under 3 minutes in at least 8 of 10 moderated sessions."
+      - "The system must be as secure as possible."
+      - "The export job processes a 1 GB file in at most 10 minutes on the reference machine."
+    answer: [B, C, E]
+    solution: |
+      1. A testable requirement names a **measurable quantity**, a **threshold** and the **conditions** of measurement (and, for latency, a percentile).
+      2. A: "fast" has no threshold and "mobile phones" is no precise condition. Untestable.
+      3. B: quantity (login time), percentile (95%), threshold (1.5 s), conditions (at the server, 300 per second). Testable.
+      4. C: quantity (time to purchase), threshold (3 minutes, 8 of 10), conditions (first-time users, moderated sessions). This is the lesson's own testable usability example. Testable.
+      5. D: "as secure as possible" is a weak phrase; no test can pass or fail it. Untestable.
+      6. E: quantity (processing time), threshold (10 minutes), conditions (1 GB file, reference machine). Testable.
+      7. So the answer is **B, C and E**.
+
+  - id: q049
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "Running the lesson's traceability check on this data, what is printed?"
+    code: |
+      requirements = {"R1": "...", "R2": "...", "R3": "...", "R4": "...", "R5": "..."}
+      tests = {"test_a": ["R1", "R2"], "test_b": ["R2"],
+               "test_c": ["R6"],       "test_d": ["R4", "R7"]}
+      covered = {r for ids in tests.values() for r in ids}
+      print("untested requirements:", sorted(set(requirements) - covered))
+      print("tests citing unknown requirements:",
+            sorted(t for t, ids in tests.items() if set(ids) - set(requirements)))
+    options:
+      - "untested `['R3', 'R5']`; unknown `['test_c', 'test_d']`"
+      - "untested `['R3', 'R5', 'R6', 'R7']`; unknown `['test_c']`"
+      - "untested `['R3']`; unknown `['test_c', 'test_d']`"
+      - "untested `['R3', 'R5']`; unknown `['test_c']`"
+    answer: A
+    solution: |
+      1. `covered` is every id any test cites: `{R1, R2, R6, R4, R7}`.
+      2. Untested = requirement ids minus covered = `{R1..R5} - {R1, R2, R4, R6, R7} = {R3, R5}`, sorted `['R3', 'R5']`.
+      3. A test is listed if it cites at least one id not in `requirements`: `test_c` cites R6 and `test_d` cites R7 (it also cites the real R4). So `['test_c', 'test_d']`.
+      4. Output matches **A**. Running the code confirms it.
+      5. B subtracts in the wrong direction: R6 and R7 are not requirements, so they cannot be "untested requirements".
+      6. C forgets R5, which no test mentions.
+      7. D misses `test_d`: one unknown id is enough to flag a test, even if it also cites a valid one.
+      8. So the answer is **A**.
+
+  - id: q050
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "The lesson's breadth-first model checker is run on the naive lock (each process: *check* that `locked` is false, *set* it, enter *crit*, *release*). What is the counterexample it reports?"
+    options:
+      - "4 steps: P0 checks, P1 checks, P0 sets, P1 sets, and both are in the critical section"
+      - "2 steps: P0 sets, P1 sets"
+      - "No counterexample: the lock is correct"
+      - "8 steps: each process runs its whole loop once before the other starts"
+    answer: A
+    solution: |
+      1. The start state is `(check, check, locked=False)`. Breadth-first search finds the **shortest** path to a state where both program counters are `crit`.
+      2. Step 1: P0 checks (`locked` is false): `(set, check, False)`.
+      3. Step 2: P1 checks; `locked` is *still* false, because P0 has not set it yet: `(set, set, False)`.
+      4. Step 3: P0 sets `locked = True` and moves on: `(crit, set, True)`.
+      5. Step 4: P1 also sets and moves on: `(crit, crit, True)`. Mutual exclusion is violated after **4 steps**: **A**. Running the lesson's code prints exactly these five states.
+      6. B is impossible: each process must pass *check* before *set*.
+      7. C is wrong: the check and the set are separate steps, so both processes can pass the check before either sets the flag.
+      8. D describes a run where the processes do not interleave, which is safe; the bug needs interleaving, and BFS reports the shortest bad run, not a long one.
+      9. So the answer is **A**.
+
+  - id: q051
+    lesson: 3
+    level: advanced
+    type: single
+    q: "Which change to the naive lock model makes the model checker report that mutual exclusion holds in every reachable state?"
+    options:
+      - "Run the program many more times in the test suite"
+      - "Insert a short sleep between *check* and *set*"
+      - "Merge *check* and *set* into one atomic step (test-and-set): if `locked` is false, set it and enter, in one transition"
+      - "Let each process release the lock before entering the critical section"
+    answer: C
+    solution: |
+      1. The counterexample exists because another process can run *between* P0's check and P0's set. Mutual exclusion needs those two actions to be one indivisible step.
+      2. With an atomic test-and-set, the model has states `(tas, tas, F)`, and a process can only move to `crit` by setting `locked` in the same step; the second process then waits. Modelling this and running the same breadth-first checker finds no violation (5 reachable states): **C**.
+      3. A is testing, not model checking; the bad interleaving is rare, so more runs may still miss it, and passing runs prove nothing.
+      4. B changes timing only. The model has no notion of time: any interleaving is possible, so a sleep does not remove the bad path (and in real systems it only makes it rarer).
+      5. D breaks the protocol entirely: releasing before entering leaves nothing to exclude the other process.
+      6. Real hardware provides such atomic instructions (test-and-set, compare-and-swap) for exactly this reason; Peterson's algorithm achieves the same with ordinary reads and writes.
+      7. So the answer is **C**.
+
+  - id: q052
+    lesson: 3
+    level: advanced
+    type: multi
+    q: "Which of these are **safety** properties (rather than liveness properties)? Select all that apply."
+    options:
+      - "A refunded order is never shipped"
+      - "Every payment is eventually either confirmed or refunded"
+      - "An account balance is never negative"
+      - "Two processes are never in the critical section at the same time"
+      - "A lock that is requested is eventually granted"
+    answer: [A, C, D]
+    solution: |
+      1. A **safety** property says something bad *never* happens; one bad state is a counterexample. A **liveness** property says something good *eventually* happens; its counterexample is an infinite run where the good thing never occurs.
+      2. A: "never shipped" forbids a bad state. Safety.
+      3. B: "eventually" confirmed or refunded. Liveness.
+      4. C: "never negative" forbids a bad state. Safety.
+      5. D: the lesson's own example of a safety property (mutual exclusion).
+      6. E: "eventually granted" is liveness (freedom from starvation).
+      7. The lesson's breadth-first checker stops at the first *bad state*, so it checks safety properties; liveness needs a search for cycles in which the good event never happens.
+      8. So the answer is **A, C and D**.
+
+  - id: q053
+    lesson: 3
+    level: advanced
+    type: single
+    q: "The schema validator exercise checks types with this helper. What does the last line print?"
+    code: |
+      def _is(value, kind):
+          if kind == "int":
+              return isinstance(value, int) and not isinstance(value, bool)
+          return isinstance(value, {"object": dict, "array": list,
+                                    "str": str, "bool": bool}[kind])
+
+      print(isinstance(True, int), _is(True, "int"), _is(1, "bool"))
+    options:
+      - "`False False False`"
+      - "`True True False`"
+      - "`True False True`"
+      - "`True False False`"
+    answer: D
+    solution: |
+      1. In Python, `bool` is a subclass of `int`: `True` behaves as `1` and `False` as `0`. So `isinstance(True, int)` is `True`.
+      2. `_is(True, "int")`: the first test is `True`, but `not isinstance(True, bool)` is `False`, so the result is `False`. This is the special case that makes the schema reject booleans where integers are required.
+      3. `_is(1, "bool")`: looks up `bool` and checks `isinstance(1, bool)`. `1` is an `int`, not a `bool` (subclassing goes one way only), so `False`.
+      4. Output: `True False False`: **D**. Running the code confirms it.
+      5. A assumes `bool` is unrelated to `int`.
+      6. B forgets the `not isinstance(value, bool)` guard.
+      7. C assumes the subclass relation also works backwards.
+      8. The lesson's point: a specification must survive the quirks of each language that implements it.
+      9. So the answer is **D**.
+
+  - id: q054
+    lesson: 3
+    level: advanced
+    type: multi
+    q: "A load test records 100 requests: 99 take 100 ms and 1 takes 5,000 ms. Using nearest-rank percentiles, which requirements does this data **meet**? Select all that apply."
+    options:
+      - "Mean latency is at most 150 ms"
+      - "p99 latency is at most 300 ms"
+      - "p99.9 latency is at most 300 ms"
+      - "p50 latency is at most 100 ms"
+      - "No request takes more than 1 s"
+    answer: [A, B, D]
+    solution: |
+      1. Sorted, the samples are 99 values of 100 followed by one 5000; $n = 100$.
+      2. A: mean $= (99 \times 100 + 5000)/100 = 14900/100 = 149$ ms $\le 150$. Met (only just, which shows how the mean hides the outlier).
+      3. B: p99 rank $= \lceil 0.99 \times 100 \rceil = 99$, the 99th value: 100 ms $\le 300$. Met.
+      4. C: p99.9 rank $= \lceil 0.999 \times 100 \rceil = \lceil 99.9 \rceil = 100$, the slowest sample: 5000 ms. Not met.
+      5. D: p50 rank 50: 100 ms $\le 100$. Met.
+      6. E: the maximum is 5000 ms. Not met.
+      7. Python with the lesson's `percentile` gives 149.0, 100, 5000 and 100, confirming each step. Which requirements pass depends entirely on which statistic the requirement names, which is why a testable requirement must say.
+      8. So the answer is **A, B and D**.
+
+  - id: q055
+    lesson: 3
+    level: advanced
+    type: single
+    q: "A pricing rule has 5 independent yes/no conditions. How many cases must an exhaustive decision-table check examine, and how is a case reported if two rules match it with the **same** action?"
+    options:
+      - "10 cases; reported as a conflict"
+      - "25 cases; reported as a gap"
+      - "32 cases; not reported (it is neither a gap nor a conflict)"
+      - "32 cases; reported as a conflict"
+    answer: C
+    solution: |
+      1. Each yes/no condition doubles the number of combinations: $2^5 = 32$ cases.
+      2. A **gap** is a case matched by *no* rule. A **conflict** is a case matched by rules with two or more *different* actions. Two rules that agree on the action are redundant but consistent, so the checker reports nothing: **C**. (The exercise's test says so explicitly: "two rules with the same action are not a conflict".)
+      3. A counts 2 per condition and adds ($2 \times 5$) instead of multiplying, and misclassifies agreement as conflict.
+      4. B uses $5^2$ and calls a covered case a gap.
+      5. D has the right count but the wrong classification.
+      6. With 32 cases, enumeration is trivial for a program, while a human reading prose would struggle to keep them all consistent.
+      7. So the answer is **C**.
+
+  # ---------------- Lesson 4: Continuous integration and delivery ----------------
+  - id: q056
+    lesson: 4
+    level: basic
+    type: single
+    q: "Every change that passes the pipeline is released to production automatically, with no human step. Which practice is this?"
+    options:
+      - "Continuous integration"
+      - "Continuous delivery"
+      - "Trunk-based development"
+      - "Continuous deployment"
+    answer: D
+    solution: |
+      1. The lesson's table: continuous **integration** merges and verifies every change on the mainline; continuous **delivery** packages it so it is *ready* to release at the press of a button; continuous **deployment** releases it automatically, with no human step.
+      2. "Released automatically, no human step" is **continuous deployment**: **D**.
+      3. A stops at merging and verifying; nothing is released.
+      4. B keeps a human decision about *when* to release.
+      5. C is a branching practice (very short-lived branches, unfinished work behind flags) that supports CI, not a release policy.
+      6. So the answer is **D**.
+
+  - id: q057
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which of these are among the four **DORA metrics** from *Accelerate*? Select all that apply."
+    options:
+      - "Deployment frequency"
+      - "Lead time for changes (commit to production)"
+      - "Lines of code written per developer"
+      - "Change failure rate"
+      - "Time to restore service"
+    answer: [A, B, D, E]
+    solution: |
+      1. Forsgren, Humble and Kim proposed four measures of software delivery performance: deployment frequency, lead time for changes, change failure rate and time to restore service.
+      2. A, B, D and E are exactly those four. Correct.
+      3. C is not a DORA metric, and it is a poor measure of anything: more code is not more value.
+      4. The research finding behind them: teams that deploy more often also fail less and recover faster; small batches improve speed and stability together.
+      5. So the answer is **A, B, D and E**.
+
+  - id: q058
+    lesson: 4
+    level: basic
+    type: multi
+    q: "For a content-hash build cache to be safe, actions must be **hermetic**. Which of these would make a build action **not** hermetic? Select all that apply."
+    options:
+      - "It downloads the latest version of a library from the network while running"
+      - "It reads only its declared source files and dependency outputs"
+      - "It embeds the current date and time in its output"
+      - "It uses whatever compiler happens to be installed on the machine"
+    answer: [A, C, D]
+    solution: |
+      1. An action is hermetic if its output depends **only** on its declared inputs. Then equal hashes guarantee equal outputs, and a cached output can be reused on any machine.
+      2. A: "the latest version" can change without any declared input changing, so the same hash could produce different outputs. Not hermetic.
+      3. B is the definition of hermetic. Not a problem.
+      4. C: the clock is an undeclared input; the output differs on every run (it also breaks reproducible builds). Not hermetic.
+      5. D: the installed tool is an undeclared input; two machines may produce different outputs from the same hash. Not hermetic.
+      6. So the answer is **A, C and D**.
+
+  - id: q059
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which statements about **lockfiles** (such as `poetry.lock`, `package-lock.json` or `Cargo.lock`) are true? Select all that apply."
+    options:
+      - "They record the exact version, and a content hash, of every package the resolver chose"
+      - "They let every machine and CI run install exactly the same code"
+      - "A reusable library should pin every dependency exactly instead of declaring ranges"
+      - "Updating dependencies becomes a deliberate, reviewed change, often proposed by a bot"
+    answer: [A, B, D]
+    solution: |
+      1. A: a lockfile is the resolver's answer written down: exact versions plus hashes. True.
+      2. B: builds install from the lockfile, so two builds of the same commit get the same dependencies. True.
+      3. C is backwards: the lesson's rule is **ranges in libraries, pins in applications**. A library declares the widest ranges it truly supports so it can be combined with other libraries; exact pins would make diamond conflicts much more likely.
+      4. D: an update changes the lockfile in a commit that is reviewed and tested like any other; tools such as Dependabot or Renovate propose these. True.
+      5. So the answer is **A, B and D**.
+
+  - id: q060
+    lesson: 4
+    level: basic
+    type: single
+    q: "Which deployment strategy starts a full second copy of the system, switches all traffic to it at once, and can roll back instantly by switching back?"
+    options:
+      - "Recreate"
+      - "Rolling"
+      - "Blue-green"
+      - "Canary"
+    answer: C
+    solution: |
+      1. **Blue-green**: the new version (green) runs as a full copy next to the old (blue); all traffic switches over, and rollback is an instant switch back. The cost is double capacity during the switch: **C**.
+      2. A, recreate, stops the old version and starts the new one: downtime, and rollback means redeploying.
+      3. B, rolling, replaces instances a few at a time, so old and new run together and rollback is gradual.
+      4. D, canary, sends only a small fraction of traffic to the new version and compares metrics before widening.
+      5. So the answer is **C**.
+
+  - id: q061
+    lesson: 4
+    level: basic
+    type: single
+    q: "A column `full_name` must be split into `first_name` and `last_name` while old and new code versions run side by side. In what order does **expand and contract** do it?"
+    options:
+      - "Drop `full_name`, add the new columns, deploy the new code"
+      - "Add the new columns and write both, deploy code that reads the new columns, migrate old rows, then remove `full_name` in a later release"
+      - "Deploy code that reads the new columns, then add them to the database"
+      - "Rename `full_name` to `first_name` in one migration and deploy everything at once"
+    answer: B
+    solution: |
+      1. Expand and contract (parallel change) keeps every step backward compatible, so either code version works at every moment and each step can be rolled back.
+      2. *Expand*: add the new columns and write both old and new. Then deploy code that reads the new columns, migrate old data, and only then *contract*: remove the old column in a later release: **B**.
+      3. A removes the old column first; the old version, still running during a rolling or canary deployment, would crash.
+      4. C deploys code that reads columns that do not exist yet.
+      5. D is a breaking change in one step, exactly what the lesson's common mistake 8 warns against.
+      6. So the answer is **B**.
+
+  - id: q062
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which are practices of continuous integration as set out in the lesson (after Martin Fowler's essay)? Select all that apply."
+    options:
+      - "Everyone commits to the mainline at least once a day"
+      - "Feature branches live for several weeks so that work is complete before merging"
+      - "A failed mainline build is fixed or the change reverted at once"
+      - "Keep the build fast, about ten minutes"
+      - "Keep everything needed to build, including scripts and configuration, in version control"
+    answer: [A, C, D, E]
+    solution: |
+      1. A: daily integration is the core of CI. Correct.
+      2. B is the opposite: long-lived branches make each merge large and dangerous (the lesson's "integration week"). Unfinished work hides behind feature flags instead. Wrong.
+      3. C: the mainline must stay releasable; a red build is fixed or reverted immediately. Correct.
+      4. D: about ten minutes, so feedback arrives while the change is fresh. Correct.
+      5. E: code, tests, build scripts and configuration all live in version control. Correct.
+      6. So the answer is **A, C, D and E**.
+
+  - id: q063
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "With unlimited parallel machines, how long does this pipeline take, and what is its critical path?"
+    code: |
+      durations = {"checkout": 1, "lint": 3, "typecheck": 6, "unit": 7,
+                   "build": 4, "e2e": 8, "package": 2, "deploy": 3}
+      needs = {"lint": ["checkout"], "typecheck": ["checkout"], "unit": ["checkout"],
+               "build": ["checkout"], "e2e": ["build"],
+               "package": ["lint", "typecheck", "unit", "e2e"], "deploy": ["package"]}
+    options:
+      - "34 minutes; every job is on the critical path"
+      - "13 minutes; checkout → unit → package → deploy"
+      - "18 minutes; checkout → build → e2e → package → deploy"
+      - "16 minutes; checkout → typecheck → package → deploy"
+    answer: C
+    solution: |
+      1. Earliest finish of a job = its duration + the latest finish among its dependencies.
+      2. `checkout` finishes at 1. Then `lint` 1+3 = 4, `typecheck` 1+6 = 7, `unit` 1+7 = 8, `build` 1+4 = 5.
+      3. `e2e` needs `build`: 5+8 = 13.
+      4. `package` needs `lint` (4), `typecheck` (7), `unit` (8) and `e2e` (13): starts at 13, finishes 15.
+      5. `deploy` finishes at 15+3 = **18**. The chain that produced it is checkout → build → e2e → package → deploy: **C**. The lesson's `critical_path` code gives `(18, [...])` with the same path.
+      6. A is the sequential sum (1+3+6+7+4+8+2+3 = 34), ignoring parallelism.
+      7. B follows `unit`, which finishes at 8, while `package` still waits for `e2e` until 13; and its total, 1+7+2+3, is also wrong.
+      8. D follows `typecheck`, also off the critical path (1+6+2+3 = 12, not 16).
+      9. So the answer is **C**.
+
+  - id: q064
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: "For the pipeline in the previous question (18 minutes, critical path checkout → build → e2e → package → deploy), which single changes would make it finish sooner? Select all that apply."
+    options:
+      - "Make `typecheck` take 3 minutes instead of 6"
+      - "Make `build` take 2 minutes instead of 4"
+      - "Make `unit` take 4 minutes instead of 7"
+      - "Make `e2e` take 6 minutes instead of 8"
+      - "Make `deploy` take 1 minute instead of 3"
+    answer: [B, D, E]
+    solution: |
+      1. Only jobs on the critical path can shorten the pipeline; jobs off it already finish before `package` can start (at 13).
+      2. A: `typecheck` is off the path (finishes at 7, then 4). Time stays **18**.
+      3. B: `build` is on the path: `e2e` finishes at 1+2+8 = 11; `package` now waits for the later of `unit` (8) and `e2e` (11): 11+2+3 = **16**. Faster.
+      4. C: `unit` is off the path (8, then 5). Time stays **18**.
+      5. D: `e2e` is on the path: 1+4+6 = 11, giving **16**. Faster.
+      6. E: `deploy` is on the path: 15+1 = **16**. Faster.
+      7. Recomputing each variant with the lesson's `pipeline_time` code gives 18, 16, 18, 16 and 16.
+      8. So the answer is **B, D and E**.
+
+  - id: q065
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "Using the lesson's content-hash build (targets `util`, `core` (needs `util`), `app` (needs `core`) and `test_core` (needs `core`), and a shared cache), what does the last line print?"
+    code: |
+      print(build())                     # first build: everything runs
+      files["core.py"] += "\n"           # change core.py
+      print(build())
+    options:
+      - "`['util', 'core', 'app', 'test_core']`"
+      - "`['core']`"
+      - "`['core', 'app', 'test_core']`"
+      - "`['util', 'core']`"
+    answer: C
+    solution: |
+      1. Each target's key hashes its name, its own source contents and the **keys** of its dependencies, in topological order `util, core, app, test_core`.
+      2. `util`: its source did not change, so its key is unchanged: cache hit, not run.
+      3. `core`: `core.py` changed, so its key changes: run.
+      4. `app` and `test_core` fold `core`'s key into theirs, so their keys change too: both run.
+      5. Output: `['core', 'app', 'test_core']`: **C**. Running the lesson's code confirms it.
+      6. A is the first build, when the cache was empty.
+      7. B forgets that dependants' keys include the dependency's key, which is exactly why a change propagates to everything above it.
+      8. D runs a dependency instead of the dependants; nothing about `util` changed.
+      9. (If `core.py` were changed back, the next build would run nothing: the old keys are still in the cache.)
+      10. So the answer is **C**.
+
+  - id: q066
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "Using the exercise's `tests_to_run` (reverse the dependency graph and collect every target reachable from the changed files, keeping names that start with `test_`), which tests run when `proto.py` changes?"
+    code: |
+      deps = {"proto": ["proto.py"], "client": ["client.py", "proto"],
+              "server": ["server.py", "proto", "db"], "db": ["db.py"],
+              "cli": ["cli.py", "client"],
+              "test_client": ["test_client.py", "client"],
+              "test_server": ["test_server.py", "server"],
+              "test_db": ["test_db.py", "db"]}
+      print(tests_to_run(deps, ["proto.py"]))
+    options:
+      - "`['test_client', 'test_db', 'test_server']`"
+      - "`['test_client', 'test_server']`"
+      - "`[]`, because no test depends on `proto.py` directly"
+      - "`['test_client']`"
+    answer: B
+    solution: |
+      1. Reverse edges: `proto.py → proto`; `proto → client, server`; `client → cli, test_client`; `server → test_server`.
+      2. Breadth-first from `proto.py`: reach `proto`, then `client` and `server`, then `cli`, `test_client` and `test_server`.
+      3. Affected targets: `cli, client, proto, server, test_client, test_server`. The tests among them: `['test_client', 'test_server']`: **B**. Running the code confirms it.
+      4. A adds `test_db`, but `db` does not depend on `proto`; `server` depends on `db`, not the other way round.
+      5. C looks only at direct dependants; test selection must follow dependencies **transitively**.
+      6. D misses `server`, which depends on `proto` directly.
+      7. So the answer is **B**.
+
+  - id: q067
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: "Which versions satisfy the constraint `>=2.1,<3` (compared as semantic versions, part by part)? Select all that apply."
+    options:
+      - "`2.0.9`"
+      - "`2.1.0`"
+      - "`2.10.3`"
+      - "`3.0.0`"
+      - "`2.9.9`"
+    answer: [B, C, E]
+    solution: |
+      1. Semantic versions compare part by part as **numbers**, like Python tuples: `(2, 10, 3) > (2, 9, 9)` because 10 > 9.
+      2. A: `2.0.9` has minor 0 < 1, so it is below 2.1. No.
+      3. B: `2.1.0` equals the lower bound, which is inclusive. Yes.
+      4. C: `2.10.3` has major 2 and minor 10 ≥ 1, and it is below 3. Yes. (Compared as *strings*, `"2.10.3" < "2.9"` is `True`, a classic bug: never compare versions as text.)
+      5. D: `3.0.0` equals the upper bound, which is exclusive. No; a new major version may break callers.
+      6. E: `2.9.9` is between 2.1 and 3. Yes.
+      7. Checking with tuples in Python, `(2, 1) <= v < (3,)`, confirms B, C and E.
+      8. So the answer is **B, C and E**.
+
+  - id: q068
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "Baseline: 100 errors in 50,000 requests. Canary: 20 errors in 5,000 requests. Using the lesson's one-sided two-proportion z-test at the 1% level, what is the verdict?"
+    options:
+      - "$z \\approx 2.9$, $p \\approx 0.002$: roll back"
+      - "$z \\approx 2.9$, $p \\approx 0.002$: promote, because both error rates are below 1%"
+      - "$z \\approx 1.0$, $p \\approx 0.16$: no significant regression"
+      - "The test cannot be used because the groups have different sizes"
+    answer: A
+    solution: |
+      1. Rates: $\hat p_b = 100/50000 = 0.002$ (0.20%), $\hat p_c = 20/5000 = 0.004$ (0.40%).
+      2. Pooled: $\hat p = 120/55000 \approx 0.002182$.
+      3. Standard error: $\sqrt{0.002182 \times 0.997818 \times (1/50000 + 1/5000)} \approx \sqrt{0.002177 \times 0.00022} \approx 0.000692$.
+      4. $z = (0.004 - 0.002)/0.000692 \approx 2.89$; one-sided $p = \tfrac12 \operatorname{erfc}(z/\sqrt2) \approx 0.0019$. The lesson's `canary_test(100, 50000, 20, 5000)` returns `(2.89, 0.0019)`.
+      5. $p < 0.01$: the canary is significantly worse. Roll back: **A**.
+      6. B confuses the significance level with the error rate; doubling the error rate is a regression even if both rates are small.
+      7. C does not match the data; it would need a much smaller difference.
+      8. D is wrong: the formula includes $1/n_b + 1/n_c$ precisely so that groups of different sizes can be compared (the lesson's own example uses 60,000 and 6,000).
+      9. So the answer is **A**.
+
+  - id: q069
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "A canary judge tests 15 independent metrics, each at the 1% level, and rolls back if any one is significant. About how often is a perfectly good release rolled back, and what per-metric level would a Bonferroni correction use for an overall 5%?"
+    options:
+      - "1%; 0.05"
+      - "About 14%; $0.05/15 \\approx 0.0033$"
+      - "About 15%; $0.05 \\times 15 = 0.75$"
+      - "About 86%; 0.01"
+    answer: B
+    solution: |
+      1. With no real regression, each metric flags by chance with probability 0.01. The chance that **none** does is $0.99^{15} \approx 0.860$.
+      2. So at least one false alarm happens with probability $1 - 0.860 \approx 0.140$: about **14%** of good releases rolled back (Python: `1 - 0.99**15 = 0.1399`).
+      3. Bonferroni tests each of $m$ metrics at $\alpha/m$: $0.05/15 \approx 0.0033$. That keeps the overall false-alarm rate at most about 5%.
+      4. Both parts match **B**.
+      5. A ignores the multiple comparisons.
+      6. C approximates the first part roughly by addition, but multiplies the level instead of dividing it.
+      7. D is the probability of *no* false alarm, and leaves the level uncorrected.
+      8. So the answer is **B**.
+
+  - id: q070
+    lesson: 4
+    level: advanced
+    type: single
+    q: "Using the exercise's backtracking `resolve` (packages in sorted order, candidates newest first, backtrack on conflict), what does it return? (Versions are tuples; `(lo, hi)` means `lo <= v < hi`.)"
+    code: |
+      INDEX = {
+        "plot": {(4, 0): {"np": ((2, 0), (3, 0))},
+                 (3, 8): {"np": ((1, 22), (3, 0))},
+                 (3, 5): {"np": ((1, 20), (2, 0))}},
+        "sci":  {(1, 14): {"np": ((1, 23), (2, 3))},
+                 (1, 11): {"np": ((1, 21), (1, 27))}},
+        "np":   {(2, 1): {}, (1, 26): {}, (1, 24): {}, (1, 21): {}},
+      }
+      print(resolve(INDEX, {"plot": ((3, 0), (5, 0)), "sci": ((1, 11), (1, 12))}))
+    options:
+      - "A `ValueError`: no solution exists"
+      - "`{'plot': (4, 0), 'np': (2, 1), 'sci': (1, 11)}`"
+      - "`{'plot': (3, 5), 'np': (1, 21), 'sci': (1, 11)}`"
+      - "`{'plot': (3, 8), 'np': (1, 26), 'sci': (1, 11)}`"
+    answer: D
+    solution: |
+      1. The root pins `sci` to `1.11` exactly, which needs `np` in `[1.21, 1.27)`.
+      2. Sorted open packages: `plot` first. Try `plot 4.0`: it adds `np` in `[2.0, 3.0)`.
+      3. Next, `np` (sorted before `sci`): the only candidate in `[2.0, 3.0)` is `2.1`. Then `sci 1.11` needs `np < 1.27`, contradicting `np 2.1`; `sci` has no other candidate. Dead end. Back up: `np` has no other candidate. Back up again to `plot`.
+      4. Try `plot 3.8`: `np` in `[1.22, 3.0)`. `np 2.1` is tried first and fails against `sci` as before; then `np 1.26` fits both `[1.22, 3.0)` and `sci`'s `[1.21, 1.27)`. `sci 1.11` is accepted.
+      5. Result: `{'plot': (3, 8), 'np': (1, 26), 'sci': (1, 11)}`: **D**. Running the code confirms it.
+      6. A is what the lesson's **greedy** resolver effectively does: it picks `plot 4.0` and `np 2.1` and then reports a conflict; but a solution exists.
+      7. B violates `sci 1.11`'s constraint (`np` must be below 1.27).
+      8. C is a valid solution, but not the one this resolver returns: it prefers newer versions and `plot 3.8` works, so it never tries `3.5`; within `plot 3.8` it prefers `np 1.26` over older ones.
+      9. So the answer is **D**.
+
+  - id: q071
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "Which statements about percentage feature-flag rollouts and the lesson's `bucket(user_id, flag)` design are true? Select all that apply."
+    options:
+      - "Hashing `flag:user_id` gives each user a stable bucket, so they see the same behaviour on every request"
+      - "Because the bucket is compared with a rising threshold, raising the rollout from 10% to 50% only adds users"
+      - "Leaving the flag name out of the hash would be better, because each user would get one consistent experience across all flags"
+      - "Each release flag should have an owner and a removal date, because every flag doubles the number of code paths"
+      - "Calling `random() < percent / 100` on each request is an equally good way to roll out"
+    answer: [A, B, D]
+    solution: |
+      1. A: a hash of a stable id always gives the same number, so the decision is **sticky**. True.
+      2. B: a user is on when `bucket < percent * 100`; a user below the 10% threshold is also below the 50% one. True, and the lesson's code checks `at10 <= at50`.
+      3. C is false: without the flag name, the same small group of users would be the first to get *every* experiment, so experiments interfere and those users carry all the risk. The flag name makes buckets independent across flags.
+      4. D: flags cost code paths and become technical debt when stale; the lesson recommends an owner and a removal date. True.
+      5. E is false: a fresh random number per request makes a user's experience flicker between versions, which is exactly what stickiness prevents.
+      6. So the answer is **A, B and D**.
+
+  - id: q072
+    lesson: 4
+    level: advanced
+    type: single
+    q: "Five minutes into a canary, the baseline has 100 errors in 50,000 requests (0.20%) and the canary 3 errors in 500 requests (0.60%). The one-sided z-test gives $p \\approx 0.024$. With a 1% significance level fixed in advance, and a power calculation saying that detecting 0.20% → 0.35% needs about 26,000 canary requests, what is the sound decision?"
+    options:
+      - "Roll back now: the canary's error rate is three times the baseline's"
+      - "Promote: the test is not significant, so the canary is proven to be as good as the baseline"
+      - "Keep the canary running until the planned analysis time; this sample is too small to show a regression of this size, and checking repeatedly for an early \"significant\" result would inflate false alarms"
+      - "Lower the significance level to 5% so that the result becomes significant"
+    answer: C
+    solution: |
+      1. $p \approx 0.024$ is above the pre-chosen 1% level, so the data do not show a significant regression (the lesson's `canary_test(100, 50000, 3, 500)` gives $z \approx 1.97$, $p \approx 0.024$).
+      2. But "not significant" is not "no regression": 3 errors in 500 requests carries little information, and the power calculation says you need tens of thousands of requests to detect a change of this size. The sound move is to keep collecting data until the analysis time fixed in advance: **C**. (The exercise's judge returns `"wait"` below its minimum request count.)
+      3. A judges by eye: with 3 errors, a rate three times higher is well within chance, as the lesson's worked example showed for 2 errors in 500.
+      4. B treats absence of evidence as evidence of absence; the test only fails to detect a difference with so little traffic.
+      5. D moves the goalposts after seeing the data, which destroys the meaning of the significance level, the same trap as peeking.
+      6. So the answer is **C**.
+
+  - id: q073
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "Which practices does the lesson recommend for sound automated canary analysis? Select all that apply."
+    options:
+      - "Compare against a baseline started at the same time on the same kind of instances"
+      - "Compare against the long-running production fleet, because it has the most data"
+      - "Fix the analysis time in advance, or use a sequential test designed for repeated looks"
+      - "Correct for testing many metrics, for example with Bonferroni, and keep the metric list short"
+      - "Use a rank-based test such as Mann-Whitney U for skewed latency metrics"
+    answer: [A, C, D, E]
+    solution: |
+      1. A: a fair comparison needs the same conditions; that is what a baseline started alongside the canary provides. Recommended.
+      2. B is the "unfair comparison" trap: the long-running fleet has warm caches and possibly a different traffic mix, so differences may come from age, not code.
+      3. C: peeking every minute and stopping at the first "significant" result inflates false alarms; fix the time or use sequential methods. Recommended.
+      4. D: with many metrics, chance alone flags some; correct for it and choose few metrics that matter. Recommended.
+      5. E: latency distributions are skewed, so the lesson says to use rank-based tests rather than the z-test for them. Recommended.
+      6. So the answer is **A, C, D and E**.
+
+  - id: q074
+    lesson: 4
+    level: advanced
+    type: single
+    q: "In the worked example \"Get the pipeline under 15 minutes\", option (d) (cached `build` of 1 minute plus 3 integration shards of 3 minutes) gives 11 minutes. What happens if the 9 minutes of integration tests are split into **6** shards instead of 3, keeping the cached build?"
+    options:
+      - "11 minutes: `unit` (4 minutes) is now on the critical path, so more sharding does not help"
+      - "9.5 minutes: each extra shard saves time"
+      - "8 minutes: the pipeline time halves with twice the shards"
+      - "11.5 minutes: more shards add overhead"
+    answer: A
+    solution: |
+      1. With 6 shards each takes $9/6 = 1.5$ minutes, so `build` + one shard finishes at $1 + 1.5 = 2.5$.
+      2. `package` waits for the latest of `lint` (2), `unit` (4) and the shards (2.5): it starts at **4**, because of `unit`.
+      3. Then `package` (2), `deploy-staging` (3) and `smoke-staging` (2): $4 + 2 + 3 + 2 = 11$ minutes: **A**. The lesson's `pipeline_time` with `sharded(..., shards=6)` and `build = 1` gives 11.
+      4. B would need `unit` to be faster too (with `unit` at 2 minutes, 6 shards give 9.5); as it stands, `unit` dominates.
+      5. C assumes the whole pipeline scales with the shard count; most of it (package, deploy, smoke) is unchanged.
+      6. D invents overhead; the model has none (and without the cache, 6 shards would give 3 + 1.5 + 7 = 11.5, which is a different variant).
+      7. The lesson's moral: after each improvement, recompute the critical path before choosing the next one.
+      8. So the answer is **A**.
+
+  # ---------------- Lesson 5: Reliability and observability ----------------
+  - id: q075
+    lesson: 5
+    level: basic
+    type: single
+    q: "Which of the three reliability terms is a **contract with customers** that has consequences, such as refunds or credits, if it is missed?"
+    options:
+      - "Service level indicator (SLI)"
+      - "Service level objective (SLO)"
+      - "Error budget"
+      - "Service level agreement (SLA)"
+    answer: D
+    solution: |
+      1. An **SLA** is a contract with customers, with consequences if it is missed: **D**. It is set looser than the internal SLO, so the team is warned long before the contract is at risk.
+      2. A, an SLI, is a *measurement*: good events / valid events.
+      3. B, an SLO, is an internal *target* for an SLI over a window, such as 99.9% over 30 days.
+      4. C, the error budget, is $1 - \text{SLO}$: the unreliability the team is allowed, not a contract.
+      5. So the answer is **D**.
+
+  - id: q076
+    lesson: 5
+    level: basic
+    type: single
+    q: "A service has an availability objective of 99.95% over 30 days. How much downtime does that allow in the window?"
+    options:
+      - "43.2 minutes"
+      - "21.6 minutes"
+      - "4.3 minutes"
+      - "2.16 hours"
+    answer: B
+    solution: |
+      1. Allowed unavailability: $1 - 0.9995 = 0.0005$.
+      2. Minutes in 30 days: $30 \times 24 \times 60 = 43{,}200$.
+      3. $0.0005 \times 43{,}200 = 21.6$ minutes: **B**.
+      4. A is the allowance for 99.9% (three nines), twice as much.
+      5. C is the allowance for 99.99%.
+      6. D is 129.6 minutes, six times the allowance; it would correspond to an objective of 99.7%.
+      7. So the answer is **B**.
+
+  - id: q077
+    lesson: 5
+    level: basic
+    type: single
+    q: "A service fails on average every 500 hours (MTBF) and takes 2 hours to repair (MTTR). What is its long-run availability?"
+    options:
+      - "99.60%"
+      - "99.80%"
+      - "99.00%"
+      - "99.96%"
+    answer: A
+    solution: |
+      1. The lesson's formula: availability $= \text{MTBF}/(\text{MTBF} + \text{MTTR})$.
+      2. $500/(500 + 2) = 500/502 \approx 0.99602$, about **99.60%**: **A**.
+      3. B computes $1 - 1/500$, which ignores the repair time.
+      4. C has no basis in the numbers.
+      5. D adds a nine; it would need a repair time of about 12 minutes.
+      6. Note the lever: cutting MTTR from 2 hours to 30 minutes gives $500/500.5 \approx 99.90\%$, often far cheaper than failing less often.
+      7. So the answer is **A**.
+
+  - id: q078
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which are the **four golden signals** from the SRE book? Select all that apply."
+    options:
+      - "Latency"
+      - "Traffic"
+      - "Utilisation"
+      - "Errors"
+      - "Saturation"
+    answer: [A, B, D, E]
+    solution: |
+      1. The four golden signals are **latency, traffic, errors and saturation**.
+      2. A, B, D and E are those four.
+      3. C, utilisation, belongs to Brendan Gregg's **USE** method for resources (utilisation, saturation, errors), not to the golden signals.
+      4. (The **RED** method for request-driven services is rate, errors, duration.)
+      5. So the answer is **A, B, D and E**.
+
+  - id: q079
+    lesson: 5
+    level: basic
+    type: single
+    q: "Which metric type fits \"memory currently in use by the process\"?"
+    options:
+      - "Counter"
+      - "Histogram"
+      - "Gauge"
+      - "Trace"
+    answer: C
+    solution: |
+      1. A **gauge** is a value that can go up and down, sampled over time: memory in use, queue length, temperature: **C**.
+      2. A is wrong: a counter only goes up (requests served, errors so far); memory can be freed.
+      3. B is wrong: a histogram counts observations in buckets (such as request latencies); memory use is one current value, not a distribution of events.
+      4. D is wrong: a trace is not a metric at all; it follows one request through the services it touches.
+      5. So the answer is **C**.
+
+  - id: q080
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "A service has a 99.95% SLO over 30 days and receives 40 million valid requests in that window. What is its error budget?"
+    options:
+      - "200,000 bad requests"
+      - "2,000 bad requests"
+      - "40,000 bad requests"
+      - "20,000 bad requests"
+    answer: D
+    solution: |
+      1. Error budget $= (1 - \text{SLO}) \times \text{valid requests} = 0.0005 \times 40{,}000{,}000$.
+      2. $0.0005 \times 40{,}000{,}000 = 20{,}000$ bad requests: **D**.
+      3. A uses 0.5% (a 99.5% SLO).
+      4. B uses 0.005% (a 99.995% SLO).
+      5. C uses 0.1% (a 99.9% SLO).
+      6. While budget remains, the team may ship risky changes; when it runs out, the error budget policy applies.
+      7. So the answer is **D**.
+
+  - id: q081
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which of these belong in a **blameless postmortem**, as the lesson describes it? Select all that apply."
+    options:
+      - "A timeline of the incident and its impact"
+      - "The name of the engineer who ran the bad command, so they can be retrained"
+      - "Contributing factors: why the system made the mistake easy and its consequences large"
+      - "Concrete actions, each with an owner"
+      - "An action item that says \"be more careful\""
+    answer: [A, C, D]
+    solution: |
+      1. A postmortem records what happened, the impact, the timeline, the contributing factors, what went well, and concrete actions with owners. It assumes people acted reasonably given what they knew.
+      2. A: the timeline and impact are core content, and the timeline gives time to detect, mitigate and resolve. Belongs.
+      3. B: singling out a person is blame; it teaches people to hide information next time. Does not belong.
+      4. C: asking why the *system* allowed the mistake (a tool that deleted production data with no confirmation, untested backups) is the heart of a blameless review. Belongs.
+      5. D: actions with owners are what make a postmortem change anything. Belongs.
+      6. E: "be more careful" is not an action; the lesson's example ends with "None of the actions is 'be more careful'". Does not belong.
+      7. So the answer is **A, C and D**.
+
+  - id: q082
+    lesson: 5
+    level: basic
+    type: multi
+    q: "A team adds labels to its `http_requests_total` counter. Which labels are reasonable, given the lesson's warning about **cardinality**? Select all that apply."
+    options:
+      - "`status` (the HTTP status code)"
+      - "`user_id`"
+      - "`endpoint` (the route, such as `/checkout`)"
+      - "`request_id`"
+      - "`method` (`GET`, `POST`, ...)"
+    answer: [A, C, E]
+    solution: |
+      1. Every distinct combination of label values is a separate time series. Labels must have a small, bounded set of values.
+      2. A: a few dozen status codes at most. Reasonable.
+      3. B: one series per user, possibly millions; this can bring down the metrics system. Put user ids in logs and traces instead.
+      4. C: a bounded number of routes. Reasonable (the lesson names `status` and `endpoint` as fine).
+      5. D: a new value for every request, the worst possible cardinality. Not reasonable.
+      6. E: a handful of methods. Reasonable.
+      7. So the answer is **A, C and E**.
+
+  - id: q083
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which statements about running an incident match the lesson? Select all that apply."
+    options:
+      - "The incident commander coordinates and decides, and does not debug"
+      - "The first priority is to find the root cause, so the fix is permanent"
+      - "A communications lead keeps users and stakeholders updated on a regular schedule"
+      - "A scribe keeps the timeline"
+      - "Rolling back is a last resort, used only after diagnosis fails"
+    answer: [A, C, D]
+    solution: |
+      1. The lesson borrows roles from emergency services: incident commander, operations lead, communications lead and scribe.
+      2. A: the commander coordinates and decides; debugging is the operations lead's job. True.
+      3. B is false: the first priority is to **mitigate** (roll back, fail over, flip a flag, shed load); root cause comes after.
+      4. C: true; regular updates keep stakeholders from interrupting the responders.
+      5. D: true; the scribe's timeline is the raw material of the postmortem.
+      6. E is false: "a rollback that restores service in five minutes beats a perfect fix in two hours."
+      7. So the answer is **A, C and D**.
+
+  - id: q084
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "A service has a 99.5% SLO over 30 days. Over the last hour, 2% of its requests failed. What is the burn rate, and if it continued, how long would the 30-day error budget last?"
+    options:
+      - "Burn rate 0.25; 120 days"
+      - "Burn rate 2; 15 days"
+      - "Burn rate 40; 18 hours"
+      - "Burn rate 4; 7.5 days"
+    answer: D
+    solution: |
+      1. The SLO allows an error rate of $1 - 0.995 = 0.5\%$.
+      2. Burn rate = observed error rate / allowed error rate $= 2\% / 0.5\% = 4$.
+      3. A burn rate of 1 uses the budget in exactly one window (30 days); a burn rate of 4 uses it in $30/4 = 7.5$ days: **D**.
+      4. A divides the wrong way round ($0.5\% / 2\% = 0.25$); a burn rate below 1 would mean the budget outlasts the window, yet the service is failing four times faster than allowed.
+      5. B divides by 1% instead of 0.5%.
+      6. C misplaces the decimal point of the allowed rate (0.05%).
+      7. So the answer is **D**.
+
+  - id: q085
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "The SRE workbook's 14.4 threshold is the burn rate that spends 2% of a 30-day budget in one hour. By the same reasoning, what burn rate spends **5%** of a 30-day budget in **one hour**?"
+    options:
+      - "5"
+      - "36"
+      - "0.05"
+      - "150"
+    answer: B
+    solution: |
+      1. A burn rate $b$ spends the whole budget in $720/b$ hours (30 days = 720 hours), so in one hour it spends a fraction $b/720$ of the budget.
+      2. Set $b/720 = 0.05$: $b = 0.05 \times 720 = 36$: **B**.
+      3. Check with the given case: $0.02 \times 720 = 14.4$, matching the table.
+      4. A confuses the percentage of budget with the burn rate.
+      5. C is the fraction of budget, not a rate.
+      6. D uses 3,000 hours instead of 720, or a similar unit error.
+      7. So the answer is **B**.
+
+  - id: q086
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "Using the lesson's `histogram_quantile` (first bucket starts at 0; linear interpolation inside the bucket where the cumulative count first reaches `q * total`), what is the estimated p95?"
+    code: |
+      h = [(50, 600), (100, 900), (250, 960), (500, 990),
+           (1000, 1000), (float("inf"), 1000)]        # (upper bound ms, cumulative count)
+      print(histogram_quantile(0.95, h))
+    options:
+      - "`225.0`"
+      - "`250`"
+      - "`950.0`"
+      - "`175.0`"
+    answer: A
+    solution: |
+      1. Total = 1000 (the `+inf` bucket's cumulative count). Rank $= 0.95 \times 1000 = 950$.
+      2. Walk the buckets: 600 < 950, 900 < 950, then **960 ≥ 950** in the bucket (100, 250].
+      3. Interpolate: previous bound 100, previous count 900; the bucket holds $960 - 900 = 60$ observations, and we need $950 - 900 = 50$ of them.
+      4. Estimate $= 100 + (250 - 100) \times 50/60 = 100 + 125 = 225$ ms: **A**. Running the code prints `225.0`.
+      5. B returns the bucket's upper bound without interpolating, which overestimates.
+      6. C confuses the rank (950th observation) with a latency.
+      7. D interpolates half-way through the bucket ($100 + 150/2$), ignoring the counts.
+      8. So the answer is **A**.
+
+  - id: q087
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "With a 99.9% SLO and the lesson's rules `[(\"1h\", \"5m\", 14.4), (\"6h\", \"30m\", 6.0)]`, what does `should_page` return? (Each window is `(errors, requests)`; page on the first rule whose long **and** short windows both have burn rate ≥ threshold.)"
+    code: |
+      w = {"1h": (420, 30000), "5m": (40, 2500),
+           "6h": (1300, 180000), "30m": (110, 15000)}
+      print(should_page(w, 0.999, RULES))
+    options:
+      - "`('1h', '5m', 14.4)`"
+      - "`None`"
+      - "`('1h', '30m', 14.4)`"
+      - "`('6h', '30m', 6.0)`"
+    answer: D
+    solution: |
+      1. Burn rate = (errors / requests) / 0.001.
+      2. `1h`: $420/30000 = 1.4\%$, burn 14.0. `5m`: $40/2500 = 1.6\%$, burn 16.0.
+      3. Rule 1 needs both ≥ 14.4. The short window qualifies (16.0) but the long one does not (14.0 < 14.4), so rule 1 does not fire.
+      4. `6h`: $1300/180000 \approx 0.722\%$, burn ≈ 7.2. `30m`: $110/15000 \approx 0.733\%$, burn ≈ 7.3. Both ≥ 6: rule 2 fires.
+      5. Return `('6h', '30m', 6.0)`: **D**. Running the code confirms it.
+      6. A looks only at the short window of rule 1; both windows must reach the threshold.
+      7. B forgets the second rule.
+      8. C mixes windows from different rules; each rule pairs its own long and short windows.
+      9. So the answer is **D**.
+
+  - id: q088
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "Using the exercise's `sli(records, threshold_ms)` (4xx requests are invalid and excluded; a valid request is good if its status is below 500 and it took at most the threshold), what does this print?"
+    code: |
+      logs = [{"status": 200, "ms": 80},  {"status": 500, "ms": 20},
+              {"status": 200, "ms": 650}, {"status": 404, "ms": 5},
+              {"status": 304, "ms": 10},  {"status": 429, "ms": 2},
+              {"status": 201, "ms": 300}, {"status": 503, "ms": 900}]
+      print(sli(logs, 500), round(sli(logs, 1000), 3))
+    options:
+      - "`0.375 0.5`"
+      - "`0.5 0.667`"
+      - "`0.6 0.8`"
+      - "`0.5 0.5`"
+    answer: B
+    solution: |
+      1. Exclude 4xx: the 404 and the 429 are dropped. Valid: 200/80, 500/20, 200/650, 304/10, 201/300, 503/900, that is **6** requests.
+      2. Threshold 500 ms: good are 200/80, 304/10 and 201/300 (status < 500 and fast enough). 200/650 is too slow; 500 and 503 are server errors. Good = 3, SLI = 3/6 = 0.5.
+      3. Threshold 1000 ms: 200/650 now counts as good too. Good = 4, SLI = 4/6 ≈ 0.667.
+      4. Output `0.5 0.667`: **B**. Running the code confirms it.
+      5. A divides by all 8 records, forgetting that client errors are invalid, not bad.
+      6. C counts the 304 as invalid or the 503 as fine; a 304 (not modified) is a success, and 5xx is always bad.
+      7. D ignores the latency part of the SLI, which is what the threshold changes.
+      8. So the answer is **B**.
+
+  - id: q089
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "Which statements about timeouts and retries match the lesson? Select all that apply."
+    options:
+      - "If each of three layers makes up to three attempts, one user request can become 27 requests at the bottom layer"
+      - "A callee's timeout should be longer than its caller's, so that it always has time to finish"
+      - "Retry only idempotent operations"
+      - "Retrying at every layer gives the most resilience and is the recommended default"
+      - "Set a call's timeout from the callee's measured latency, a little above its p99.9"
+    answer: [A, C, E]
+    solution: |
+      1. A: attempts multiply across layers: $3 \times 3 \times 3 = 27$. This is how a retry storm hits a service that is failing *because* it is overloaded. True.
+      2. B is false: timeouts should **shrink** along a call chain. A caller that gives up after 1 s gains nothing from a callee that keeps working for 5 s; the work is wasted and holds resources.
+      3. C: retrying a non-idempotent operation (such as "add 50 to the balance") can apply it twice. True.
+      4. D is false: the lesson says retry at **one** layer, with capped attempts, backoff with jitter and a retry budget.
+      5. E: true; the timeout should reflect how long a healthy callee really takes.
+      6. So the answer is **A, C and E**.
+
+  - id: q090
+    lesson: 5
+    level: advanced
+    type: single
+    q: "Using the exercise's `CircuitBreaker(failure_threshold=2, cooldown=30, clock)`, the calls below are made at the given times. How many times is the dependency actually called, and what is the final state?"
+    code: |
+      # (time, function): bad() raises ConnectionError, good() returns "ok"
+      schedule = [(0, bad), (1, bad), (2, good), (31, bad), (40, good), (62, good)]
+      for t, f in schedule:
+          now[0] = t
+          try:
+              cb.call(f)
+          except Exception:
+              pass
+      print(len(calls), cb.state)     # calls records every real call of bad/good
+    options:
+      - "4 calls; `closed`"
+      - "6 calls; `closed`"
+      - "3 calls; `open`"
+      - "5 calls; `half-open`"
+    answer: A
+    solution: |
+      1. t=0: closed, `bad()` is called (call 1), failure count 1, still closed.
+      2. t=1: `bad()` called (call 2), count 2 = threshold: the breaker **opens**, `opened_at = 1`.
+      3. t=2: open and only 1 s since opening (< 30): raises `RuntimeError("open")` **without** calling `good`.
+      4. t=31: 31 − 1 = 30, not less than 30, so it moves to half-open and lets one trial through: `bad()` (call 3) fails, so it **reopens** with `opened_at = 31`.
+      5. t=40: 40 − 31 = 9 < 30: rejected without a call.
+      6. t=62: 62 − 31 = 31 ≥ 30: half-open, trial `good()` (call 4) succeeds: state **closed**.
+      7. So 4 real calls and final state `closed`: **A**. Running the code gives `['bad', 'bad', 'bad', 'good']` and `closed`.
+      8. B counts the two rejected calls, but an open breaker must not touch the dependency.
+      9. C stops after the reopening at t=31 and forgets the successful trial at t=62.
+      10. D misplaces the state: a successful trial closes the breaker immediately.
+      11. So the answer is **A**.
+
+  - id: q091
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "A page request produced these spans `(id, parent, name, start_ms, end_ms)`. Using the lesson's definitions of self time and critical path (from the root, repeatedly follow the child that ends last), which statements are true? Select all that apply."
+    code: |
+      spans = [(1, None, "page", 0, 500), (2, 1, "session", 0, 30),
+               (3, 1, "search", 30, 330), (4, 3, "index-a", 40, 300),
+               (5, 3, "index-b", 40, 320), (6, 1, "ads", 30, 480),
+               (7, 1, "render", 330, 470)]
+    options:
+      - "The critical path is `page -> ads`"
+      - "`search` has a self time of 20 ms"
+      - "Making `search` twice as fast would cut the page's latency by about 150 ms"
+      - "`ads` has the largest self time, 450 ms"
+      - "The critical path is `page -> search -> index-b`"
+    answer: [A, B, D]
+    solution: |
+      1. Children of `page`: `session` (ends 30), `search` (330), `ads` (480), `render` (470). The last to end is `ads`, which has no children, so the critical path is `page -> ads`. A is true and E is false.
+      2. `search` lasts 300 ms; its children cover the union of [40, 300] and [40, 320] = [40, 320], 280 ms. Self time $300 - 280 = 20$ ms. B is true.
+      3. C is false: `search` runs **in parallel** with `ads`, which ends at 480 regardless. Speeding up a span off the critical path does not change the end-to-end latency (the same insight as the pipeline critical path of lesson 4). Only `ads` would help.
+      4. `ads` lasts 450 ms with no children, so its self time is 450, larger than `index-b` (280), `index-a` (260), `render` (140) and the rest. D is true.
+      5. Running the lesson's `self_times` and `critical_path` confirms: `ads` 450, `search` 20, `page` 20, path `['page', 'ads']`.
+      6. So the answer is **A, B and D**.
+
+  - id: q092
+    lesson: 5
+    level: advanced
+    type: single
+    q: "From this incident timeline, what are the time to detect (start of impact to the first alert **or report**) and the time to mitigate (start of impact to the end of user impact)?"
+    code: |
+      13:02  deploy      release 7.3 rolled out
+      13:10  impact      search errors rise to 5%
+      13:41  report      customer support forwards user complaints
+      13:44  alert       SLO burn-rate page fires
+      13:50  ack         on-call engineer acknowledges
+      14:20  mitigation  rollback to 7.2 started
+      14:27  recovered   error rate back to baseline
+      18:05  resolved    fix merged and deployed
+    lang: text
+    options:
+      - "Detect 34 min; mitigate 43 min"
+      - "Detect 39 min; mitigate 77 min"
+      - "Detect 31 min; mitigate 77 min"
+      - "Detect 31 min; mitigate 295 min"
+    answer: C
+    solution: |
+      1. Impact starts at 13:10. The first sign that anyone knew was the **user report** at 13:41, before the alert: time to detect = 31 minutes.
+      2. User impact ended at 14:27 ("recovered"): time to mitigate = 14:27 − 13:10 = 77 minutes.
+      3. So **C**. Subtracting the timestamps with `datetime` in Python gives 31 and 77.
+      4. A uses the alert (34 min after impact) as detection, ignoring the earlier report, and measures mitigation from the alert (13:44 to 14:27 = 43) instead of from the start of impact.
+      5. B measures detection from the deploy at 13:02 to the report; impact, not the deploy, starts the clock.
+      6. D gives the time to **resolve** (18:05 − 13:10 = 295 min), the permanent fix, not the end of user impact.
+      7. The numbers point to actions: an alert that fires after users have already complained is too slow, and 30 minutes from acknowledgement to starting a rollback suggests the release was not annotated on the dashboard.
+      8. So the answer is **C**.
+
+  - id: q093
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "Clients retry with exponential backoff: before attempt $k$ they wait $\\min(\\text{cap}, \\text{base} \\cdot 2^k)$, with base 0.1 s and cap 6.4 s; with **full jitter** they wait a random time between 0 and that value. Which statements are true? Select all that apply."
+    options:
+      - "With jitter, the wait before attempt $k = 8$ is drawn from 0 to 6.4 s"
+      - "Without jitter, clients that failed together retry at the same instants, so each retry wave arrives as one spike"
+      - "Jitter makes the longest possible wait before each attempt larger"
+      - "In the lesson's simulation, full jitter served all 1,000 clients within about 8 seconds with about half the attempts"
+      - "Backoff without jitter is enough to stop synchronised retries, because the delays grow"
+    answer: [A, B, D]
+    solution: |
+      1. A: $\text{base} \cdot 2^8 = 0.1 \times 256 = 25.6$ s, capped at 6.4 s; with full jitter the wait is uniform on [0, 6.4]. True.
+      2. B: identical deterministic delays keep failed clients in lock-step; each wave overloads the server again. True; in the simulation most clients were still waiting after a minute.
+      3. C is false: full jitter draws *below* the same upper limit, so the longest possible wait is unchanged and the average wait halves.
+      4. D: the lesson reports exactly that outcome for the jittered run. True.
+      5. E is false: growing delays spread retries out in time *for one client*, but clients that failed together still share the same schedule, so their retries still coincide.
+      6. So the answer is **A, B and D**.
+
+  # ---------------- Lesson 6: Working in open source ----------------
+  - id: q094
+    lesson: 6
+    level: basic
+    type: single
+    q: "What makes software **open source**?"
+    options:
+      - "Its source code can be read on a public website"
+      - "It is free of charge"
+      - "It was written by volunteers"
+      - "It is published under a licence that lets anyone use, study, change and redistribute it"
+    answer: D
+    solution: |
+      1. The licence is what matters: open source means the code carries a licence granting the rights to use, study, change and redistribute: **D**.
+      2. A is wrong: visible code with no licence is *not* open source, because copyright law reserves those rights to the author by default.
+      3. B is wrong: price is not the point; open-source software may be sold, and free-of-charge software may be closed.
+      4. C is wrong: much open source is written by paid engineers; who wrote it does not decide its status.
+      5. So the answer is **D**.
+
+  - id: q095
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which of these licences are **permissive**? Select all that apply."
+    options:
+      - "MIT"
+      - "GPL-3.0"
+      - "BSD-3-Clause"
+      - "MPL-2.0"
+      - "Apache-2.0"
+    answer: [A, C, E]
+    solution: |
+      1. Permissive licences let you do almost anything, including keeping your own changes closed, as long as you keep the copyright notice.
+      2. A, MIT: permissive. Correct.
+      3. B, GPL-3.0: **strong copyleft**; distributing a work based on it requires releasing the whole work under the same licence. Wrong.
+      4. C, BSD-3-Clause: permissive. Correct.
+      5. D, MPL-2.0: **weak copyleft**, applied per file: changes to MPL files must stay open. Wrong.
+      6. E, Apache-2.0: permissive, with an explicit patent grant. Correct.
+      7. So the answer is **A, C and E**.
+
+  - id: q096
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which statements about copyleft licences are true, according to the lesson? Select all that apply."
+    options:
+      - "Under the GPL, if you distribute a work based on the code, the whole work must be released under the same licence"
+      - "The AGPL also covers use of the software over a network"
+      - "The LGPL requires every program that uses the library to be released under the LGPL"
+      - "MPL-2.0 applies its copyleft per file"
+    answer: [A, B, D]
+    solution: |
+      1. A: this is **strong copyleft** as the lesson defines it. True.
+      2. B: the AGPL-3.0 extends the GPL's conditions to software offered as a network service. True.
+      3. C is false: the LGPL is **weak copyleft** per library: changes to the library must stay open, but a program that merely uses it need not be.
+      4. D: MPL-2.0's obligations apply to the files under that licence. True.
+      5. So the answer is **A, B and D**.
+
+  - id: q097
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which statements about the **Developer Certificate of Origin** (DCO) and **Contributor Licence Agreements** (CLAs) are true? Select all that apply."
+    options:
+      - "`git commit -s` adds a `Signed-off-by: Your Name <email>` line"
+      - "By signing off you certify that you have the right to submit the code under the project's licence"
+      - "A DCO sign-off transfers your copyright to the project's foundation"
+      - "Some projects instead ask you to sign a CLA once, before your first merge"
+    answer: [A, B, D]
+    solution: |
+      1. A: `-s` (sign-off) appends the line; the lesson's workflow uses `git commit -s -m "..."`. True.
+      2. B: that certification is what the DCO is. True.
+      3. C is false: the lesson says the sign-off certifies your right to submit the code under the project's licence; it says nothing of transferring copyright.
+      4. D: a CLA is the other mechanism, signed once before the first merge. True.
+      5. So the answer is **A, B and D**.
+
+  - id: q098
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which practices in the fork-and-pull-request workflow does the lesson recommend? Select all that apply."
+    options:
+      - "Keep your fork's `main` identical to upstream and use one branch per pull request"
+      - "Run the project's tests before changing anything"
+      - "After rebasing your own branch, push with `--force-with-lease`, which refuses if someone else pushed to it meanwhile"
+      - "Commit your fixes directly on your fork's `main`, because it saves creating branches"
+      - "Use plain `git push --force` on shared branches to keep history tidy"
+    answer: [A, B, C]
+    solution: |
+      1. A: one branch per pull request lets each be updated or abandoned independently, and a clean `main` makes it easy to start the next branch from upstream. Recommended.
+      2. B: "the tests must pass BEFORE you change anything"; if you cannot run them, nothing else matters yet. Recommended.
+      3. C: `--force-with-lease` is the safe way to overwrite your own branch after a rebase. Recommended.
+      4. D is the common mistake the lesson warns against ("Never work on your fork's `main`").
+      5. E overwrites other people's work without checking; the lesson's mistake 7 says never to do it.
+      6. So the answer is **A, B and C**.
+
+  - id: q099
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Before writing code for an unfamiliar project, which files should you read to learn how it wants to be approached? Select all that apply."
+    options:
+      - "`CONTRIBUTING`, for the development setup, test commands, style rules and how to submit changes"
+      - "`LICENSE`, because your contribution will be released under it"
+      - "`.gitignore`, which lists the maintainers' priorities"
+      - "`SECURITY`, for how to report a vulnerability privately"
+      - "`CODE_OF_CONDUCT`, for the expected behaviour and how to report problems"
+    answer: [A, B, D, E]
+    solution: |
+      1. The lesson's table of files lists `README`, `CONTRIBUTING`, `CODE_OF_CONDUCT`, `LICENSE`, `SECURITY`, `CHANGELOG` and the issue/pull-request templates.
+      2. A, B, D and E are in that table with the meanings given. Correct.
+      3. C is wrong: `.gitignore` only lists files Git should not track (build outputs, virtual environments); it says nothing about how to contribute or what the project values.
+      4. So the answer is **A, B, D and E**.
+
+  - id: q100
+    lesson: 6
+    level: basic
+    type: multi
+    q: "You find a vulnerability in a library. Which steps belong to **coordinated disclosure**? Select all that apply."
+    options:
+      - "Report it through the private channel named in the project's `SECURITY` file"
+      - "Open a public issue with a proof of concept so that users are warned quickly"
+      - "The maintainers fix it and publish a release with an advisory carrying a CVE identifier"
+      - "The reporter is credited in the advisory"
+    answer: [A, C, D]
+    solution: |
+      1. Coordinated disclosure keeps details private until a fix exists, then publishes them.
+      2. A: the private channel (an e-mail address or the hosting service's private advisory feature) is the first step. Belongs.
+      3. B is the mistake the lesson warns against: attackers read public issues before a fix exists.
+      4. C: the fix, release and advisory, identified by a **CVE** in the common catalogue of vulnerabilities. Belongs.
+      5. D: the lesson says maintainers credit the reporter. Belongs.
+      6. So the answer is **A, C and D**.
+
+  - id: q101
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "The lesson's simplified licence checker splits on `\" OR \"` first and then on `\" AND \"`. What does it return for this expression?"
+    code: |
+      ALLOWED = {"MIT", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "ISC", "MPL-2.0"}
+
+      def acceptable(expression):
+          for alternative in expression.split(" OR "):
+              licences = [part.strip() for part in alternative.split(" AND ")]
+              if all(l in ALLOWED for l in licences):
+                  return True, licences
+          return False, None
+
+      print(acceptable("GPL-2.0-only OR MIT AND BSD-3-Clause"))
+    options:
+      - "`(True, ['MIT', 'BSD-3-Clause'])`"
+      - "`(False, None)`"
+      - "`(True, ['MIT'])`"
+      - "`(True, ['GPL-2.0-only'])`"
+    answer: A
+    solution: |
+      1. `split(" OR ")` gives two alternatives: `"GPL-2.0-only"` and `"MIT AND BSD-3-Clause"`. Splitting on OR first means AND binds more tightly, the SPDX rule.
+      2. Alternative 1: `["GPL-2.0-only"]`; GPL is not in `ALLOWED`, so try the next.
+      3. Alternative 2: `"MIT AND BSD-3-Clause".split(" AND ")` gives `["MIT", "BSD-3-Clause"]`; both allowed, so return `(True, ['MIT', 'BSD-3-Clause'])`: **A**. Running the code confirms it.
+      4. B would need every alternative to fail.
+      5. C forgets that choosing this alternative means complying with **both** licences joined by AND.
+      6. D picks the GPL alternative, which is not on the allow-list.
+      7. So the answer is **A**.
+
+  - id: q102
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: "The lesson's `lint_commit` flags a subject longer than 72 characters, a subject ending with `.`, a first word (after any `type(scope)!:` prefix) ending in `ed`, `es` or `ing`, a non-blank second line, and long body lines. Which of these messages pass with **no** problems? Select all that apply."
+    options:
+      - "`Add gzip support to read_csv`"
+      - "`fix: updates docs for tol`"
+      - "`docs: describe the rtol parameter`"
+      - "`Fixes #12`"
+      - "`Update README.md`"
+    answer: [A, C, E]
+    solution: |
+      1. A: short, no full stop, first word "Add" is imperative. Passes.
+      2. B: after removing `fix: `, the first word is "updates", which ends in `es`: flagged ("use the imperative mood").
+      3. C: after `docs: `, the first word is "describe"; it ends in "be", not in `ed`/`es`/`ing`. Passes.
+      4. D: "Fixes" ends in `es`: flagged.
+      5. E: "Update" is imperative, and the subject ends in "md", not a full stop (the dot inside `README.md` does not count). Passes.
+      6. Running `lint_commit` on each gives `[]` for A, C and E and an imperative-mood problem for B and D.
+      7. So the answer is **A, C and E**.
+
+  - id: q103
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: "Using the exercise's `next_version` (largest bump wins: breaking → MAJOR, `feat` → MINOR, `fix`/`perf` → PATCH; subjects that do not parse as Conventional Commits, with a lower-case type, are ignored; below 1.0 every bump shifts down one place), which assertions are true? Select all that apply."
+    options:
+      - "`next_version(\"1.4.2\", [\"docs: x\", \"feat(cli): add --json\", \"fix: z\"]) == \"1.5.0\"`"
+      - "`next_version(\"1.9.12\", [\"fix: a\", \"Feat: b\", \"perf: c\"]) == \"1.10.0\"`"
+      - "`next_version(\"0.3.9\", [\"fix!: drop Python 3.8\", \"feat: x\"]) == \"0.4.0\"`"
+      - "`next_version(\"2.0.0\", [\"chore: ci\", \"docs: y\"]) == \"2.0.1\"`"
+    answer: [A, C]
+    solution: |
+      1. A: `docs` needs no release, `feat` needs MINOR, `fix` needs PATCH; the largest is MINOR: 1.4.2 → **1.5.0** (patch reset). True.
+      2. B: `Feat: b` has a capital letter, so it does not parse and is ignored. The remaining `fix` and `perf` need only PATCH: the result is `1.9.13`. False.
+      3. C: `fix!` is breaking (MAJOR), but MAJOR is 0, so it shifts down to MINOR: 0.3.9 → **0.4.0**. True.
+      4. D: `chore` and `docs` trigger no bump, so the function returns the current version, `2.0.0`. False.
+      5. Running the exercise's solution gives `1.5.0`, `1.9.13`, `0.4.0` and `2.0.0`.
+      6. So the answer is **A and C**.
+
+  - id: q104
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "Using the exercise's `bus_factor` (remove the author who knows the most remaining files, ties alphabetically, until at most half the files are known by anyone left), what is the bus factor of this history?"
+    code: |
+      commits = [("lena", ["a.py", "b.py", "c.py"]), ("omar", ["c.py", "d.py"]),
+                 ("lena", ["e.py"]), ("pia", ["f.py"]),
+                 ("omar", ["e.py", "g.py"]), ("raj", ["h.py"])]
+      print(bus_factor(commits))
+    options:
+      - "1"
+      - "3"
+      - "4"
+      - "2"
+    answer: D
+    solution: |
+      1. Who knows what: lena {a, b, c, e} (4 files), omar {c, d, e, g} (4), pia {f} (1), raj {h} (1). All files: a to h, 8 in total.
+      2. Start: all 8 known, 8/8 > 0.5: remove someone. lena and omar tie at 4; alphabetically **lena** goes first.
+      3. Remaining known: omar's {c, d, e, g} + {f} + {h} = 6 files; 6/8 = 0.75 > 0.5: remove the next, **omar**.
+      4. Remaining known: {f, h} = 2 files; 2/8 = 0.25 ≤ 0.5: stop. Removed 2: **D**. Running the code returns 2.
+      5. A stops too early: after losing lena, omar still covers c and e, so 6 of 8 files are known.
+      6. B and C remove more authors than needed; the loop stops as soon as at most half the files are known.
+      7. So the answer is **D**.
+
+  - id: q105
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: "You plan a pull request that fixes a crash in `parse_date`. Which choices make it more likely to be merged? Select all that apply."
+    options:
+      - "Add a regression test that fails without the fix and passes with it"
+      - "Also reformat the 40 other files in the package so the style is consistent"
+      - "Link the issue and explain what changed and how you tested it"
+      - "Run the tests, linters and formatter locally and make CI green before asking for review"
+      - "If a reviewer disagrees with your approach, keep pushing the same change until they accept it"
+    answer: [A, C, D]
+    solution: |
+      1. A: the test proves the fix and stops the bug returning. Helps.
+      2. B mixes an unrelated change into the fix, hiding the real change in a huge diff; small single-purpose pull requests are reviewed in minutes, large ones wait. Hurts.
+      3. C: the description answers why, what and how it was tested, which the diff alone cannot. Helps.
+      4. D: reviewers should not spend time on failures you could have found yourself. Helps.
+      5. E: the lesson says to explain your view once, with evidence; the maintainers own the project and decide. Persisting makes a merge less likely.
+      6. So the answer is **A, C and D**.
+
+  - id: q106
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "A unified diff contains the hunk header `@@ -1,5 +1,6 @@` followed by these lines. What does it describe?"
+    code: |
+      @@ -1,5 +1,6 @@
+       a
+       b
+      -c
+      +C
+       d
+       e
+      +f
+    lang: text
+    options:
+      - "Lines 1 to 5 of the new file replace lines 1 to 6 of the old one"
+      - "Five lines were added and six removed"
+      - "The hunk starts at line 5 and changes 6 lines"
+      - "Starting at line 1, 5 old lines become 6 new lines: `c` is replaced by `C` and `f` is added at the end"
+    answer: D
+    solution: |
+      1. The header format is `@@ -old_start,old_count +new_start,new_count @@`.
+      2. `-1,5`: the hunk covers 5 lines of the old file starting at line 1 (`a, b, c, d, e`: the context lines and the removed line).
+      3. `+1,6`: it covers 6 lines of the new file starting at line 1 (`a, b, C, d, e, f`: the context lines and the added lines).
+      4. In the body, a space marks unchanged context, `-` a removed line and `+` an added line: `c` becomes `C`, and `f` is appended. That is **D**. Python's `difflib.unified_diff` produces exactly this hunk for the two versions.
+      5. A swaps old and new.
+      6. B reads the counts as numbers of added and removed lines; they are the sizes of the old and new ranges, context included.
+      7. C misreads the second number of each pair as a start position.
+      8. So the answer is **D**.
+
+  - id: q107
+    lesson: 6
+    level: advanced
+    type: single
+    q: "This is the buggy library function from the minimal-reproducible-example worked example. What does it return for these rows?"
+    code: |
+      def summarise(rows):
+          totals, counts = {}, {}
+          for r in rows:
+              if r["value"]:                  # meant to skip missing values (None)
+                  totals[r["sensor"]] = totals.get(r["sensor"], 0) + r["value"]
+                  counts[r["sensor"]] = counts.get(r["sensor"], 0) + 1
+          return {s: totals[s] / counts[s] for s in totals}
+
+      rows = [{"sensor": "a", "value": 4.0}, {"sensor": "a", "value": 0.0},
+              {"sensor": "a", "value": None}, {"sensor": "b", "value": 0.0},
+              {"sensor": "c", "value": 3.0}]
+      print(summarise(rows))
+    options:
+      - "`{'a': 2.0, 'b': 0.0, 'c': 3.0}`"
+      - "`{'a': 4.0, 'c': 3.0}`"
+      - "`{'a': 1.3333333333333333, 'b': 0.0, 'c': 3.0}`"
+      - "A `TypeError` from adding `None`"
+    answer: B
+    solution: |
+      1. `if r["value"]:` is false for `None` **and** for `0.0`, because zero is falsy in Python.
+      2. Sensor `a`: 4.0 is kept; 0.0 is wrongly skipped; `None` is (correctly) skipped. Total 4.0, count 1, mean **4.0** instead of the correct 2.0.
+      3. Sensor `b`: its only reading is 0.0, which is skipped, so `b` never enters `totals` and **disappears** from the result.
+      4. Sensor `c`: 3.0, mean 3.0.
+      5. Result `{'a': 4.0, 'c': 3.0}`: **B**. Running the code confirms it.
+      6. A is the *correct* answer that the fixed version (`if r["value"] is not None:`) gives; it is what the issue would list as "expected".
+      7. C averages over all three `a` rows, counting `None` as a row but not as a value.
+      8. D cannot happen: the `None` row is skipped by the same test before any addition.
+      9. Two or three rows like these are the minimal reproducible example a maintainer needs, instead of a private 50,000-row file.
+      10. So the answer is **B**.
+
+  - id: q108
+    lesson: 6
+    level: advanced
+    type: multi
+    q: "With `allowed = {\"MIT\", \"Apache-2.0\", \"BSD-3-Clause\", \"ISC\"}` and the exercise's precedence-aware `choose` (AND binds tighter than OR; at each OR prefer the left acceptable alternative), which statements are true? Select all that apply."
+    options:
+      - "`choose(\"MIT AND GPL-3.0-only OR ISC\", allowed)` returns `['ISC']`"
+      - "`choose(\"MIT AND (GPL-3.0-only OR ISC)\", allowed)` returns `['ISC', 'MIT']`"
+      - "`choose(\"(MIT OR ISC) AND (GPL-3.0-only OR LGPL-2.1-only)\", allowed)` returns `['MIT']`"
+      - "The lesson's simple `acceptable`, which splits on `\" OR \"` without understanding parentheses, reports `(MIT OR GPL-3.0-only) AND ISC` as needing review, although choosing MIT and ISC would be acceptable"
+    answer: [A, B, D]
+    solution: |
+      1. A: precedence groups it as `(MIT AND GPL-3.0-only) OR ISC`. The left side fails (GPL is not allowed), so the right side, `ISC`, is chosen. True.
+      2. B: the parentheses group `GPL-3.0-only OR ISC` first; its acceptable choice is `ISC`. Then `MIT AND {ISC}` gives `{MIT, ISC}`, sorted `['ISC', 'MIT']`. True.
+      3. C: the left group gives `{MIT}`, but the right group has no acceptable alternative (neither GPL nor LGPL is allowed), so the AND fails and `choose` returns `None`. False.
+      4. D: splitting the text on `" OR "` produces the fragments `"(MIT"` and `"GPL-3.0-only) AND ISC"`, neither of which is an allowed licence, so the simple check returns `(False, None)`. A real parser sees that `MIT AND ISC` is a valid choice. True, and the reason the exercise asks for a recursive-descent parser.
+      5. Running both functions confirms each result.
+      6. So the answer is **A, B and D**.
+
+  - id: q109
+    lesson: 6
+    level: advanced
+    type: multi
+    q: "Which measures does the lesson name as defences of the **software supply chain**? Select all that apply."
+    options:
+      - "Lockfiles that pin dependencies with content hashes"
+      - "Reproducible builds, so anyone can check a binary came from the published source"
+      - "Installing the newest version of every dependency automatically on each build"
+      - "A software bill of materials (SBOM), for example in SPDX or CycloneDX format"
+      - "Funding and help for maintainers of critical projects"
+    answer: [A, B, D, E]
+    solution: |
+      1. The lesson's three episodes (Heartbleed, Log4Shell, the xz utils backdoor) show attacks on, and failures of, code that everyone runs but few maintain.
+      2. A: pinned, hash-checked dependencies stop a changed package from slipping in unnoticed. Named.
+      3. B: reproducible builds let anyone verify a released binary against its source. Named.
+      4. C is the opposite of a defence: pulling whatever is newest on every build lets a compromised release flow straight into your product.
+      5. D: an SBOM lists every component and version, so you can tell at once whether you ship an affected one. Named.
+      6. E: the xz episode exploited an overworked lone maintainer; the lesson lists funding and help as a defence. Named.
+      7. So the answer is **A, B, D and E**.
+
+  - id: q110
+    lesson: 6
+    level: advanced
+    type: multi
+    q: "The lesson's changelog generator matches each subject with `^(\\w+)(\\(scope\\))?(!)?: (.+)$`, adds a subject with `!` to **Breaking changes**, and also adds `feat` subjects to **Features** and `fix` subjects to **Fixes**. Which statements about its output for this log are true? Select all that apply."
+    code: |
+      log = ["feat!: drop the legacy reader", "fix(io): close files on error",
+             "refactor!: rename tol to rtol", "Feat: capital type",
+             "docs: typo", "fix: handle NaN"]
+    options:
+      - "\"drop the legacy reader\" appears under both Breaking changes and Features"
+      - "\"rename tol to rtol\" appears only under Breaking changes"
+      - "\"capital type\" is ignored because the pattern requires a lower-case type"
+      - "Fixes lists two entries, one of them with the scope `**io**:`"
+      - "The `docs: typo` subject appears under Fixes"
+    answer: [A, B, D]
+    solution: |
+      1. `feat!: drop the legacy reader`: has `!`, so it goes to Breaking changes; its type is `feat`, so it **also** goes to Features (the two `if`s are independent). A is true.
+      2. `refactor!: rename tol to rtol`: Breaking changes because of `!`; type `refactor` is neither `feat` nor `fix`, so nowhere else. B is true.
+      3. `Feat: capital type`: the generator's pattern uses `\w+`, which matches capital letters too, so the subject **does** parse; but its type is `"Feat"`, which is not equal to `"feat"`, so it lands in no section. It is not added, but not because the pattern rejects it. C is false as stated. (The exercise's stricter `parse` uses `[a-z]+` and would reject it outright.)
+      4. `fix(io): close files on error` and `fix: handle NaN` both go to Fixes; the first is shown as `**io**: close files on error`. D is true.
+      5. `docs: typo` matches but is neither `feat` nor `fix` and has no `!`: it appears nowhere. E is false.
+      6. Running the generator gives Breaking changes 2, Features 1, Fixes 2, matching A, B and D.
+      7. So the answer is **A, B and D**.

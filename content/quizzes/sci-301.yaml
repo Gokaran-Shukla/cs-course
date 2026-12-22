@@ -1,0 +1,2326 @@
+module: sci-301
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Measuring performance
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A program keeps 8 threads fully busy for 10 seconds of elapsed (wall-clock) time. How much **CPU time** does it use?
+    options:
+      - '10 s'
+      - '1.25 s'
+      - '80 s'
+      - '18 s'
+    answer: C
+    solution: |
+      1. Wall-clock time is what a clock on the wall shows between start and finish: here 10 s.
+      2. CPU time adds up the time every processor spends running the process. Each of the 8 threads runs for the whole 10 s.
+      3. CPU time is therefore $8 \times 10 = 80$ s. This is the lesson's own example: "a program using 8 threads fully for 10 seconds has 80 seconds of CPU time and 10 of wall time".
+      4. A is the wall-clock time, not the CPU time. B divides by the thread count instead of multiplying. D adds the two numbers, which has no meaning.
+      5. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which of these belong to the lesson's recipe for timing a piece of code reliably? Select all that apply.
+    options:
+      - 'Use `time.time()`, because it follows the system clock'
+      - 'Run the code once first and throw that time away (warm-up)'
+      - 'If one call takes less than about a millisecond, time a batch of calls and divide'
+      - 'Report only the first call, because that is what a user experiences'
+      - 'Repeat the measurement and report the minimum or the median together with the spread'
+    answer: [B, C, E]
+    solution: |
+      1. The recipe is: warm up, repeat (batching short calls), report the minimum or median with its spread, using `time.perf_counter()`.
+      2. B is part of it: the first call pays one-off costs (loading code, allocating memory, filling caches).
+      3. C is part of it: for very short calls the timer's resolution and overhead would dominate a single measurement.
+      4. E is part of it: one run is not enough because a computer is noisy, and the spread tells the reader how much to trust a difference.
+      5. A is wrong: `time.time()` follows the system clock, which can be adjusted while you measure; the lesson says never to use it for timing.
+      6. D is wrong: the first call includes warm-up costs (common mistake 1) and is not representative of the steady state.
+      7. So the answer is **B, C, E**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      You compare two versions of the same kernel, timing each 7 times. Which statistic does the lesson recommend reporting for this comparison, and why?
+    options:
+      - 'The mean, because it uses every measurement'
+      - 'The minimum, because noise only ever adds time'
+      - 'The maximum, because it is the worst case a user will see'
+      - 'The first measurement, because it is free of caching effects'
+    answer: B
+    solution: |
+      1. Disturbances (other processes, interrupts, clock changes) can only make a run slower, never faster than the code itself allows.
+      2. So the fastest run is the one least disturbed by noise and the best estimate of the kernel's own cost. The lesson: "Use the minimum when you compare two versions of a kernel, because noise only ever adds time."
+      3. A: the mean is pulled up by the disturbed runs, so it mixes the kernel's cost with the noise.
+      4. C: the maximum measures the worst disturbance, not the kernel.
+      5. D: the first call includes warm-up costs, so it is the least representative measurement.
+      6. So the answer is **B**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In a `cProfile` report, what does the **`tottime`** column of a function measure?
+    options:
+      - 'The time spent in the function''s own code, excluding the functions it calls'
+      - 'The time spent in the function plus everything it calls'
+      - 'The total time of the whole program'
+      - 'The time per call, `cumtime / ncalls`'
+    answer: A
+    solution: |
+      1. The lesson's table: `tottime` is the time spent **in the function's own code**, excluding the functions it called.
+      2. B describes `cumtime` (cumulative time).
+      3. C is not a column of the report at all; the total is printed in the header.
+      4. D is the second `percall` column, `cumtime / ncalls`.
+      5. Sorting by `tottime` finds the hotspots where the processor actually spends its effort.
+      6. So the answer is **A**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about **instrumenting** and **sampling** profilers are correct? Select all that apply.
+    options:
+      - '`cProfile` records every function call and return'
+      - '`py-spy` records every function call and return'
+      - 'A sampling profiler adds almost no overhead and works on optimised compiled code'
+      - 'The per-call overhead of `cProfile` inflates functions that are called millions of times'
+      - 'A sampling profiler gives exact call counts (`ncalls`)'
+    answer: [A, C, D]
+    solution: |
+      1. An instrumenting (deterministic) profiler records every call and return; a sampling profiler interrupts the program many times a second and records where it is.
+      2. A is true: `cProfile` is the lesson's example of an instrumenting profiler.
+      3. C is true: sampling costs almost nothing per call, so it also works on optimised compiled code (`perf`, VTune).
+      4. D is true: this is common mistake 5, "Trusting `cProfile` on tiny functions".
+      5. B is false: `py-spy` is a sampling profiler.
+      6. E is false: sampling sees only where the program happens to be at each interrupt, so it cannot count calls exactly; exact counts are what instrumenting profilers give.
+      7. So the answer is **A, C, D**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In the lesson's opening story, the force calculation was 15% of a 9-hour run and the student made it 3 times faster. What overall speed-up does Amdahl's law give?
+    options:
+      - '3.0'
+      - '1.45'
+      - '1.18'
+      - '1.11'
+    answer: D
+    solution: |
+      1. Amdahl's law for optimisation: $S = 1/((1 - f) + f/s)$ with $f = 0.15$ and $s = 3$.
+      2. $(1 - f) = 0.85$ and $f/s = 0.05$, so $S = 1/0.90 \approx 1.11$: the 9 hours became about 8 hours 6 minutes.
+      3. A is the speed-up of the force routine alone, ignoring the 85% that did not change.
+      4. B is $1 + 0.15 \times 3$, adding the fraction instead of applying the formula.
+      5. C is $1/0.85 \approx 1.18$, the limit for an *infinitely* fast force routine, not for $s = 3$.
+      6. So the answer is **D**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A 100 s run has this profile (sorted by `tottime`). Which function should you attack first, and what is the largest overall speed-up that making it infinitely fast could give?
+    code: |
+      function     ncalls   tottime   cumtime
+      forces            5      80.0      80.0
+      log_state         5      10.0      10.0
+      step              5       2.0      95.0
+      run               1       0.5     100.0
+    lang: text
+    options:
+      - '`run`, at most 100 times faster'
+      - '`forces`, at most 5 times faster'
+      - '`step`, at most 20 times faster'
+      - '`forces`, at most 80 times faster'
+    answer: B
+    solution: |
+      1. The hotspot is the function with the largest *own* time, `tottime`: `forces` with 80 s.
+      2. `step` and `run` have large `cumtime` but small `tottime`: they are expensive only because they call `forces`.
+      3. Making `forces` infinitely fast removes 80 s and leaves $100 - 80 = 20$ s, so the bound is $100/20 = 5$ (this is `best_target` from the lesson's exercise, and $1/(1-f)$ with $f = 0.8$).
+      4. A and C pick functions by `cumtime`, which counts their callees. D confuses the 80 s with a speed-up factor.
+      5. So the answer is **B**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A part of a program takes 80% of the run. By what factor $s$ must that part be accelerated for the **whole** program to become 3 times faster?
+    options:
+      - '3'
+      - '3.75'
+      - '6'
+      - 'Impossible: no finite $s$ works'
+    answer: C
+    solution: |
+      1. Solve $1/((1 - f) + f/s) = T$ for $s$: $f/s = 1/T - (1 - f)$.
+      2. With $f = 0.8$, $T = 3$: $f/s = 0.3333 - 0.2 = 0.1333$, so $s = 0.8/0.1333 = 6$.
+      3. Check: $1/(0.2 + 0.8/6) = 1/(0.2 + 0.1333) = 1/0.3333 = 3$.
+      4. A assumes the whole program speeds up as much as the part. B is $3/0.8$, a proportional guess with no basis in the formula. D would be right only if the untouched 20% already exceeded the budget of $1/3$ of the run; here it does not ($0.2 < 0.333$), and the bound is $1/0.2 = 5$.
+      5. So the answer is **C**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      A machine has peak $P = 2$ TFLOP/s and memory bandwidth $B = 200$ GB/s. Using the lesson's intensities (axpy $1/12$, dot $1/8$, and $n/12$ FLOP/byte for an $n \times n$ matrix product), which kernels are **memory-bound**? Select all that apply.
+    options:
+      - 'axpy'
+      - 'Matrix product with $n = 1000$'
+      - 'Dot product'
+      - 'Matrix product with $n = 60$'
+      - 'Matrix product with $n = 240$'
+    answer: [A, C, D]
+    solution: |
+      1. The ridge point is $P/B = 2 \times 10^{12} / 2 \times 10^{11} = 10$ FLOP/byte. Kernels with intensity below it are memory-bound.
+      2. A: axpy, $I = 1/12 \approx 0.083 < 10$: memory-bound.
+      3. C: dot, $I = 1/8 = 0.125 < 10$: memory-bound.
+      4. D: matmul with $n = 60$, $I = 60/12 = 5 < 10$: memory-bound.
+      5. B: $n = 1000$ gives $I \approx 83 > 10$: compute-bound.
+      6. E: $n = 240$ gives $I = 20 > 10$: compute-bound. This is why the lesson says matmul crosses the ridge once $n$ is a few hundred.
+      7. So the answer is **A, C, D**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      The triad `a = b + 3c` on $10^8$ doubles does 2 FLOP and moves 24 bytes per element. On a machine with $P = 1$ TFLOP/s and $B = 150$ GB/s, what is the roofline lower bound on its run time?
+    options:
+      - '16 ms'
+      - '0.2 ms'
+      - '16.2 ms'
+      - '1.6 ms'
+    answer: A
+    solution: |
+      1. Work $W = 2 \times 10^8$ FLOP; traffic $Q = 24 \times 10^8 = 2.4 \times 10^9$ bytes.
+      2. Compute time $W/P = 2 \times 10^8 / 10^{12} = 0.2$ ms. Transfer time $Q/B = 2.4 \times 10^9 / 1.5 \times 10^{11} = 16$ ms.
+      3. The roofline bound is the larger of the two, $T_{\min} = \max(0.2, 16) = 16$ ms, because computing and moving data can overlap but neither can be skipped.
+      4. B is the compute time only (the kernel is memory-bound). C adds the two, as if they could not overlap. D slips a factor of 10 in the bandwidth.
+      5. So the answer is **A**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      One NumPy Jacobi sweep on a $1500 \times 1500$ grid updates the $1498^2$ interior points. The minimum traffic is 16 bytes per point, the measured copy bandwidth is 20 GB/s, and the sweep takes 9.0 ms. About what fraction of its roofline speed of light does it reach?
+    options:
+      - 'About 90%'
+      - 'About 50%'
+      - 'About 5%'
+      - 'About 20%'
+    answer: D
+    solution: |
+      1. Points: $1498^2 = 2{,}244{,}004$.
+      2. Speed of light: $16 \times 2{,}244{,}004 / (20 \times 10^9) \approx 1.80$ ms.
+      3. Fraction of the roof: $1.80 / 9.0 \approx 0.20$, about 20%.
+      4. The lesson explains the gap: each `+` creates a full-size temporary array, so the real traffic is several times the minimum 16 bytes per point.
+      5. A and B would mean the temporaries cost little; C slips a factor in the arithmetic.
+      6. So the answer is **D**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Read this profile of a 10 s run. Which statements are correct? Select all that apply.
+    code: |
+      function     ncalls   tottime   cumtime
+      forces            5      8.00      9.20
+      math.sqrt    100000      1.20      1.20
+      step              5      0.40      9.60
+      run               1      0.01     10.00
+    lang: text
+    options:
+      - '`forces` is the hotspot of the run'
+      - '`step` is expensive only because of the functions it calls'
+      - '`step`''s own code takes 9.6 s'
+      - 'Each call of `forces`, including its callees, takes about 1.84 s'
+      - 'The 1.2 s spent in `math.sqrt` is included in `forces`''s `tottime` of 8.0 s'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: `forces` has by far the largest `tottime` (8.0 s of 10 s), the time in its own code.
+      2. B is true: `step` has `cumtime` 9.6 s but `tottime` only 0.4 s, so 9.2 s is spent in its callees (`forces`).
+      3. D is true: per-call cumulative time is $9.20 / 5 = 1.84$ s.
+      4. C is false: 9.6 s is `step`'s `cumtime`; its own code takes 0.4 s.
+      5. E is false: `math.sqrt` is a separate row; its 1.2 s are in `forces`'s `cumtime` ($8.0 + 1.2 = 9.2$), not in its `tottime`.
+      6. So the answer is **A, B, D**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      On the lesson's measured roofline, the dot product `b @ c` lands **above** 100% of "its" roof, where $B$ was measured with `np.copyto`. Which explanations given in the lesson are valid? Select all that apply.
+    options:
+      - 'The BLAS dot product may run on several cores, while `np.copyto` uses one, and one core cannot saturate the memory bus'
+      - 'Write-allocate made the copy move about 24 bytes per element rather than 16, so the measured $B$ came out low'
+      - 'Arrays of a few tens of megabytes may partly fit in a large last-level cache, whose bandwidth is higher'
+      - 'The dot product really does fewer FLOP than the 2 per element that were counted'
+      - 'The roofline model does not apply to reductions'
+    answer: [A, B, C]
+    solution: |
+      1. A is valid: the lesson notes that an optimised BLAS runs `b @ c` on several cores, while `np.copyto` uses one, and bandwidth is shared by all cores.
+      2. B is valid: a write to a cache line usually reads the line first (write-allocate), so the copy really moved 24 bytes per element and $B = 16n/t$ underestimates the bandwidth; the read-only dot product does not pay that tax.
+      3. C is valid: data partly resident in a large cache streams faster than from DRAM.
+      4. D is wrong: a dot product does exactly one multiply and one add per element, 2 FLOP.
+      5. E is wrong: the roofline applies to any kernel with a FLOP count and a byte count; the lesson places the dot product on it.
+      6. The lesson's conclusion: measure $B$ the same way the kernel runs (same cores, same reads and writes).
+      7. So the answer is **A, B, C**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      def overall_speedup(fractions, speedups):
+          new_time = sum(f / s for f, s in zip(fractions, speedups))
+          return 1 / new_time
+
+      print(f"{overall_speedup([0.5, 0.3, 0.2], [10, 2, 1]):.2f}")
+      print(f"{overall_speedup([0.5, 0.3, 0.2], [10**9, 10**9, 1]):.2f}")
+    options:
+      - '`2.50` then `1.25`'
+      - '`2.50` then `5.00`'
+      - '`0.40` then `0.20`'
+      - '`13.00` then `inf`'
+    answer: B
+    solution: |
+      1. First call: new time $= 0.5/10 + 0.3/2 + 0.2/1 = 0.05 + 0.15 + 0.2 = 0.40$, so the speed-up is $1/0.40 = 2.50$.
+      2. Second call: the first two parts become practically free ($0.5/10^9$ and $0.3/10^9$ are negligible), and the untouched 20% remains: $1/0.2 = 5.00$.
+      3. This is Amdahl's law with several parts: unchanged parts keep their full fraction and set the ceiling $1/(1 - f)$ with $f = 0.8$ here.
+      4. A halves the second result for no reason: removing 80% of the time leaves 0.2 of it, which is a factor of 5, not 1.25. C prints the new run times (0.40 and 0.20) instead of their reciprocals, the speed-ups. D adds the speed-up factors ($10 + 2 + 1 = 13$) instead of the times, and treats the second case as unbounded although the untouched 20% remains.
+      5. Running the code prints `2.50` and `5.00`.
+      6. So the answer is **B**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about hardware counters and about when to stop optimising agree with the lesson? Select all that apply.
+    options:
+      - 'An IPC (instructions per cycle) below about 1 on a modern core usually means the core is waiting, often for memory'
+      - 'Many branch mispredictions point to poor cache locality'
+      - 'You can stop when the profile is flat and each hot kernel is near its roof'
+      - 'A job run 1,000 times a year at 2 hours each can justify a week of optimisation, while a script you run twice cannot'
+      - 'You should always stop once the code is 10 times faster than the first version'
+    answer: [A, C, D]
+    solution: |
+      1. A agrees with the lesson's counter table: low IPC means the core is stalled, often on memory.
+      2. C agrees: the stopping rules are a flat profile (no part above a few percent), hot kernels near their roofs, or a gain smaller than the effort.
+      3. D agrees: the lesson's cost argument in both directions.
+      4. B is wrong: branch mispredictions point to data-dependent `if`s in hot loops; poor locality shows up as cache misses per 1,000 instructions.
+      5. E is wrong: there is no fixed factor; whether to continue depends on the roofline and on the cost of your time versus the run time saved.
+      6. So the answer is **A, C, D**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      This is the lesson's testable timing loop with a fake clock: each call of `work` advances the clock by 1 microsecond, except the first, which takes 10 ms. What does the code print?
+    code: |
+      def measure(f, clock, min_time):
+          f()
+          number = 1
+          while True:
+              t0 = clock()
+              for _ in range(number):
+                  f()
+              dt = clock() - t0
+              if dt >= min_time:
+                  return dt / number
+              number *= 2
+
+      class FakeMachine:
+          def __init__(self, cost, first_cost):
+              self.t, self.cost, self.first_cost, self.calls = 0.0, cost, first_cost, 0
+          def clock(self):
+              return self.t
+          def work(self):
+              self.t += self.first_cost if self.calls == 0 else self.cost
+              self.calls += 1
+
+      m = FakeMachine(cost=1e-6, first_cost=1e-2)
+      r = measure(m.work, m.clock, 1e-4)
+      print(m.calls, f"{r:.1e}")
+    options:
+      - '`128 1.0e-06`'
+      - '`255 1.0e-06`'
+      - '`256 1.0e-06`'
+      - '`256 7.8e-05`'
+    answer: C
+    solution: |
+      1. Line `f()` before the loop: the warm-up call, 10 ms, untimed. `calls = 1`.
+      2. Batches of `number` calls take `number` microseconds: 1, 2, 4, 8, 16, 32 and 64 microseconds are all below `min_time` = 100 microseconds, so `number` keeps doubling.
+      3. The batch of 128 calls takes 128 microseconds $\ge$ 100: the function returns $128 \times 10^{-6} / 128 = 10^{-6}$ s.
+      4. Total calls: $1 + (1 + 2 + 4 + \dots + 128) = 1 + 255 = 256$. Running the code prints `256 1.0e-06`.
+      5. A counts only the last batch. B forgets the warm-up call. D would be the result if the 10 ms warm-up were included in the timed batch and divided by 128, the bug the fake clock is designed to catch.
+      6. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: The memory hierarchy in practice
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Almost all CPUs move data between memory and caches in 64-byte cache lines. How many doubles does one line hold?
+    options:
+      - '4'
+      - '16'
+      - '8'
+      - '64'
+    answer: C
+    solution: |
+      1. A double is 8 bytes.
+      2. $64 / 8 = 8$ doubles per line. Asking for one double brings its 7 neighbours along for free.
+      3. A is the count for a 32-byte block (or for an AVX2 vector of doubles). B would be floats (4 bytes each). D confuses bytes with doubles.
+      4. So the answer is **C**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A cache has a 1 ns hit time, a 5% miss rate and a 100 ns miss penalty. What is the average memory access time (AMAT)?
+    options:
+      - '6 ns'
+      - '5 ns'
+      - '1.05 ns'
+      - '100 ns'
+    answer: A
+    solution: |
+      1. $\text{AMAT} = t_{\text{hit}} + m \cdot t_{\text{miss penalty}} = 1 + 0.05 \times 100$.
+      2. $= 1 + 5 = 6$ ns. The 5% of misses cost five times as much as the 95% of hits.
+      3. B forgets the hit time. C multiplies the miss rate by 1 ns instead of 100 ns. D treats every access as a miss.
+      4. So the answer is **A**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about the "three Cs" of cache misses are correct? Select all that apply.
+    options:
+      - 'A compulsory miss is the first touch of a line, which no cache can avoid'
+      - 'A capacity miss happens when the data being reused is larger than the cache'
+      - 'A conflict miss happens when too many lines map to the same set of a cache with limited associativity, even though the cache is not full'
+      - 'A larger cache removes compulsory misses'
+      - 'Conflict misses happen only once every line of the cache is occupied'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C are the lesson's definitions of compulsory, capacity and conflict misses.
+      2. D is false: a compulsory miss is the first use of a line, so it happens whatever the cache size.
+      3. E is false: conflict misses are exactly those that occur while other sets of the cache still have room; the lines compete for one set.
+      4. So the answer is **A, B, C**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Fortran stores 2D arrays in **column-major** order. For an array `a(i, j)` in Fortran, which loop should be innermost to get stride-1 access?
+    options:
+      - 'The loop over `j`, the last index'
+      - 'It does not matter, because the compiler always reorders the loops'
+      - 'Whichever loop has more iterations'
+      - 'The loop over `i`, the first index'
+    answer: D
+    solution: |
+      1. In column-major order `a(i, j)` and `a(i+1, j)` are neighbours in memory: the **first** index is contiguous.
+      2. So the innermost loop should run over `i` (common mistake 1: "the last index in C and NumPy, the first in Fortran").
+      3. A is the rule for C and NumPy (row-major), not Fortran.
+      4. B is false: compilers interchange loops only when they can prove it is safe; the lesson says not to count on it.
+      5. C has nothing to do with layout.
+      6. So the answer is **D**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about **array of structures** (AoS) and **structure of arrays** (SoA) layouts are correct? Select all that apply.
+    options:
+      - 'A loop that reads only particle positions drags the masses through the cache in AoS layout'
+      - 'Separate NumPy arrays, one per field, form an array of structures'
+      - 'SoA is what SIMD units want and what GPUs coalesce'
+      - 'AoS wins when every loop uses every field of one object at once'
+      - 'NumPy structured arrays are SoA'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: in AoS, `x y z m x y z m ...` share cache lines, so reading positions also loads the masses.
+      2. C is true: contiguous values of one field fill vector registers with one load and give coalesced GPU accesses.
+      3. D is true: the lesson's only case where AoS wins.
+      4. B is false: separate arrays per field are SoA.
+      5. E is false: NumPy structured arrays store whole records one after another, which is AoS.
+      6. So the answer is **A, C, D**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      On a Linux NUMA node, in which memory is a page of a freshly allocated array placed?
+    options:
+      - 'Always in the memory of socket 0'
+      - 'In the memory of the core that first touches (writes) it'
+      - 'Spread evenly over all sockets, page by page'
+      - 'In the memory of the core that called `malloc`'
+    answer: B
+    solution: |
+      1. `malloc` reserves address space but creates no physical pages yet.
+      2. Linux places each page in the memory of the core that **first touches** (writes) it: the first-touch policy.
+      3. That is why the lesson initialises data in parallel with the same schedule as the compute loop.
+      4. A and C describe other policies, not the default. D is wrong because allocation alone does not place pages; the first write does.
+      5. So the answer is **B**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A three-level hierarchy has hit times L1 = 1 ns, L2 = 4 ns, L3 = 15 ns and memory = 100 ns. The local miss rates are 10% at L1, 40% at L2 and 30% at L3. What is the AMAT?
+    options:
+      - '1.0 ns'
+      - '2.2 ns'
+      - '3.2 ns'
+      - '13.0 ns'
+    answer: C
+    solution: |
+      1. The formula nests: $t_{L1} + m_1 (t_{L2} + m_2 (t_{L3} + m_3\, t_{\text{mem}}))$; evaluate from the bottom up.
+      2. Below L3: $15 + 0.3 \times 100 = 45$ ns.
+      3. Below L2: $4 + 0.4 \times 45 = 22$ ns.
+      4. Total: $1 + 0.1 \times 22 = 3.2$ ns.
+      5. A ignores all misses. B is $0.1 \times 22$, forgetting the L1 hit time. D adds the levels without weighting them by the miss rates correctly.
+      6. So the answer is **C**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this code print? (64-byte lines, 8-byte elements.)
+    code: |
+      def lines_touched(n, stride, elem=8, line=64, offset=0):
+          return len({(offset + i * stride * elem) // line for i in range(n)})
+
+      print(lines_touched(1000, 3), lines_touched(1000, 16), lines_touched(8, 1, offset=32))
+    options:
+      - '`375 1000 2`'
+      - '`1000 1000 1`'
+      - '`375 63 2`'
+      - '`334 1000 1`'
+    answer: A
+    solution: |
+      1. `lines_touched(1000, 3)`: addresses $0, 24, 48, \dots, 24 \times 999 = 23{,}976$. A stride of 24 bytes is less than a line, so every line from 0 to $\lfloor 23976/64 \rfloor = 374$ is touched: 375 lines.
+      2. `lines_touched(1000, 16)`: stride $16 \times 8 = 128$ bytes, two lines apart, so each of the 1,000 accesses hits a different line: 1000.
+      3. `lines_touched(8, 1, offset=32)`: 8 doubles from byte 32 to byte 95, which straddles lines 0 and 1: 2.
+      4. Running the code prints `375 1000 2`.
+      5. B counts elements, not lines (common mistake 2). C confuses the stride-16 case with lines covered by the span. D divides elements by the stride.
+      6. So the answer is **A**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's LRU set-associative cache simulator, what does this code print?
+    code: |
+      class Cache:
+          def __init__(self, size, line, ways):
+              self.line, self.ways = line, ways
+              self.nsets = size // (line * ways)
+              self.sets = [[] for _ in range(self.nsets)]
+              self.hits = self.misses = 0
+          def access(self, addr):
+              block = addr // self.line
+              s = self.sets[block % self.nsets]
+              if block in s:
+                  s.remove(block); self.hits += 1
+              else:
+                  self.misses += 1
+                  if len(s) == self.ways:
+                      s.pop(0)
+              s.append(block)
+
+      for ways in [1, 2]:
+          c = Cache(size=256, line=64, ways=ways)
+          for addr in [0, 256, 0, 256, 8, 264]:
+              c.access(addr)
+          print(ways, c.misses, c.hits)
+    options:
+      - '`1 2 4` then `2 2 4`'
+      - '`1 6 0` then `2 6 0`'
+      - '`1 4 2` then `2 2 4`'
+      - '`1 6 0` then `2 2 4`'
+    answer: D
+    solution: |
+      1. The addresses are in lines $0/64 = 0$, $256/64 = 4$, 0, 4, $8/64 = 0$, $264/64 = 4$: lines 0 and 4 alternate.
+      2. `ways = 1`: 256 bytes / 64 = 4 sets of one line. Line 0 and line 4 both map to set $0$ ($0 \bmod 4 = 4 \bmod 4 = 0$), so each access evicts the other: 6 misses, 0 hits.
+      3. `ways = 2`: 2 sets of two lines; both lines map to set 0 ($4 \bmod 2 = 0$) but the set holds both. The first two accesses miss, the other four hit: 2 misses, 4 hits.
+      4. This is a pure **conflict** miss pattern: the cache has room, but the direct-mapped version cannot keep both lines.
+      5. A and C mis-count the direct-mapped case. B says associativity does not help, which is wrong here.
+      6. So the answer is **D**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      You tile a matrix product for a 2 MB L2 cache using the rule $3 t^2 \times 8$ bytes $\le$ half the cache. What is the largest power-of-two tile size $t$?
+    options:
+      - '64'
+      - '128'
+      - '256'
+      - '512'
+    answer: B
+    solution: |
+      1. Half the cache is $1{,}048{,}576$ bytes.
+      2. $t = 128$: $3 \times 128^2 \times 8 = 393{,}216$ bytes: fits.
+      3. $t = 256$: $3 \times 256^2 \times 8 = 1{,}572{,}864$ bytes: too big.
+      4. So the largest power of two is 128, as the lesson's exercise states ("a 2 MB L2 $t = 128$").
+      5. A fits but is not the largest; C and D exceed the budget.
+      6. So the answer is **B**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      You sum `x[::k]` for a 32 MB array of doubles (larger than the caches) for strides $k = 1, 2, 4, 8, 16$. Which statements match the lesson's experiment and explanation? Select all that apply.
+    options:
+      - 'For $k \le 8$ the time is almost the same, because every cache line is still touched'
+      - 'The time per element used grows almost in proportion to the stride'
+      - 'Stride 8 is about 8 times faster than stride 1, because it reads 8 times fewer numbers'
+      - 'Going from stride 8 to stride 16 roughly halves the time, because only every other line is touched'
+      - 'Visiting the elements in a random order costs the same as in order, because the same lines are touched'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: up to one element per line, every line is fetched, so the traffic (and time) barely changes.
+      2. B is true: you pay for a whole line and use one $k$-th of it.
+      3. D is true: at stride 16 (128 bytes) only every other line is fetched, so the memory traffic halves.
+      4. C is false: skipping elements does not save traffic unless whole lines are skipped (common mistake 2).
+      5. E is false: random order defeats the hardware prefetcher, so each access pays a large part of the latency once the array outgrows the caches.
+      6. So the answer is **A, B, D**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's model of a tiled $n \times n$ matrix product, each element loaded into cache is used $2n^3 / (3 n^2 (n/t)) = 2t/3$ times. How many times is that for tiles of $t = 48$?
+    options:
+      - '16'
+      - '48'
+      - '32'
+      - '96'
+    answer: C
+    solution: |
+      1. The reuse simplifies to $2t/3$.
+      2. With $t = 48$: $2 \times 48 / 3 = 32$.
+      3. So each element brought into cache feeds about 32 multiply-adds, and the arithmetic intensity grows linearly with the tile size (while the tiles still fit).
+      4. A is $t/3$; B is $t$ (the rough "used about $t$ times" without the constant); D is $2t$.
+      5. So the answer is **C**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      The lesson's simulator counts misses of $C \mathrel{+}= AB$ for $48 \times 48$ doubles on an 8 KB, 4-way cache with 64-byte lines. Which statements are correct? Select all that apply.
+    options:
+      - '`ikj` has the fewest misses of the three untiled orders, because its inner loop runs along rows of both `B` and `C`'
+      - '`jki` has the most misses, because its inner loop walks down columns of both `A` and `C`'
+      - '`ijk` has the most misses, because it reads `A` along a row'
+      - 'No loop order can have fewer than 864 misses for these matrices'
+      - 'Tiling with $t = 16$ gives fewer misses than tiling with $t = 24$, because three $24 \times 24$ tiles (13.5 KB) do not fit in 8 KB'
+    answer: [A, B, D, E]
+    solution: |
+      1. Running the simulator gives: `ijk` 23,628 misses, `ikj` 14,400, `jki` 120,232; tiled $t = 16$: 2,166 and $t = 24$: 2,778.
+      2. A is true: `ikj` has stride-1 access to `B[k][j]` and `C[i][j]` in the inner loop.
+      3. B is true: `jki` reads `A[i][k]` and `C[i][j]` with `i` innermost, both down columns: a new line almost every access.
+      4. D is true: three matrices of $48 \times 48 \times 8 / 64 = 288$ lines each give $864$ compulsory misses, which no order avoids.
+      5. E is true: $3 \times 16^2 \times 8 = 6$ KB fits; $3 \times 24^2 \times 8 = 13.5$ KB does not, and the counts confirm it.
+      6. C is false: `ijk` is in the middle; reading `A` along a row is the good part of it, and its problem is `B[k][j]` down a column.
+      7. So the answer is **A, B, D, E**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      The lesson's transpose simulation: $64 \times 64$ doubles, `A` at address 0 and `B` right after it, an 8 KB 4-way cache with 64-byte lines. How many misses do the naive transpose and the $8 \times 8$ tiled transpose have?
+    options:
+      - 'Naive 4,608; tiled 1,024'
+      - 'Naive 4,096; tiled 512'
+      - 'Naive 1,024; tiled 1,024'
+      - 'Naive 8,192; tiled 1,352'
+    answer: A
+    solution: |
+      1. Naive: the reads of `A[j][i]` go down a column. Each row is 512 bytes, so the 64 lines of a column fall into only 4 of the 32 sets, which hold 16 lines; they are evicted before reuse and all 4,096 reads miss.
+      2. The writes of `B[i][j]` run along rows and miss once per 8 elements: $4096/8 = 512$. Naive total: $4096 + 512 = 4608$.
+      3. $8 \times 8$ tiles touch exactly 8 lines of `A` and 8 of `B`, each fully used before eviction: only the compulsory misses, $2 \times 512 = 1024$.
+      4. Running the lesson's `transpose_misses` confirms 4,608 and 1,024.
+      5. B forgets the writes (and halves the tiled count). C ignores the conflict thrashing of the naive order. D double-counts, and 1,352 is the count for $16 \times 16$ tiles, which already suffer conflicts.
+      6. So the answer is **A**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A 32 KB, 8-way cache with 64-byte lines has 64 sets. A C matrix has rows of exactly 4096 doubles. Into how many different sets do the 64 lines of a column `A[0..63][j]` fall, and what does padding each row to 4104 doubles change?
+    options:
+      - '1 set; with padding, 64 different sets'
+      - '64 sets; padding changes nothing'
+      - '8 sets; with padding, 16 sets'
+      - '1 set; padding makes it 2 sets'
+    answer: A
+    solution: |
+      1. Number of sets: $32768 / (64 \times 8) = 64$.
+      2. A row of 4096 doubles is 32,768 bytes = 512 lines. Row $k$'s element lies in line $512k$ (plus a constant), and $512k \bmod 64 = 0$: every line of the column maps to the **same** set, which holds only 8 lines. Conflict misses everywhere.
+      3. With 4104 doubles per row, a row is 32,832 bytes = 513 lines, and $513k \bmod 64 = k \bmod 64$: the 64 lines land in 64 different sets.
+      4. This is common mistake 4 ("array sizes that are large powers of two") and its cure (a leading dimension of 4104).
+      5. B ignores the power-of-two trap. C and D have the wrong arithmetic.
+      6. So the answer is **A**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which statements about pages, TLBs and NUMA are correct? Select all that apply.
+    options:
+      - 'With 4 KB pages, a TLB of a few thousand entries covers only a few megabytes'
+      - 'Huge pages (2 MB or 1 GB) cover far more memory per TLB entry'
+      - 'If one thread initialises an array and 64 threads then compute on it, all its pages live next to one socket'
+      - 'Once first touch has placed the pages, pinning threads to cores no longer matters'
+      - 'On a NUMA node every core reaches every memory address equally fast'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: a few thousand entries times 4 KB is a few megabytes, so large strides and random access over big arrays miss in the TLB.
+      2. B is true: that is why huge pages help such codes.
+      3. C is true: first touch places every page in the memory of the initialising core, so threads on the other socket read remotely through one link (common mistake 5).
+      4. D is false: an unpinned thread can be moved by the operating system away from the memory it touched; the lesson says to pin with `OMP_PROC_BIND` and `OMP_PLACES`.
+      5. E is false: that is the definition of *uniform* memory access; NUMA means non-uniform.
+      6. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Vectorisation
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      How many double-precision numbers fit in one AVX-512 vector register?
+    options:
+      - '4'
+      - '8'
+      - '16'
+      - '2'
+    answer: B
+    solution: |
+      1. AVX-512 registers are 512 bits wide; a double is 64 bits.
+      2. $512 / 64 = 8$ doubles (or 16 floats).
+      3. A is AVX/AVX2 (256 bits). C is the float count for AVX-512. D is SSE2 or NEON (128 bits).
+      4. So the answer is **B**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A 2.0 GHz core has AVX-512 (8 doubles per vector) and two FMA units. What is its double-precision peak?
+    options:
+      - '16 GFLOP/s'
+      - '32 GFLOP/s'
+      - '128 GFLOP/s'
+      - '64 GFLOP/s'
+    answer: D
+    solution: |
+      1. $P_{\text{core}} = f_{\text{clock}} \times \text{lanes} \times \text{FMA units} \times 2$, since one FMA counts as 2 FLOP.
+      2. $2.0 \times 8 \times 2 \times 2 = 64$ GFLOP/s.
+      3. A forgets both the two units and the factor 2 for FMA. B forgets one of them. C doubles the lane count (that would be 16 lanes, the float count).
+      4. So the answer is **D**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which of these are ways, described in the lesson, to get SIMD instructions into your program? Select all that apply.
+    options:
+      - 'Auto-vectorisation by the compiler, for example GCC at `-O3` with `-march=native`'
+      - 'The directive `#pragma omp simd`'
+      - 'Intrinsics such as `_mm256_fmadd_pd`'
+      - 'Compiling with `-O0`'
+      - 'Calling whole-array NumPy ufuncs such as `np.add` and `np.sqrt`'
+    answer: [A, B, C, E]
+    solution: |
+      1. A, B and C are the lesson's three routes, from least to most effort.
+      2. E is also correct: NumPy's ufuncs contain hand-vectorised loops for each instruction set and pick the best at run time.
+      3. D is wrong: `-O0` turns optimisation off, including the vectoriser.
+      4. So the answer is **A, B, C, E**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      GCC reports that `axpy(n, a, x, y)` was "versioned for vectorization because of possible aliasing". What does declaring `x` and `y` with `restrict` tell the compiler?
+    options:
+      - 'That the arrays are aligned to 64 bytes'
+      - 'That the two pointers do not point into overlapping memory'
+      - 'That the loop has no remainder iterations'
+      - 'That floating-point addition may be reordered'
+    answer: B
+    solution: |
+      1. Without more information, `x` and `y` might overlap, so writing `y[i]` could change a later `x[i]`; the compiler made two versions and checks at run time.
+      2. `restrict` (C99) is a promise that the pointers do not overlap, which removes the check.
+      3. A is the job of `aligned_alloc` and `aligned(x:64)`. C is unrelated to aliasing. D is what `-ffast-math` or `omp simd reduction` grant.
+      4. So the answer is **B**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What does a **fused multiply-add** (FMA) instruction compute, and how many FLOP does it count as?
+    options:
+      - '$a \times b + c$ with one rounding; 2 FLOP'
+      - '$a \times b + c$ with two roundings; 1 FLOP'
+      - '$a \times b$ for a whole vector; 1 FLOP per lane'
+      - '$a + b + c$ in one step; 2 FLOP'
+    answer: A
+    solution: |
+      1. FMA computes $a \times b + c$ in one step with a single rounding at the end.
+      2. It does a multiplication and an addition, so it counts as 2 FLOP; that is the factor 2 in the peak formula.
+      3. B describes a separate multiply and add (two roundings), and miscounts the FLOP. C and D describe other operations.
+      4. So the answer is **A**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which of these, according to the lesson, can stop a compiler from vectorising a loop? Select all that apply.
+    options:
+      - 'A loop-carried dependence, as in `a[i] = a[i - 1] + a[i]`'
+      - 'A call to `sqrt`, which may set `errno`, unless `-fno-math-errno` is used'
+      - 'A call to a function defined in another file that the compiler cannot see'
+      - 'A multiplication in the loop body'
+      - 'A trip count that depends on the data (an early exit)'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: each iteration needs the previous one's result (`prefix` in the report).
+      2. B: setting the global `errno` is a side effect that cannot be done four lanes at a time (`clip_sqrt`).
+      3. C: the compiler cannot vectorise through a call it cannot see; inline it, use `-flto`, or `#pragma omp declare simd`.
+      4. E: loops with data-dependent exits are rarely vectorised.
+      5. D is wrong: multiplication is exactly what vector units do best.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A loop over $n = 100$ doubles is vectorised with $w = 8$ lanes. The array starts 3 elements past a vector-aligned address, so a scalar **peel** loop of $(w - 3) \bmod w$ iterations runs first. How many peel, full-vector and remainder iterations are there?
+    options:
+      - '0 peel, 12 vector, 4 remainder'
+      - '3 peel, 12 vector, 1 remainder'
+      - '5 peel, 11 vector, 7 remainder'
+      - '5 peel, 12 vector, 0 remainder'
+    answer: C
+    solution: |
+      1. Peel: $(8 - 3) \bmod 8 = 5$ scalar iterations to reach an aligned address.
+      2. Remaining: $100 - 5 = 95$ elements.
+      3. Full vectors: $95 // 8 = 11$ (88 elements); remainder: $95 \bmod 8 = 7$.
+      4. The lesson's `split(100, 8, 3)` returns `(5, 11, 7)`: only 88 of 100 elements use the vector unit.
+      5. A ignores the misalignment. B peels the misalignment itself instead of what is needed to reach alignment. D does not add up to 100 ($5 + 96 = 101$).
+      6. So the answer is **C**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Which loops can be executed in chunks of $w = 8$ lanes (all loads of a chunk before any store) and still give exactly the sequential result? Select all that apply.
+    options:
+      - '`a[i] = a[i + 3] + b[i]`'
+      - '`a[i] = a[i - 8] + b[i]`'
+      - '`a[i] = a[i - 4] + b[i]`'
+      - '`a[i] = a[i] * 2`'
+      - '`a[i] = a[i - 1] + b[i]`'
+    answer: [A, B, D]
+    solution: |
+      1. Vectorising is unsafe only for a **flow** dependence: reading a value written by an earlier iteration less than $w$ steps before.
+      2. A reads ahead (an anti-dependence): in both orders the old value of `a[i + 3]` is read. Safe for any width.
+      3. B has distance 8: the value read was written in an earlier chunk. Safe for $w \le 8$.
+      4. D has no dependence between iterations. Safe.
+      5. C has distance 4 < 8: lane 4 of a chunk needs lane 0's new value, which is not stored yet. Unsafe (it would be safe for $w = 4$).
+      6. E has distance 1: unsafe for any $w > 1$.
+      7. So the answer is **A, B, D**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A vectorised loop with $w = 16$ lanes masks a branch whose expensive side is needed by 2% of the elements, scattered at random. It skips the expensive side only when the whole mask of a vector is false. About what fraction of vector iterations execute the expensive side?
+    options:
+      - '2%'
+      - 'About 28%'
+      - '32%'
+      - 'About 72%'
+    answer: B
+    solution: |
+      1. A vector needs the expensive side if at least one of its 16 lanes does.
+      2. The probability that none of them does is $(1 - 0.02)^{16} = 0.98^{16} \approx 0.724$.
+      3. So the fraction is $1 - 0.724 \approx 0.276$, about 28%.
+      4. A is the per-element fraction, true only for one lane. C is $16 \times 2\%$, which double-counts vectors with several such lanes. D is the probability that a vector does *not* need it.
+      5. So the answer is **B**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Each particle has 6 double fields (48 bytes). A position update reads and writes only 2 of them. For $10^6$ particles, roughly how many bytes must the update move through the caches in AoS layout and in SoA layout?
+    options:
+      - 'AoS 16 MB, SoA 48 MB'
+      - 'AoS 48 MB, SoA 48 MB'
+      - 'AoS 48 MB, SoA 16 MB'
+      - 'AoS 96 MB, SoA 16 MB'
+    answer: C
+    solution: |
+      1. In AoS, the fields of one particle share cache lines, so the update drags all 48 bytes of every particle through the caches: $48 \times 10^6$ bytes = 48 MB.
+      2. In SoA, each field is a separate contiguous array, so only the two fields used move: $2 \times 8 \times 10^6$ = 16 MB, three times less.
+      3. This is the lesson's worked example with different numbers (72 versus 32 bytes there, a factor of 2.25).
+      4. A swaps the layouts. B says layout does not matter. D double-counts the AoS traffic.
+      5. So the answer is **C**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about vectorised reductions and floating-point order are correct? Select all that apply.
+    options:
+      - '`-ffast-math` also assumes there are no NaNs or infinities, so `isnan` checks may be deleted'
+      - '`#pragma omp simd reduction(+:s)` gives permission to reorder just one loop'
+      - 'Lane-wise partial sums are typically less accurate than one long sequential sum'
+      - 'NumPy''s `sum` uses pairwise summation, which is both vectorisable and accurate'
+      - 'Results of vectorised codes should be compared with the reference bit for bit'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: fast-math also flushes tiny numbers to zero and may break Kahan summation, which is why the lesson warns against using it for one reduction.
+      2. B is true: it is the precise, documented way to allow the reordering.
+      3. D is true: pairwise summation is NumPy's default for `sum`.
+      4. C is false: several short sums accumulate less rounding error than one long one, so the lane-wise orders are if anything *more* accurate, as the lesson's emulation shows.
+      5. E is false: reordered sums differ in the last bits; compare with a tolerance (common mistake 3).
+      6. So the answer is **A, B, D**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      This code emulates a SIMD reduction with `w` lanes combined as a tree. What does it print?
+    code: |
+      def simd_sum(x, w):
+          lanes = [0.0] * w
+          full = len(x) - len(x) % w
+          for start in range(0, full, w):
+              for k in range(w):
+                  lanes[k] += x[start + k]
+          half = w // 2
+          while half >= 1:
+              for k in range(half):
+                  lanes[k] += lanes[k + half]
+              half //= 2
+          total = lanes[0]
+          for v in x[full:]:
+              total += v
+          return total
+
+      x = [1e16, 1.0, -1e16, 1.0]
+      seq = 0.0
+      for v in x:
+          seq += v
+      print(seq, simd_sum(x, 2), simd_sum(x, 4))
+    options:
+      - '`2.0 2.0 2.0`'
+      - '`1.0 1.0 1.0`'
+      - '`0.0 2.0 2.0`'
+      - '`1.0 2.0 2.0`'
+    answer: D
+    solution: |
+      1. Sequential: `0.0 + 1e16 = 1e16`. Then `1e16 + 1.0`: the spacing of doubles near $10^{16}$ is 2, so the exact $10^{16} + 1$ is halfway and rounds to even, giving `1e16`. Then `1e16 + (-1e16) = 0.0`, and `0.0 + 1.0 = 1.0`. So `seq = 1.0`.
+      2. `simd_sum(x, 2)`: lane 0 gets `1e16 + (-1e16) = 0.0`, lane 1 gets `1.0 + 1.0 = 2.0`; the tree adds them: `2.0`.
+      3. `simd_sum(x, 4)`: lanes are `[1e16, 1.0, -1e16, 1.0]`; `half = 2`: lane 0 = `1e16 + -1e16 = 0.0`, lane 1 = `1.0 + 1.0 = 2.0`; `half = 1`: lane 0 = `2.0`.
+      4. Running the code prints `1.0 2.0 2.0`. The exact sum is 2; here the reordered sums are the accurate ones.
+      5. A assumes the sequential sum is exact. B assumes all orders round the same way. C loses both small numbers in the sequential sum, but the last `+ 1.0` comes after the cancellation and survives.
+      6. So the answer is **D**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      GCC 13 reported on the lesson's `vec.c`: `axpy` "versioned for vectorization because of possible aliasing", `sum` "vectorized", `prefix` "couldn't vectorize", `clip_sqrt` "control flow in loop". Which interpretations are correct? Select all that apply.
+    options:
+      - '`axpy` got two versions of the loop and a run-time check that `x` and `y` do not overlap'
+      - '`sum` is "vectorized" but still adds the numbers one after another in order, so it is no faster'
+      - '`prefix` has a loop-carried dependence: `a[i]` needs the `a[i - 1]` computed in the previous iteration'
+      - '`clip_sqrt` fails because SIMD units cannot compute square roots'
+      - 'Declaring `x` and `y` of `axpy` as `restrict` removes the run-time check'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is correct: versioning means two copies of the loop and a check at run time of which is safe.
+      2. B is correct: the assembly shows four scalar `vaddsd` in a chain, an in-order reduction; the opening's 4x speed-up needed `#pragma omp simd reduction(+:s)`. A report is a hint, not a guarantee.
+      3. C is correct: that dependence is why the scan algorithm of dist-300 is needed to parallelise prefix sums.
+      4. E is correct: `restrict` promises no overlap.
+      5. D is wrong: vector square-root instructions exist; the problem is that C's `sqrt` may set the global `errno`, a side effect. With `-fno-math-errno` the loop vectorises, the branch becoming a mask.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Use the lesson's cost model with $n = 10^6$, $p = 0.05$, $w = 8$, cheap work $C = 1$, expensive work $E = 20$, compaction cost $K = 1$ per vector. Scalar costs $n(C + pE)$; masked costs $(n/w)(C + (1 - (1-p)^w) E)$; compact costs $(n/w)(C + K) + (pn/w) E$. Which strategy is cheapest, and what is its cost?
+    options:
+      - 'Scalar, $2.0 \times 10^6$'
+      - 'Masked, about $9.7 \times 10^5$'
+      - 'Compact, $3.75 \times 10^5$'
+      - 'Compact, $2.5 \times 10^5$'
+    answer: C
+    solution: |
+      1. Scalar: $10^6 \times (1 + 0.05 \times 20) = 2.0 \times 10^6$.
+      2. Masked: $1 - 0.95^8 \approx 0.337$, so $125{,}000 \times (1 + 0.337 \times 20) \approx 125{,}000 \times 7.73 \approx 9.66 \times 10^5$.
+      3. Compact: $125{,}000 \times (1 + 1) + (0.05 \times 10^6 / 8) \times 20 = 250{,}000 + 125{,}000 = 3.75 \times 10^5$.
+      4. Compaction wins: with 8 lanes, a third of the vectors would pay for the expensive side under masking, while compaction pays it only for the 5% that need it, densely packed.
+      5. A and B are the costs of the other strategies, both higher. D forgets the dense expensive loop of the compact strategy.
+      6. So the answer is **C**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which of these C loops can be vectorised **as written** with 4 lanes (as the lesson's worked example decides)? Select all that apply.
+    code: |
+      for (i = 0; i < n; i++) x[i] = x[i] / norm;                  /* A */
+      for (i = 0; i < n; i++) if (x[i] < 0) x[i] = -x[i];           /* B */
+      for (i = 0; i < n; i++) f[i] = force(r[i]);                   /* C: force() in another file */
+      for (i = 0; i < n && x[i] != 0; i++) y[i] = 1 / x[i];         /* D */
+      for (i = 0; i < n; i++) hist[bin[i]]++;                       /* E */
+    lang: c
+    options:
+      - 'Loop A'
+      - 'Loop B'
+      - 'Loop C'
+      - 'Loop D'
+      - 'Loop E'
+    answer: [A, B]
+    solution: |
+      1. A: no dependence between iterations, and `norm` is loop-invariant. Vectorises.
+      2. B: the branch becomes a mask by if-conversion: compute `-x[i]` for every lane and blend where `x[i] < 0`. Vectorises (it is `fabs`).
+      3. C: the compiler cannot see `force`, so it cannot make a vector version; it needs inlining, `-flto` or `#pragma omp declare simd`.
+      4. D: the trip count depends on the data (an early exit); find the exit index first, then run a plain loop.
+      5. E: two lanes may share a `bin`, a data-dependent conflict; use private histograms and combine them.
+      6. So the answer is **A, B**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      The loop `for (i = lo; i < hi; i++) a[i] = a[i + 2] + a[i - 5] + a[i - 12] + b[i];` is executed in chunks of $w$ lanes, all loads of a chunk before any store. What is the **largest power of two** $w$ for which it always gives the sequential result?
+    options:
+      - '2'
+      - '8'
+      - '16'
+      - '4'
+    answer: D
+    solution: |
+      1. Consider each read offset. `a[i + 2]` reads ahead: an anti-dependence, safe for every width.
+      2. `a[i - 5]` is a flow dependence of distance 5: safe only if $w \le 5$.
+      3. `a[i - 12]` has distance 12: safe if $w \le 12$.
+      4. The loop is safe for $w \le \min(5, 12) = 5$; the largest power of two is 4.
+      5. An emulation (sequential versus chunked execution on random data) agrees: equal for $w = 2$ and $4$, different for $w = 8$ and $16$.
+      6. A is safe but not the largest. B and C exceed the distance-5 dependence.
+      7. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Compiled Python: Numba and Cython
+  # ------------------------------------------------------------------
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What does the `n` in Numba's `@njit` stand for, and what does it imply?
+    options:
+      - '"nopython" mode: the compiled code never touches the Python interpreter, so every operation needs a known machine type'
+      - '"native": the function is compiled ahead of time when the module is imported'
+      - '"numpy": only NumPy functions may be called inside'
+      - '"no-GIL": the function always runs on several threads'
+    answer: A
+    solution: |
+      1. `njit` is `jit(nopython=True)`: the function is compiled entirely to machine code with no calls back into the interpreter.
+      2. That is why every variable must have one machine type, and arbitrary Python objects are not allowed.
+      3. B is wrong: Numba compiles just in time, at the first call for each set of argument types.
+      4. C is wrong: `math` functions, scalars, tuples and other `@njit` functions are allowed too.
+      5. D is wrong: threads come only with `parallel=True` and `prange`.
+      6. So the answer is **A**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which of these does Numba's `@njit` compile well, according to the lesson? Select all that apply.
+    options:
+      - 'Loops over `range` that index NumPy arrays'
+      - 'Calls to `math.exp` and `np.sqrt`'
+      - 'A loop over the rows of a pandas DataFrame'
+      - 'Calls to other `@njit` functions'
+      - 'String-heavy text processing'
+    answer: [A, B, D]
+    solution: |
+      1. A, B and D are on the lesson's list: `range` loops, scalars and arrays; the `math` module and many NumPy functions; calls to other compiled functions.
+      2. C is wrong: pandas is not supported; operate on `df["a"].to_numpy()` columns instead.
+      3. E is wrong: string-heavy code is on the "does not" list.
+      4. So the answer is **A, B, D**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about Numba's options are correct? Select all that apply.
+    options:
+      - '`cache=True` stores the compiled machine code on disk, so the next run does not compile again'
+      - '`fastmath=True` allows floating-point reordering, as in lesson 3'
+      - '`parallel=True` with `prange` splits loop iterations across threads, like OpenMP'
+      - '`@njit` compiles the function when the `def` statement runs, before any call'
+      - '`prange` checks the loop for data races and refuses unsafe loops'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C are the lesson's "essential Numba toolkit".
+      2. D is false: compilation happens at the first call, per argument types, which is why the first call must be timed separately.
+      3. E is false: like OpenMP, Numba does not check for data races (common mistake 7); the programmer must make iterations independent.
+      4. So the answer is **A, B, C**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In Cython, what happens if a loop compiled with the directive `boundscheck=False` indexes outside an array?
+    options:
+      - 'Cython raises `IndexError` as usual'
+      - 'The index wraps around like a negative Python index'
+      - 'Memory is read or corrupted silently instead of an error being raised'
+      - 'The compiler refuses to build the module'
+    answer: C
+    solution: |
+      1. `boundscheck=False` removes the index checks from the compiled loop, which is what makes it fast.
+      2. Without the check, an out-of-range index simply computes an address outside the array: reads return garbage and writes corrupt memory, silently.
+      3. A is the behaviour with the check on. B describes `wraparound`, a different directive. D: the compiler cannot know the index values at build time.
+      4. Hence common mistake 6: test with checks on before switching them off.
+      5. So the answer is **C**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which computations does the lesson list as patterns that whole-array NumPy code handles badly? Select all that apply.
+    options:
+      - 'Recurrences such as $y_i = a x_i + (1-a) y_{i-1}$'
+      - 'Sequential in-place updates such as Gauss-Seidel or Metropolis sweeps'
+      - 'Computing `np.sin` of every element of a large array'
+      - 'Millions of tiny $3 \times 3$ solves, one call each'
+      - 'Per-element root searches with early exits'
+    answer: [A, B, D, E]
+    solution: |
+      1. A: each element depends on the previous one.
+      2. B: an update must see earlier updates of the same sweep.
+      3. D: NumPy's microsecond per-call overhead dominates tiny arrays.
+      4. E: arrays force every element to run the longest path.
+      5. C is wrong: one ufunc call on a large array is exactly what NumPy does well, in compiled, vectorised code.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What does `cython -a` (or `annotate=True`) show you?
+    options:
+      - 'The assembly code generated for each loop'
+      - 'An HTML report colouring each line by how much it interacts with the Python interpreter'
+      - 'The time spent on each line at run time'
+      - 'Which loops were parallelised with OpenMP'
+    answer: B
+    solution: |
+      1. The annotation colours each line: white lines are pure C, yellow lines call into Python.
+      2. The goal is a white inner loop; a single untyped variable can make it yellow and slow (common mistake 5).
+      3. A: the report links to the generated C, not assembly. C: it is a static analysis, not a profiler. D: it says nothing specific about parallelisation.
+      4. So the answer is **B**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A Numba function takes 1.5 s to compile and 5 ms per call afterwards; the plain Python version takes 200 ms per call. What is the smallest number of calls $k$ for which compiling is strictly faster, $1.5 + 0.005k < 0.2k$?
+    options:
+      - '7'
+      - '8'
+      - '300'
+      - '1'
+    answer: B
+    solution: |
+      1. Each call saves $0.200 - 0.005 = 0.195$ s.
+      2. We need $0.195\,k > 1.5$, so $k > 7.69$; the smallest integer is 8 (the lesson's `break_even`: $\lfloor 1.5/0.195 \rfloor + 1$).
+      3. Check: at $k = 7$, $1.5 + 0.035 = 1.535 > 1.4$; at $k = 8$, $1.54 < 1.6$.
+      4. A is one call short. C is $1.5/0.005$, ignoring the Python time saved. D ignores the compile time.
+      5. So the answer is **B**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      With NumPy, each small array costs a call overhead $o = 2\ \mu$s plus $c_{np} = 0.5$ ns per element; a compiled loop costs $c_c = 1$ ns per element. Using the lesson's condition $o + k\,c_{np} \le 2 k\,c_c$, from which array length $k$ is NumPy within a factor of 2 of the compiled loop?
+    options:
+      - '1,334'
+      - '2,000'
+      - '1,333'
+      - 'Never'
+    answer: A
+    solution: |
+      1. Rearrange: $k (2 c_c - c_{np}) \ge o$, with $2 c_c - c_{np} = 2 - 0.5 = 1.5$ ns.
+      2. $k \ge 2000 / 1.5 = 1333.3$, so the smallest integer is 1,334.
+      3. C rounds down, which does not satisfy the inequality. B is $o / c_c$, ignoring NumPy's own per-element cost. D would be right only if $2c_c \le c_{np}$.
+      4. So the answer is **A**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      What does this compiled-style EMA kernel print?
+    code: |
+      import numpy as np
+
+      def ema(x, a, y0):
+          y = np.empty(x.shape[0])
+          acc = y0
+          for i in range(x.shape[0]):
+              acc = a * x[i] + (1.0 - a) * acc
+              y[i] = acc
+          return y
+
+      print(ema(np.array([1.0, 2.0, 3.0, 4.0]), 0.5, 0.0).tolist())
+    options:
+      - '`[0.5, 1.0, 1.5, 2.0]`'
+      - '`[0.5, 1.25, 2.125, 3.0625]`'
+      - '`[1.0, 1.5, 2.25, 3.125]`'
+      - '`[0.5, 1.5, 2.5, 3.5]`'
+    answer: B
+    solution: |
+      1. `acc = 0.0`.
+      2. `i = 0`: `acc = 0.5 * 1 + 0.5 * 0.0 = 0.5`.
+      3. `i = 1`: `acc = 0.5 * 2 + 0.5 * 0.5 = 1.0 + 0.25 = 1.25`.
+      4. `i = 2`: `acc = 1.5 + 0.625 = 2.125`.
+      5. `i = 3`: `acc = 2.0 + 1.0625 = 3.0625`. Running the code prints `[0.5, 1.25, 2.125, 3.0625]`.
+      6. A forgets the carried term `(1 - a) * acc`. C starts from `y0 = x[0]` instead of 0. D averages each pair of neighbouring inputs, which is not the recurrence.
+      7. So the answer is **B**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about writing and timing Numba kernels are correct? Select all that apply.
+    options:
+      - 'Numba treats global variables as compile-time constants, so changing a global array after the first call has no effect on the compiled function'
+      - 'A variable that is first `0` and later `0.5` is a common cause of a typing error'
+      - 'The first call of an `@njit` function includes the compile time'
+      - 'Inside an `@njit` function, calling `np.something` on small arrays in a loop costs nothing extra, because the code is compiled'
+      - 'Drawing random numbers outside the kernel and passing them in is forbidden by Numba'
+    answer: [A, B, C]
+    solution: |
+      1. A is true (common mistake 3): pass everything as arguments.
+      2. B is true (common mistake 2): the variable's type cannot be unified (integer versus float).
+      3. C is true: time compile and run separately.
+      4. D is false (common mistake 4): each NumPy call still allocates; write the inner operations as scalar loops.
+      5. E is false: the lesson's Ising kernel does exactly that, to keep it testable; Numba also supports `np.random` inside, but passing numbers in is a choice, not a rule.
+      6. So the answer is **A, B, C**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      You process $m = 10^6$ arrays of length $k = 10$. NumPy costs $o = 1\ \mu$s per call plus 1 ns per element; one compiled loop over everything costs 1 ns per element plus a single 1 $\mu$s call. Roughly how much faster is the compiled loop?
+    options:
+      - 'About 2 times'
+      - 'About 10 times'
+      - 'About 1000 times'
+      - 'About 100 times'
+    answer: D
+    solution: |
+      1. NumPy: $m (o + k c) = 10^6 \times (10^{-6} + 10 \times 10^{-9}) = 1.01$ s.
+      2. Compiled: $o + m k c = 10^{-6} + 10^7 \times 10^{-9} \approx 0.010$ s.
+      3. Ratio: $1.01 / 0.010 \approx 101$, about 100 times: the per-call overhead dominates tiny arrays.
+      4. A and B underestimate the overhead; C overestimates it (the element work is not zero).
+      5. So the answer is **D**.
+
+  - id: q060
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      The recurrence $y_i = a x_i + (1 - a) y_{i-1}$ is a linear filter. Which `scipy.signal.lfilter` coefficients compute it?
+    options:
+      - '`b = [a]`, `a = [1, (1 - a)]`'
+      - '`b = [1, -(1 - a)]`, `a = [a]`'
+      - '`b = [a]`, `a = [1, -(1 - a)]`'
+      - '`b = [a, 1 - a]`, `a = [1]`'
+    answer: C
+    solution: |
+      1. Move the output terms to the left: $y_i - (1 - a) y_{i-1} = a x_i$.
+      2. `lfilter`'s numerator `b` multiplies the inputs: `[a]`. Its denominator multiplies the outputs on the left side: `[1, -(1 - a)]`.
+      3. A has the wrong sign: it would compute $y_i = a x_i - (1 - a) y_{i-1}$.
+      4. B swaps numerator and denominator.
+      5. D is a moving average of two inputs (a finite filter), with no recurrence on $y$.
+      6. So the answer is **C**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which pairings of situation and tool follow the lesson's reasoning in "Choosing a route"? Select all that apply.
+    options:
+      - 'A script loops over the rows of a pandas table doing arithmetic on three columns: decorate the loop with `@njit`'
+      - 'A well-tested 20-year-old Fortran library computes special functions you need: wrap it with f2py'
+      - 'A package for thousands of laptop users without compilers has a 30-line hot loop: use Numba so users need nothing extra'
+      - 'A model needs gradients of a large array computation on GPUs: use JAX or PyTorch'
+      - 'A 300-line Python Monte Carlo function with nested loops over NumPy arrays runs for days on a cluster: `@njit` with `cache=True`'
+    answer: [B, D, E]
+    solution: |
+      1. B follows the lesson: wrap existing tested Fortran; rewriting it is how bugs are born.
+      2. D follows it: only JAX and PyTorch give automatic differentiation and GPU execution.
+      3. E follows it: the code is already loops over arrays, and `cache=True` stops every job from recompiling.
+      4. A is wrong: Numba does not handle pandas objects; the lesson's answer is NumPy first, operating on whole columns.
+      5. C is wrong: Numba would make every user install LLVM and pay compile time; the lesson recommends Cython (or C with a binding) compiled into wheels.
+      6. So the answer is **B, D, E**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      This code evaluates two Metropolis proposals on a $3 \times 3$ periodic Ising grid, using the lesson's neighbour formula. What does it print?
+    code: |
+      import math
+
+      s = [[ 1,  1, -1],
+           [ 1,  1,  1],
+           [-1,  1,  1]]
+      L, beta = 3, 0.5
+      for (i, j), r in [((0, 0), 0.9), ((1, 1), 0.01)]:
+          nb = s[(i + 1) % L][j] + s[i - 1][j] + s[i][(j + 1) % L] + s[i][j - 1]
+          dE = 2.0 * s[i][j] * nb
+          flip = dE <= 0.0 or r < math.exp(-beta * dE)
+          print((i, j), dE, flip)
+    options:
+      - '`(0, 0) 4.0 False` then `(1, 1) 8.0 False`'
+      - '`(0, 0) 0.0 True` then `(1, 1) 8.0 False`'
+      - '`(0, 0) 4.0 False` then `(1, 1) 8.0 True`'
+      - '`(0, 0) 0.0 True` then `(1, 1) 8.0 True`'
+    answer: D
+    solution: |
+      1. Site `(0, 0)`, spin `+1`. Neighbours: `s[1][0] = 1`; `s[-1][0]` is the last row, `s[2][0] = -1`; `s[0][1] = 1`; `s[0][-1]` is the last column, `s[0][2] = -1`. Sum `nb = 0`.
+      2. `dE = 2 * 1 * 0 = 0.0`, and `dE <= 0` accepts the flip: `True`. Negative indices give the periodic boundary for free, as the lesson notes.
+      3. Site `(1, 1)`, spin `+1`. Neighbours `s[2][1] = 1`, `s[0][1] = 1`, `s[1][2] = 1`, `s[1][0] = 1`: `nb = 4`, `dE = 8.0`.
+      4. Acceptance probability $e^{-0.5 \times 8} = e^{-4} \approx 0.0183$; `r = 0.01 < 0.0183`, so `flip = True`.
+      5. Running the code prints `(0, 0) 0.0 True` and `(1, 1) 8.0 True`.
+      6. A and C get `nb = 2` for `(0, 0)`, as if the wrapped neighbours `s[-1][0]` and `s[0][-1]` were 0 (no periodic boundary): $1 + 0 + 1 + 0 = 2$, `dE = 4`, rejected because $0.9 > e^{-2}$. A and B also wrongly reject the second flip, although `r` is below $e^{-4}$.
+      7. So the answer is **D**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      $N = 100{,}000$ particles sit in a $100 \times 100$ periodic box with cut-off $r_c = 1$ and cells of side 1. The lesson's cell list compares each particle with those in 9 cells, about $9 N \rho\, \text{side}^2$ pairs, where $\rho$ is the density. Brute force examines $N^2/2$ pairs. Roughly how many times fewer pairs does the cell list examine?
+    options:
+      - 'About 9 times'
+      - 'About 56 times'
+      - 'About 5,600 times'
+      - 'About 560 times'
+    answer: D
+    solution: |
+      1. Density $\rho = N / \text{area} = 100{,}000 / 10{,}000 = 10$ particles per unit area.
+      2. Cell list: $9 \times 100{,}000 \times 10 \times 1 = 9 \times 10^6$ pairs.
+      3. Brute force: $N^2 / 2 = 5 \times 10^9$ pairs.
+      4. Ratio: $5 \times 10^9 / 9 \times 10^6 \approx 556$, about 560 times fewer. The cell list is linear in $N$ at fixed density, brute force quadratic.
+      5. A is just the number of cells visited. B and C slip a factor of 10 in the density or the pair count.
+      6. So the answer is **D**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      The lesson's Jacobi stencil ran in 1.36 ms as a C loop called through `ctypes` and 12.09 ms as a NumPy slice expression. Which statements explain or follow from this? Select all that apply.
+    options:
+      - 'Each `+` in the NumPy expression writes a full temporary array to memory, which the next operation reads back'
+      - 'The fused C loop reads each value once and writes each result once, so it gets close to the memory roof'
+      - 'A Numba or Cython version of the same loop runs at about the same speed as the C version'
+      - 'The C version is faster because it does fewer floating-point operations per point'
+      - '`ctypes` compiles the C source when the Python program starts'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the temporaries multiply the memory traffic of a memory-bound kernel (lesson 1).
+      2. B is true: the fused loop moves close to the minimum 16 bytes per point, about nine times faster.
+      3. C is true: "All three compiled routes reach the same machine code."
+      4. D is false: both do the same 4 FLOP per point; the difference is bytes, not FLOP.
+      5. E is false: `ctypes` only loads an already-built shared library (`gcc ... -shared -fPIC`); it does no compiling.
+      6. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Multi-node computing with MPI
+  # ------------------------------------------------------------------
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      In the Hockney model a message costs $\alpha + n/B$. How long does a 1,000,000-byte message take between nodes with latency $\alpha = 1.5\ \mu$s and bandwidth $B = 25$ GB/s?
+    options:
+      - '1.5 $\mu$s'
+      - '40 $\mu$s'
+      - '41.5 $\mu$s'
+      - '415 $\mu$s'
+    answer: C
+    solution: |
+      1. Transfer time: $10^6 / (25 \times 10^9) = 4 \times 10^{-5}$ s = 40 $\mu$s.
+      2. Add the latency: $40 + 1.5 = 41.5\ \mu$s.
+      3. A is the latency alone, right only for empty messages. B forgets the latency. D slips a factor of 10 in the bandwidth.
+      4. So the answer is **C**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      An $N^3$ grid is split among $p$ ranks. Which statements about slab, pencil and block decompositions are correct? Select all that apply.
+    options:
+      - 'A slab decomposition has 2 neighbours per rank and can use at most $N$ ranks'
+      - 'A pencil decomposition has 4 neighbours and sends faces of $N \cdot N/\sqrt p$ cells'
+      - 'A block decomposition has 6 neighbours and the smallest surface for its volume'
+      - 'Slab faces shrink like $1/p$ as ranks are added'
+      - 'All three send the same number of bytes per rank, only in different numbers of messages'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C are the lesson's table: slab ($p \times 1 \times 1$, 2 neighbours, faces $N^2$, $p \le N$); pencil ($\sqrt p \times \sqrt p \times 1$, 4 neighbours, faces $N \cdot N/\sqrt p$); block ($p^{1/3}$ per side, 6 neighbours, faces $(N/p^{1/3})^2$).
+      2. D is false: slab faces stay $N^2$ cells however many ranks you add, which is why slabs stop scaling.
+      3. E is false: for $p = 64$ a slab rank sends $2N^2$ cells, a pencil rank $N^2/2$, a block rank $0.375 N^2$.
+      4. So the answer is **A, B, C**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Into which balanced 2D process grid does `MPI_Dims_create(12, 2, dims)` factor 12 ranks?
+    options:
+      - '$12 \times 1$'
+      - '$6 \times 2$'
+      - '$3 \times 4$, with the larger factor last'
+      - '$4 \times 3$'
+    answer: D
+    solution: |
+      1. `MPI_Dims_create` chooses factors as close to each other as possible, in non-increasing order.
+      2. The balanced factorisations of 12 into two numbers: $4 \times 3$ is closer to square than $6 \times 2$ or $12 \times 1$.
+      3. The lesson's example: "16 into $4 \times 4$, 12 into $4 \times 3$".
+      4. A and B are valid factorisations but not balanced, so each subdomain would have a longer boundary. C has the right factors in the wrong order (dims are returned largest first).
+      5. So the answer is **D**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about MPI's tools for process grids are correct? Select all that apply.
+    options:
+      - '`MPI_Cart_create` builds a Cartesian communicator over a process grid'
+      - '`MPI_Cart_shift` returns a rank''s neighbours, with `MPI_PROC_NULL` beyond the edges of a non-periodic grid'
+      - '`MPI_Type_vector` can describe a strided column so it can be sent without packing it into a buffer first'
+      - '`MPI_Cart_shift` sends the halo data to the neighbours'
+      - 'With `reorder = 1`, `MPI_Cart_create` may renumber ranks to match the hardware'
+    answer: [A, B, C, E]
+    solution: |
+      1. A, B, C and E are all described in the lesson's 2D decomposition section and its C code.
+      2. D is false: `MPI_Cart_shift` only computes neighbour ranks; the data moves with `MPI_Isend`/`MPI_Irecv` (or `Sendrecv`).
+      3. So the answer is **A, B, C, E**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which are advantages of **hybrid** MPI + OpenMP (a few ranks per node, threads inside) over flat MPI at scale? Select all that apply.
+    options:
+      - 'Fewer, larger messages and less of the domain spent on ghost cells'
+      - 'Less memory for data that every rank duplicates'
+      - 'A natural fit to NUMA: one rank per domain, its threads on that domain''s cores'
+      - 'No halo exchanges are needed at all'
+      - 'It is always faster than flat MPI, even on a single node'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C are the lesson's three listed advantages.
+      2. D is false: ranks on different nodes still exchange halos; there are just fewer of them.
+      3. E is false: the lesson says flat MPI is simpler and often fastest on one node.
+      4. So the answer is **A, B, C**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      What does **weak scaling** keep fixed as the number of ranks $p$ grows?
+    options:
+      - 'The size of each rank''s subdomain, so the total problem grows in proportion to $p$'
+      - 'The total problem size'
+      - 'The number of messages in the whole job'
+      - 'The run time of the serial version'
+    answer: A
+    solution: |
+      1. Weak scaling grows $N^3$ in proportion to $p$, so each rank's subdomain stays the same size.
+      2. Compute per rank and face size per rank then stay constant; remaining losses come from collectives and synchronisation.
+      3. B defines strong scaling. C and D are not what either kind of scaling holds fixed.
+      4. So the answer is **A**.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Use the lesson's model $T(p) = c N^3/p + 6(\alpha + 8\beta A)$ for a block decomposition with $N = 512$, $p = 512$ ($8 \times 8 \times 8$ ranks), $c = 5$ ns, $\alpha = 1.5\ \mu$s and $1/\beta = 0.4$ GB/s. What is the parallel efficiency $T(1)/(p\,T(p))$?
+    options:
+      - 'About 100%'
+      - 'About 72%'
+      - 'About 50%'
+      - 'About 38%'
+    answer: B
+    solution: |
+      1. Compute: $5 \times 10^{-9} \times 512^3 / 512 = 5 \times 10^{-9} \times 262{,}144 \approx 1.311$ ms.
+      2. Each face: $(512/8)^2 = 4096$ cells, $8 \times 4096 = 32{,}768$ bytes, taking $32{,}768 / 0.4 \times 10^9 = 81.9\ \mu$s.
+      3. Halo: $6 \times (1.5 + 81.9) \approx 500.5\ \mu$s. So $T(512) \approx 1.311 + 0.500 = 1.811$ ms.
+      4. Efficiency: $1.311 / 1.811 \approx 0.72$.
+      5. A ignores communication. C and D overestimate the halo cost, which is only about 28% of the step here.
+      6. So the answer is **B**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A 2D block of $64 \times 64$ cells has 4 neighbours. With the lesson's numbers ($c = 5$ ns per cell, $\alpha = 1.5\ \mu$s, 0.4 GB/s per rank), the interior update takes 19.22 $\mu$s, the rim 1.26 $\mu$s and the halo exchange 11.12 $\mu$s. How long does a step take with perfect overlap of communication and interior computation?
+    options:
+      - '31.6 $\mu$s'
+      - '20.48 $\mu$s'
+      - '19.22 $\mu$s'
+      - '12.38 $\mu$s'
+    answer: B
+    solution: |
+      1. With overlap: $\max(T_{\text{comm}}, T_{\text{interior}}) + T_{\text{rim}}$.
+      2. $\max(11.12, 19.22) + 1.26 = 20.48\ \mu$s.
+      3. Without overlap it would be $11.12 + 19.22 + 1.26 = 31.6\ \mu$s (A), so overlap gains about 1.54 times.
+      4. C forgets the rim, which needs the ghost values and must come after the wait. D overlaps the wrong parts (communication plus rim).
+      5. So the answer is **B**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's simulated halo exchange (non-periodic, one ghost layer, 5-point stencil), a $48 \times 48$ grid is split among a $3 \times 3$ grid of ranks. How many messages and how many bytes does one exchange move in total?
+    options:
+      - '12 messages, 1,536 bytes'
+      - '36 messages, 4,608 bytes'
+      - '24 messages, 3,072 bytes'
+      - '24 messages, 6,144 bytes'
+    answer: C
+    solution: |
+      1. Blocks are $16 \times 16$ cells.
+      2. Neighbouring pairs: vertical $(3 - 1) \times 3 = 6$, horizontal $3 \times (3 - 1) = 6$, so 12 pairs.
+      3. Each pair exchanges in both directions: 24 messages.
+      4. Each message carries one edge of 16 doubles = 128 bytes: $24 \times 128 = 3{,}072$ bytes. Running the lesson's `exchange` gives `(24, 3072)`.
+      5. A counts each pair once. B gives every block 4 neighbours, ignoring the edges of the grid. D uses 32 values per message.
+      6. So the answer is **C**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      A $16 \times 16$ process grid (row-major rank numbering) runs on nodes of 16 ranks. Counting non-periodic neighbour pairs whose ranks are on different nodes, which statements are correct? Select all that apply.
+    options:
+      - 'With the default consecutive placement (one grid row per node), 240 pairs cross the network'
+      - 'With each node holding a $4 \times 4$ tile of the grid, 96 pairs cross the network'
+      - 'The tiled placement sends 2.5 times fewer messages through the network ports'
+      - 'With consecutive placement, the horizontal neighbour pairs cross the network'
+      - 'Placement cannot change how many messages cross the network, only their size'
+    answer: [A, B, C]
+    solution: |
+      1. Consecutive: each node holds one row, so all horizontal pairs are inside a node and all vertical pairs cross: $15 \times 16 = 240$. A is true and D is false.
+      2. Tiled $4 \times 4$: the lesson's `internode_pairs` gives 96. There are 3 boundaries between tile rows and 3 between tile columns, each cut by 16 neighbour pairs: $(3 + 3) \times 16 = 96$. B is true.
+      3. $240 / 96 = 2.5$: C is true, for the same reason square subdomains beat strips.
+      4. E is false: which ranks share a node decides which messages cross the network.
+      5. So the answer is **A, B, C**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Each of $p$ perfectly balanced ranks has about 3% random noise in its step time. Why does a bulk-synchronous code lose over 10% at 16,384 ranks but almost nothing at 16?
+    options:
+      - 'Every step waits for the slowest rank, and the maximum of many random delays grows with their count'
+      - 'Noise per rank grows with $p$ because the network gets busier'
+      - 'MPI adds 3% overhead per rank'
+      - 'Load imbalance grows linearly with $p$'
+    answer: A
+    solution: |
+      1. A synchronising step ends when the last rank finishes, so its cost is the *maximum* of the per-rank times.
+      2. With more ranks, it becomes almost certain that some rank is unlucky in each step; the expected maximum of many random delays grows with their number.
+      3. The lesson's simulation shows a few percent at hundreds of ranks and over 10% at 16,384.
+      4. B: the per-rank noise is the same in the model. C: there is no such fixed overhead. D: the ranks are balanced; the loss comes from noise, not imbalance.
+      5. So the answer is **A**.
+
+  - id: q076
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A small `MPI_Allreduce` costs about $2 \log_2 p \cdot \alpha$. With $\alpha = 2\ \mu$s, how long does it take at $p = 65{,}536$ ranks?
+    options:
+      - '32 $\mu$s'
+      - '64 $\mu$s'
+      - '128 $\mu$s'
+      - '262 ms'
+    answer: B
+    solution: |
+      1. $\log_2 65536 = 16$.
+      2. $2 \times 16 \times 2\ \mu\text{s} = 64\ \mu$s.
+      3. Small, but if each rank's computation per step is itself tens of microseconds, a reduction every step consumes the whole budget.
+      4. A forgets the factor 2. C doubles it again. D grows linearly with $p$ ($2 \times 65536 \times 2\ \mu$s), which is not how tree-based collectives scale.
+      5. So the answer is **B**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      The lesson's worked example models a $1024^3$ run ($c = 5$ ns, $\alpha = 1.5\ \mu$s, 0.4 GB/s per rank) aiming for under 10 ms per step. Which conclusions are correct? Select all that apply.
+    options:
+      - 'Slabs cannot reach 10 ms: even at 1,024 ranks each rank sends two full $1024^2$ faces of 8 MB, about 40 ms'
+      - 'Pencils and blocks both reach 10 ms at 1,024 ranks'
+      - 'At 1,024 ranks blocks reach about 81% efficiency and pencils about 67%'
+      - 'Latency, not bandwidth per rank, limits the block run'
+      - 'Hybrid MPI + OpenMP with fewer ranks per node, or overlap, would help this run'
+    answer: [A, B, C, E]
+    solution: |
+      1. Running the model: slab at $p = 1024$ takes 47.2 ms (two 8 MB faces at 0.4 GB/s, about 42 ms of transfer plus 5.2 ms of compute), so A is true.
+      2. Pencil: $p = 1024$, 7.87 ms, efficiency 67%; block: $p = 1024$, 6.49 ms, efficiency 81%. B and C are true.
+      3. D is false: a block face is about $101^2$ cells, 83 KB, about 0.2 ms at 0.4 GB/s, against 1.5 $\mu$s of latency; bandwidth per rank dominates.
+      4. E is true: fewer ranks per node give each rank a larger share of the network port, and overlap hides communication; the lesson draws exactly this conclusion.
+      5. So the answer is **A, B, C, E**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Use the lesson's model ($c = 5$ ns, $\alpha = 1.5\ \mu$s, $1/\beta = 0.4$ GB/s) for a $256^3$ grid with a **block** decomposition. What is the largest power of two $p$ with parallel efficiency of at least 50%?
+    options:
+      - '256'
+      - '1,024'
+      - '4,096'
+      - '512'
+    answer: D
+    solution: |
+      1. Efficiency is $c N^3 / (p\,T(p))$ with $T(p) = c N^3/p + 6(\alpha + 8\beta (N/p^{1/3})^2)$.
+      2. $p = 512$: compute 0.164 ms; faces $(256/8)^2 = 1024$ cells, 8 KB, $20.5\ \mu$s each; halo $6 \times 22.0 = 132\ \mu$s; efficiency $0.164/0.296 \approx 55\%$.
+      3. $p = 1024$: compute 0.082 ms; faces about $25.4^2 \approx 645$ cells, about $12.9\ \mu$s each; halo about 86.4 $\mu$s; efficiency about 49%, just below 50%.
+      4. So the largest power of two is 512 (the lesson's `max_ranks`). For comparison, slabs manage only 16 ranks and pencils 128 at this size.
+      5. A meets the target but is not the largest; B and C fall below 50% (C is the answer for a $512^3$ grid).
+      6. So the answer is **D**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Six ranks on a ring run two steps. Under global synchronisation each step costs the maximum over ranks; under neighbour synchronisation a rank starts a step when it and its two ring neighbours have finished the previous one. What does this code print?
+    code: |
+      import numpy as np
+
+      def global_time(work):
+          return float(work.max(axis=1).sum())
+
+      def neighbour_time(work):
+          F = np.zeros(work.shape[1])
+          for s in range(work.shape[0]):
+              F = np.maximum(np.maximum(np.roll(F, 1), F), np.roll(F, -1)) + work[s]
+          return float(F.max())
+
+      work = np.array([[3, 1, 1, 1, 1, 1],
+                       [1, 1, 1, 3, 1, 1]], dtype=float)
+      print(global_time(work), neighbour_time(work))
+    options:
+      - '`6.0 6.0`'
+      - '`6.0 4.0`'
+      - '`4.0 4.0`'
+      - '`6.0 5.0`'
+    answer: B
+    solution: |
+      1. Global: step maxima are 3 and 3, total `6.0`.
+      2. Neighbour, step 0: `F = [3, 1, 1, 1, 1, 1]`.
+      3. Step 1, rank by rank (neighbours $r-1$ and $r+1$ modulo 6): rank 0: $\max(F_5, F_0, F_1) = \max(1, 3, 1) = 3$, plus 1 = 4. Rank 1: $\max(3, 1, 1) + 1 = 4$. Rank 2: $\max(1, 1, 1) + 1 = 2$. Rank 3: $\max(1, 1, 1) + 3 = 4$. Rank 4: $\max(1, 1, 1) + 1 = 2$. Rank 5: $\max(1, 1, 3) + 1 = 4$.
+      4. `F.max() = 4.0`. Rank 3's slow second step does not wait for rank 0's slow first step, because they are not neighbours: the delays overlap instead of adding up.
+      5. Running the code prints `6.0 4.0`. A assumes neighbour sync behaves like a barrier. C underestimates the global case. D adds one delay partially.
+      6. So the answer is **B**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which practices does the lesson recommend when reporting a scaling study? Select all that apply.
+    options:
+      - 'State the problem size, the hardware, the decomposition, and whether it is strong or weak scaling'
+      - 'Use the parallel code run on one rank as the baseline'
+      - 'Plot efficiency, not just speed-up'
+      - 'Give times per step from several runs with their variation, and show start-up and I/O separately'
+      - 'Report a speed-up of 400 on 1,024 ranks as excellent, because it looks good on a log-log plot'
+    answer: [A, C, D]
+    solution: |
+      1. A, C and D are on the lesson's list.
+      2. B is wrong (common mistake 5): the baseline is the best serial or single-node time, not the parallel code on one rank, which may carry parallel overheads.
+      3. E is wrong: $400 / 1024 \approx 39\%$ efficiency, which is exactly the lesson's example of a number that looks good on a log-log plot but is not.
+      4. So the answer is **A, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: GPUs for science
+  # ------------------------------------------------------------------
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      According to the lesson's offload model, what is usually the weak point when a CPU program hands work to a data-centre GPU?
+    options:
+      - 'The GPU''s memory bandwidth, which is lower than the CPU''s'
+      - 'The GPU''s double-precision peak, which is lower than the CPU''s'
+      - 'The link between CPU and GPU (PCIe, about 25 GB/s in practice), about ten times slower than the CPU''s own memory'
+      - 'The number of GPU cores, which is smaller than the number of CPU cores'
+    answer: C
+    solution: |
+      1. The lesson's table: a GPU has about 10 times a CPU's compute and memory bandwidth, but data reaches it over PCIe at 25 to 50 GB/s in practice.
+      2. That link is about ten times slower than CPU memory (200 to 400 GB/s), so data that crosses it once and is used once is cheaper to process on the CPU.
+      3. A and B are false: GPU bandwidth (1.5 to 5 TB/s) and FP64 peak (10 to 60 TFLOP/s) are higher. D is false: GPUs have thousands of simple cores.
+      4. So the answer is **C**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about the routes to the GPU are correct? Select all that apply.
+    options:
+      - 'CuPy is close to a drop-in replacement for NumPy and SciPy'
+      - 'OpenMP target and OpenACC are directives that mark loops to run on the GPU'
+      - 'HIP is AMD''s kernel language and is portable to NVIDIA GPUs'
+      - 'cuBLAS and cuFFT are the libraries for AMD GPUs'
+      - 'Writing CUDA kernels by hand is the least-effort route'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C match the lesson's list of routes.
+      2. D is false: cuBLAS and cuFFT are NVIDIA's; the AMD families are rocBLAS and rocFFT.
+      3. E is false: the lesson orders the routes from least effort (libraries) to most (CUDA, HIP or SYCL kernels).
+      4. So the answer is **A, B, C**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      You time a CuPy kernel launch with `time.perf_counter()` before and after the call, and get 10 microseconds for a kernel that should take 50 ms. What went wrong?
+    options:
+      - 'Kernel launches are asynchronous: the call returns once the launch is queued, so you must synchronise before reading the clock'
+      - 'CuPy caches the result, so the kernel did not run'
+      - '`perf_counter` cannot measure GPU time at all'
+      - 'The kernel ran on the CPU instead of the GPU'
+    answer: A
+    solution: |
+      1. A launch returns as soon as it is queued, long before the kernel finishes, so the clock measured only the launch.
+      2. Synchronise first (`cp.cuda.Device().synchronize()`), or use GPU events or a profiler such as Nsight Systems.
+      3. B is not how CuPy works. C is false: `perf_counter` measures elapsed time correctly once you synchronise. D would make the call slower, not faster.
+      4. So the answer is **A**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about precision on GPUs are correct? Select all that apply.
+    options:
+      - 'FP32 has about 7 significant decimal digits (unit roundoff $6.0 \times 10^{-8}$)'
+      - 'On many consumer and workstation GPUs, FP64 runs at only $1/64$ of the FP32 rate'
+      - 'Halving the bytes per number doubles the effective bandwidth of a memory-bound kernel'
+      - 'BF16 has more significant digits than FP32'
+      - 'Whether lower precision is safe depends only on the GPU model'
+    answer: [A, B, C]
+    solution: |
+      1. A is the lesson's table entry for FP32.
+      2. B is true, which is why common mistake 4 says to check the FP64 rate of your GPU.
+      3. C is true: a memory-bound kernel moves half as many bytes for the same numbers.
+      4. D is false: BF16 has about 2 to 3 significant digits.
+      5. E is false: it is a question about the problem's conditioning and error accumulation, not the hardware.
+      6. So the answer is **A, B, C**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which practices keep a GPU busy, according to the lesson? Select all that apply.
+    options:
+      - 'Keep the arrays on the device for the whole time loop, including cheap steps such as boundary conditions'
+      - 'Fuse several element-wise operations into one kernel'
+      - 'Solve thousands of small problems in one batched call'
+      - 'Copy the data back to the CPU every step, so the CPU can apply the boundary conditions'
+      - 'Use unified memory so that page movements cost nothing'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C are the lesson's three rules: residency, fusion and batching.
+      2. D is wrong: a cheap step left on the CPU forces two transfers per step, which made the opening's script slower than the CPU.
+      3. E is wrong: unified memory is convenient for porting, "but you still pay for every page that moves".
+      4. So the answer is **A, B, C**.
+
+  - id: q086
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A simulation on a $1000^3$ grid stores 4 double-precision variables plus 2 temporary arrays of the same size. How much GPU memory does it need (1 GB = $10^9$ bytes)?
+    options:
+      - '32 GB'
+      - '48 GB'
+      - '8 GB'
+      - '64 GB'
+    answer: B
+    solution: |
+      1. Cells: $1000^3 = 10^9$.
+      2. Arrays: $4 + 2 = 6$, each value 8 bytes.
+      3. Memory: $10^9 \times 6 \times 8 = 48 \times 10^9$ bytes = 48 GB, which fits one 80 GB GPU.
+      4. A forgets the temporaries (common mistake 5: CuPy and PyTorch create temporaries just as NumPy does). C is one array only. D counts 8 arrays.
+      5. So the answer is **B**.
+
+  - id: q087
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about running on a GPU cluster are correct? Select all that apply.
+    options:
+      - 'The standard arrangement is one MPI rank per GPU'
+      - 'GPU-aware MPI lets you pass device pointers straight to `MPI_Send` and `MPI_Isend`'
+      - 'Memory capacity sets the minimum number of GPUs a problem needs'
+      - 'Because GPUs compute fast, halo exchanges become relatively cheaper than on CPUs'
+      - 'SLURM''s `--gpus-per-task` and `--gpu-bind` options help bind each rank near its GPU'
+    answer: [A, B, C, E]
+    solution: |
+      1. A, B, C and E are the lesson's points about GPUs on a cluster.
+      2. D is false: each GPU finishes its computation so quickly that halo exchanges become relatively *more* expensive, so strong scaling across GPUs hits the surface-to-volume limits of lesson 5 early.
+      3. So the answer is **A, B, C, E**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Use the lesson's offload model: CPU $P = 3$ TFLOP/s, $B = 300$ GB/s; GPU $P = 30$ TFLOP/s, $B = 3$ TB/s, link 25 GB/s, 5 $\mu$s per launch. Adding two vectors of $10^8$ doubles once moves 2.4 GB. If the inputs start on the CPU and the result is needed there, what are the CPU and GPU times?
+    options:
+      - 'CPU 8 ms, GPU about 0.8 ms'
+      - 'CPU 8 ms, GPU about 97 ms'
+      - 'CPU 80 ms, GPU about 97 ms'
+      - 'CPU 0.03 ms, GPU about 0.8 ms'
+    answer: B
+    solution: |
+      1. CPU: $\max(10^8 / 3 \times 10^{12},\ 2.4 \times 10^9 / 3 \times 10^{11}) = \max(0.03, 8)$ ms = 8 ms.
+      2. GPU: transfers $2.4 \times 10^9 / 25 \times 10^9 = 96$ ms, one launch 0.005 ms, kernel $\max(0.003, 0.8)$ ms: total about 96.8 ms.
+      3. The GPU is about 12 times slower, because the link is the bottleneck.
+      4. A forgets the transfers (the kernel alone). C slips a factor of 10 for the CPU. D uses the FLOP time for a memory-bound kernel.
+      5. So the answer is **B**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A chain of $k = 4$ element-wise operations runs either as 4 separate kernels (each reading 2 arrays and writing 1, plus a launch) or as one fused kernel (reading 5 inputs once and writing 1, plus one launch). In the lesson's model, what does the fusion gain approach for very small and for very large arrays?
+    options:
+      - '4 for small arrays, 2 for large arrays'
+      - '2 for small arrays, 4 for large arrays'
+      - '4 for small arrays, 3 for large arrays'
+      - '1 for small arrays, 2 for large arrays'
+    answer: A
+    solution: |
+      1. Small arrays: only launches matter, $k$ launches against 1, so the gain approaches $k = 4$.
+      2. Large arrays: only bytes matter, $24kn$ against $8(k + 2)n$, a ratio of $3k/(k + 2) = 12/6 = 2$.
+      3. The model gives about 3.99 at $n = 1000$ and 2.06 at $n = 10^7$, consistent with these limits.
+      4. B swaps them. C uses the limit $3k/(k+2) \to 3$ that only holds for very long chains. D says fusion does not help small arrays, the opposite of the model.
+      5. So the answer is **A**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      A CPU has $P = 3$ TFLOP/s, $B = 400$ GB/s (ridge 7.5 FLOP/byte); a GPU has $P = 30$ TFLOP/s, $B = 3$ TB/s (ridge 10). With data already on each device, which statements about the roofline speed-up bound $\min(P_g, I B_g) / \min(P_c, I B_c)$ are correct? Select all that apply.
+    options:
+      - 'For $I = 0.1$ FLOP/byte the bound is 7.5, the bandwidth ratio'
+      - 'For $I = 50$ FLOP/byte the bound is 10, the peak ratio'
+      - 'For $I = 8$ FLOP/byte the kernel is compute-bound on the CPU but memory-bound on the GPU'
+      - 'For $I = 0.1$ FLOP/byte the kernel is compute-bound on the GPU'
+      - 'The bound includes the time to copy the data over the link'
+    answer: [A, B, C]
+    solution: |
+      1. A: both memory-bound, so the ratio is $3000/400 = 7.5$.
+      2. B: both compute-bound, so the ratio is $30/3 = 10$.
+      3. C: $8 > 7.5$, so the CPU is at its compute roof; $8 < 10$, so the GPU is still on its bandwidth slope ($8 \times 3 = 24$ TFLOP/s); the bound is $24/3 = 8$.
+      4. D is false: $0.1 < 10$, memory-bound on both.
+      5. E is false: the lesson says these bounds assume data already in device memory; add the transfers separately.
+      6. So the answer is **A, B, C**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      With the same numbers as the lesson (CPU 3 TFLOP/s; GPU 30 TFLOP/s, link 25 GB/s, 5 $\mu$s launch), a single $8192 \times 8192$ matrix product is offloaded with $A$, $B$ copied in and $C$ copied out. About how much faster is the GPU, transfers included?
+    options:
+      - 'About 10 times'
+      - 'About 1.2 times'
+      - 'About 3.6 times'
+      - 'It is slower than the CPU'
+    answer: C
+    solution: |
+      1. Work: $2 \times 8192^3 \approx 1.10 \times 10^{12}$ FLOP. CPU time $1.10 \times 10^{12} / 3 \times 10^{12} \approx 0.367$ s.
+      2. Transfers: $24 \times 8192^2 \approx 1.61 \times 10^9$ bytes, $1.61 / 25 \approx 0.064$ s. Kernel: $1.10 \times 10^{12} / 30 \times 10^{12} \approx 0.037$ s. GPU total about 0.101 s.
+      3. Ratio $0.367 / 0.101 \approx 3.6$. The transfers are still about two thirds of the GPU time; with the matrices already on the device the gain would be the full 10.
+      4. A ignores the transfers. B and D overestimate them.
+      5. So the answer is **C**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about mixed-precision iterative refinement (FP32 LU factors, FP64 residuals) are correct? Select all that apply.
+    options:
+      - 'Each refinement step multiplies the error by roughly $\kappa(A)\, u_{32}$'
+      - 'The residual $r = b - Ax$ must be computed in FP64, because it involves cancellation between nearly equal quantities'
+      - 'For a matrix with $\kappa(A) \approx 10^8$ the iteration may fail to converge, and production codes fall back to FP64'
+      - 'Each refinement step costs $O(n^2)$, small next to the $O(n^3)$ factorisation'
+      - 'Each refinement step needs a new FP64 factorisation of $A$'
+    answer: [A, B, C, D]
+    solution: |
+      1. A is the convergence rate given in the lesson; it requires $\kappa(A) u_{32} \ll 1$.
+      2. B is the key point of the method: the residual is where the extra accuracy comes from.
+      3. C is true: $10^8 \times 6 \times 10^{-8} > 1$, so the error does not shrink; LAPACK's `dsgesv`, MAGMA and cuSOLVER detect this and fall back.
+      4. D is true: a residual is a matrix-vector product and a solve with existing factors is two triangular solves.
+      5. E is false: the *same* FP32 factors are reused for every correction; that is why the method is cheap.
+      6. So the answer is **A, B, C, D**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      With the parameters of the lesson's exercise (CPU 1 TFLOP/s, GPU 20 TFLOP/s, link 25 GB/s, launch 10 $\mu$s), the GPU time of an $n \times n$ matrix product is $24n^2 / B_{\text{link}} + t_{\text{launch}} + 2n^3/P_{\text{GPU}}$. From roughly which size $n$ does offloading win?
+    options:
+      - 'About $n = 50$'
+      - 'About $n = 525$'
+      - 'About $n = 5000$'
+      - 'Never, because the transfers grow with $n$'
+    answer: B
+    solution: |
+      1. Ignoring the launch, the GPU wins when $24n^2 / B_{\text{link}} < 2n^3 (1/P_{\text{CPU}} - 1/P_{\text{GPU}})$, that is $n > 12 / (B_{\text{link}} (1/P_{\text{CPU}} - 1/P_{\text{GPU}}))$.
+      2. $1/10^{12} - 1/(2 \times 10^{13}) = 0.95 \times 10^{-12}$, so $n > 12 / (25 \times 10^9 \times 0.95 \times 10^{-12}) \approx 505$.
+      3. The 10 $\mu$s launch pushes it a little higher; searching $n = 1, 2, \dots$ gives 525 (the lesson's test expects a value between 400 and 700).
+      4. A and C are off by a factor of 10. D is false: work grows like $n^3$ and transfers like $n^2$, so beyond some size the GPU always wins.
+      5. So the answer is **B**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      The checkerboard Ising update colours site $(i, j)$ by $(i + j) \bmod 2$ and updates all sites of one colour at once, then the other colour. Which statements are correct? Select all that apply.
+    options:
+      - 'No two sites of the same colour are neighbours, so all of one colour can be updated simultaneously with exact energy changes'
+      - 'The neighbour sums must be recomputed after the first colour''s flips, before updating the second colour'
+      - 'With periodic boundaries $L$ must be even; for odd $L$, sites $(0, L-1)$ and $(0, 0)$ would have the same colour and be neighbours'
+      - 'It produces exactly the same Markov chain as the sequential sweep'
+      - 'It samples the same equilibrium distribution as the sequential sweep'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is the reason the method works: within one colour, every site's neighbours have the other colour and do not change during that half-sweep.
+      2. B is true: the first half-sweep changed the neighbours of the second colour (the lesson's hint says to recompute `nb`).
+      3. C is true: for $L = 3$, $(0, 2)$ has colour $2 \bmod 2 = 0$ and its periodic neighbour $(0, 0)$ also has colour 0.
+      4. E is true: it satisfies the same balance condition.
+      5. D is false: the order of updates differs, so the chain is different, even though its equilibrium is the same.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      The lesson's trajectory analysis computes all pairwise distances among 100,000 atoms (10 FLOP per pair) for each of 20,000 frames; each frame's coordinates (2.4 MB) cross the link. With CPU 3 TFLOP/s (assumed at peak) and GPU 30 TFLOP/s, link 25 GB/s, two 5 $\mu$s launches per frame, what are the total times for all frames?
+    options:
+      - 'CPU about 5.6 min, GPU about 0.6 min'
+      - 'CPU about 5.6 min, GPU about 5.5 min'
+      - 'CPU about 56 min, GPU about 6 min'
+      - 'CPU about 0.6 min, GPU about 5.6 min'
+    answer: A
+    solution: |
+      1. Pairs per frame: $100{,}000 \times 99{,}999 / 2 \approx 5.0 \times 10^9$; work $W \approx 5.0 \times 10^{10}$ FLOP.
+      2. CPU per frame: $5 \times 10^{10} / 3 \times 10^{12} \approx 16.7$ ms; for 20,000 frames: 333 s, about 5.6 min.
+      3. GPU per frame: transfer $2.4 \times 10^6 / 25 \times 10^9 \approx 0.096$ ms, launches 0.01 ms, kernel $5 \times 10^{10} / 3 \times 10^{13} \approx 1.67$ ms: about 1.77 ms; total about 35 s, 0.6 min.
+      4. With over 20,000 FLOP per byte crossing the link, the transfer hardly matters and the GPU gains nearly the full compute ratio.
+      5. B treats the transfer as dominant. C slips a factor of 10. D swaps the devices.
+      6. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Working on a cluster with SLURM
+  # ------------------------------------------------------------------
+  - id: q096
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A job holds 256 cores for 72 hours. How many core-hours is it charged?
+    options:
+      - '328'
+      - '3,556'
+      - '18,432'
+      - '72'
+    answer: C
+    solution: |
+      1. Core-hours = cores $\times$ hours = $256 \times 72 = 18{,}432$.
+      2. You are charged for the cores you hold, whether or not your program used them well.
+      3. A adds instead of multiplying. B divides by 72 the wrong way. D counts hours only.
+      4. So the answer is **C**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about the parts of an HPC cluster are correct? Select all that apply.
+    options:
+      - 'Login nodes are shared by everyone and are for editing, compiling, small tests and submitting jobs'
+      - 'Scratch space is large and fast but not backed up, and is often purged after some weeks'
+      - 'Environment modules let several versions of compilers and libraries coexist'
+      - 'The home directory is the right place for large job output'
+      - 'Short real computations are fine on a login node if they use all its cores'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C describe login nodes, scratch and modules as the lesson does.
+      2. D is false: home is small and backed up, for code and scripts; the lesson says never to write job output there.
+      3. E is false: computing on the login node slows everyone down (the opening story and common mistake 1); use `sbatch`, or `salloc`/`srun` for interactive work.
+      4. So the answer is **A, B, C**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      In the output of `squeue --me`, a job shows `ST` = `PD` and `NODELIST(REASON)` = `(Priority)`. What does this mean?
+    options:
+      - 'The job is running, with priority boosted'
+      - 'The job is pending, because jobs with higher priority are ahead of it'
+      - 'The job has completed and is being cleaned up'
+      - 'The job failed because its priority was too low'
+    answer: B
+    solution: |
+      1. `PD` means pending; the bracket gives the reason it waits.
+      2. `Priority` means higher-priority jobs are ahead of it (other reasons include `Resources` and `Dependency`).
+      3. A would be `R`. C would be `CG` (completing). D is not a state: low priority makes a job wait, not fail.
+      4. So the answer is **B**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      What does `#SBATCH --array=0-99%10` ask for?
+    options:
+      - '10 jobs with indices 0 to 99 in steps of 10'
+      - 'One job with 100 tasks, using 10% of the nodes'
+      - '100 jobs with `SLURM_ARRAY_TASK_ID` from 0 to 99, at most 10 running at once'
+      - '100 jobs that must run one after another'
+    answer: C
+    solution: |
+      1. `0-99` creates 100 array jobs, each with its own `SLURM_ARRAY_TASK_ID`.
+      2. `%10` limits how many run at the same time to 10.
+      3. A misreads `%` as a step. B misreads it as a percentage. D describes a dependency chain, which arrays are not.
+      4. So the answer is **C**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about job scripts and launching are correct? Select all that apply.
+    options:
+      - '`srun` launches the tasks across the allocation and binds each task to its cores'
+      - 'A threaded job should set `OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK`'
+      - '`--mem=200G` is the memory per core'
+      - '`--time=2-00:05:00` means 2 days and 5 minutes'
+      - '`--exclusive` allows other jobs to share the nodes'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: `srun` replaces `mpirun` on most SLURM systems, knows the layout and binds tasks.
+      2. B is true: otherwise threads and cores do not match (common mistake 3).
+      3. D is true: SLURM accepts days-hours:minutes:seconds.
+      4. C is false: `--mem` is memory per node; `--mem-per-cpu` is per core.
+      5. E is false: `--exclusive` means no other job may share the nodes.
+      6. So the answer is **A, B, D**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Each node of a cluster fails on average once every 50,000 hours. What is the mean time between failures of a job running on 2,000 nodes?
+    options:
+      - '25 hours'
+      - '50,000 hours'
+      - '100,000,000 hours'
+      - '2.5 hours'
+    answer: A
+    solution: |
+      1. Failures of independent nodes add up: a job on $n$ nodes fails $n$ times as often as one node.
+      2. Job MTBF = node MTBF / $n$ = $50{,}000 / 2{,}000 = 25$ hours.
+      3. B ignores the number of nodes. C multiplies instead of dividing. D slips a factor of 10.
+      4. So the answer is **A**.
+
+  - id: q102
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which habits does the lesson recommend for reliable checkpointing? Select all that apply.
+    options:
+      - 'Write the checkpoint to a temporary file, then rename it over the old one'
+      - 'Ask SLURM for a signal shortly before the time limit (for example `--signal=B:USR1@600`) and write a final checkpoint when it arrives'
+      - 'Make the program start from the newest checkpoint if one exists'
+      - 'Overwrite the checkpoint file in place to save disk space'
+      - 'Chain jobs with `--dependency=afterany:<job>` to carry a long run through many time limits'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: a rename on the same file system is atomic, so a crash mid-write never destroys the last good checkpoint (`os.replace` in the lesson's code).
+      2. B: checkpoint before the time limit, not after it.
+      3. C and E: automatic restarts make the same script work for the first run and every continuation.
+      4. D is wrong: a crash during an in-place write leaves a half-written, corrupt checkpoint (common mistake 5).
+      5. So the answer is **A, B, C, E**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Writing a checkpoint takes 30 minutes and the job's MTBF is 36 hours. What is Young's checkpoint interval $\sqrt{2CM}$?
+    options:
+      - '36 hours'
+      - '4.2 hours'
+      - '18 hours'
+      - '6 hours'
+    answer: D
+    solution: |
+      1. $C = 0.5$ h and $M = 36$ h.
+      2. $2CM = 2 \times 0.5 \times 36 = 36$, and $\sqrt{36} = 6$ hours.
+      3. A forgets the square root. B uses $C = 0.25$ h (15 minutes) instead of 0.5 h: $\sqrt{18} \approx 4.2$. C is $M/2$, ignoring the checkpoint cost.
+      4. So the answer is **D**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      `sacct` reports that a job held 64 cores for an elapsed time of 10 hours and used a total of 480 CPU-hours. What was its CPU efficiency?
+    options:
+      - '75%'
+      - '48%'
+      - '133%'
+      - '100%'
+    answer: A
+    solution: |
+      1. Reserved core time: $64 \times 10 = 640$ core-hours.
+      2. Efficiency: $480 / 640 = 0.75$.
+      3. A quarter of the reserved time was idle: the job waited (I/O, communication) or reserved more cores than it had threads.
+      4. B divides by 1,000 instead of the 640 reserved core-hours. C inverts the ratio. D assumes every held core was busy for the whole elapsed time, which the 480 CPU-hours reported by `sacct` contradict.
+      5. So the answer is **A**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Use the lesson's I/O model $T \approx F\,t_{\text{meta}} + S / \min(B_{\text{clients}}, B_{\text{fs}})$: 8,192 ranks on 64 nodes each write 100 MB ($S = 819.2$ GB), $t_{\text{meta}} = 1$ ms, 10 GB/s per node, 64 storage targets of 2 GB/s. How long does a **file-per-rank** checkpoint take?
+    options:
+      - '6.4 s'
+      - '8.2 s'
+      - '1.3 s'
+      - 'About 14.6 s'
+    answer: D
+    solution: |
+      1. Metadata: $8192 \times 1$ ms $= 8.19$ s, just to create the files.
+      2. Bandwidth: clients $64 \times 10 = 640$ GB/s; file system: $\min(8192, 64) \times 2 = 128$ GB/s; the minimum is 128 GB/s.
+      3. Data: $819.2 / 128 = 6.4$ s. Total: $8.19 + 6.4 \approx 14.6$ s.
+      4. A is the data time alone, which is what one striped shared file achieves (6.4 s plus one create). B is the metadata time alone. C uses the client bandwidth, ignoring the storage limit.
+      5. So the answer is **D**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      A job uses 4 nodes, each with 128 cores in 8 NUMA domains, and puts 2 MPI ranks in each domain, filling every core with one thread. Using the lesson's `layout` function, which statements are correct? Select all that apply.
+    options:
+      - '`ntasks` is 64'
+      - '`ntasks_per_node` is 16'
+      - '`cpus_per_task` is 8'
+      - '`OMP_NUM_THREADS` should be 16'
+      - 'Choosing 4 ranks per domain instead would raise `ValueError`'
+    answer: [A, B, C]
+    solution: |
+      1. Cores per domain: $128 / 8 = 16$. Threads per rank: $16 / 2 = 8$.
+      2. Ranks per node: $8 \times 2 = 16$ (B). Total ranks: $4 \times 16 = 64$ (A). `cpus_per_task` = 8 (C).
+      3. D is false: `OMP_NUM_THREADS` equals `cpus_per_task`, 8.
+      4. E is false: 4 ranks per domain gives $16 / 4 = 4$ threads each, an even split, so no error; only uneven splits (such as 3 ranks per domain) raise one.
+      5. So the answer is **A, B, C**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      The lesson's 10-node example: jobs (submit, nodes, limit, runtime) are A (0, 6, 10, 8), B (1, 8, 4, 4), C (2, 2, 3, 3), D (3, 4, 12, 12), E (4, 3, 2, 1), F (5, 1, 20, 20). What start times does **EASY backfill** produce?
+    options:
+      - 'A 0, B 8, C 8, D 12, E 12, F 12'
+      - 'A 0, C 2, E 5, F 5, B 8, D 12'
+      - 'A 0, C 2, F 5, B 8, D 12, E 12'
+      - 'A 0, C 2, E 5, F 5, B 10, D 14'
+    answer: B
+    solution: |
+      1. At $t = 1$, B (8 nodes) cannot start while A holds 6. Its shadow time is A's *limit*, $t = 10$; at that time 2 nodes will be spare beyond B's 8.
+      2. At $t = 2$, C (2 nodes, limit 3) ends by $t = 5 \le 10$: it starts.
+      3. At $t = 5$ C finishes: E (3 nodes, limit 2) ends by 7 $\le$ 10 and starts; F (1 node, limit 20) runs past the shadow time but fits in the spare nodes, so it starts too.
+      4. A finishes early at $t = 8$: B starts at 8, D at 12. Running the lesson's `schedule` gives exactly `A 0, C 2, E 5, F 5, B 8, D 12`, with total waiting 17 hours against 37 under FCFS.
+      5. A is plain first-come-first-served. C is the run where everyone asks for 24 hours: E can no longer prove it ends before the shadow time and waits until 12. D delays B, which EASY backfill never does to the job at the head of the queue.
+      6. So the answer is **B**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      For exponential failures, the exact expected time is $E[T] = \frac{W}{\tau}(M + R)(e^{(\tau + C)/M} - 1)$. With $W = 100$ h of work, $C = R = 0.1$ h and $M = 10$ h, what are Young's interval and the interval that minimises $E[T]$ on a grid of 0.01 h?
+    options:
+      - 'Young 1.41 h; exact optimum about 1.50 h'
+      - 'Young 2.0 h; exact optimum about 2.0 h'
+      - 'Young 1.41 h; exact optimum about 1.35 h'
+      - 'Young 1.0 h; exact optimum about 1.35 h'
+    answer: C
+    solution: |
+      1. Young: $\sqrt{2 \times 0.1 \times 10} = \sqrt 2 \approx 1.41$ h.
+      2. Minimising the exact formula over $\tau = 0.01, 0.02, \dots$ (the lesson's `best_interval`) gives 1.35 h.
+      3. The exact optimum is a little shorter than Young's, the direction of Daly's correction (the lesson's example: 3.3 h against 3.5 h). The curve is flat near the minimum: $E[T]$ is about 116.75 h at both values.
+      4. A has the correction in the wrong direction. B forgets the square root ($2CM = 2$). D drops the factor 2 inside the root ($\sqrt{CM} = 1$).
+      5. So the answer is **C**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which statements about EASY backfill are correct? Select all that apply.
+    options:
+      - 'The shadow time of the job at the head of the queue is computed from the running jobs'' time limits, not their actual run times'
+      - 'A lower-priority job may start now if, by its limit, it ends before the shadow time, or if it uses only nodes the head job will not need'
+      - 'The job at the head of the queue is never delayed by backfilled jobs, because every job is killed at its limit'
+      - 'If every user asks for the partition maximum, backfill can fill more gaps'
+      - 'A job with a long limit that would use nodes the head job needs at the shadow time is still backfilled if it fits now'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the scheduler cannot know actual run times in advance; it uses the limits.
+      2. B is the backfill rule from the lesson's simulator (`ends_in_time or j["nodes"] <= extra`).
+      3. C is the guarantee of EASY backfill; it holds only because limits are enforced.
+      4. D is false: long limits make it impossible to prove that a job ends before the shadow time, so fewer jobs backfill (in the lesson, E waits until hour 12).
+      5. E is false: that would delay the head job's reservation; in the lesson's test, job R waits for Q for exactly this reason.
+      6. So the answer is **A, B, C**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      The lesson's output-strategy model with 8,192 ranks (128 per node), 100 MB per rank, $t_{\text{meta}} = 1$ ms, 10 GB/s per node, 64 targets of 2 GB/s, and 64 aggregators gives: file per rank 14.6 s, aggregated 83.3 s, shared striped file 6.4 s. Why is the aggregated strategy the slowest here?
+    options:
+      - 'Because 64 files cause a metadata storm'
+      - 'Because gathering the data to the aggregators takes over a minute'
+      - 'Because one striped file can never be written by more than one node'
+      - 'Because the 64 writers all sit on one node, so every byte goes through one node''s 10 GB/s'
+    answer: D
+    solution: |
+      1. With 128 ranks per node, 64 aggregators fit on $\lceil 64/128 \rceil = 1$ node, so $B_{\text{clients}} = 10$ GB/s.
+      2. Writing 819.2 GB at 10 GB/s takes about 82 s; the gather adds $819.2 / (10 \times 64) = 1.28$ s and the 64 creates 0.064 s: about 83.3 s.
+      3. Spreading the aggregators over nodes (one per node, MPI-IO's usual collective-buffering default) would fix it; parallel HDF5 and ADIOS2 do this tuning for you.
+      4. A is wrong: 64 creates cost 64 ms. B is wrong: the gather is 1.28 s. C is wrong: the shared striped file is written by all ranks and is the fastest strategy (6.4 s).
+      5. So the answer is **D**.

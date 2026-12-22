@@ -436,7 +436,9 @@ generalisation story of ai-201 that lessons 3 and 7 return to.
    turn off randomness (such as dropout, lesson 7) during the check. Single-precision checks give errors around $10^{-2}$
    even for correct code.
 6. **Overwriting a cached activation in place.** The backward pass needs the forward values. `Z1 *= mask` or
-   `np.maximum(Z1, 0, out=Z1)` destroys `Z1` and makes the ReLU mask wrong.
+   `np.maximum(Z1, 0, out=Z1)` overwrites `Z1`. For ReLU the mask `Z1 > 0` happens to survive, but any
+   backward rule that needs the pre-activation values (sigmoid, tanh, GELU), and any other array that shares
+   `Z1`'s memory, now gets the wrong numbers. Keep the cached array untouched and write results to a new one.
 :::
 
 :::quiz Quick check

@@ -1,0 +1,2237 @@
+module: pl-390
+questions:
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: "Which promise does the lesson call the **whole job** of a compiler, with everything else secondary?"
+    options:
+      - "The target program runs faster than the source program would in an interpreter"
+      - "For every input, the target program behaves as the source program would (semantic preservation)"
+      - "The compiler finds every error in the program before it runs"
+      - "The compiler finishes in time proportional to the length of the source"
+    answer: B
+    solution: |
+      1. The lesson defines a compiler as a translator from a source language to a target language, and says that "equivalent" is the whole job: for every input, the target program must behave as the source would. That promise is called **semantic preservation**, which is B.
+      2. A is wrong: speed of the output is listed as one of the secondary goals. A correct but slow compiler is still a compiler; a fast but wrong one is not.
+      3. C is wrong: no compiler can find every error before running; whether `a / b` divides by zero can depend on input, and Rice's theorem says such questions cannot be decided for all programs.
+      4. D is wrong: compilation speed is also listed as secondary, and real optimisers are not linear time.
+      5. So the answer is **B**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which pairings of a MiniC error with the phase that reports it are correct? Select all that apply."
+    options:
+      - "`int x = 3 @ 4;` (no token starts with `@`): the lexer"
+      - "`int x = (3 + 4;`: the type checker"
+      - "`int x = true;`: the semantic checker"
+      - "Calling a function that is declared but defined nowhere: the linker"
+      - "Dividing by zero when the divisor is read from input: the parser"
+    answer: [A, C, D]
+    solution: |
+      1. A is correct: the lexer groups characters into tokens, and no MiniC token begins with `@`, so the lexer reports a lexical error.
+      2. B is wrong: a missing `)` breaks the grammar, so the **parser** reports it. The type checker never sees a program that does not parse.
+      3. C is correct: `true` has type `bool`, the declaration wants `int`; every token is legal and the shape is grammatical, so this is a semantic (type) error.
+      4. D is correct: the lesson's table lists "calling a function that is declared but defined nowhere" as a link-time error, found when the separately compiled pieces are joined.
+      5. E is wrong: a division by zero that depends on input can only show up when the program runs; it is a run-time error, and the parser only checks shape.
+      6. So the answer is **A, C and D**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: "A group wants to support 5 source languages on 7 target machines. With a **shared intermediate representation**, how many front ends and back ends must it write in total?"
+    options:
+      - "35"
+      - "7"
+      - "12"
+      - "5"
+    answer: C
+    solution: |
+      1. With a shared IR, each source language needs one front end that produces the IR: 5 front ends.
+      2. Each target needs one back end that consumes the IR: 7 back ends.
+      3. In total that is $5 + 7 = 12$ pieces, the $m + n$ of the lesson.
+      4. A, 35, is $5 \times 7$: the number of separate direct compilers you would need **without** a shared IR.
+      5. B and D count only one side (the back ends or the front ends).
+      6. So the answer is **C**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which statements about compilers and interpreters are true, according to the lesson? Select all that apply."
+    options:
+      - "CPython compiles source code to bytecode and then interprets the bytecode"
+      - "A just-in-time (JIT) compiler compiles the often-run parts of a program while the program runs"
+      - "Whether a language is compiled or interpreted is a fixed property of the language"
+      - "GCC and Clang are ahead-of-time (AOT) compilers"
+      - "An interpreter produces a target program that is run later"
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the lesson says the line is blurry, and gives CPython as the example: source to bytecode, then a bytecode interpreter.
+      2. B is true: JIT compilers (in the Java virtual machine and JavaScript engines) compile hot parts of the program during the run.
+      3. C is false: the common-mistakes box says "compiled" and "interpreted" are properties of an **implementation**. Python has compilers (Cython, the PyPy JIT) and C has interpreters.
+      4. D is true: compilers that finish before the program starts, like GCC, Clang and your MiniC compiler, are called ahead-of-time compilers.
+      5. E is false: that describes a compiler. An interpreter's output is the program's **results**, not another program.
+      6. So the answer is **A, B and D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: "Your MiniC compiler is written in Python, runs on your laptop, and produces RISC-V code. What is it called, and why?"
+    options:
+      - "A JIT compiler, because it runs on the same machine as its output"
+      - "An interpreter, because Python is interpreted"
+      - "A bootstrapping compiler, because it is written in the language it compiles"
+      - "A cross-compiler, because the host it runs on differs from the target its output runs on"
+    answer: D
+    solution: |
+      1. The lesson separates the **host** (where the compiler runs), the **target** (where its output runs) and the **implementation language**.
+      2. Here the host is your laptop (running Python) and the target is RISC-V. When host and target differ, the compiler is a **cross-compiler**; the lesson says the MiniC compiler is exactly this. So D.
+      3. A is wrong twice: it produces code ahead of time, not during the program's run, and its output does not run on the host.
+      4. C is wrong: it is written in Python, not in MiniC, so it is not self-hosted.
+      5. B is wrong: it produces a target program to run later. How Python itself runs is a separate question.
+      6. So the answer is **D**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which phases belong to the **back end** of a compiler, the part that depends only on the target machine? Select all that apply."
+    options:
+      - "Register allocation"
+      - "Parsing"
+      - "Instruction selection (code generation)"
+      - "Semantic analysis"
+      - "Constant folding on the IR"
+    answer: [A, C]
+    solution: |
+      1. The lesson splits the pipeline into three parts. The **front end** (lexing, parsing, semantic analysis) depends only on the source language. The **middle end** (optimisation on the IR) depends on neither. The **back end** (code generation, register allocation) depends only on the target.
+      2. A is back end: which registers exist is a property of the machine.
+      3. C is back end: which instructions exist, and which constants fit in an immediate field, are properties of the machine.
+      4. B and D are front end: they depend on the grammar and the typing rules of the source language.
+      5. E is middle end: folding works on the IR and helps every language and target.
+      6. So the answer is **A and C**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "Run the lesson's tiny compiler on `let a = 4; a * a - 3` **with** `fold_constants`. How many RISC-V instructions does `to_riscv` produce, and what does the simulator return?"
+    options:
+      - "13 instructions, result 13"
+      - "9 instructions, result 13"
+      - "9 instructions, result 1"
+      - "4 instructions, result 13"
+    answer: B
+    solution: |
+      1. Parsing gives `[("a", 4), ("result", ("-", ("*", "a", "a"), 3))]`: `*` binds tighter than `-`.
+      2. `to_tac` produces four entries in post-order: `a = 4`, `t1 = a * a`, `t2 = t1 - 3`, `result = t2`.
+      3. `fold_constants` knows `a` is 4, so `t1 = 16`, then `t2 = 16 - 3 = 13`, then `result = 13`. Every entry becomes a copy of a constant.
+      4. `to_riscv` turns each copy into two instructions, `li t0, value` and `sw t0, slot(sp)`: $4 \times 2 = 8$. Then it adds `lw a0, slot(sp)` for the result: **9** instructions.
+      5. The simulator runs them and leaves 13 in `a0`, which is $4 \times 4 - 3$. Running the code prints exactly this.
+      6. A gives the **unoptimised** count: without folding, the two arithmetic entries need four instructions each (`lw`/`li`, `lw`/`li`, the operation, `sw`), giving 2 + 4 + 4 + 2 + 1 = 13.
+      7. C has the wrong value (it would be $4 \times (4 - 3)$, a different tree). D counts TAC entries, not instructions.
+      8. So the answer is **B**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "What does the lesson's tiny compiler do with the source `let b = 2; b + c`?"
+    options:
+      - "The lexer rejects it, because `c` is not a known token"
+      - "The parser rejects it, because the last expression has no `;`"
+      - "It compiles, and `c` is treated as 0 at run time"
+      - "The semantic check raises `NameError: 'c' is used before it is defined`, and no code is generated"
+    answer: D
+    solution: |
+      1. **Lexer**: `c` matches the name pattern `[A-Za-z_]\w*`, so it is an ordinary `("name", "c")` token. A is wrong.
+      2. **Parser**: the grammar is `let NAME = expr ;` repeated, then one final expression with **no** semicolon, then end. `b + c` fits. B is wrong.
+      3. **Semantic analysis**: `check` walks the program keeping a set of defined names. After the `let`, only `b` is defined; the final expression uses `c`, which is not in the set, so it raises `NameError("'c' is used before it is defined")`. Running the program confirms this message.
+      4. Because the checker runs before IR generation, no code is ever produced, so C is wrong.
+      5. So the answer is **D**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "Using the Ershov-number rule from the lesson's exercise (a leaf needs 1; an operator whose children need $l$ and $r$ needs $\\max(l, r)$ if $l \\ne r$ and $l + 1$ if $l = r$), how many registers does `(a * b) + ((c + d) - e)` need?"
+    options:
+      - "2"
+      - "4"
+      - "5"
+      - "3"
+    answer: D
+    solution: |
+      1. Work bottom-up. Leaves `a`, `b`, `c`, `d`, `e` need 1 each.
+      2. `a * b`: children need 1 and 1, equal, so $1 + 1 = 2$.
+      3. `c + d`: likewise 2.
+      4. `(c + d) - e`: children need 2 and 1, different, so $\max(2, 1) = 2$.
+      5. The root `+`: children need 2 and 2, equal, so $2 + 1 = 3$. The exercise's `need` function returns 3 for this tree.
+      6. A forgets that two equal subtrees force an extra register: whichever side runs first holds its result while the other uses both registers.
+      7. B and C come from loading all leaves first or counting the operators; the rule evaluates the needier side first and reuses registers.
+      8. So the answer is **D**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: "The exercise's `to_stack` compiles `(\"-\", \"x\", (\"*\", 2, \"y\"))` (that is, `x - 2 * y`) for a stack machine. Which statements are true? Select all that apply."
+    options:
+      - "The code is `load x`, `push 2`, `load y`, `mul`, `sub`"
+      - "When `sub` runs, the value of `2 * y` is on top of the stack"
+      - "With `x = 10` and `y = 3`, running the code leaves 4"
+      - "The code needs temporary names such as `t1` for `2 * y`"
+      - "The code is `push 2`, `load y`, `mul`, `load x`, `sub`"
+    answer: [A, B, C]
+    solution: |
+      1. `to_stack` is post-order: left operand's code, then right operand's, then the operator. For the root `-` that is `load x`, then the code for `2 * y` (`push 2`, `load y`, `mul`), then `sub`. So A is true and E (right side first) is false.
+      2. Trace with `x = 10`, `y = 3`: `load x` → [10]; `push 2` → [10, 2]; `load y` → [10, 2, 3]; `mul` pops 3 and 2 and pushes 6 → [10, 6]; `sub` pops right = 6 then left = 10 and pushes 4 → [4].
+      3. So B is true (6, the product, is on top when `sub` runs) and C is true (the result is 4). Running `run_stack` gives 4.
+      4. D is false: the lesson's point is that a stack machine needs no temporary names; the position on the stack *is* the name.
+      5. So the answer is **A, B and C**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "Your machine runs `x86` natively. You have three compilers, written as (source, target, written in): (`rust`, `x86`, `rust`), (`rust`, `x86`, `ocaml`) and (`ocaml`, `x86`, `x86`). Which languages can you run?"
+    options:
+      - "Only `x86`"
+      - "`x86` and `ocaml` only"
+      - "`x86`, `ocaml` and `rust`"
+      - "`x86` and `rust` only"
+    answer: C
+    solution: |
+      1. A compiler (S, T, W) makes S runnable when you can run both W (to run the compiler) and T (to run its output).
+      2. (`ocaml`, `x86`, `x86`): written in x86 and producing x86, both runnable, so **ocaml** becomes runnable.
+      3. (`rust`, `x86`, `ocaml`): now that ocaml runs, this compiler runs and its x86 output runs, so **rust** becomes runnable.
+      4. (`rust`, `x86`, `rust`) adds nothing new, but now it can be compiled with the second compiler: the bootstrap step of the lesson.
+      5. The exercise's `runnable` function returns `['ocaml', 'rust', 'x86']`.
+      6. A and B stop too early; D skips the step that rust depends on: without ocaml, neither rust compiler can be run.
+      7. So the answer is **C**.
+
+  - id: q012
+    lesson: 1
+    level: advanced
+    type: multi
+    q: "Which statements about bootstrapping and Ken Thompson's \"Reflections on Trusting Trust\" are true? Select all that apply."
+    options:
+      - "GCC's build compiles the compiler with itself and compares a stage 2 and a stage 3 compiler byte for byte"
+      - "A compiler can be made to insert a back door that survives even after it is removed from the compiler's source code"
+      - "Reading the source code of your compiler is enough to be sure it inserts no back door"
+      - "Diverse double-compiling compares the results of building with two independent compilers"
+      - "Bootstrapping is impossible on a machine that has no compiler at all"
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the lesson describes step 3 of a bootstrap, compiling the real compiler with itself, and says GCC's build checks that stage 2 and stage 3 agree byte for byte.
+      2. B is true: Thompson showed a compiler that recognises when it is compiling a compiler and re-inserts the back door, so the back door lives on in the binary even after the source is clean.
+      3. C is false, for exactly that reason: the lesson says you must also trust the **binary** that compiled your compiler.
+      4. D is true: diverse double-compiling is named as the modern answer.
+      5. E is false: the lesson's recipe starts on a bare machine by writing a small compiler for a subset of C in the machine's assembly language (or by cross-compiling one).
+      6. So the answer is **A, B and D**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: single
+    q: "Why do production compilers run **verifier** passes between their other passes?"
+    options:
+      - "To check the IR's invariants, because a broken invariant is how a bug in one pass becomes a mysterious crash several passes later"
+      - "To make the generated code faster by removing redundant instructions"
+      - "Because C requires every function to be declared before it is called"
+      - "To decide the order in which the other passes run"
+    answer: A
+    solution: |
+      1. Each IR has **invariants**: rules every pass may assume on input and must keep on output, such as "every basic block ends in a jump" or "every variable is assigned exactly once".
+      2. The lesson says verifiers check the invariants between other passes, because otherwise one pass's bug shows up only when a later pass trips over the broken rule. That is A.
+      3. B describes an optimisation pass, not a verifier; a verifier changes nothing.
+      4. C is about one-pass compilers and C's declare-before-use rule, a different topic.
+      5. D is the job of the **pass manager**.
+      6. So the answer is **A**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: single
+    q: "Your machine runs `arm` natively. You have the compilers (`go`, `arm`, `go`), (`go`, `x86`, `c`), (`c`, `arm`, `arm`) and (`zig`, `riscv`, `arm`), applying the exercise's rules for running and for compiling compilers until nothing changes. Which languages can you run?"
+    options:
+      - "`arm` and `c` only"
+      - "`arm`, `c` and `go`"
+      - "`arm`, `c`, `go` and `zig`"
+      - "Only `arm`"
+    answer: A
+    solution: |
+      1. (`c`, `arm`, `arm`) runs on arm and produces arm, so **c** is runnable.
+      2. (`zig`, `riscv`, `arm`) runs, but its output is riscv code, which this machine cannot run, so zig is **not** runnable: it is a cross-compiler.
+      3. For go: (`go`, `arm`, `go`) needs go to run already. (`go`, `x86`, `c`) runs (c is runnable) but produces x86, which you cannot run.
+      4. Compiling compilers does not help. Compiling (`go`, `x86`, `c`) with the c compiler gives (`go`, `x86`, `arm`): it runs, but still produces x86. Compiling (`go`, `arm`, `go`) with a go-to-x86 compiler gives (`go`, `arm`, `x86`), written in x86, which you cannot run.
+      5. Nothing else changes, so the fixed point is {arm, c}. The exercise's `runnable` returns `['arm', 'c']`.
+      6. B wrongly counts go: every route to a go compiler you can run ends in x86 code. C also counts zig, forgetting that a compiler's **output** must run too. D forgets the native C compiler.
+      7. So the answer is **A**.
+
+  - id: q015
+    lesson: 2
+    level: basic
+    type: single
+    q: "In the MiniC statement `count = 42;`, which description of `42` uses the lesson's terms correctly?"
+    options:
+      - "`42` is a token, and `NUM` is its lexeme"
+      - "`42` is a pattern for the token `NUM`"
+      - "`42` is a lexeme of the token kind `NUM`, whose pattern says which character strings are numbers"
+      - "`42` is an attribute, and `NUM` is a pattern"
+    answer: C
+    solution: |
+      1. The lesson's table: a **token** (kind) is a category the parser cares about, such as `NUM`; a **lexeme** is the actual characters that formed one token, such as `42`; a **pattern** is the rule saying which lexemes belong to a token kind, such as `\d+`.
+      2. So `42` is a lexeme of kind `NUM`, and the pattern is the rule for `NUM`: C.
+      3. A swaps token and lexeme. B calls one specific string a pattern; a pattern describes a whole set of strings.
+      4. D is wrong: the token's **attribute** would be the value 42 (and its position), but `NUM` is the token kind, not a pattern.
+      5. So the answer is **C**.
+
+  - id: q016
+    lesson: 2
+    level: basic
+    type: single
+    q: "A lexer uses maximal munch with the operators `<`, `<<`, `<=` and `<<=`, and names `[a-z]+`. How does it split `a<<=b<<c`?"
+    options:
+      - "`a` `<<=` `b` `<<` `c`"
+      - "`a` `<<` `=` `b` `<<` `c`"
+      - "`a` `<` `<=` `b` `<` `<` `c`"
+      - "`a` `<<=` `b` `<` `<c`"
+    answer: A
+    solution: |
+      1. Maximal munch: at each position take the longest prefix that matches any pattern.
+      2. `a` is a name. At `<<=b...`: `<`, `<<` and `<<=` all match; the longest is `<<=`.
+      3. `b` is a name. At `<<c`: `<` and `<<` match, `<<c` does not, so `<<`. Then `c`.
+      4. Tokens: `a`, `<<=`, `b`, `<<`, `c`. The lesson's lexer generator, given these rules, produces exactly this.
+      5. B stops at `<<` although `<<=` also matches: that is not the longest match. C takes short tokens, the opposite of maximal munch. D invents a token `<c` that matches no pattern.
+      6. So the answer is **A**.
+
+  - id: q017
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which statements about rule priority and keywords are true? Select all that apply."
+    options:
+      - "If the name rule is listed before the keyword rule `if`, the text `if` becomes a name"
+      - "Rule priority decides between patterns only when they match prefixes of the same length"
+      - "Rule priority means `iffy` is split into the keyword `if` and the name `fy`"
+      - "Matching the general name pattern and then looking the lexeme up in a keyword table keeps the automaton small"
+    answer: [A, B, D]
+    solution: |
+      1. A is true: both rules match `if` with length 2, so priority picks the earlier rule, the name rule. The lesson's quick check and the generator both show this.
+      2. B is true: maximal munch decides first (longest prefix); priority only breaks ties between equally long matches.
+      3. C is false: `iffy` is matched by the name rule with length 4, longer than the keyword's 2, so maximal munch makes it one name. Priority never comes into play.
+      4. D is true: the lesson shows `kind = lexeme if lexeme in KEYWORDS else "NAME"`, one name pattern instead of one pattern per keyword.
+      5. So the answer is **A, B and D**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: single
+    q: "Thompson's construction adds at most two states per operator or symbol. What is the largest number of NFA states it can produce for a regular expression of length 9?"
+    options:
+      - "9"
+      - "512"
+      - "81"
+      - "18"
+    answer: D
+    solution: |
+      1. The lesson: each piece of syntax becomes a fragment with one start and one accepting state, so each adds at most two states, and a regular expression of length $n$ gives an NFA with at most $2n$ states.
+      2. With $n = 9$ that is $2 \times 9 = 18$.
+      3. A forgets that each piece has both a start and an accepting state. B and C grow far faster than the construction does; 512 = $2^9$ is the bound for the **DFA** that the subset construction could make from a 9-state NFA.
+      4. So the answer is **D**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which of these need **more than a finite automaton** in a real lexer? Select all that apply."
+    options:
+      - "Nested comments such as `/* a /* b */ c */` in OCaml and Rust"
+      - "Python's `INDENT` and `DEDENT` tokens"
+      - "Line comments from `//` to the end of the line"
+      - "Deciding in C whether `T * x;` declares a pointer, which needs to know whether `T` names a type"
+      - "Integer literals such as `0`, `42` and `1000`"
+    answer: [A, B, D]
+    solution: |
+      1. A needs a depth counter: matching nested brackets to any depth is the classic non-regular language.
+      2. B needs a stack of indentation levels, which grows without bound.
+      3. D needs the symbol table: the lexer must ask whether `T` is a `typedef` name, the "lexer hack". That is context, not a regular pattern.
+      4. C is regular: `//[^\n]*`, exactly the comment rule of the MiniC lexer.
+      5. E is regular: `\d+`.
+      6. So the answer is **A, B and D**.
+
+  - id: q020
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "The lesson's subset construction for `(a|b)*abb` gives the DFA below (E accepts). In which state does it end after reading `abba`, and is the string accepted?"
+    code: |
+      A: a -> B, b -> C
+      B: a -> B, b -> D
+      C: a -> B, b -> C
+      D: a -> B, b -> E
+      E: a -> B, b -> C      (accepting)
+    lang: text
+    options:
+      - "E, accepted"
+      - "D, rejected"
+      - "C, rejected"
+      - "B, rejected"
+    answer: D
+    solution: |
+      1. Start in A.
+      2. Read `a`: A → B. Read `b`: B → D. Read `b`: D → E (the DFA has now seen `abb`). Read `a`: E → B.
+      3. The final state is **B**, which is not accepting, so `abba` is rejected. That matches the NFA simulation in the lesson, which prints `'abba' False`.
+      4. A is where the DFA stands after `abb`, one character too early. B (state D) and C (state C) come from mis-following an edge.
+      5. So the answer is **D**.
+
+  - id: q021
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "The subset construction for `(a|b)*abb` produces 5 DFA states, A to E, but the minimal DFA has 4. Which two states can be merged, and why?"
+    options:
+      - "A and C: both go to B on `a` and to C on `b`, and neither accepts, so no string can tell them apart"
+      - "B and D: both go to B on `a`"
+      - "D and E: both are reached by reading `b`"
+      - "A and B: both are non-accepting"
+    answer: A
+    solution: |
+      1. Two states can be merged when no input string leads one to acceptance and the other not.
+      2. A and C have identical rows (`a` → B, `b` → C) and the same acceptance (no), so every string behaves the same from both. The lesson's worked example makes exactly this observation.
+      3. B and D differ on `b`: B goes to D, D goes to E (accepting). The string `b` tells them apart.
+      4. D and E differ in acceptance: E accepts the empty remaining input, D does not.
+      5. A and B differ on `bb`: from B, `bb` reaches E; from A, `bb` stays in C.
+      6. The minimal DFA's four states mean "no progress", "seen `a`", "seen `ab`" and "seen `abb`".
+      7. So the answer is **A**.
+
+  - id: q022
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "The lesson's lexer generator is given the rules `OP = -|--|-=`, `NAME = [a-z]+` and a rule that skips spaces. Which statements are true? Select all that apply."
+    options:
+      - "`x---=y` is scanned as `x`, `--`, `-=`, `y`"
+      - "`x---=y` is scanned as `x`, `-`, `--`, `=`, `y`"
+      - "`a--=b` raises an error at the `=`"
+      - "The scanner remembers the last position where the DFA was in an accepting state, and emits the token ending there when the DFA gets stuck"
+    answer: [A, C, D]
+    solution: |
+      1. D is true: that is exactly how `scan` implements maximal munch (`last = (i, accept[state])`).
+      2. `x---=y`: after `x`, the longest operator at `---=` is `--` (`---` matches nothing). Then at `-=y` the longest match is `-=`. Then `y`. So A is true and B is false; running the generator prints `x`, `--`, `-=`, `y`.
+      3. `a--=b`: after `a`, the longest operator at `--=` is `--`. Now the input is `=b`, and no rule matches a lone `=`. The scanner raises `unexpected character '=' at position 3`. So C is true.
+      4. Notice that C shows maximal munch never reconsiders: splitting `-` then `-=` would have worked, but the greedy choice `--` is final.
+      5. So the answer is **A, C and D**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "A programmer writes the operator part of a Python `re` tokeniser as `[-+*/%<>=!(){},;]|==|!=|<=|>=`, single characters first. How is `a<=b` tokenised?"
+    options:
+      - "`a`, `<=`, `b`, because regular expressions always take the longest match"
+      - "`a`, `<`, `=`, `b`"
+      - "`a`, `b`, because `<=` matches nothing and is skipped"
+      - "It raises an error, because `<=` is listed twice"
+    answer: B
+    solution: |
+      1. Python's `re` tries the alternatives of an alternation **in order** and takes the first that matches; it is not maximal munch.
+      2. At `<=b`, the first alternative, the character class, matches `<`. So `<` is a token, and at the next position the class matches `=`.
+      3. The tokens are `a`, `<`, `=`, `b`. Running the pattern confirms this.
+      4. A describes a true maximal-munch scanner, not ordered alternation; this is common mistake 2 of the lesson. C and D are wrong: both characters are matched, and listing a string twice is not an error.
+      5. The fix is to put longer operators first, as the MiniC lexer does (`==|!=|<=|>=|...` before the single characters).
+      6. So the answer is **B**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "The language \"strings over {a, b} whose third character from the end is `a`\" is written `(a|b)*a(a|b)(a|b)`. How many states does its **minimal** DFA have?"
+    options:
+      - "4"
+      - "6"
+      - "3"
+      - "8"
+    answer: D
+    solution: |
+      1. The lesson: "the $n$-th character from the end is `a`" needs a DFA with $2^n$ states, because the automaton must remember the last $n$ characters.
+      2. Here $n = 3$: the DFA must remember which of the last three characters were `a`, and all $2^3 = 8$ combinations behave differently on some continuation.
+      3. Building it (Thompson NFA, subset construction over {a, b}, then minimisation) gives exactly 8 states.
+      4. A is the size for `(a|b)*abb` or for $n = 2$. B and C undercount: merging any two of the eight "last three characters" states would let some string be misclassified.
+      5. So the answer is **D**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "The MiniC lexer `lex` (one combined `re` pattern, a keyword table, line counting) is called on `\"x=y//c\\nz\"`, where `\\n` is a newline. Which statements are true? Select all that apply."
+    options:
+      - "The comment `//c` produces no token"
+      - "The token for `z` records line 2"
+      - "The last token is `(\"eof\", \"\", 2)`"
+      - "`=` and `y` are joined into one token, because `=y` is the longest match"
+      - "The comment text is kept as a token so the parser can show it in error messages"
+    answer: [A, B, C]
+    solution: |
+      1. The pattern has a `comment` group `//[^\n]*`; the loop does nothing for `ws` and `comment`, so A is true and E is false.
+      2. The `nl` group matches the newline and increments `line`, so `z` is recorded on line 2: B is true.
+      3. After the loop, `lex` appends `("eof", "", line)` with the current line, 2: C is true.
+      4. D is false: `=` matches the operator group, and `y` starts a new match with the name group; no pattern matches `=y`.
+      5. Running it gives `[('name', 'x', 1), ('op', '=', 1), ('name', 'y', 1), ('name', 'z', 2), ('eof', '', 2)]`.
+      6. So the answer is **A, B and C**.
+
+  - id: q026
+    lesson: 2
+    level: advanced
+    type: single
+    q: "A lexer has maximal munch and the operators `+`, `++` and `+=`. How does it split `a+++++b`, and what does that mean for C, which uses this rule?"
+    options:
+      - "`a` `++` `+` `++` `b`, so C reads it as `(a++) + (++b)`"
+      - "`a` `+` `+` `+` `+` `+` `b`, so it is a sum of unary pluses"
+      - "`a` `++` `++` `+` `b`, so C reads `(a++)++ + b`, which is an error, even though another split would be valid"
+      - "`a` `+=` `++` `b`, because `+=` has priority"
+    answer: C
+    solution: |
+      1. After `a`, at `+++++b`, the longest operator is `++` (`+++` is not an operator).
+      2. At `+++b`, again the longest is `++`. At `+b`, only `+` matches. Then `b`.
+      3. Tokens: `a`, `++`, `++`, `+`, `b`. The lesson's lexer generator gives exactly this split.
+      4. The parser then sees `a ++ ++ + b`, which C rejects (you cannot increment the result of `a++`). A programmer who meant `(a++) + (++b)` must write spaces. This is the same trap as `a---b`: maximal munch is greedy and never reconsiders, even when a different split would parse.
+      5. A is the split the programmer may have meant, but the lexer never looks for it. B and D ignore maximal munch (there is no `=` at all in the input for D).
+      6. So the answer is **C**.
+
+  - id: q027
+    lesson: 2
+    level: advanced
+    type: multi
+    q: "Which statements about running regular expressions are true? Select all that apply."
+    options:
+      - "Simulating an $m$-state NFA with sets of states costs up to $O(m)$ work per character, and is never exponential"
+      - "Backtracking matchers, used in most standard libraries, can take exponential time on patterns such as `(a*)*b`"
+      - "A DFA does one table lookup per character, whatever the patterns"
+      - "General-purpose regex engines often build DFA states lazily, as the input needs them"
+      - "Lexer generators avoid DFAs because the subset construction always blows up exponentially"
+    answer: [A, B, C, D]
+    solution: |
+      1. A is true: the simulation keeps a set of at most $m$ states and updates it per character with move and closure.
+      2. B is true: the lesson contrasts set simulation with backtracking matchers, which can take exponential time on such patterns.
+      3. C is true: that is the deal a lexer generator makes, spending time once to build the DFA so scanning is one lookup per character.
+      4. D is true: engines that must handle any pattern often build DFA states only when the input reaches them, avoiding the blow-up.
+      5. E is false: the blow-up is possible (for "the $n$-th character from the end is `a`") but token patterns are almost never like that, so lexer generators build the DFA eagerly.
+      6. So the answer is **A, B, C and D**.
+
+  - id: q028
+    lesson: 3
+    level: basic
+    type: single
+    q: "Which statement correctly contrasts top-down (LL) and bottom-up (LR) parsing?"
+    options:
+      - "LL builds the tree from the leaves up and handles left recursion; LR builds from the root and forbids it"
+      - "LL finds a leftmost derivation and predicts each rule before reading its tokens; LR finds a rightmost derivation in reverse and recognises each rule after reading its tokens"
+      - "Both find leftmost derivations; they differ only in how much lookahead they use"
+      - "LR parsers are usually written by hand, LL parsers are always generated"
+    answer: B
+    solution: |
+      1. The lesson's table: top-down (LL) builds from the root down, predicting each rule, and finds a **L**eftmost derivation reading **L**eft to right. Bottom-up (LR) builds from the leaves up, recognising each rule after its tokens, and finds a **R**ightmost derivation in reverse.
+      2. That is B.
+      3. A swaps the two: left recursion is forbidden for LL (it loops forever) and fine for LR.
+      4. C is wrong: LR finds a rightmost derivation.
+      5. D is backwards: recursive descent (LL) is the hand-written style; LR parsers are rarely written by hand and are generated as tables.
+      6. So the answer is **B**.
+
+  - id: q029
+    lesson: 3
+    level: basic
+    type: single
+    q: "For the expression grammar `E -> T E'`, `E' -> + T E' | ε`, `T -> F T'`, `T' -> * F T' | ε`, `F -> ( E ) | id` with start symbol `E`, what is FOLLOW(E)?"
+    options:
+      - "{ `$`, `)` }"
+      - "{ `+`, `$` }"
+      - "{ `(`, `id` }"
+      - "{ `$`, `)`, `+`, `*` }"
+    answer: A
+    solution: |
+      1. FOLLOW(E) collects the terminals that can come right after an `E`.
+      2. `E` is the start symbol, so the end marker `$` is in FOLLOW(E).
+      3. `E` appears on a right-hand side only in `F -> ( E )`, where it is followed by `)`. So `)` is in FOLLOW(E).
+      4. Nothing else follows `E`, so FOLLOW(E) = { `$`, `)` }. The lesson's program prints `FOLLOW(E) = ['$', ')']`.
+      5. B mixes in `+`, which is in FOLLOW(T), not FOLLOW(E). C is FIRST(E). D is FOLLOW(F).
+      6. So the answer is **A**.
+
+  - id: q030
+    lesson: 3
+    level: basic
+    type: single
+    q: "Removing immediate left recursion from `A -> A , x | x` (a comma-separated list) with the lesson's rule gives which grammar?"
+    options:
+      - "`A -> , x A | x`"
+      - "`A -> x A'`, `A' -> , x A' | ε`"
+      - "`A -> A' x`, `A' -> A' , | ε`"
+      - "`A -> x , A`"
+    answer: B
+    solution: |
+      1. The rule: $A \to A\alpha \mid \beta$ becomes $A \to \beta A'$, $A' \to \alpha A' \mid \varepsilon$.
+      2. Here $\alpha$ is `, x` and $\beta$ is `x`. So $A \to x\,A'$ and $A' \to\ , x\,A' \mid \varepsilon$: B.
+      3. A describes lists that **start** with a comma, a different language.
+      4. C is still left-recursive (`A' -> A' ,`), so recursive descent would still loop.
+      5. D requires a comma after every `x`, so it cannot derive a list without an infinite tail: it derives no finite string at all.
+      6. So the answer is **B**.
+
+  - id: q031
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Which statements about the LL(1) parsing table are true? Select all that apply."
+    options:
+      - "Rule `A -> α` goes in entry `[A, a]` for every terminal `a` in FIRST(α)"
+      - "If α can derive the empty string, `A -> α` also goes in `[A, a]` for every `a` in FOLLOW(A)"
+      - "If an entry receives two rules, the grammar is not LL(1)"
+      - "A blank entry means the parser should try the rules one by one, backtracking on failure"
+      - "The expected tokens in an error message are the columns with an entry in the current row"
+    answer: [A, B, C, E]
+    solution: |
+      1. A and B are the two parts of the lesson's construction rule.
+      2. C is true: two rules in one entry means one token of lookahead cannot decide, which is exactly what "not LL(1)" means.
+      3. D is false: a blank entry is a **syntax error**. Predictive parsing never backtracks; that is why it is fast and predictable.
+      4. E is true: the lesson's `ll1_parse` builds its message from `sorted(a for (A, a) in table if A == top)`, the columns filled in the row of the nonterminal on top of the stack.
+      5. So the answer is **A, B, C and E**.
+
+  - id: q032
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Which statements about shift-reduce (LR) parsing are true? Select all that apply."
+    options:
+      - "A shift pushes the next token onto the stack"
+      - "A reduce pops the right-hand side of a rule from the top of the stack and pushes the rule's left-hand side"
+      - "A shift-reduce conflict means a table entry asks both to shift and to reduce"
+      - "A reduce-reduce conflict means the parser cannot decide which of two tokens to shift"
+      - "The LR(0) item $T \\to T \\cdot * F$ means: a `T` has been seen and a `*` would continue this rule"
+    answer: [A, B, C, E]
+    solution: |
+      1. A and B are the lesson's definitions of the two moves.
+      2. C is true: shift-reduce is one of the two kinds of conflict.
+      3. D is false: a reduce-reduce conflict is between two **rules** to reduce by, not between tokens; the next token is fixed by the input.
+      4. E is true: the dot marks how much of the rule has been seen, and the lesson reads this item exactly that way.
+      5. So the answer is **A, B, C and E**.
+
+  - id: q033
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "For the grammar `S -> A B c`, `A -> a A | ε`, `B -> b | ε`, what is FOLLOW(A)?"
+    options:
+      - "{ `b` }"
+      - "{ `b`, `c` }"
+      - "{ `a`, `b`, `c` }"
+      - "{ `c`, `$` }"
+    answer: B
+    solution: |
+      1. `A` appears in `S -> A B c`, followed by `B c`. FIRST(`B c`): `B` can start with `b`, and since `B` can be empty, `c` can start it too. Neither part is empty as a whole, so FIRST(`B c`) = { `b`, `c` }.
+      2. `A` also appears at the end of `A -> a A`; that adds FOLLOW(A) to itself, nothing new.
+      3. So FOLLOW(A) = { `b`, `c` }. The lesson's `follow_sets` gives exactly this.
+      4. A forgets that `B` can be empty, so `c` can come straight after `A` (as in the string `ac`).
+      5. C adds `a`, which is in FIRST(A), not FOLLOW(A). D adds `$`, which follows `S` but never `A`, since `c` always comes later.
+      6. So the answer is **B**.
+
+  - id: q034
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: "For the same grammar `S -> A B c`, `A -> a A | ε`, `B -> b | ε`, which entries of the LL(1) table are correct? Select all that apply."
+    options:
+      - "`[A, a]` = `A -> a A`"
+      - "`[A, b]` = `A -> ε`"
+      - "`[B, c]` = `B -> ε`"
+      - "`[S, c]` is empty, because a sentence cannot start with `c`"
+      - "`[A, c]` = `A -> a A`"
+    answer: [A, B, C]
+    solution: |
+      1. A: FIRST(`a A`) = { `a` }, so `A -> a A` goes in `[A, a]`. True.
+      2. B: `A -> ε` goes in every column of FOLLOW(A) = { `b`, `c` }, so `[A, b]` = `A -> ε`. True.
+      3. C: `B -> ε` goes in FOLLOW(B) = { `c` }. True.
+      4. D is false: since both `A` and `B` can be empty, `c` alone is a sentence, and FIRST(`A B c`) = { `a`, `b`, `c` }, so `[S, c]` = `S -> A B c`.
+      5. E is false: `[A, c]` holds `A -> ε` (from FOLLOW), not `A -> a A`; on `c` the list of `a`s is finished.
+      6. The lesson's `ll1_table` reports no conflicts and these exact entries.
+      7. So the answer is **A, B and C**.
+
+  - id: q035
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "Why is the grammar `S -> A a`, `A -> a | ε` **not** LL(1)?"
+    options:
+      - "It is left-recursive"
+      - "It is ambiguous"
+      - "FIRST(`a`) and FOLLOW(A) both contain `a`, so entry `[A, a]` gets both `A -> a` and `A -> ε`"
+      - "FOLLOW(S) is empty"
+    answer: C
+    solution: |
+      1. `A -> a` goes in `[A, a]` because FIRST(`a`) = { `a` }.
+      2. `A -> ε` goes in every column of FOLLOW(A). In `S -> A a`, `A` is followed by `a`, so FOLLOW(A) = { `a` }.
+      3. Both rules land in `[A, a]`: a conflict. The lesson's `ll1_table` reports exactly `[('A', 'a')]`. With one token of lookahead `a`, the parser cannot tell whether this `a` belongs to `A` or is the final `a`.
+      4. A is wrong: no rule starts with its own left-hand side. B is wrong: the language is {`a`, `aa`}, and each string has one parse tree.
+      5. D is wrong: FOLLOW(S) = { `$` }, since `S` is the start symbol.
+      6. So the answer is **C**.
+
+  - id: q036
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "The lesson's SLR(1) parser for `E -> E + T | T`, `T -> T * F | F`, `F -> ( E ) | id` parses `id + id`. How many shifts and how many reductions does it perform before accepting?"
+    options:
+      - "3 shifts and 6 reductions"
+      - "3 shifts and 4 reductions"
+      - "2 shifts and 6 reductions"
+      - "3 shifts and 5 reductions"
+    answer: A
+    solution: |
+      1. Shift `id`. Reduce `F -> id`, `T -> F`, `E -> T` (each on lookahead `+`, which is in the FOLLOW sets): 3 reductions.
+      2. Shift `+`. Shift `id`. Reduce `F -> id`, `T -> F`: 2 more reductions.
+      3. On `$`, reduce `E -> E + T`: 1 more. Then accept.
+      4. Shifts: `id`, `+`, `id` = 3, one per token. Reductions: 3 + 2 + 1 = **6**. Instrumenting `lr_parse` gives the same sequence.
+      5. B and D drop chain reductions such as `T -> F` and `E -> T`, which a bottom-up parser must make because they are separate rules. C forgets that every token is shifted exactly once.
+      6. So the answer is **A**.
+
+  - id: q037
+    lesson: 3
+    level: advanced
+    type: single
+    q: "Using the lesson's `slr_tables` on the ambiguous grammar `E -> E + E | E * E | E ^ E | id` with precedence declarations `+` (1, left), `*` (2, left), `^` (3, right), how is `id ^ id ^ id` grouped, and why?"
+    options:
+      - "`(id ^ id) ^ id`, because on a tie the parser reduces"
+      - "`id ^ (id ^ id)`, because on a tie with a right-associative operator the parser shifts"
+      - "It cannot be parsed, because the grammar has a conflict"
+      - "`(id ^ id) ^ id`, because `^` has the highest precedence"
+    answer: B
+    solution: |
+      1. After `id ^ id`, the stack holds `E ^ E` and the lookahead is `^`: the parser could reduce `E -> E ^ E` or shift the second `^`.
+      2. The rule's precedence is that of its last operator, `^` (3); the token's is also 3. On a tie, `set_action` reduces for left-associative operators and **shifts** for right-associative ones.
+      3. `^` is declared right-associative, so it shifts; the second `^` is reduced first, giving `id ^ (id ^ id)`. Running the parser gives the tree `('E', ('E', 'id'), '^', ('E', ('E', 'id'), '^', ('E', 'id')))`.
+      4. A and D describe left associativity, which would come from declaring `^` as left. C is wrong: the declarations resolve every conflict, and the generator reports 0 remaining.
+      5. So the answer is **B**.
+
+  - id: q038
+    lesson: 3
+    level: advanced
+    type: multi
+    q: "Which statements about the power of parsing methods are true? Select all that apply."
+    options:
+      - "Every LL(1) grammar is LR(1), but not conversely"
+      - "LALR(1), used by yacc and bison, merges LR(1) states that have the same items"
+      - "SLR(1) decides reductions with FOLLOW sets, which is sometimes too coarse"
+      - "An ambiguous grammar can be LR(1) if enough lookahead is used"
+      - "Parsing expression grammars try alternatives in order and memoise results"
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: the lesson states the inclusion directly.
+      2. B is true: LALR(1) gets nearly LR(1)'s power with SLR-sized tables by merging states with the same items.
+      3. C is true: SLR reduces on every token of FOLLOW(A), even where a more precise lookahead (LR(1)) would show the token cannot follow in this state.
+      4. D is false: a deterministic parser builds exactly one tree, so an ambiguous grammar is never LR(1) (or LL(1)). Ambiguity needs precedence declarations or a general method such as GLR.
+      5. E is true: that is how PEGs, used by Python from 3.9, work.
+      6. So the answer is **A, B, C and E**.
+
+  - id: q039
+    lesson: 3
+    level: advanced
+    type: single
+    q: "The MiniC parser reads `if (a) if (b) a = 1; else a = 2;`. Which `if` owns the `else`, and which part of the parser decides it?"
+    options:
+      - "The outer `if`, because `statement` finishes the inner `if` as soon as it has parsed `a = 1;`"
+      - "Neither: the parser reports an ambiguity error"
+      - "The outer `if`, because the parser reduces as early as possible"
+      - "The inner `if`, because after parsing its then-statement the inner call checks `self.at(\"else\")` and takes the `else` at once"
+    answer: D
+    solution: |
+      1. The outer `statement` call sees `if`, parses `(a)`, and calls `statement` for its then-part.
+      2. That inner call sees the second `if`, parses `(b)` and `a = 1;`, then checks `if self.at("else")`. The next token **is** `else`, so the inner `if` consumes it and parses `a = 2;` as its else-part.
+      3. Back in the outer call, the next token is no longer `else`, so the outer `if` has no else-part. The parser builds `("if", a, ("if", b, a = 1, a = 2), None)`; running it confirms this.
+      4. This is the recursive-descent version of resolving the dangling-else conflict by **shifting**: the else attaches to the nearest `if`, as in every C-like language.
+      5. A and C describe reducing (finishing the inner `if` first), the opposite choice. B is wrong: the parser makes a fixed choice and never reports ambiguity.
+      6. So the answer is **D**.
+
+  - id: q040
+    lesson: 3
+    level: advanced
+    type: multi
+    q: "Which statements about the hand-written MiniC parser are true? Select all that apply."
+    options:
+      - "To tell an assignment `x = f(x);` from an expression statement `f(x);`, it looks two tokens ahead, which is LL(2) at that one point"
+      - "On `int f() { return 1 }` it reports `expected ';' but found '}'`"
+      - "It parses `-a - 1 * 2 + 3` as `((-a) - (1 * 2)) + 3`"
+      - "It accepts `return;` with no value, because the expression after `return` is optional"
+      - "Each `if` in `statement` tests a different first token, which is what makes it an LL(1)-style table row"
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: a statement starting with a name is an assignment if `self.peek(1)` is `=`, otherwise an expression statement. The lesson calls this LL(2) at one point.
+      2. B is true: after `return 1`, `expect(";")` finds `}` and raises `line 1: expected ';' but found '}'`.
+      3. C is true: `unary` takes `-a`; precedence climbing then groups `*` tighter than `-` and `+`, and equal-precedence `-` and `+` to the left. The tree is `('bin', '+', ('bin', '-', ('un', '-', a), ('bin', '*', 1, 2)), 3)`.
+      4. D is false: the `return` branch calls `self.expr()` unconditionally, and `primary` raises `unexpected ';'`. MiniC requires every function to return a value.
+      5. E is true: the lesson says a recursive-descent function is an LL(1) table row, and you can check that each `if` tests disjoint FIRST sets (`int`/`bool`, `if`, `while`, `return`, `{`).
+      6. So the answer is **A, B, C and E**.
+
+  - id: q041
+    lesson: 4
+    level: basic
+    type: single
+    q: "Why does a compiler check \"every name is declared before it is used\" in semantic analysis instead of writing the rule into the grammar?"
+    options:
+      - "Because the rule makes the grammar ambiguous"
+      - "Because checking it in the parser would be too slow"
+      - "Because the rule is context-sensitive: whether a use is legal depends on distant earlier text, like the non-context-free language $\\{ w\\,w \\}$"
+      - "Because the lexer has already removed the names"
+    answer: C
+    solution: |
+      1. The lesson explains that rules such as "a name used on line 90 must be declared earlier, in an enclosing block" relate distant parts of the program.
+      2. The language of programs obeying this rule contains, in effect, copies of strings, like $\{ w\,w \}$ from theory-280, which is not context-free. So no context-free grammar can enforce it: C.
+      3. A is wrong: the problem is expressive power, not ambiguity.
+      4. B is wrong: speed is not the reason; no grammar of the kind a parser uses can express the rule at all.
+      5. D is wrong: the lexer keeps names as `NAME` tokens with their lexemes.
+      6. So the answer is **C**.
+
+  - id: q042
+    lesson: 4
+    level: basic
+    type: multi
+    q: "The lesson's `SymbolTable` is a stack of dictionaries. Which statements about it are true? Select all that apply."
+    options:
+      - "Entering a block pushes an empty dictionary, and leaving it pops one"
+      - "`lookup` searches from the innermost scope outwards, so the innermost declaration wins"
+      - "Declaring a name already declared in the **same** scope raises an error"
+      - "Declaring `x` in an inner block when an outer `x` exists raises an error"
+      - "`declare` puts the name into the outermost (global) dictionary"
+    answer: [A, B, C]
+    solution: |
+      1. A is true: `enter` appends `{}` and `exit` pops.
+      2. B is true: `lookup` loops over `reversed(self.scopes)`.
+      3. C is true: `declare` checks `if name in self.scopes[-1]` and raises "already declared in this scope".
+      4. D is false: that is **shadowing**, which is allowed. The lesson's demo declares a `bool x` in an inner block over an `int x` without error.
+      5. E is false: `declare` writes into `self.scopes[-1]`, the **innermost** scope.
+      6. So the answer is **A, B and C**.
+
+  - id: q043
+    lesson: 4
+    level: basic
+    type: single
+    q: "In MiniC, what does the checker say about `bool ok = 3 < 4 == true;`?"
+    options:
+      - "Nothing: `3 < 4` is `bool`, and `==` compares two `bool`s, so the result is `bool`"
+      - "`==` needs `int` operands but gets `bool`"
+      - "The right operand of `<` should be `int` but is `bool`"
+      - "The initialiser should be `bool` but is `int`"
+    answer: A
+    solution: |
+      1. Precedence: `<` (level 4) binds tighter than `==` (level 3), so the tree is `(3 < 4) == true`.
+      2. `3 < 4` has two `int` operands, so by the (less) rule it is `bool`.
+      3. `==` accepts two operands of the **same** type, any type; here both are `bool`, so the result is `bool`.
+      4. The initialiser is `bool`, matching the declaration. Running the checker gives no errors.
+      5. B is the common mistake of treating `==` like arithmetic. C would need the tree `3 < (4 == true)`, which precedence rules out. D contradicts step 3.
+      6. So the answer is **A**.
+
+  - id: q044
+    lesson: 4
+    level: basic
+    type: single
+    q: "Which function does MiniC's return check (`returns`) **accept**?"
+    options:
+      - "`int f(int a) { while (true) { return a; } }`"
+      - "`int f(int a) { if (a > 0) return 1; }`"
+      - "`int f(int a) { { a = a + 1; return a; } a = 0; }`"
+      - "`int f(int a) { if (a > 0) return 1; if (a <= 0) return 2; }`"
+    answer: C
+    solution: |
+      1. The rules: a `return` returns; a block returns if **any** of its statements returns; an `if` returns only if it has an `else` and both branches return; everything else, including `while`, does not.
+      2. C: the inner block `{ a = a + 1; return a; }` contains a `return`, so it returns, and therefore the function body, which contains that block, returns. The `a = 0;` after it is unreachable but harmless. Accepted.
+      3. A: a `while` never counts, even `while (true)`, because the check does not reason about values (an exercise asks you to recognise `while (true)`). Rejected.
+      4. B: an `if` without an `else` never guarantees a return. Rejected.
+      5. D: neither `if` has an `else`, so neither counts, even though together they cover every value of `a`. The checker reports "control can reach the end without a return" for this function: the check is conservative.
+      6. So the answer is **C**.
+
+  - id: q045
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which statements describe how the lesson's MiniC checker handles functions and names? Select all that apply."
+    options:
+      - "It makes two passes: first it collects every function's signature, then it checks the bodies"
+      - "A function may call another function defined later in the file"
+      - "A second declaration of `x` in a function (shadowing the first) is renamed `x.2`"
+      - "Renamed variables such as `x.2` could clash with a programmer's variable called `x.2`"
+      - "It stops at the first error so that later phases are not confused"
+    answer: [A, B, C]
+    solution: |
+      1. A is true: `program` first fills `self.sigs` from every function, then checks each body.
+      2. B follows from A: when a body is checked, every signature is already known, so MiniC (unlike C) needs no prototypes.
+      3. C is true: `declare` counts declarations per name; the first keeps its name, later ones become `x.2`, `x.3`, and so on.
+      4. D is false: a dot cannot appear in a MiniC identifier, so `x.2` can never be a programmer's name. That is why the lesson chose it.
+      5. E is false: the checker collects errors in a list and keeps going, so one compile reports every problem.
+      6. So the answer is **A, B and C**.
+
+  - id: q046
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "The checker renames this function's variables, and the result is run. What does `main` return?"
+    code: |
+      int main() {
+          int x = 1;
+          {
+              int y = x;
+              { int x = y + 1; y = x; }
+              x = y;
+          }
+          return x;
+      }
+    lang: c
+    options:
+      - "1"
+      - "3"
+      - "0"
+      - "2"
+    answer: D
+    solution: |
+      1. Renaming: the outer `x` stays `x`; `y` stays `y`; the inner `int x` is the second `x`, so it becomes `x.2`.
+      2. Run it: `x = 1`; `y = x` gives `y = 1`; `x.2 = y + 1 = 2`; `y = x.2` gives `y = 2` (the assignment targets the **outer** `y`, since the innermost block declares no `y`).
+      3. The innermost block closes. `x = y` now assigns the outer `x` (the only `x` in scope): `x = 2`.
+      4. `return x` returns **2**. Lowering the checker's renamed tree and running it gives 2.
+      5. A forgets that `x = y` runs after the inner block, on the outer `x`. B adds an extra 1. C treats uninitialised values as 0, but every variable here is initialised.
+      6. So the answer is **D**.
+
+  - id: q047
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: "Which messages does the MiniC checker report for this program? Select all that apply."
+    code: |
+      int f(int a, int b) { return a; }
+      int main() {
+          bool b = g();
+          int c = f(1, true);
+          return f(c);
+      }
+    lang: c
+    options:
+      - "call of undefined function 'g'"
+      - "initialiser of 'b' should be bool but is int"
+      - "argument 2 of 'f' should be int but is bool"
+      - "'f' takes 2 argument(s) but is given 1"
+      - "return value should be int but is bool"
+    answer: [A, B, C, D]
+    solution: |
+      1. `g()`: `g` is not in `self.sigs`, so the checker reports "call of undefined function 'g'" (A) and returns the type **`int`** for the call, not the error type.
+      2. Because the call is given `int`, the declaration `bool b = g()` also reports "initialiser of 'b' should be bool but is int" (B). This is one place where the checker lets one mistake cause a second message.
+      3. `f(1, true)`: the counts match, but the second argument is `bool`: "argument 2 of 'f' should be int but is bool" (C).
+      4. `f(c)`: one argument for two parameters: "'f' takes 2 argument(s) but is given 1" (D).
+      5. E is not reported: `f` returns `int` and `main` returns `int`, so the return is fine.
+      6. Running the checker prints exactly the four messages A to D.
+      7. So the answer is **A, B, C and D**.
+
+  - id: q048
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "How many error messages does the checker report for `int main() { bool b = undefined && 3; return b; }`?"
+    options:
+      - "2"
+      - "1"
+      - "4"
+      - "3"
+    answer: D
+    solution: |
+      1. `undefined` is not declared: message 1. `lookup` gives it the type `"error"`.
+      2. `&&` checks its left operand: `want("error", "bool", ...)` stays silent because the error type is accepted by every rule. No message.
+      3. The right operand `3` is `int`, not `bool`: message 2, "right operand of '&&' should be bool but is int".
+      4. The result of `&&` is `bool`, matching `bool b`, so the initialiser is fine.
+      5. `return b` returns a `bool` from an `int` function: message 3.
+      6. Running the checker prints exactly these three. A misses one real error; C counts a cascade message about the left operand that the error type suppresses; B counts only the undeclared name.
+      7. So the answer is **D**.
+
+  - id: q049
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "What does `int main() { int x = 5; { int x = x + 1; return x; } }` return in MiniC, given how the checker handles declarations?"
+    options:
+      - "6, because the initialiser is checked before the inner `x` is declared, so `x + 1` reads the outer `x`"
+      - "1, because the inner `x` starts at 0"
+      - "5, because `return x` reads the outer `x`"
+      - "It is rejected: `x` is used in its own initialiser"
+    answer: A
+    solution: |
+      1. In `stmt` for `decl`, the checker first checks the initialiser (`self.expr(init)`) and only then calls `self.declare(name, typ)`.
+      2. So while `x + 1` is checked, the only `x` in scope is the outer one: the use is renamed to `x`, and the new declaration becomes `x.2`. The tree is `decl x.2 = x + 1; return x.2`.
+      3. The value is $5 + 1 = 6$, and `return x` inside the block reads `x.2`. Lowering the renamed tree and running it gives 6.
+      4. B is what happens if you declare **before** checking the initialiser: the `x` in `x + 1` would be the new, zero-valued `x.2`. The lesson lists this as common mistake 2.
+      5. C is wrong: inside the block, `x` means the inner declaration. D is wrong: C and MiniC allow this and read the outer variable.
+      6. So the answer is **A**.
+
+  - id: q050
+    lesson: 4
+    level: advanced
+    type: single
+    q: "MiniC rejects `int f(int x) { if (x > 0) return 1; if (x <= 0) return 2; }`, although it always returns. Which explanation matches the lesson?"
+    options:
+      - "It is a bug in the checker that a later version of MiniC will fix"
+      - "The check is deliberately conservative: it reasons about the shape of statements, not about values, and no checker can decide such questions exactly for all programs"
+      - "The function is rejected because `x <= 0` has the wrong type"
+      - "Java, C# and Rust would accept it, because they compare the two conditions"
+    answer: B
+    solution: |
+      1. `returns` uses only statement shapes: an `if` without `else` never guarantees a return, so neither `if` counts.
+      2. Knowing that `x > 0` and `x <= 0` cover every integer is reasoning about values. Doing this in general is impossible by Rice's theorem, so the lesson calls the rule conservative and the trade-off unavoidable: B.
+      3. A is wrong: the lesson presents it as a design choice, a simple rule programmers can predict.
+      4. C is wrong: `x <= 0` is a well-typed `bool` condition.
+      5. D is wrong: the lesson says every language with this rule (Java, C#, Rust, Swift) accepts the **same** trade-off and rejects such code.
+      6. So the answer is **B**.
+
+  - id: q051
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "Which statements about attribute grammars and the MiniC checker are true? Select all that apply."
+    options:
+      - "An expression's type is a synthesised attribute: it is computed from the node's children and flows up the tree"
+      - "The environment (symbol table) is an inherited attribute: it flows down from a block to the statements inside it"
+      - "Attribute grammars were introduced by Donald Knuth in 1968"
+      - "Because MiniC's typing rules are syntax-directed, the checker must search among several rules for each node"
+      - "An inherited attribute is always computed from the node's own children"
+    answer: [A, B, C]
+    solution: |
+      1. A and B are the lesson's description: the type flows **up** from operands to operator (synthesised), and the environment flows **down** (inherited).
+      2. C is true: the aside names Knuth and 1968.
+      3. D is false: syntax-directed means there is exactly **one** rule for each kind of node, so the checker never has to search.
+      4. E is false: that is the definition of a **synthesised** attribute; an inherited one comes from the parent.
+      5. So the answer is **A, B and C**.
+
+  - id: q052
+    lesson: 4
+    level: advanced
+    type: single
+    q: "Which statement about uninitialised variables is correct, according to the lesson?"
+    options:
+      - "C compilers must reject any program that might read a variable before assigning it"
+      - "MiniC rejects declarations without an initialiser"
+      - "MiniC gives a declaration without an initialiser the value 0, while Java requires every local to be definitely assigned on every path before it is read"
+      - "Java gives every local variable the value 0, so definite assignment is never checked"
+    answer: C
+    solution: |
+      1. The lesson: Java checks **definite assignment** (a local must be assigned on every path before it is read); C does not check, which is why reading an uninitialised variable in C is undefined behaviour; MiniC sidesteps the issue by giving every declaration without an initialiser the value 0.
+      2. That is C. You can see it in the lowering too: `int z;` becomes `z = 0`.
+      3. A is wrong: C does not check, and the result is undefined behaviour.
+      4. B is wrong: MiniC's grammar allows `int x;`, and the lowering gives it 0.
+      5. D is wrong: Java performs exactly this check (and an exercise implements it).
+      6. So the answer is **C**.
+
+  - id: q053
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "Which programs does the MiniC checker accept **without any error**? Select all that apply."
+    options:
+      - "`int main() { return 1 == 1 == true; }`"
+      - "`int main() { bool b = (1 < 2) == (3 > 4); return 0; }`"
+      - "`int main() { int x = 1; { bool x = true; } return x; }`"
+      - "`int main() { int x = 1; int x = 2; return x; }`"
+      - "`int main() { bool b = !(1 + 2) || 3 == 4; return 0; }`"
+    answer: [B, C]
+    solution: |
+      1. A: `==` is left-associative, so it is `(1 == 1) == true`: `bool == bool` is `bool`, but `main` must return `int`. Error: "return value should be int but is bool".
+      2. B: both sides of the middle `==` are `bool`, and the result `bool` matches `bool b`. Accepted.
+      3. C: the inner `bool x` shadows the outer `x` only inside its block; `return x` sees the outer `int x`. Accepted.
+      4. D: two declarations of `x` in the **same** scope: "'x' declared twice in the same scope".
+      5. E: `1 + 2` is `int`, and `!` needs `bool`: "operand of '!' should be bool but is int". (The rest, `bool || bool`, is fine.)
+      6. Running the checker on each confirms this.
+      7. So the answer is **B and C**.
+
+  - id: q054
+    lesson: 5
+    level: basic
+    type: single
+    q: "Which kind of intermediate representation does the lesson say is best suited to **analysis and optimisation**?"
+    options:
+      - "A graph IR: instructions in basic blocks joined by control-flow edges (often in SSA form), as in LLVM IR and GCC's GIMPLE"
+      - "The source text, because it is closest to what the programmer wrote"
+      - "A token stream, because it is the simplest representation"
+      - "A tree IR such as the AST, because it keeps every bracket"
+    answer: A
+    solution: |
+      1. The lesson's table lists three kinds: tree IRs (good for type checking and source-level transformations), linear IRs (good for code generation and simple interpretation) and graph IRs, "good for analysis and optimisation", with CFG + SSA (LLVM IR, GIMPLE) and sea of nodes as examples. That is A.
+      2. B and C are not IRs: the compiler leaves them behind after the first two phases.
+      3. D is wrong twice: a tree IR is suited to checking, not optimisation, and an AST does not keep brackets.
+      4. So the answer is **A**.
+
+  - id: q055
+    lesson: 5
+    level: basic
+    type: single
+    q: "What three-address code does the lesson's lowering produce for `return a * (b + c) - d;` (temporaries numbered from `t1`)?"
+    options:
+      - "`t1 = a * b`, `t2 = t1 + c`, `t3 = t2 - d`, `return t3`"
+      - "`t1 = a * (b + c)`, `t2 = t1 - d`, `return t2`"
+      - "`t1 = t2 - d`, `t2 = a * t3`, `t3 = b + c`, `return t1`"
+      - "`t1 = b + c`, `t2 = a * t1`, `t3 = t2 - d`, `return t3`"
+    answer: D
+    solution: |
+      1. The tree is `-( *(a, +(b, c)), d )`: the brackets make the addition a child of the multiplication.
+      2. Lowering is post-order: operands first. The innermost operation `b + c` gets `t1`, then `a * t1` gets `t2`, then `t2 - d` gets `t3`, and the return uses `t3`. Running the lowering prints exactly this.
+      3. A ignores the brackets. B is not three-address code: `a * (b + c)` is still a nested expression. C numbers the temporaries in pre-order, using `t2` before it is defined.
+      4. So the answer is **D**.
+
+  - id: q056
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which instructions are **leaders** (first instructions of basic blocks)? Select all that apply."
+    options:
+      - "The first instruction of the function"
+      - "Every label"
+      - "Every instruction right after a jump, branch or return"
+      - "Every instruction that assigns a variable used later"
+      - "Every call instruction"
+    answer: [A, B, C]
+    solution: |
+      1. The lesson gives exactly three rules: the first instruction, every label (something may jump there), and every instruction after a jump, branch or return.
+      2. A, B and C are those rules.
+      3. D is about data flow, not control flow; assignments sit in the middle of blocks all the time.
+      4. E is wrong in this IR: a call returns to the next instruction, so control continues straight through, and the lesson's `to_blocks` keeps calls inside blocks.
+      5. So the answer is **A, B and C**.
+
+  - id: q057
+    lesson: 5
+    level: basic
+    type: single
+    q: "In the lesson's running example (entry → L1; L1 → L2, L6; L2 → L3, L4; L3 → L5; L4 → L5; L5 → L1), what is the immediate dominator of `L5`?"
+    options:
+      - "`L3`"
+      - "`L2`"
+      - "`L4`"
+      - "`L1`"
+    answer: B
+    solution: |
+      1. The dominators of L5 are the blocks on **every** path from entry to L5: entry, L1, L2 and L5 itself.
+      2. L3 and L4 do not dominate L5, because L5 can be reached through either one while avoiding the other.
+      3. The immediate dominator is the closest strict dominator: L2. The lesson's program prints `L5 idom = L2`.
+      4. A and C are each only one of two routes into L5. D dominates L5 but is not the closest: L2 lies between them.
+      5. So the answer is **B**.
+
+  - id: q058
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which statements about phi functions are true? Select all that apply."
+    options:
+      - "A phi has one operand per incoming edge and takes the value from the edge control arrived along"
+      - "All the phis at the top of a block conceptually run at the same moment, reading their operands before any of them writes"
+      - "Phis become copies on the incoming edges when the code leaves SSA form"
+      - "A phi is a real machine instruction that RISC-V executes"
+      - "A program in SSA form cannot contain loops"
+    answer: [A, B, C]
+    solution: |
+      1. A is the definition: `x_3 = phi(B1: x_1, B2: x_2)` picks `x_1` if control came from B1.
+      2. B is true: the lesson's interpreter reads every phi operand of a block first, then writes them all, and common mistake 3 warns against running them one after another.
+      3. C is true: machines have no phis; they become copies on the incoming edges (lesson 8).
+      4. D is false for that reason.
+      5. E is false: "single assignment" is about the program text. `i_3 = i_2 + 1` in a loop runs many times, and the header's phi merges the versions.
+      6. So the answer is **A, B and C**.
+
+  - id: q059
+    lesson: 5
+    level: basic
+    type: single
+    q: "How does the lesson's jumping-code function `cond(e, yes, no)` handle `e = !a`?"
+    options:
+      - "It computes `t = !a` and emits `if t goto yes else no`"
+      - "It emits `cond(a, yes, no)` and then a `not` instruction"
+      - "It calls `cond(a, no, yes)`, swapping the targets, and emits no instruction for the `!` itself"
+      - "It reports an error, because `!` can only appear in values"
+    answer: C
+    solution: |
+      1. The lesson's rule: `cond(!a, yes, no)` is `cond(a, no, yes)`. If `a` is true, `!a` is false, so go to `no`; if `a` is false, go to `yes`.
+      2. No instruction is needed for the `!`: the negation is absorbed into the choice of targets. In the lesson's `main`, `!(n > 20)` became `if t4 goto L6 else L5`, with the targets swapped.
+      3. A is what happens for a plain operand, and would waste an instruction here. B is not how `cond` works. D is wrong: `!` is allowed in conditions and values.
+      4. So the answer is **C**.
+
+  - id: q060
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "The lesson's lowering compiles `int f(int i, int n, int a) { while (i < n && a != 0) i = i + 1; return i; }`. How many conditional jumps (`if ... goto ... else ...`) does the TAC contain, and what happens when `i < n` is false?"
+    options:
+      - "1 conditional jump on `(i < n) * (a != 0)`; both comparisons are always computed"
+      - "3 conditional jumps; control tests `a != 0` and then leaves the loop"
+      - "2 conditional jumps; control still computes `a != 0` before leaving the loop"
+      - "2 conditional jumps; control jumps straight to the loop exit without computing `a != 0`"
+    answer: D
+    solution: |
+      1. `while` calls `cond(i < n && a != 0, body, done)`. For `&&`, `cond` emits `cond(i < n, mid, done)`, then the label `mid`, then `cond(a != 0, body, done)`.
+      2. Each plain comparison becomes a temporary and one `cjump`: `t1 = i < n`, `if t1 goto L4 else L3`; then `L4:` `t2 = a != 0`, `if t2 goto L2 else L3`. That is **2** conditional jumps (the printed TAC shows exactly these).
+      3. If `t1` is 0, the first `cjump` goes straight to `L3`, the exit, so `a != 0` is never computed: short-circuit evaluation.
+      4. A describes lowering `&&` like arithmetic, the lesson's common mistake 1. B counts a jump that does not exist. C contradicts the short-circuit rule.
+      5. So the answer is **D**.
+
+  - id: q061
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "How many basic blocks does the lesson's `to_blocks` produce for this function, and what happens to `y = 7`?"
+    code: |
+      function f(a):
+          x = 1
+          if a goto L1 else L2
+      L1:
+          x = 2
+      L2:
+          y = x + 1
+          goto L3
+          y = 7
+      L3:
+          return y
+    lang: text
+    options:
+      - "4 blocks (entry, L1, L2, L3); `y = 7` follows a `goto` with no label before it, so it is unreachable and dropped"
+      - "3 blocks; `L1` and `L2` are merged because `L1` has no jump"
+      - "5 blocks; `y = 7` gets a block of its own"
+      - "4 blocks; `y = 7` stays at the end of `L2`"
+    answer: A
+    solution: |
+      1. Leaders: the first instruction (`x = 1`), and the labels L1, L2, L3. `y = 7` comes right after `goto L3`, but no label marks it, so nothing can jump to it.
+      2. `to_blocks` skips instructions after a terminator (`if current and current[-1][0] in TERMINATORS: continue`), so `y = 7` is dropped as unreachable.
+      3. `L1` falls through into `L2`; `to_blocks` appends an explicit `goto L2` to `L1` rather than merging, because `L2` is also the target of the branch.
+      4. Result: entry (2 instructions), L1 (2), L2 (2), L3 (1): **4** blocks. Running `to_blocks` prints exactly these.
+      5. B ignores that a label always starts a block (common mistake 2). C keeps unreachable code. D keeps `y = 7` after the `goto`, where it could never run.
+      6. So the answer is **A**.
+
+  - id: q062
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "A CFG has edges entry → L1, L1 → L2, L1 → L5, L2 → L3, L2 → L4, L3 → L1, L4 → L1. What is the dominance frontier of `L3`?"
+    options:
+      - "{ }"
+      - "{ L1 }"
+      - "{ L2 }"
+      - "{ L4 }"
+    answer: B
+    solution: |
+      1. DF(A) is the set of blocks B such that A dominates a predecessor of B but does not strictly dominate B.
+      2. L3 dominates itself, and L3 is a predecessor of L1. Does L3 strictly dominate L1? No: L1 is reached from entry without passing L3.
+      3. So L1 is in DF(L3). L3 has no other successors, so DF(L3) = { L1 }. The lesson's `dominance_frontiers` gives `{'L1'}`.
+      4. Intuitively, L1 is where the path through L3 meets the paths that avoid it (from entry and from L4).
+      5. A forgets the back edge. C names L3's immediate dominator, not its frontier. D is a sibling block that L3 never reaches directly.
+      6. So the answer is **B**.
+
+  - id: q063
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: "Convert this function to SSA with the lesson's `to_ssa` (phis at iterated dominance frontiers, semi-pruned). Which statements about the result are true? Select all that apply."
+    code: |
+      function g(n):
+          i = 0
+          goto L1
+      L1:
+          t1 = i < n
+          if t1 goto L2 else L5
+      L2:
+          t2 = i % 2
+          if t2 goto L3 else L4
+      L3:
+          i = i + 3
+          goto L1
+      L4:
+          i = i + 1
+          goto L1
+      L5:
+          return i
+    lang: text
+    options:
+      - "There is exactly one phi, for `i`, at `L1`"
+      - "The phi at `L1` has three operands, one each for `entry`, `L3` and `L4`"
+      - "There is a phi for `t1` at `L1`"
+      - "`L5` returns the version of `i` defined by the phi at `L1`"
+      - "There is a phi for `i` at `L5`"
+    answer: [A, B, D]
+    solution: |
+      1. `i` is assigned in entry, L3 and L4. DF(L3) = DF(L4) = { L1 } (their back edges meet at L1), and DF(entry) = { }. So one phi for `i` goes at L1; it is itself a definition in L1, and DF(L1) = { L1 } adds nothing new. A is true.
+      2. L1 has three predecessors (entry, L3, L4), so the phi is `i_2 = phi(entry: i_1, L3: i_3, L4: i_4)`. B is true.
+      3. C is false: `t1` is assigned once and used only in the block that defines it, so it is not a global name and keeps its name with no phi.
+      4. D is true: L5's only predecessor is L1, and L1 dominates L5, so `return i_2` uses the phi's version.
+      5. E is false: L5 has one predecessor, so no definitions meet there.
+      6. `to_ssa` prints exactly this.
+      7. So the answer is **A, B and D**.
+
+  - id: q064
+    lesson: 5
+    level: advanced
+    type: single
+    q: "The lesson's `to_ssa` converts the function below. Which phis does it place at `L5`?"
+    code: |
+      function h(c, d):
+          x = 0
+          y = 0
+          goto L1
+      L1:
+          if c goto L2 else L3
+      L2:
+          x = x + 1
+          if d goto L4 else L5
+      L3:
+          y = 5
+          goto L5
+      L4:
+          x = x * 2
+          goto L5
+      L5:
+          z = x + y
+          return z
+    lang: text
+    options:
+      - "Only `x_4 = phi(L2: x_2, L4: x_3)`, because only L2 and L4 assign `x`"
+      - "`x_4 = phi(L2: x_2, L3: x_1, L4: x_3)` and `y_3 = phi(L2: y_1, L3: y_2, L4: y_1)`"
+      - "`x_4 = phi(...)`, `y_3 = phi(...)` and `z_2 = phi(...)`"
+      - "None: phis go only at loop headers"
+    answer: B
+    solution: |
+      1. L5 has three predecessors: L2, L3 and L4. Dominance frontiers: DF(L2) = DF(L3) = DF(L4) = { L5 }.
+      2. `x` is assigned in entry, L2 and L4, so it needs a phi at L5. A phi has one operand **per predecessor**: from L2 the version is `x_2`, from L4 it is `x_3`, and along L3 nothing assigned `x`, so the entry's `x_1` flows through.
+      3. `y` is assigned in entry and L3, so it also needs a phi at L5: `y_1` from L2 and L4, `y_2` from L3.
+      4. `z` is assigned once and needs none. So the phis are exactly those in B, which is what `to_ssa` prints; running original and SSA code on all four inputs gives equal results (5, 5, 1, 2).
+      5. A leaves out the L3 operand (a phi must cover every incoming edge) and the phi for `y`. C adds an unnecessary phi for `z`. D is wrong: phis go wherever different definitions meet, not only at loop headers.
+      6. So the answer is **B**.
+
+  - id: q065
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "For the CFG entry → L1, L1 → L2, L1 → L5, L2 → L3, L2 → L4, L3 → L1, L4 → L1, which statements are true? Select all that apply."
+    options:
+      - "L3 → L1 and L4 → L1 are back edges, because L1 dominates both L3 and L4"
+      - "L1 is the header of the loop"
+      - "L2 → L3 is a back edge, because L3 comes after L2"
+      - "L1 dominates L5"
+      - "L3 dominates L1, because L3 jumps to L1"
+    answer: [A, B, D]
+    solution: |
+      1. A back edge is an edge B → H where H dominates B. L1 dominates L2, L3 and L4 (you cannot reach them without passing L1), so L3 → L1 and L4 → L1 are back edges: A is true.
+      2. The target of a back edge is the loop's header, so B is true.
+      3. C is false: L3 does not dominate L2 (L2 is reached first), so L2 → L3 is a forward edge. "Comes after" in the listing is not the test; dominance is.
+      4. D is true: L5's only predecessor is L1.
+      5. E is false: L1 is reached from entry without passing L3. Jumping to a block does not make you its dominator.
+      6. The lesson's back-edge test (walk up the dominator tree from B looking for H) reports exactly these two back edges.
+      7. So the answer is **A, B and D**.
+
+  - id: q066
+    lesson: 5
+    level: advanced
+    type: single
+    q: "In the lesson's SSA version of the running example, temporaries such as `t2 = i % 3` get no phi and keep their names. Why?"
+    options:
+      - "Because temporaries are never used"
+      - "Because phis are only placed for variables named by the programmer"
+      - "Because `t2` is used only in the block that defines it, so it is not a global name, and since it is assigned only once it keeps its name"
+      - "Because `t2` is dead after the loop, so the fully pruned form deletes it"
+    answer: C
+    solution: |
+      1. The lesson's construction places phis only for **global names**: variables used in some block before being assigned in that block (the semi-pruned form). `t2` is defined and used inside L2, so it is not global and never needs a phi.
+      2. The renaming step keeps the name of anything assigned exactly once (`name = f"{v}_{counter[v]}" if ndefs[v] > 1 else v`). `t2` has one definition, so it stays `t2`.
+      3. That is C.
+      4. A is wrong: `t2` is used by `t3 = t2 == 0`. B is wrong: the rule is about where a name is used, not who named it. D confuses the semi-pruned form (what the lesson builds) with the fully pruned form, which uses liveness to avoid dead **phis**; it does not delete live instructions.
+      5. So the answer is **C**.
+
+  - id: q067
+    lesson: 5
+    level: advanced
+    type: single
+    q: "How does the lesson's `IRGen` lower `bool ok = a && b;`, where `a` and `b` are `bool` parameters?"
+    options:
+      - "`t1 = a * b` and `ok = t1`, since booleans are 0 and 1"
+      - "Jumping code for `a && b` that leads to two copies, `t1 = 1` on the true path and `t1 = 0` on the false path, then `ok = t1`"
+      - "`t1 = a && b` as a single `bin` instruction"
+      - "`if a goto L1 else L2` only; `b` is never examined"
+    answer: B
+    solution: |
+      1. In `expr`, a `&&` node takes the special branch: it creates a temporary `t1` and labels yes, no and done, then calls `cond(e, yes, no)`.
+      2. `cond` emits `if a goto L4 else L2`, then `L4: if b goto L1 else L2`. At `L1`, `t1 = 1; goto L3`; at `L2`, `t1 = 0; goto L3`; at `L3`, `ok = t1`. The printed TAC shows exactly this.
+      3. This keeps short-circuit evaluation even when the value is stored rather than tested.
+      4. A evaluates both sides, which is wrong if `b` has a side effect or can fail. C is not an instruction of this TAC: `bin` covers arithmetic and comparisons, not `&&`. D forgets that `b` must be tested when `a` is true.
+      5. So the answer is **B**.
+
+  - id: q068
+    lesson: 6
+    level: basic
+    type: single
+    q: "In the RISC-V calling convention used by the lesson, which registers must a **callee** restore before returning if it changes them?"
+    options:
+      - "`a0`-`a7`"
+      - "`t0`-`t6`"
+      - "`ra` only"
+      - "`s0`-`s11` (and `sp`)"
+    answer: D
+    solution: |
+      1. The lesson's table marks `s0`-`s11` as saved by the callee, and `sp` as callee-saved too (it must be back where it was).
+      2. `a0`-`a7`, `t0`-`t6` and `ra` are saved by the **caller**: a callee may destroy them freely.
+      3. So a value that must survive a call either lives in an `s` register or is saved by the caller.
+      4. A, B and C are caller-saved registers.
+      5. So the answer is **D**.
+
+  - id: q069
+    lesson: 6
+    level: basic
+    type: single
+    q: "The naive code generator gives each of a function's 9 variables and temporaries a 4-byte slot and also saves `ra`. How large is the frame?"
+    options:
+      - "40 bytes"
+      - "36 bytes"
+      - "48 bytes"
+      - "64 bytes"
+    answer: C
+    solution: |
+      1. The generator computes `frame = (4 * len(names) + 4 + 15) // 16 * 16`.
+      2. Slots: $9 \times 4 = 36$ bytes; plus 4 for `ra`: 40 bytes.
+      3. The RISC-V ABI keeps `sp` a multiple of 16, so 40 rounds up to **48**.
+      4. A forgets the rounding; B also forgets `ra`; D rounds up one step too far.
+      5. So the answer is **C**.
+
+  - id: q070
+    lesson: 6
+    level: basic
+    type: single
+    q: "Operands `a` and `b` are in `t0` and `t1`. Which sequence computes `t0 = (a <= b)` for signed values?"
+    options:
+      - "`slt t0, t1, t0` then `xori t0, t0, 1`"
+      - "`slt t0, t0, t1` then `xori t0, t0, 1`"
+      - "`slt t0, t1, t0`"
+      - "`sub t0, t0, t1` then `seqz t0, t0`"
+    answer: A
+    solution: |
+      1. `a <= b` is the negation of `a > b`, and `a > b` is `b < a`.
+      2. `slt t0, t1, t0` computes `b < a` (that is, `a > b`) as 0 or 1, and `xori t0, t0, 1` flips it: A. Running it on (1, 2), (2, 2), (3, 2) gives 1, 1, 0, as `<=` should.
+      3. B computes `not (a < b)`, which is `a >= b`. C computes `a > b`. D computes `a == b`.
+      4. So the answer is **A**.
+
+  - id: q071
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which statements about the naive generator's prologue and epilogue are true? Select all that apply."
+    options:
+      - "The prologue moves `sp` down by the frame size with `addi sp, sp, -frame`"
+      - "The prologue saves `ra`, because any call the function makes will overwrite it"
+      - "The prologue stores the incoming arguments from `a0`, `a1`, ... into the parameters' slots"
+      - "Each `return` loads the value into `a0`, restores `ra`, releases the frame and executes `ret`"
+      - "Only functions that call other functions get a frame"
+    answer: [A, B, C, D]
+    solution: |
+      1. A, B and C are the three jobs the lesson gives the prologue: reserve the frame, save `ra`, spill the arguments into their slots.
+      2. D is the epilogue as `gen_function` emits it for `ret`: `lw a0` (or `li a0`), `lw ra`, `addi sp, sp, frame`, `ret`.
+      3. E is false: the naive generator gives **every** function a frame and saves `ra` in every function, "which is simple and always right" (common mistake 1). Only later does lesson 7 mention treating leaf functions specially.
+      4. So the answer is **A, B, C and D**.
+
+  - id: q072
+    lesson: 6
+    level: basic
+    type: single
+    q: "RISC-V immediates are 12-bit signed. For which constant `c` can the maximal-munch selector use the `addi` tile for `x + c`?"
+    options:
+      - "2048"
+      - "3000"
+      - "-2048"
+      - "4096"
+    answer: C
+    solution: |
+      1. A 12-bit signed field holds $-2048 \le c < 2048$, which is the selector's `fits12`.
+      2. -2048 is the smallest value that fits, so `addi` can be used: C.
+      3. 2048 is one past the largest value 2047; 3000 and 4096 are further out. For those the selector emits `li` then `add` (and the assembler expands `li` of a large constant into `lui` and `addi`).
+      4. So the answer is **C**.
+
+  - id: q073
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "The naive generator compiles this function. How many instructions does one call execute, and how many of them are loads?"
+    code: |
+      function f(a, b):
+          t1 = a * b
+          t2 = t1 + 1
+          x = t2
+          return x
+    lang: text
+    options:
+      - "14 instructions, 4 loads"
+      - "16 instructions, 6 loads"
+      - "18 instructions, 5 loads"
+      - "18 instructions, 6 loads"
+    answer: D
+    solution: |
+      1. Names: `a`, `b`, `t1`, `t2`, `x`: 20 bytes of slots + 4 for `ra` = 24, rounded to a 32-byte frame.
+      2. Prologue: `addi sp`, `sw ra`, `sw a0`, `sw a1`: 4 instructions.
+      3. `t1 = a * b`: `lw`, `lw`, `mul`, `sw` (4, with 2 loads). `t2 = t1 + 1`: `lw`, `li`, `add`, `sw` (4, 1 load). `x = t2`: `lw`, `sw` (2, 1 load).
+      4. `return x`: `lw a0`, `lw ra`, `addi sp`, `ret` (4, 2 loads).
+      5. The code is straight-line, so every instruction runs once: $4 + 4 + 4 + 2 + 4 = 18$, with $2 + 1 + 1 + 2 = 6$ loads. The generated listing has exactly 18 instructions.
+      6. A forgets the prologue. C forgets that restoring `ra` is a load. B drops two instructions somewhere, for example the store of an argument.
+      7. So the answer is **D**.
+
+  - id: q074
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "Maximal munch selects instructions for `a[i] * 8 + 2048`, with `a` in `s1`, `i` in `s2` and 4-byte elements: the tree `+( *( load( +(reg s1, *(reg s2, const 4)) ), const 8 ), const 2048 )`. How many instructions does it emit?"
+    options:
+      - "6"
+      - "4"
+      - "5"
+      - "7"
+    answer: A
+    solution: |
+      1. **Root `+`**: 2048 does not fit in 12 signed bits, so no `addi`; the general `add` covers the root, and both operands must be computed.
+      2. **`* 8`**: 8 is a power of two, so the `slli` tile (shift by 3).
+      3. **The load**: its address is `+(s1, *(s2, 4))`, whose right operand is not a constant, so the `lw off(base)` tile with a folded offset does not apply. The selector emits `lw v3, 0(v2)` and must compute the address.
+      4. **The address**: `+` with no constant operand gives `add v2, s1, v1`, and `*(s2, 4)` gives `slli v1, s2, 2`.
+      5. **The constant 2048**: `li v5, 2048`.
+      6. In order: `slli v1, s2, 2`; `add v2, s1, v1`; `lw v3, 0(v2)`; `slli v4, v3, 3`; `li v5, 2048`; `add v6, v4, v5`: **6** instructions, as `select` prints.
+      7. B and C assume the offset or the constant can be folded; D adds a `li` and `mul` for one of the powers of two.
+      8. So the answer is **A**.
+
+  - id: q075
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: "With operands `a` in `t0` and `b` in `t1`, which sequences put the correct 0/1 result in `t0`? Select all that apply."
+    options:
+      - "`a > b`: `slt t0, t1, t0`"
+      - "`a >= b`: `slt t0, t0, t1` then `xori t0, t0, 1`"
+      - "`a != b`: `sub t0, t0, t1` then `snez t0, t0`"
+      - "`a < b`: `slt t0, t1, t0`"
+      - "`a == b`: `sub t0, t0, t1` then `snez t0, t0`"
+    answer: [A, B, C]
+    solution: |
+      1. A: `slt t0, t1, t0` asks "is `b < a`?", which is `a > b`. True.
+      2. B: `slt t0, t0, t1` is `a < b`; flipping it gives `a >= b`. True.
+      3. C: `a - b` is non-zero exactly when `a != b`, and `snez` turns that into 1. True.
+      4. D: that sequence computes `a > b`, not `a < b` (operands swapped).
+      5. E: `snez` gives 1 when they **differ**; `==` needs `seqz`.
+      6. Running each sequence on the simulator with (1, 2), (2, 2), (3, 2) and (-5, 2) confirms A, B and C and refutes D and E.
+      7. So the answer is **A, B and C**.
+
+  - id: q076
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "In the naive code for this loop, how many instructions, loads and stores does one execution of block `L2` cost?"
+    code: |
+      L2:
+          t2 = i * 2
+          s = s + t2
+          i = i + 1
+          goto L1
+    lang: text
+    options:
+      - "10 instructions, 3 loads, 3 stores"
+      - "13 instructions, 6 loads, 3 stores"
+      - "12 instructions, 4 loads, 3 stores"
+      - "13 instructions, 4 loads, 3 stores"
+    answer: D
+    solution: |
+      1. `t2 = i * 2`: `lw t0, i`; `li t1, 2`; `mul`; `sw t2`: 4 instructions, 1 load (the constant needs `li`, not a load), 1 store.
+      2. `s = s + t2`: `lw s`; `lw t2`; `add`; `sw s`: 4 instructions, 2 loads, 1 store.
+      3. `i = i + 1`: `lw i`; `li 1`; `add`; `sw i`: 4 instructions, 1 load, 1 store.
+      4. `goto L1`: `j main.L1`: 1 instruction.
+      5. Total: 13 instructions, 4 loads, 3 stores. On the simulator, raising `n` from 5 to 6 adds one trip round the loop, and the counts rise by 19 instructions, 7 loads and 4 stores: L2's 13, 4 and 3 plus the loop test's 6, 3 and 1.
+      6. A forgets the `li` and arithmetic instructions; B counts constants as loads; C forgets the `j`.
+      7. So the answer is **D**.
+
+  - id: q077
+    lesson: 6
+    level: advanced
+    type: single
+    q: "In the lesson's differential testing, a program gives the expected answer in the TAC interpreter but a different answer on the simulator. Where should you look for the bug first?"
+    options:
+      - "In the lexer, because it runs first"
+      - "In the back end (the code generator), because the IR already means the right thing"
+      - "In the test's expected value"
+      - "In the type checker, because the end-to-end program skips it"
+    answer: B
+    solution: |
+      1. Each program runs twice: compiled on the simulator, and in the TAC interpreter, and both answers are compared with the expected one.
+      2. The interpreter runs the IR directly. If it gives the expected answer, the front end and lowering produced IR that means the right thing.
+      3. The only remaining difference is the translation from TAC to RISC-V: the lesson says a mismatch between simulator and interpreter "points at the back end". That is B.
+      4. A would also break the interpreter's answer. C is unlikely, since the interpreter agrees with the expected value. D: skipping the checker affects which programs are accepted, not how a well-typed program runs.
+      5. So the answer is **B**.
+
+  - id: q078
+    lesson: 6
+    level: advanced
+    type: multi
+    q: "Which statements about instruction selection are true? Select all that apply."
+    options:
+      - "Maximal munch can produce a covering that is not the cheapest, because a big tile at the root can force poor tiles below it"
+      - "Dynamic programming over the expression tree finds the cheapest covering exactly"
+      - "On x86-64, one instruction such as `add rax, [rbx + 8*rcx + 16]` can cover a scaled index, an offset and a memory operand"
+      - "Instruction selection belongs in the target-independent middle end"
+      - "Maximal munch emits code that uses only the machine's real registers"
+    answer: [A, B, C]
+    solution: |
+      1. A and B are the lesson's comparison: greedy munching is not always optimal; dynamic programming (an exercise, and tools such as BURG) is.
+      2. C is true: the lesson uses this x86-64 instruction to show how much richer selection is there.
+      3. D is false: which tiles exist (and the 12-bit immediate limit) are properties of the target, so selection lives in the target-specific **back end**.
+      4. E is false: selection writes fresh **virtual** registers `v1`, `v2`, ...; register allocation maps them onto real ones later.
+      5. So the answer is **A, B and C**.
+
+  - id: q079
+    lesson: 6
+    level: advanced
+    type: single
+    q: "The lesson says computing `fib(15)` with `int fib(int n) { if (n < 2) return n; return fib(n - 1) + fib(n - 2); }` makes 1,973 calls to `fib`. How many calls does computing `fib(10)` make?"
+    options:
+      - "89"
+      - "177"
+      - "55"
+      - "109"
+    answer: B
+    solution: |
+      1. Let $C(n)$ be the number of calls made by computing `fib(n)`, counting the first. Then $C(0) = C(1) = 1$, and $C(n) = 1 + C(n-1) + C(n-2)$.
+      2. This gives $C(n) = 2F(n+1) - 1$, with Fibonacci numbers $F$. Check against the lesson: $2F(16) - 1 = 2 \times 987 - 1 = 1973$.
+      3. For $n = 10$: $2F(11) - 1 = 2 \times 89 - 1 = 177$. Counting the calls directly in Python also gives 177.
+      4. A is $F(11)$, forgetting the internal calls. C is $F(10)$, the result, not the number of calls. D has no derivation.
+      5. This is why the naive code takes so many simulated instructions: every one of these calls pays for a full prologue and epilogue.
+      6. So the answer is **B**.
+
+  - id: q080
+    lesson: 6
+    level: advanced
+    type: single
+    q: "To multiply `t0` by 10 without `mul`, which sequence is correct (for negative values too)?"
+    options:
+      - "`slli t1, t0, 3`, then `add t0, t1, t0`, then `add t0, t0, t0`"
+      - "`slli t1, t0, 3`, then `slli t2, t0, 2`, then `add t0, t1, t2`"
+      - "`slli t1, t0, 3`, then `slli t2, t0, 1`, then `add t0, t1, t2`"
+      - "`slli t1, t0, 10`"
+    answer: C
+    solution: |
+      1. $10x = 8x + 2x = (x \ll 3) + (x \ll 1)$. C computes exactly that.
+      2. Shifting left is multiplication by a power of two for negative two's-complement values too (until overflow), so it works for negatives: on the simulator, inputs 1, 3 and -7 give 10, 30 and -70.
+      3. A computes $(8x + x) \times 2 = 18x$. B computes $8x + 4x = 12x$. D computes $x \ll 10 = 1024x$; the shift amount is the exponent, not the multiplier. (D also leaves the result in `t1`, not `t0`.)
+      4. This is the idea behind the lesson's exercise on multiplying by a constant without `mul`.
+      5. So the answer is **C**.
+
+  - id: q081
+    lesson: 7
+    level: basic
+    type: single
+    q: "When is a variable **live** at a point in the program?"
+    options:
+      - "When it has been assigned at least once before that point"
+      - "When its current value may be read later, along some path, before it is overwritten"
+      - "When it appears in the instruction at that point"
+      - "When it is declared in the current scope"
+    answer: B
+    solution: |
+      1. The lesson's definition: a variable is live at a point if its current value may be read later, along some path, before it is overwritten. Otherwise it is dead and its register can be reused. That is B.
+      2. A looks backwards, but liveness is about the **future**: a variable assigned long ago and never read again is dead.
+      3. C is too narrow: in `a = x + 1; ...; c = a + 2`, `a` is live in between although the instructions there do not mention it. It is also too broad: a variable written by the instruction may be dead after it.
+      4. D is about scope, a compile-time naming question from lesson 4, not about values at run time.
+      5. So the answer is **B**.
+
+  - id: q082
+    lesson: 7
+    level: basic
+    type: single
+    q: "With `{x, z}` live after the instruction `x = x + y`, which variables are live before it?"
+    options:
+      - "`{x, z}`"
+      - "`{y, z}`"
+      - "`{x, y, z}`"
+      - "`{x, y}`"
+    answer: C
+    solution: |
+      1. Use $\text{live}_{\text{before}} = \text{uses} \cup (\text{live}_{\text{after}} - \text{defs})$.
+      2. uses = {x, y}; defs = {x}; live_after − defs = {x, z} − {x} = {z}.
+      3. live_before = {x, y} ∪ {z} = {x, y, z}.
+      4. `x` is live before although the instruction overwrites it, because it **reads** the old `x` first. A misses `y`; B removes `x` by applying the definition before the use; D forgets `z`, which passes through untouched.
+      5. So the answer is **C**.
+
+  - id: q083
+    lesson: 7
+    level: basic
+    type: multi
+    q: "Which statements about the liveness analysis over a CFG are true? Select all that apply."
+    options:
+      - "Information flows backwards: `in[B]` is computed from `out[B]`, and `out[B]` from the successors' `in` sets"
+      - "`out[B]` is the **union** of the successors' `in` sets, because liveness is a \"may\" property"
+      - "Loops make the equations circular, so the sets are iterated until nothing changes"
+      - "One pass over the blocks in any order always gives the final answer"
+      - "`out[B]` is the intersection of the successors' `in` sets"
+    answer: [A, B, C]
+    solution: |
+      1. A is true: liveness depends on future reads, so it is a backward analysis (common mistake 1 is running it forwards).
+      2. B is true: a variable is live at the end of B if **some** successor needs it.
+      3. C is true: a loop body's `out` depends on the header's `in`, which depends on the body; iteration to a fixed point resolves this, starting from empty sets.
+      4. D is false: common mistake 2 says one pass can miss variables live around a back edge.
+      5. E is false: intersection would demand that **every** successor needs the variable, which would wrongly free registers still needed on one path.
+      6. So the answer is **A, B and C**.
+
+  - id: q084
+    lesson: 7
+    level: basic
+    type: single
+    q: "After the copy `x = y`, `y` is still live. Does the lesson's `interference` function add an edge between `x` and `y`?"
+    options:
+      - "No: after a copy they hold the same value, so they may share a register and the copy can disappear"
+      - "Yes: `x` is defined while `y` is live, so they always interfere"
+      - "Yes, but only if `x` is also live afterwards"
+      - "No: copies are removed before liveness is computed"
+    answer: A
+    solution: |
+      1. The general rule adds an edge from a defined variable to everything live after the instruction.
+      2. The lesson makes one exception: after `x = y`, `x` and `y` hold the same value, so even if `y` stays live they may share a register; the code skips `v == ins[2]` for copies.
+      3. So no edge: A. If they do get the same register, the `mv` becomes a move from a register to itself and vanishes; coalescing (an exercise) encourages this.
+      4. B ignores the exception. C invents a condition. D is wrong: copies stay in the code; only the edge is skipped.
+      5. So the answer is **A**.
+
+  - id: q085
+    lesson: 7
+    level: basic
+    type: multi
+    q: "Which statements about Chaitin-Briggs graph colouring are true? Select all that apply."
+    options:
+      - "A node with fewer than $k$ neighbours can always get one of $k$ colours, however its neighbours are coloured"
+      - "Deciding whether a graph can be coloured with $k$ colours is NP-complete for $k \\ge 3$, so the allocator uses a heuristic"
+      - "In the select phase, nodes are popped and each gets the lowest colour not used by its already-coloured neighbours"
+      - "A spill candidate pushed during simplify is always an actual spill"
+      - "Simplify removes the node with the **most** neighbours first"
+    answer: [A, B, C]
+    solution: |
+      1. A is the observation the whole algorithm rests on: with at most $k - 1$ neighbours, at least one colour is left.
+      2. B is true: hence Chaitin's heuristic rather than an exact algorithm.
+      3. C describes select exactly (`free[0]`, the lowest free colour).
+      4. D is false: Briggs's **optimistic** idea is that a candidate may still find a colour when popped, for example if two of its neighbours happen to share a colour.
+      5. E is false: simplify removes nodes with degree **less than** $k$; high-degree nodes are the problem, not the first choice.
+      6. So the answer is **A, B and C**.
+
+  - id: q086
+    lesson: 7
+    level: basic
+    type: multi
+    q: "Which statements describe how the lesson's allocator respects the RISC-V calling convention? Select all that apply."
+    options:
+      - "It allocates only the callee-saved registers `s1`-`s11`"
+      - "Each function saves and restores, in its prologue and epilogue, exactly the `s` registers it uses"
+      - "`t0`, `t1` and `t2` are kept out of allocation and used as scratch registers for spilled values and constants"
+      - "Parameters stay in `a0`, `a1`, ... for the whole function"
+      - "Values that are live across a call may be kept in `t` registers, because the callee restores them"
+    answer: [A, B, C]
+    solution: |
+      1. A and B are the lesson's "simplest safe route": with only `s` registers, a value live across a call always survives it, and each function saves exactly the `s` registers it uses.
+      2. C is true: the scratch registers make one round of allocation enough, since spilled values never need allocating.
+      3. D is false: parameters arrive in `a0`, `a1`, ... and are **moved** into their allocated registers at entry (`mv s3, a0` in the Collatz listing), because a call would destroy the `a` registers.
+      4. E is false: `t` registers are caller-saved; a callee may destroy them.
+      5. So the answer is **A, B and C**.
+
+  - id: q087
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "This block ends with `{d, e}` live. Which variables are live **before** its first instruction?"
+    code: |
+      a = b + c
+      d = a - 1
+      b = d * a
+      e = b + c
+    lang: text
+    options:
+      - "`{b, c}`"
+      - "`{a, b, c}`"
+      - "`{b, c, d}`"
+      - "`{b, c, d, e}`"
+    answer: A
+    solution: |
+      1. Work backwards from {d, e}.
+      2. `e = b + c`: remove e, add b and c: {b, c, d}.
+      3. `b = d * a`: remove b, add d and a: {a, c, d}.
+      4. `d = a - 1`: remove d, add a: {a, c}.
+      5. `a = b + c`: remove a, add b and c: **{b, c}**. Running the backward walk from the lesson gives the same sets.
+      6. C and D forget that `d` and `e` are defined inside the block, so their values at the end come from the block itself. B keeps `a`, which is written before it is read.
+      7. So the answer is **A**.
+
+  - id: q088
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: "The lesson's `interference` builds the graph for this function. Which edges does it contain? Select all that apply."
+    code: |
+      function f(p, q):
+          a = p + q
+          b = a * 2
+          c = b - p
+          d = c
+          e = d + a
+          return e
+    lang: text
+    options:
+      - "`a` – `p`"
+      - "`c` – `d`"
+      - "`b` – `p`"
+      - "`a` – `q`"
+      - "`p` – `q`"
+    answer: [A, C, E]
+    solution: |
+      1. Live sets after each instruction (walking backwards from nothing live at the `return`): after `e = d + a`: {e}; after `d = c`: {a, d}; after `c = b - p`: {a, c}; after `b = a * 2`: {a, b, p}; after `a = p + q`: {a, p}.
+      2. `a = p + q` defines `a` while `p` is live (p is read again by `c = b - p`): edge a–p. A is true.
+      3. `b = a * 2` defines `b` while `a` and `p` are live: edges b–a and b–p. C is true.
+      4. `d = c` is a copy, and `c` is not live afterwards anyway: no edge c–d. B is false.
+      5. `q` is dead after the first instruction, so `a` (defined there) does not interfere with it. D is false.
+      6. Parameters always interfere with each other because they arrive together: edge p–q. E is true.
+      7. The function prints `p: [a, b, q]`, `a: [b, c, d, p]`, `c: [a]`, `d: [a]`, `e: []`.
+      8. So the answer is **A, C and E**.
+
+  - id: q089
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "In the function `a = p + q; b = a * 2; c = b - p; d = c; e = d + a; return e` (parameters `p` and `q`), what is the largest number of variables live at the same time **after** any instruction, and so the fewest registers this straight-line code needs?"
+    options:
+      - "2"
+      - "4"
+      - "6"
+      - "3"
+    answer: D
+    solution: |
+      1. From the backward walk: after `a = p + q` the live set is {a, p}; after `b = a * 2` it is {a, b, p}; after `c = b - p`, {a, c}; after `d = c`, {a, d}; after `e = d + a`, {e}.
+      2. The largest is {a, b, p}: **3** values are needed at once, so at least 3 registers are required, and with the copy `d = c` sharing a register, 3 are enough.
+      3. A ignores the moment when `a`, `b` and `p` are all still needed. B and C count names (the function mentions 7) rather than overlapping lifetimes, which is exactly the mistake liveness avoids.
+      4. So the answer is **D**.
+
+  - id: q090
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "The lesson's `colour` (simplify, optimistic spill by lowest cost per neighbour, select) runs with $k = 2$ on a graph with edges a–b, a–c, b–c and a–d, and spill costs a = 30, b = 5, c = 12, d = 1. Which variable is actually spilled?"
+    options:
+      - "`d`, because it has the lowest cost"
+      - "`a`, because it has the most neighbours"
+      - "`c`"
+      - "`b`"
+    answer: D
+    solution: |
+      1. Degrees: a 3, b 2, c 2, d 1. With $k = 2$, only `d` (degree 1 < 2) can be removed; push it. Now a, b and c form a triangle, each with degree 2: stuck.
+      2. Spill choice: lowest cost per neighbour among a (30 / 2 = 15), b (5 / 2 = 2.5), c (12 / 2 = 6). Choose **b**, push it. Then a and c have degree 1: push them.
+      3. Select pops in reverse: c gets colour 0; a gets colour 1; b's neighbours a and c hold both colours, so b is an **actual spill**; d's neighbour a has colour 1, so d gets 0.
+      4. The function returns colours `{c: 0, a: 1, d: 0}` and spills `['b']`. A triangle needs three colours, so some member had to go, and the cheapest per neighbour went.
+      5. A is wrong: `d` has degree 1 and is easily coloured; low cost only matters among stuck nodes. B confuses degree with spill choice (common mistake 5). C has a higher cost per neighbour than b.
+      6. So the answer is **D**.
+
+  - id: q091
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "A loop function's four variables `s`, `i`, `n` and `t1` all interfere with each other. Its weighted spill costs ($10^d$ per use or definition, $d$ = loop depth) are s = 22, i = 41, n = 10, t1 = 20. With $k = 3$, which does Chaitin-Briggs spill?"
+    options:
+      - "`n`, the cheapest per neighbour: the parameter is read once per iteration and never written in the loop"
+      - "`i`, because it has the highest cost"
+      - "`t1`, because temporaries are always spilled first"
+      - "None: three registers are enough for four variables"
+    answer: A
+    solution: |
+      1. Four variables that all interfere form a complete graph $K_4$: every node has degree 3, not less than $k = 3$, so simplify is stuck at once, and $K_4$ needs 4 colours, so something must be spilled.
+      2. The candidate with the lowest cost per neighbour: n 10/3, t1 20/3, s 22/3, i 41/3. That is **n**.
+      3. Popping: the other three get the three colours; n finds all three taken and is an actual spill. The lesson's `colour` returns spills `['n']`.
+      4. This is sensible: `n` costs one load per iteration (in the loop test), while `i` is read and written several times per iteration.
+      5. B spills the most expensive variable, the worst choice. C is not a rule of the allocator. D ignores that four mutually interfering values cannot share three registers.
+      6. So the answer is **A**.
+
+  - id: q092
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: "The lesson's table for the Collatz program (30 calls to `collatz` from `main`) reports: $k = 0$: 16,528 instructions; $k = 3$: 8,889 instructions, 124 loads and 124 stores; $k = 11$: the same as $k = 3$. Which conclusions are right? Select all that apply."
+    options:
+      - "With $k = 0$, every variable is spilled, so the code is the naive code of lesson 6"
+      - "With $k = 3$, the remaining 248 memory accesses are prologues and epilogues saving and restoring `s1`-`s3` and `ra`: 4 loads and 4 stores per call, for 31 function calls in all"
+      - "$k = 11$ is no better than $k = 3$ because the interference graphs here need only 3 colours"
+      - "With $k = 3$, the loop in `collatz` still loads `n` from memory on every iteration"
+      - "Register allocation changed the program's result"
+    answer: [A, B, C]
+    solution: |
+      1. A is true: with no registers, every variable lives in its stack slot, as in lesson 6; the lesson's opening paragraph quotes the same 16,528.
+      2. B is true: the lesson attributes the remaining loads and stores to prologues and epilogues, 4 of each per call. There are 30 calls to `collatz` plus the call of `main` itself: $31 \times 4 = 124$ loads and 124 stores.
+      3. C is true: three colours suffice for Collatz (one for `n`, one for `steps`, one shared by all temporaries), so extra registers go unused.
+      4. D is false: with three registers the whole loop runs in registers; that is why only prologue and epilogue traffic is left.
+      5. E is false: every row of the table returns 441; allocation must never change meaning.
+      6. So the answer is **A, B and C**.
+
+  - id: q093
+    lesson: 7
+    level: advanced
+    type: multi
+    q: "Which statements about **linear scan** register allocation are true? Select all that apply."
+    options:
+      - "It approximates each variable's lifetime as one interval, from its first to its last live point in instruction order"
+      - "It sweeps the intervals in order of start, giving each a free register"
+      - "When no register is free, it spills the interval that ends furthest away"
+      - "It always produces better code than graph colouring"
+      - "It runs in nearly linear time, which is why many just-in-time compilers use it"
+    answer: [A, B, C, E]
+    solution: |
+      1. A, B and C are the algorithm of Poletto and Sarkar (1999) as the lesson describes it.
+      2. E is true: building and colouring an interference graph is slow for huge functions, and the lesson names the HotSpot client compiler and many JITs as users of linear scan.
+      3. D is false: the lesson says linear scan produces **somewhat worse** code; a single interval ignores holes where the variable is dead.
+      4. So the answer is **A, B, C and E**.
+
+  - id: q094
+    lesson: 7
+    level: advanced
+    type: multi
+    q: "Which statements about refinements of register allocation are true? Select all that apply."
+    options:
+      - "Precolouring makes physical registers nodes with fixed colours, and a call interferes with all caller-saved registers"
+      - "Coalescing merges the two nodes of a copy so that they get the same colour and the `mv` disappears"
+      - "A leaf function such as `collatz` could use caller-saved registers and save nothing at all"
+      - "The interference graphs of SSA programs are chordal, so they can be coloured optimally in polynomial time"
+      - "Coalescing two nodes can never make a graph harder to colour"
+    answer: [A, B, C, D]
+    solution: |
+      1. A is how production allocators push only values live across calls into callee-saved registers.
+      2. B is true: the Collatz listing shows `mv s3, s1` after each computation of `n`, which coalescing would remove.
+      3. C is true: `collatz` calls nothing, so nothing can destroy `t` or `a` registers, and its 248 prologue/epilogue accesses could vanish.
+      4. D is true: the aside says several modern allocators exploit chordality before translating out of SSA.
+      5. E is false: a merged node has the neighbours of both, so its degree can reach $k$ or more and cause spills. That is why the lesson's exercise is about **conservative** coalescing, which merges only when it is safe.
+      6. So the answer is **A, B, C and D**.
+
+  - id: q095
+    lesson: 7
+    level: advanced
+    type: single
+    q: "Chaitin-Briggs runs with $k = 2$ on a 4-cycle: edges a–b, b–c, c–d and d–a, all with equal spill costs. What happens?"
+    options:
+      - "Every node has degree 2, so simplify is stuck at once; a spill candidate is pushed, but at select time it still finds a colour, and nothing is spilled"
+      - "Simplify removes every node immediately, because each has degree 2"
+      - "Two opposite nodes are spilled, because the graph contains a cycle"
+      - "One node is an actual spill, because a stuck graph always needs more than $k$ colours"
+    answer: A
+    solution: |
+      1. Each node has degree 2, which is not less than $k = 2$, so no node can be simplified: stuck immediately.
+      2. The allocator picks a spill candidate by cost per neighbour (all equal, so the first), pushes it, and continues: its two neighbours now have degree 1 and are pushed, and so is the last node.
+      3. At select time the nodes are coloured in reverse. A 4-cycle is 2-colourable (alternate the colours round the cycle), and the candidate's two neighbours, being opposite corners, end up with the **same** colour, so the candidate gets the other one. The lesson's `colour` returns a full 2-colouring and no spills.
+      4. This is exactly Briggs's optimistic improvement: being stuck does not prove the graph needs more colours.
+      5. B misreads the rule (degree must be **less than** $k$). C and D assume that being stuck forces spills, which is Chaitin's original pessimistic behaviour that Briggs improved.
+      6. So the answer is **A**.
+
+  - id: q096
+    lesson: 8
+    level: basic
+    type: multi
+    q: "Which of these transformations are **unsafe**, in the lesson's sense (they could change the program's behaviour for some input)? Select all that apply."
+    options:
+      - "Moving `t = a / b` from inside a `while` loop to before it, when the loop may run zero times"
+      - "Deleting a call whose result is never used"
+      - "Replacing `t1 = 4 * 8` by `t1 = 32`"
+      - "Replacing `x * 0` by `0` for floating-point `x`"
+      - "Replacing `x + 0` by `x` for MiniC integers"
+    answer: [A, B, D]
+    solution: |
+      1. A is unsafe: if `b` is 0 and the loop never runs, the original never divides, but the moved division traps.
+      2. B is unsafe: the call may print or change memory; DCE must keep calls.
+      3. C is safe: constant folding computes the same value at compile time.
+      4. D is unsafe: for an infinite `x`, `x * 0` is NaN, not 0, so compilers must not apply this rule to floats without permission.
+      5. E is safe: MiniC operands have no side effects, and `x + 0` equals `x` for every integer.
+      6. So the answer is **A, B and D**.
+
+  - id: q097
+    lesson: 8
+    level: basic
+    type: multi
+    q: "Which optimisations does the lesson classify as **global** (intraprocedural: one whole function's CFG)? Select all that apply."
+    options:
+      - "Loop-invariant code motion"
+      - "Dead-code elimination"
+      - "Local value numbering"
+      - "Inlining"
+      - "Constant and copy propagation across blocks"
+    answer: [A, B, E]
+    solution: |
+      1. The lesson's table: **local** (one block) has constant folding, algebraic simplification, local value numbering and peephole; **global** has constant and copy propagation, global CSE, dead-code elimination and loop-invariant code motion; **interprocedural** has inlining, interprocedural constant propagation and removing unused functions.
+      2. A, B and E are in the global row.
+      3. C is local: it walks one block forward.
+      4. D is interprocedural: it copies one function's body into another.
+      5. So the answer is **A, B and E**.
+
+  - id: q098
+    lesson: 8
+    level: basic
+    type: single
+    q: "Why does the lesson call **inlining** the most important optimisation in modern compilers?"
+    options:
+      - "Because removing the call instruction itself saves most of the running time"
+      - "Because it exposes the callee's code to every other optimisation, in the context of the caller's actual arguments"
+      - "Because it always makes programs smaller"
+      - "Because it is the only optimisation that is always safe"
+    answer: B
+    solution: |
+      1. The lesson: inlining is "rarely a big win by itself", but it exposes the callee's body to every other optimisation with the caller's actual arguments, for example letting constant propagation fold a parameter that is a constant at this call site. That is B.
+      2. A contradicts "rarely a big win by itself".
+      3. C is wrong: inlining copies code, and the lesson warns that inlining a large function everywhere may slow the program through cache misses.
+      4. D is wrong: safety is not what makes it important, and many optimisations are safe.
+      5. So the answer is **B**.
+
+  - id: q099
+    lesson: 8
+    level: basic
+    type: single
+    q: "In local value numbering, why must the table entry for `x * y` be removed when `x = 5` is executed?"
+    options:
+      - "Because the table has a fixed size"
+      - "Because `x * y` is now computed with a constant, which value numbering cannot handle"
+      - "Because a later `x * y` would compute the product of the **new** `x`, and reusing the old result would be wrong"
+      - "Because constants are never stored in the table"
+    answer: C
+    solution: |
+      1. The table maps an expression to a name that already holds its value. That is only true while neither operand has changed.
+      2. After `x = 5`, the old name holds the product of the **old** `x`. A later `x * y` means the new product, so reusing the old name would be wrong. The pass therefore **kills** every fact mentioning `x`. That is C; the lesson's worked example makes the same point, and common mistake 1 is forgetting to kill.
+      3. A is not the reason. B is wrong: after the kill, `5 * y` can be entered in the table as a new expression. D is wrong: the `known` map stores constants precisely so that later uses see through them.
+      4. So the answer is **C**.
+
+  - id: q100
+    lesson: 8
+    level: basic
+    type: multi
+    q: "Which rows of the dataflow-framework table are correct? Select all that apply."
+    options:
+      - "Liveness: backward, meet = union"
+      - "Available expressions: forward, meet = intersection"
+      - "Reaching definitions: forward, meet = union"
+      - "Available expressions: backward, meet = union"
+      - "Liveness: forward, meet = intersection"
+    answer: [A, B, C]
+    solution: |
+      1. Liveness looks at future reads and asks "on some path?": backward, union. A is correct and E is wrong on both counts.
+      2. Available expressions asks whether an expression has been computed on **every** path to this point: forward, intersection. B is correct and D is wrong.
+      3. Reaching definitions asks which definitions may reach a point: forward, union. C is correct.
+      4. The lesson's single `solve` function runs both liveness and available expressions; they differ only in direction, meet, transfer and starting values.
+      5. So the answer is **A, B and C**.
+
+  - id: q101
+    lesson: 8
+    level: basic
+    type: multi
+    q: "Which statements about dead-code elimination (DCE) on SSA are true? Select all that apply."
+    options:
+      - "It deletes any instruction without side effects whose result is never used"
+      - "It repeats until nothing changes, because deleting one use can make another definition dead"
+      - "It keeps calls even when their results are unused"
+      - "It deletes unused phis as well"
+      - "It is the pass that propagates constants into their uses"
+    answer: [A, B, C, D]
+    solution: |
+      1. A and B describe the lesson's `dce`: it collects all used names, deletes pure definitions not among them, and loops until the code stops changing.
+      2. C is true: calls may have effects, so `dce` deletes only `PURE` instructions and phis.
+      3. D is true: the filter includes `"phi"`, which is how the phis that just passed values through vanished in the pipeline.
+      4. E is false: that is constant propagation. Propagation rewrites uses and deletes nothing; DCE then collects what became unused.
+      5. So the answer is **A, B, C and D**.
+
+  - id: q102
+    lesson: 8
+    level: intermediate
+    type: single
+    q: "The lesson's `optimise_block` (folding, identities, value numbering with kills) optimises this block. What do `t4` and `t5` become?"
+    code: |
+      t1 = a * b
+      t2 = b * a
+      t3 = t1 - t2
+      t4 = c + t3
+      b = 2
+      t5 = a * b
+    lang: text
+    options:
+      - "`t4 = c + t3` is unchanged, and `t5 = t1`"
+      - "`t4 = c`, and `t5 = 2 * a` is computed afresh"
+      - "`t4 = c`, and `t5 = t1`"
+      - "`t4 = 0`, and `t5 = 2 * a`"
+    answer: B
+    solution: |
+      1. `t1 = a * b` records `(*, a, b) -> t1`.
+      2. `t2 = b * a`: `*` is commutative, so the canonical form is `(*, a, b)`, already in the table: `t2 = t1`, and `t2` is known to equal `t1`.
+      3. `t3 = t1 - t2` becomes `t1 - t1`, which the `x - x = 0` rule turns into `t3 = 0`.
+      4. `t4 = c + t3` becomes `c + 0`, which the identity rule turns into `t4 = c`.
+      5. `b = 2` kills every fact mentioning `b`, including `(*, a, b) -> t1`, and records `b = 2`.
+      6. `t5 = a * b` becomes `a * 2` (canonically `2 * a`), which is not in the table, so it is computed. Running the pass prints `t4 = c` and `t5 = 2 * a`.
+      7. A misses the folding; A and C reuse `t1` although `b` changed (the missing-kill bug). D confuses `t3` with `t4`.
+      8. So the answer is **B**.
+
+  - id: q103
+    lesson: 8
+    level: intermediate
+    type: multi
+    q: "Available expressions is computed for this function. Which statements are true? Select all that apply."
+    code: |
+      function g(a, b, c):
+          t1 = a * b
+          if c goto L1 else L2
+      L1:
+          b = b + 1
+          t2 = a * b
+          goto L3
+      L2:
+          t3 = a * b
+          goto L3
+      L3:
+          t4 = a * b
+          return t4
+    lang: text
+    options:
+      - "`a * b` is available on entry to L1"
+      - "`t2 = a * b` in L1 can be replaced by `t2 = t1`"
+      - "`a * b` is available on entry to L3"
+      - "`a * b` is not available at L3, because the path through L1 changed `b`"
+    answer: [A, C]
+    solution: |
+      1. A is true: `a * b` is computed in the entry block, on the only path into L1, and neither operand changes before L1 starts. The solver reports it available on entry to L1.
+      2. B is false: inside L1, `b = b + 1` kills `a * b` before `t2` is computed, so `t2` is a product with the **new** `b`.
+      3. C is true: on the path through L1, `a * b` is recomputed (as `t2`) after `b` changed; on the path through L2 it is computed again (and was already available). So on **every** path into L3 it has been computed since its operands last changed. The solver's intersection gives `{a * b}` at L3.
+      4. D is the tempting mistake: changing `b` kills the expression only until it is recomputed, and L1 recomputes it.
+      5. Note that reusing it at L3 would need one name holding the value on both paths (`t2` on one, `t3` or `t1` on the other), which is the kind of job SSA and phis make easy.
+      6. So the answer is **A and C**.
+
+  - id: q104
+    lesson: 8
+    level: intermediate
+    type: multi
+    q: "In the lesson's SSA constant propagation, each name's value is *unknown* (top), a constant, or *varying* (bottom). Which statements are true? Select all that apply."
+    options:
+      - "`x_3 = phi(B1: 4, B2: 4)` gets the constant 4"
+      - "`x_3 = phi(B1: 4, B2: 7)` is varying"
+      - "A phi with one operand 4 and the other still unknown is, for now, the constant 4"
+      - "The result of a call is varying"
+      - "A branch on a name known to be constant stays a conditional branch"
+    answer: [A, B, C, D]
+    solution: |
+      1. A phi's value is the meet of its operands: a constant if they agree (A), varying if they differ (B).
+      2. C is true: unknown operands are ignored (`- {None}` in the code); this optimism is what lets constants flow round loops before the back edge's value is known.
+      3. D is true: `call` gives `BOT` (varying), because the callee's result is not analysed.
+      4. E is false: a branch on a constant is replaced by a jump (`("jump", ins[2] if c else ins[3])`), which makes the other side unreachable; in the lesson's pipeline this deleted block L4.
+      5. So the answer is **A, B, C and D**.
+
+  - id: q105
+    lesson: 8
+    level: intermediate
+    type: multi
+    q: "The lesson's `licm` runs on the SSA form of a loop whose body contains the instructions below, where `x`, `y` are parameters and `i` changes every iteration. Which instructions does it move to the preheader? Select all that apply."
+    code: |
+      t = x + y
+      u = i * 2
+      v = x / y
+      w = t * 3
+    lang: text
+    options:
+      - "`t = x + y`"
+      - "`u = i * 2`"
+      - "`v = x / y`"
+      - "`w = t * 3`"
+    answer: [A, D]
+    solution: |
+      1. An instruction can move when all its operands are defined outside the loop and it cannot trap (`licm` skips `/` and `%`).
+      2. A: `x` and `y` are parameters, so `t = x + y` is invariant: moved.
+      3. B: `i` (in SSA, `i_2` from the header's phi) is defined in the loop: not moved.
+      4. C: invariant, but a division may trap; moving it before a loop that may run zero times could divide by zero where the original did not: not moved.
+      5. D: `t` is defined in the loop at first, but once `t` has moved, `licm` removes it from `defined_in` and repeats, so `w = t * 3` becomes invariant and moves too.
+      6. Running the pass shows `t = x + y` and `w = t * 3` in the entry block and `u`, `v` still in the loop.
+      7. So the answer is **A and D**.
+
+  - id: q106
+    lesson: 8
+    level: intermediate
+    type: multi
+    q: "The lesson's pipeline table for `f(50, 3)` reads: SSA form 1,112 executed; after constant propagation, copy propagation and value numbering still 1,112; after LICM 1,014; after DCE 508. Which conclusions are right? Select all that apply."
+    options:
+      - "Constant and copy propagation and value numbering deleted nothing themselves; they made code dead for DCE to collect"
+      - "LICM saved about 2 instructions per iteration (98 fewer over 50 iterations, after paying for the moved instructions once)"
+      - "DCE roughly halved the number of instructions executed"
+      - "Constant propagation found that `scale > 100` is false and turned the branch into a jump"
+      - "Value numbering changed the result of `f(50, 3)`"
+    answer: [A, B, C, D]
+    solution: |
+      1. A is true: the lesson says the propagation passes delete nothing themselves; they rewrite uses, and DCE removes what became unused. The executed count stays at 1,112 until DCE.
+      2. B is true: $1112 - 1014 = 98$. Moving `k * 32` and `+ 1` saves 2 instructions on each of 50 iterations (100), and the 2 moved instructions now run once in the entry block: $100 - 2 = 98$.
+      3. C is true: 1,014 to 508 is almost exactly half.
+      4. D is true: `scale` is 32, so the comparison folds to 0, the branch becomes a jump, and block L4 disappears as unreachable.
+      5. E is false: every row of the table returns 237,650; the program asserts that the optimised code agrees with the original on several inputs.
+      6. So the answer is **A, B, C and D**.
+
+  - id: q107
+    lesson: 8
+    level: advanced
+    type: single
+    q: "Leaving SSA, a block needs the parallel copy `{a ← b, b ← a}` (a swap). What does the lesson's `sequentialise` produce?"
+    options:
+      - "`a = b`, then `b = a`"
+      - "`b = a`, then `a = b`"
+      - "`swap1 = b`, then `b = a`, then `a = swap1`"
+      - "It raises an error, because the copies form a cycle"
+    answer: C
+    solution: |
+      1. A copy `d ← s` is ready when `d` is not the source of another pending copy. Here `a` is the source of `b ← a`, and `b` is the source of `a ← b`: neither is ready, a cycle.
+      2. To break it, `sequentialise` saves the first pending copy's source in a fresh temporary: `swap1 = b`, and rewrites that copy as `a ← swap1`.
+      3. Now `b ← a` is ready (`b` is no longer a pending source): `b = a`. Then `a = swap1`.
+      4. Result: `swap1 = b`, `b = a`, `a = swap1`, which the function returns. Starting with a = 1, b = 2 this gives a = 2, b = 1, a correct swap.
+      5. A and B are the "swap problem": the first copy destroys a value the second still needs, leaving both variables equal. D is wrong: cycles are handled with the temporary.
+      6. So the answer is **C**.
+
+  - id: q108
+    lesson: 8
+    level: advanced
+    type: single
+    q: "When leaving SSA, why must a **critical edge** be split before phi copies are placed?"
+    options:
+      - "Because a critical edge always forms a loop"
+      - "Because its source block has several successors, so a copy placed at the end of the source would also run on the way to the other successors"
+      - "Because its target block has only one predecessor, so it needs no phis"
+      - "Because RISC-V cannot jump along critical edges"
+    answer: B
+    solution: |
+      1. A critical edge goes from a block with several successors to a block with several predecessors.
+      2. A phi `x = phi(P1: a, ...)` becomes a copy `x = a` on the edge from P1. Normally the copy goes at the end of P1. If P1 also branches elsewhere, that copy would run on **every** exit of P1, corrupting `x` on paths where the phi's block is not entered.
+      3. Splitting the edge inserts a new block that runs only along that edge, holding the copies: the lesson's `out_of_ssa` creates blocks named like `L5_from_L2`. That is B.
+      4. A is wrong: critical edges occur in plain `if` statements too. C contradicts the definition (the target has several predecessors). D is false: any edge is just a jump.
+      5. So the answer is **B**.
+
+  - id: q109
+    lesson: 8
+    level: advanced
+    type: multi
+    q: "Which statements about the theory behind the dataflow solver are true? Select all that apply."
+    options:
+      - "The facts form a lattice of finite height, and transfer functions are monotone, so iteration reaches a fixed point in a finite number of steps"
+      - "Starting from the top (most optimistic) element gives the maximal fixed point, the best solution the equations allow"
+      - "For an intersection-based analysis such as available expressions, non-entry blocks should start with the set of all expressions"
+      - "When a block's output changes in a forward analysis, the worklist adds its successors"
+      - "Starting available expressions with empty sets gives the same final answer, only more slowly"
+    answer: [A, B, C, D]
+    solution: |
+      1. A and B are the "little algebra" the lesson describes: lattice, monotone transfer functions, iteration from the top to the maximal fixed point.
+      2. C is true: "optimistic" depends on the meet; for intersection the top is everything, so that a loop's not-yet-computed back edge does not spoil the intersection.
+      3. D is true: in `solve`, a forward analysis adds `succ[l]` when `OUT[l]` changes (a backward one adds predecessors).
+      4. E is false: with empty starting sets, a loop header's meet with the back edge is empty on the first pass and **stays** empty, so nothing is ever found available inside loops. The answer is worse, not just slower (common mistake 3).
+      5. So the answer is **A, B, C and D**.
+
+  - id: q110
+    lesson: 8
+    level: advanced
+    type: multi
+    q: "Which statements about trusting optimisers are true, according to the lesson? Select all that apply."
+    options:
+      - "Because signed overflow is undefined behaviour in C, a C compiler may assume `i + 1 > i` is always true"
+      - "MiniC defines integer overflow to wrap, which rules out that optimisation but makes every program's meaning unambiguous"
+      - "Translation validation checks after each compilation that the output is equivalent to the input, as Alive2 does for LLVM's peephole rules"
+      - "CompCert is a compiler with a machine-checked proof that every pass preserves meaning"
+      - "Differential testing proves that an optimiser is correct for all programs"
+    answer: [A, B, C, D]
+    solution: |
+      1. A and B are the lesson's point that language designers decide what "meaning" is: C's undefined signed overflow licenses the assumption; MiniC's wrapping forbids it (for `i` equal to the largest `int`, `i + 1` wraps to a negative number).
+      2. C is true: translation validation uses an SMT solver; Alive2 is the example.
+      3. D is true: CompCert is the verified-compiler line of defence.
+      4. E is false: differential testing (as with Csmith and YARPGen) finds bugs by comparing runs on many inputs, but testing can show the presence of bugs, not prove their absence for all programs.
+      5. So the answer is **A, B, C and D**.
