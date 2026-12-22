@@ -188,8 +188,8 @@ there is room; a fifth distinct class makes the site megamorphic.
 7. E: miss; the cache is full, so the site becomes megamorphic and forgets its entries.
 8. A: miss (a megamorphic site always does the generic lookup).
 
-**Check.** Five slow lookups (accesses 1, 3, 5, 6, 7, 8 minus... count again: 1, 3, 5, 6, 7 and 8),
-six in all, against three hits. The last access shows the cost of megamorphism: even the most common
+**Check.** Six slow lookups (accesses 1, 3, 5, 6, 7 and 8) against two hits (accesses 2 and 4),
+eight accesses in all. The last access shows the cost of megamorphism: even the most common
 class no longer gets the fast path. Engines therefore sometimes keep a separate, global
 megamorphic cache keyed by (hidden class, name).
 :::

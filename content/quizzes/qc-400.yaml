@@ -1,0 +1,2272 @@
+module: qc-400
+questions:
+- id: q001
+  lesson: 1
+  level: basic
+  type: single
+  q: What is the entry $(F_4)_{kj}$ in row $k = 3$, column $j = 1$ of the two-qubit QFT matrix $F_4$?
+  options:
+  - $\frac{i}{2}$
+  - $-\frac{1}{2}$
+  - $-\frac{i}{2}$
+  - $\frac{1}{2}$
+  answer: C
+  solution: |
+    1. The definition gives $(F_N)_{kj} = \omega_N^{jk}/\sqrt N$ with $\omega_N = e^{2\pi i/N}$.
+    2. For $N = 4$, $\omega_4 = e^{i\pi/2} = i$ and $\sqrt N = 2$.
+    3. Here $jk = 1\cdot3 = 3$, so the entry is $i^3/2 = -i/2$. (Row 3 of $F_4$ in the lesson is $\frac12(1, -i, -1, i)$, and its column-1 entry is indeed $-i/2$.)
+    4. A ($i/2$) is what NumPy's sign convention gives: $e^{-2\pi i\cdot3/4} = e^{-3\pi i/2} = i$. That is an entry of $F_4^\dagger$, not $F_4$.
+    5. B ($-1/2$) would need $\omega_4^{jk} = -1$, that is $jk \equiv 2 \pmod 4$, for example row 2, column 1.
+    6. D ($1/2$) would need $jk \equiv 0 \pmod 4$, which happens in row 0, in column 0, or at entries such as $(2, 2)$.
+    7. So the answer is **C**.
+- id: q002
+  lesson: 1
+  level: basic
+  type: multi
+  q: The QFT circuit uses the phase gates $R_k = \mathrm{diag}(1, e^{2\pi i/2^k})$. Which identities hold? Select all that apply.
+  options:
+  - $R_1 = Z$
+  - $R_2 = S$
+  - $R_3 = T$
+  - $R_2 = T$
+  - A controlled-$R_k$ rotates the phase of $|11\rangle$ by $2\pi/k$
+  answer:
+  - A
+  - B
+  - C
+  solution: |
+    1. $R_1 = \mathrm{diag}(1, e^{2\pi i/2}) = \mathrm{diag}(1, e^{i\pi}) = \mathrm{diag}(1, -1) = Z$. A is true.
+    2. $R_2 = \mathrm{diag}(1, e^{2\pi i/4}) = \mathrm{diag}(1, i) = S$. B is true.
+    3. $R_3 = \mathrm{diag}(1, e^{2\pi i/8}) = \mathrm{diag}(1, e^{i\pi/4}) = T$. C is true.
+    4. D is false: $T$ has phase $\pi/4$, which is $R_3$; $R_2$ has phase $\pi/2$.
+    5. E is false and is one of the listed common mistakes: the angle is $2\pi/2^k$, not $2\pi/k$. The two agree only for $k = 1$ and $k = 2$; for $k = 3$ they are $\pi/4$ versus $2\pi/3$.
+    6. So the answer is **A, B and C**.
+- id: q003
+  lesson: 1
+  level: basic
+  type: multi
+  q: For $N = 8$ and $\omega_8 = e^{2\pi i/8}$, which of these sums are equal to zero? Select all that apply.
+  options:
+  - $\sum_{k=0}^{7}\omega_8^{3k}$
+  - $\sum_{k=0}^{7}\omega_8^{2k}$
+  - $\sum_{k=0}^{7}\omega_8^{8k}$
+  - $\sum_{k=0}^{7}\omega_8^{4k}$
+  - $\sum_{k=0}^{7}\omega_8^{0\cdot k}$
+  answer:
+  - A
+  - B
+  - D
+  solution: |
+    1. The key identity of the module: $\sum_{k=0}^{N-1}\omega_N^{mk} = N$ if $m \equiv 0 \pmod N$, and $0$ otherwise.
+    2. Why: for $m \not\equiv 0$ the sum is a geometric series $\frac{1 - \omega_N^{mN}}{1 - \omega_N^{m}}$, whose numerator is $1 - 1 = 0$ while the denominator is not zero.
+    3. B: $m = 2$ is not a multiple of 8, so the sum is 0 (the four 4th roots of unity, each counted twice, cancel).
+    4. D: $m = 4$ gives $\omega_8^4 = -1$, so the sum is $1 - 1 + 1 - 1 + \dots = 0$.
+    5. A: $m = 3$ is not a multiple of 8, so the sum is 0.
+    6. C: $m = 8 \equiv 0$, so every term is $\omega_8^{8k} = 1$ and the sum is $8$, not zero.
+    7. E: $m = 0$, every term is 1, and the sum is $8$.
+    8. So the answer is **A, B and D**.
+- id: q004
+  lesson: 1
+  level: basic
+  type: single
+  q: How many controlled phase rotations does the exact QFT circuit on $n = 6$ qubits contain?
+  options:
+  - '6'
+  - '36'
+  - '15'
+  - '21'
+  answer: C
+  solution: |
+    1. Qubit $l$ (counting from 1) gets an $H$ followed by one controlled rotation from each later qubit, so it receives $n - l$ rotations.
+    2. For $n = 6$ that is $5 + 4 + 3 + 2 + 1 + 0 = 15 = n(n-1)/2$.
+    3. A (6) is the number of Hadamards, one per qubit.
+    4. B (36) is $n^2$, a loose upper bound, not the exact count.
+    5. D (21) is $n(n+1)/2$: the Hadamards and rotations together ($6 + 15$), before the $\lfloor 6/2\rfloor = 3$ swaps.
+    6. So the answer is **C**.
+- id: q005
+  lesson: 1
+  level: basic
+  type: multi
+  q: Let `x` be a complex NumPy array of length $N = 2^n$, and let `F = qft_matrix(n)` be the QFT matrix from the lesson. Which expressions compute $F_N x$? Select all that apply.
+  options:
+  - '`np.sqrt(N) * np.fft.ifft(x)`'
+  - '`np.fft.fft(x) / np.sqrt(N)`'
+  - '`np.conj(np.fft.fft(np.conj(x))) / np.sqrt(N)`'
+  - '`F @ x`'
+  - '`np.fft.ifft(x)`'
+  answer:
+  - A
+  - C
+  - D
+  solution: |
+    1. $F_N x$ has components $y_k = \frac{1}{\sqrt N}\sum_j e^{+2\pi ijk/N}x_j$: a plus sign and a factor $1/\sqrt N$.
+    2. A: `np.fft.ifft(x)` is $\frac1N\sum_j e^{+2\pi ijk/N}x_j$; multiplying by $\sqrt N$ gives exactly $y_k$. True.
+    3. C: `np.fft.fft(np.conj(x))` is $\sum_j e^{-2\pi ijk/N}x_j^*$; conjugating gives $\sum_j e^{+2\pi ijk/N}x_j$, and dividing by $\sqrt N$ gives $y_k$. True (a standard trick to get an inverse FFT from a forward one).
+    4. D: `F @ x` is the definition. True.
+    5. B uses the minus sign, so it computes $F_N^\dagger x$, the wrong sign convention the lesson warns about.
+    6. E has the right sign but the wrong normalisation: it is $F_Nx/\sqrt N$, a vector of length $1/\sqrt N$ instead of 1.
+    7. Running all five on a random vector with $N = 16$ confirms that A, C and D agree with `F @ x` and B does not.
+    8. So the answer is **A, C and D**.
+- id: q006
+  lesson: 1
+  level: basic
+  type: multi
+  q: Which statements follow from the product formula $F_N|j_1\cdots j_n\rangle = 2^{-n/2}\big(|0\rangle + e^{2\pi i\,0.j_n}|1\rangle\big)\cdots\big(|0\rangle + e^{2\pi i\,0.j_1\cdots j_n}|1\rangle\big)$? Select all that apply.
+  options:
+  - The first output qubit is $|{-}\rangle$ when $j$ is even.
+  - The first output qubit depends only on the least significant input bit $j_n$.
+  - The last output qubit depends on every input bit.
+  - $F_N|j\rangle$ is entangled whenever $j$ is odd.
+  - Every output qubit lies on the equator of the Bloch sphere.
+  answer:
+  - B
+  - C
+  - E
+  solution: |
+    1. B: the first factor has phase $e^{2\pi i\,0.j_n}$, which involves only $j_n$. True.
+    2. C: the last factor has phase $e^{2\pi i\,0.j_1j_2\cdots j_n}$, which involves every bit. True.
+    3. E: each factor is $(|0\rangle + e^{i\alpha}|1\rangle)/\sqrt2$, with equal magnitudes on $|0\rangle$ and $|1\rangle$, so its Bloch vector has $z = 0$. True.
+    4. D is false: the formula writes $F_N|j\rangle$ as a tensor product for **every** $j$, so it is never entangled.
+    5. A is false: $e^{2\pi i\,0.j_n} = (-1)^{j_n}$, so the first qubit is $|+\rangle$ when $j$ is even ($j_n = 0$) and $|{-}\rangle$ when $j$ is odd.
+    6. So the answer is **B, C and E**.
+- id: q007
+  lesson: 1
+  level: intermediate
+  type: single
+  q: Using the product formula, which state is $F_8|3\rangle = F_8|011\rangle$? Each option omits the overall factor $\frac{1}{2\sqrt2}$, and qubit 0 is written first.
+  options:
+  - $(|0\rangle - |1\rangle)(|0\rangle - i|1\rangle)(|0\rangle + e^{3\pi i/4}|1\rangle)$
+  - $(|0\rangle + e^{3\pi i/4}|1\rangle)(|0\rangle - i|1\rangle)(|0\rangle - |1\rangle)$
+  - $(|0\rangle - |1\rangle)(|0\rangle + i|1\rangle)(|0\rangle + e^{3\pi i/4}|1\rangle)$
+  - $(|0\rangle + |1\rangle)(|0\rangle - i|1\rangle)(|0\rangle + e^{3\pi i/4}|1\rangle)$
+  answer: A
+  solution: |
+    1. The bits are $j_1j_2j_3 = 011$.
+    2. First factor: $0.j_3 = 0.1_2 = \frac12$, phase $e^{i\pi} = -1$, giving $|0\rangle - |1\rangle$.
+    3. Second factor: $0.j_2j_3 = 0.11_2 = \frac34$, phase $e^{3\pi i/2} = -i$, giving $|0\rangle - i|1\rangle$.
+    4. Third factor: $0.j_1j_2j_3 = 0.011_2 = \frac38$, phase $e^{3\pi i/4}$.
+    5. Check one amplitude. For $|111\rangle = |7\rangle$ the product gives $(-1)(-i)e^{3\pi i/4} = e^{i\pi/2}e^{3\pi i/4} = e^{5\pi i/4}$. The definition gives $\omega_8^{3\cdot7} = e^{2\pi i\cdot21/8} = e^{2\pi i\cdot5/8} = e^{5\pi i/4}$. They agree, and a NumPy comparison with column 3 of $F_8$ confirms option A exactly.
+    6. B lists the same factors in reverse order: that is what the circuit produces **without** its final swaps, not $F_8|3\rangle$.
+    7. C uses phase $\frac14$ in the middle, as if $0.11_2$ were $0.01_2$.
+    8. D makes the first qubit $|+\rangle$, which is right only for even $j$; $3$ is odd.
+    9. So the answer is **A**.
+- id: q008
+  lesson: 1
+  level: intermediate
+  type: single
+  q: What is the amplitude of $|6\rangle$ in $F_8|5\rangle$?
+  options:
+  - $\frac{i}{2\sqrt2}$
+  - $\frac{-1}{2\sqrt2}$
+  - $\frac{1}{2\sqrt2}$
+  - $\frac{-i}{2\sqrt2}$
+  answer: D
+  solution: |
+    1. By definition the amplitude of $|k\rangle$ in $F_N|j\rangle$ is $\omega_N^{jk}/\sqrt N$.
+    2. With $j = 5$, $k = 6$: $\omega_8^{30}$. Reduce the exponent modulo 8: $30 = 3\cdot8 + 6$, so $\omega_8^{30} = \omega_8^{6} = e^{2\pi i\cdot6/8} = e^{3\pi i/2} = -i$.
+    3. Dividing by $\sqrt8 = 2\sqrt2$ gives $\frac{-i}{2\sqrt2}$.
+    4. A ($+i$) is the result of NumPy's minus-sign convention, $e^{-3\pi i/2} = i$: an entry of $F_8^\dagger$.
+    5. B ($-1$) corresponds to an exponent $\equiv 4 \pmod 8$, which comes from reducing $30$ modulo 8 incorrectly.
+    6. C keeps only the magnitude $\frac{1}{2\sqrt2}$ and drops the phase.
+    7. So the answer is **D**.
+- id: q009
+  lesson: 1
+  level: intermediate
+  type: multi
+  q: A 4-qubit register ($N = 16$) holds the uniform superposition of $|3\rangle, |7\rangle, |11\rangle, |15\rangle$. You apply $F_{16}$ and measure. Which outcomes have non-zero probability? Select all that apply.
+  options:
+  - $12$
+  - $2$
+  - $0$
+  - $3$
+  - $4$
+  answer:
+  - A
+  - C
+  - E
+  solution: |
+    1. The state is periodic with offset $x_0 = 3$ and period $r = 4$, and $r$ divides $N = 16$.
+    2. The lesson's formula gives $F_N|\text{periodic}\rangle = \frac{1}{\sqrt r}\sum_{s=0}^{r-1}\omega_N^{x_0sN/r}|sN/r\rangle$: peaks at the multiples of $N/r = 4$, namely $0, 4, 8, 12$, each with probability $\frac14$.
+    3. The offset only sets phases. For example the amplitude of $|4\rangle$ is $\frac12\omega_{16}^{3\cdot4} = \frac12e^{3\pi i/2} = -\frac{i}{2}$, which still has probability $\frac14$.
+    4. So $0$ (C), $4$ (E) and $12$ (A) are possible; a NumPy run of $F_{16}$ on this state shows probability $0.25$ at exactly $0, 4, 8, 12$.
+    5. D ($3$) is the offset, which moved into phases and does not appear as a position.
+    6. B ($2$) is not a multiple of 4, so the roots-of-unity sum makes its amplitude exactly zero.
+    7. So the answer is **A, C and E**.
+- id: q010
+  lesson: 1
+  level: intermediate
+  type: single
+  q: Which list of values does this code print (ignoring NumPy's spacing)?
+  code: |
+    import numpy as np
+    N = 8
+    psi = np.zeros(N)
+    psi[2::4] = 1                          # basis states 2 and 6
+    psi /= np.linalg.norm(psi)
+    out = np.sqrt(N) * np.fft.ifft(psi)    # F_N psi
+    print(np.round(out.real, 3))
+  lang: python
+  options:
+  - $[0, 0, 0.707, 0, 0, 0, 0.707, 0]$
+  - $[0.5, 0, 0.5, 0, 0.5, 0, 0.5, 0]$
+  - $[0.707, 0, 0, 0, -0.707, 0, 0, 0]$
+  - $[0.5, 0, -0.5, 0, 0.5, 0, -0.5, 0]$
+  answer: D
+  solution: |
+    1. `psi[2::4] = 1` sets entries 2 and 6, and normalising gives $\psi = \frac{1}{\sqrt2}(|2\rangle + |6\rangle)$: offset $x_0 = 2$, period $r = 4$, $N/r = 2$.
+    2. `np.sqrt(N) * np.fft.ifft(psi)` is $F_8\psi$ (plus sign, unitary normalisation).
+    3. The output is supported on multiples of $N/r = 2$, that is $k = 0, 2, 4, 6$, each with magnitude $1/\sqrt r = 0.5$.
+    4. The phases are $\omega_8^{x_0k} = \omega_8^{2k}$: for $k = 0, 2, 4, 6$ these are $1, \omega_8^4 = -1, \omega_8^8 = 1, \omega_8^{12} = -1$. All are real, so `out.real` is $[0.5, 0, -0.5, 0, 0.5, 0, -0.5, 0]$, which is what running the code prints.
+    5. B has the right positions but forgets the phases from the offset, which here are signs.
+    6. C is the answer for period 2 (odd numbers, the lesson's example), not period 4.
+    7. A assumes the QFT keeps the positions $2$ and $6$; it moves the period into positions $sN/r$ and the offset into phases.
+    8. So the answer is **D**.
+- id: q011
+  lesson: 1
+  level: intermediate
+  type: single
+  q: You want an approximate QFT on $n = 32$ qubits with operator-norm error at most $\epsilon = 0.01$, using the bound $\|F_N - \tilde F_N^{(m)}\| \le 2\pi n/2^m$. What is the smallest cutoff $m$ (keep only the $R_k$ with $k \le m$) for which the bound guarantees this?
+  options:
+  - $10$
+  - $32$
+  - $14$
+  - $15$
+  answer: D
+  solution: |
+    1. Require $2\pi n/2^m \le \epsilon$, that is $2^m \ge 2\pi n/\epsilon = 2\pi\cdot32/0.01 \approx 20{,}106$.
+    2. $\log_2 20{,}106 \approx 14.30$, so the smallest integer is $m = 15$ ($2^{15} = 32{,}768$, bound $\approx 0.0061$).
+    3. This matches the lesson's rule $m = \log_2 n + \log_2(2\pi/\epsilon) = 5 + 9.30$, rounded up.
+    4. C ($14$) gives a bound of $2\pi\cdot32/16{,}384 \approx 0.0123 > 0.01$: just too small.
+    5. A ($10$) gives a bound of about $0.196$.
+    6. B ($32$) keeps every rotation (the largest $k$ is $n = 32$), so it is the exact QFT: correct but it saves nothing.
+    7. So the answer is **D**.
+- id: q012
+  lesson: 1
+  level: advanced
+  type: multi
+  q: Which statements about powers and eigenvalues of the QFT matrix $F_N$ with $N \ge 4$ are true? Select all that apply.
+  options:
+  - $F_N$ is Hermitian
+  - $F_N^2|j\rangle = |{-j} \bmod N\rangle$
+  - $F_N^4 = I$
+  - $F_N^2 = I$
+  - Every eigenvalue of $F_N$ is one of $1, -1, i, -i$
+  answer:
+  - B
+  - C
+  - E
+  solution: |
+    1. B: $F_N^2|j\rangle = \frac1N\sum_l\Big(\sum_k\omega_N^{k(j+l)}\Big)|l\rangle$. The inner sum is $N$ when $l \equiv -j$ and 0 otherwise (roots-of-unity identity), so $F_N^2|j\rangle = |{-j} \bmod N\rangle$. True.
+    2. C: applying the map $j \mapsto -j$ twice gives the identity, so $F_N^4 = (F_N^2)^2 = I$. True.
+    3. E: if $F_Nv = \lambda v$ then $v = F_N^4v = \lambda^4v$, so $\lambda^4 = 1$ and $\lambda \in \{1, -1, i, -i\}$. True. (For $N = 8$ NumPy finds eigenvalues $1, -1, i, -i$ with multiplicities 3, 2, 2, 1.)
+    4. D is false: $F_N^2$ sends $|1\rangle$ to $|N-1\rangle \ne |1\rangle$ when $N \ge 3$. Only for $N = 2$ ($F_2 = H$) is $F^2 = I$.
+    5. A is false: $F_N^\dagger$ has entries $\omega_N^{-jk}/\sqrt N$, which differ from $F_N$'s once $N \ge 4$ (for example $i/2$ versus $-i/2$ in $F_4$). $F_N$ is symmetric but not Hermitian.
+    6. So the answer is **B, C and E**.
+- id: q013
+  lesson: 1
+  level: advanced
+  type: single
+  q: You implement the QFT circuit on $n = 3$ qubits but forget the final SWAP gates, so your circuit outputs $F_8|j\rangle$ with the order of its qubits reversed. For which basis inputs $|j\rangle$ does your circuit still give exactly $F_8|j\rangle$?
+  options:
+  - Every $j$, because $F_8|j\rangle$ is a product state
+  - Exactly the palindromic bit strings $000, 010, 101, 111$
+  - Every even $j$
+  - Only $j = 0$
+  answer: D
+  solution: |
+    1. Write $F_8|j\rangle = a_1\otimes a_2\otimes a_3$ with $a_l = \frac{1}{\sqrt2}(|0\rangle + e^{2\pi i j/2^l}|1\rangle)$ (the phase $0.j_{n-l+1}\cdots j_n$ equals $j/2^l$ modulo 1).
+    2. The swapless circuit outputs $a_3\otimes a_2\otimes a_1$. Both products have first component $\frac{1}{\sqrt2}$ in every factor, so they are equal exactly when $a_1 = a_3$.
+    3. $a_1 = a_3$ needs $j/2 \equiv j/8 \pmod 1$, that is $3j/8$ an integer, so $j \equiv 0 \pmod 8$: only $j = 0$.
+    4. Checking all 8 inputs in NumPy (comparing the bit-reversed $F_8|j\rangle$ with $F_8|j\rangle$) finds only $j = 0$.
+    5. B confuses a palindromic **input** with a symmetric **output**. For $j = 7 = 111$, $a_1$ has phase $\frac12$ but $a_3$ has phase $\frac78$.
+    6. C fails already at $j = 2$: $a_1 = |+\rangle$ (phase 1) but $a_3$ has phase $\frac14$.
+    7. A: being a product state does not make the state symmetric under reordering its factors.
+    8. This is why the lesson warns that testing on $|0\cdots0\rangle$ hides the missing swaps.
+    9. So the answer is **D**.
+- id: q014
+  lesson: 1
+  level: advanced
+  type: single
+  q: A 6-qubit register ($N = 64$) holds the uniform superposition of $|1\rangle, |7\rangle, |13\rangle, \dots, |61\rangle$ (period $r = 6$, which does not divide 64). After the QFT, what is the probability of measuring $k = 0$?
+  options:
+  - $\frac16$
+  - $\frac{11}{64}$
+  - $\frac{1}{64}$
+  - $\frac{6}{64}$
+  answer: B
+  solution: |
+    1. Count the terms: $1 + 6m \le 63$ for $m = 0, 1, \dots, 10$, so there are $M = 11$ of them.
+    2. The state is $\frac{1}{\sqrt M}\sum_x|x\rangle$. The amplitude of $|0\rangle$ after $F_N$ is $\frac{1}{\sqrt N}\cdot\frac{1}{\sqrt M}\sum_x\omega_N^{0} = \frac{M}{\sqrt{NM}} = \sqrt{M/N}$.
+    3. So $P(0) = M/N = 11/64 \approx 0.172$, which a NumPy run reproduces exactly.
+    4. A ($1/6 \approx 0.167$) is the exact answer only when $r$ divides $N$; here the peaks are smeared and the value is close to, but not equal to, $1/r$.
+    5. C ($1/64$) is the probability of each outcome for a basis state input, where the output is uniform.
+    6. D ($6/64$) confuses the period with the number of terms.
+    7. So the answer is **B**.
+- id: q015
+  lesson: 2
+  level: basic
+  type: multi
+  q: A control qubit in $|+\rangle$ drives a controlled-$U$ whose target is an eigenstate $|u\rangle$ with $U|u\rangle = e^{2\pi i\varphi}|u\rangle$. Which statements about the result are true? Select all that apply.
+  options:
+  - The target is still exactly $|u\rangle$.
+  - The control becomes $\frac{1}{\sqrt2}\big(|0\rangle + e^{2\pi i\varphi}|1\rangle\big)$.
+  - Measuring the control in the $Z$ basis reveals $\varphi$, because $P(1)$ depends on $\varphi$.
+  - Measuring the control in the $X$ basis gives $+$ with probability $\cos^2(\pi\varphi)$.
+  answer:
+  - A
+  - B
+  - D
+  solution: |
+    1. $CU\frac{|0\rangle + |1\rangle}{\sqrt2}|u\rangle = \frac{|0\rangle|u\rangle + |1\rangle e^{2\pi i\varphi}|u\rangle}{\sqrt2} = \frac{|0\rangle + e^{2\pi i\varphi}|1\rangle}{\sqrt2}|u\rangle$. This is phase kickback.
+    2. A: the target factor is $|u\rangle$, untouched. True.
+    3. B: the control carries the relative phase. True.
+    4. D: $P(+) = |\langle+|c\rangle|^2 = \frac{|1 + e^{2\pi i\varphi}|^2}{4} = \frac{2 + 2\cos 2\pi\varphi}{4} = \cos^2(\pi\varphi)$. True (for $\varphi = 0.3$ both sides are $0.3455$ in NumPy).
+    5. C is false: in the $Z$ basis both outcomes have probability $|1/\sqrt2|^2 = \frac12$ whatever $\varphi$ is. A relative phase is invisible in the computational basis; that is why phase estimation needs the inverse QFT (or at least an $H$) before measuring.
+    6. So the answer is **A, B and D**.
+- id: q016
+  lesson: 2
+  level: basic
+  type: multi
+  q: Phase estimation uses $t = 4$ counting qubits, with qubit 0 the most significant (this course's convention). Which pairings of counting qubit and controlled power are correct? Select all that apply.
+  options:
+  - Qubit 0 controls $U$
+  - Qubit 0 controls $U^{8}$
+  - Qubit 1 controls $U^{4}$
+  - Qubit 2 controls $U^{4}$
+  - Qubit 3 controls $U$
+  answer:
+  - B
+  - C
+  - E
+  solution: |
+    1. Counting qubit $q$ controls $U^{2^{t-1-q}}$, so that the register ends in $\sum_k e^{2\pi i\varphi k}|k\rangle$ with qubit 0 as the most significant bit of $k$.
+    2. With $t = 4$: qubit 0 controls $U^{2^3} = U^8$, qubit 1 controls $U^4$, qubit 2 controls $U^2$, qubit 3 controls $U$.
+    3. B, C and E match this.
+    4. D is wrong: qubit 2 controls $U^2$, not $U^4$.
+    5. A is the little-endian assignment (Qiskit's qubit 0 is the least significant). Using it in this convention bit-reverses the answer.
+    6. So the answer is **B, C and E**.
+- id: q017
+  lesson: 2
+  level: basic
+  type: single
+  q: Phase estimation with $t = 3$ counting qubits runs on an eigenstate whose eigenphase is $\varphi = 0.110_2$. What is the outcome?
+  options:
+  - $m = 3$ with certainty
+  - $m = 6$ with probability about $4/\pi^2$
+  - $m = 6$ with certainty
+  - A uniformly random $m$
+  answer: C
+  solution: |
+    1. $\varphi = 0.110_2 = \frac12 + \frac14 = \frac68$, an exact 3-bit fraction with $m = 6$.
+    2. In the exact case the counting register after kickback is $\frac{1}{2^{3/2}}\sum_k e^{2\pi i\cdot6k/8}|k\rangle = F_8|6\rangle$.
+    3. The inverse QFT returns $|6\rangle = |110\rangle$, measured with probability 1. (The exact distribution, computed in NumPy, has $P(6) = 1$.)
+    4. A ($m = 3 = 011_2$) is the bit-reversed answer you get when the controlled powers are assigned in the wrong order.
+    5. B: the $4/\pi^2$ bound applies when $2^t\varphi$ is not an integer.
+    6. D: a uniform outcome would mean no phase information reached the register.
+    7. So the answer is **C**.
+- id: q018
+  lesson: 2
+  level: basic
+  type: single
+  q: You want $\varphi$ to $n = 8$ correct bits with failure probability at most $\epsilon = 0.05$. Using $t = n + \lceil\log_2(2 + \frac{1}{2\epsilon})\rceil$, how many counting qubits do you need?
+  options:
+  - $9$
+  - $11$
+  - $12$
+  - $16$
+  answer: C
+  solution: |
+    1. $\frac{1}{2\epsilon} = \frac{1}{0.1} = 10$, so $2 + \frac{1}{2\epsilon} = 12$.
+    2. $\log_2 12 \approx 3.585$, and the ceiling is 4.
+    3. $t = 8 + 4 = 12$.
+    4. A ($9$) adds only one qubit, which gives the precision but not the 95% confidence.
+    5. B ($11$) rounds $3.585$ down instead of up, which breaks the guarantee.
+    6. D ($16$) doubles $n$, mixing this up with the $t = 2L$ rule of Shor's algorithm.
+    7. So the answer is **C**.
+- id: q019
+  lesson: 2
+  level: basic
+  type: multi
+  q: Which statements about phase estimation are true? Select all that apply.
+  options:
+  - It finishes by applying the inverse QFT to the counting register.
+  - With a black-box $U$, reaching precision $\epsilon$ costs about $1/\epsilon$ applications of controlled-$U$.
+  - Adding counting qubits drives the probability of the single nearest estimate towards 1.
+  - The system register does not need to start in an eigenstate of $U$.
+  - The kickback step changes the eigenstate held in the system register.
+  answer:
+  - A
+  - B
+  - D
+  solution: |
+    1. A: the three steps are prepare, kick back, and unscramble with $F^\dagger$. True.
+    2. B: $t$ bits need controlled-$U^{2^{t-1}}$, about $2^t \approx 1/\epsilon$ uses of a black-box $U$: the Heisenberg-limited scaling. True.
+    3. D: for $|\psi\rangle = \sum_jc_j|u_j\rangle$, phase estimation samples $\varphi_j$ with probability $|c_j|^2$. True.
+    4. C is false: more counting qubits make the estimate more **precise**, not more **reliable**. For $\varphi = 1/3$ the nearest outcome has probability about $0.68$ at every $t$. Confidence comes from the extra $\lceil\log_2(2 + 1/2\epsilon)\rceil$ qubits (which accept a band of outcomes) or from repetition.
+    5. E is false: the eigenstate is untouched; only the control picks up a relative phase.
+    6. So the answer is **A, B and D**.
+- id: q020
+  lesson: 2
+  level: basic
+  type: single
+  q: By mistake you apply the QFT $F$ instead of $F^\dagger$ at the end of phase estimation, with $t = 3$ and the exact phase $\varphi = 1/8$. Which outcome do you get?
+  options:
+  - $m = 1$
+  - $m = 7$
+  - $m = 4$
+  - $m = 0$
+  answer: B
+  solution: |
+    1. Before the last step the counting register is $F_8|1\rangle$, because $\varphi = 1/8$ is an exact 3-bit fraction with $m = 1$.
+    2. Applying $F_8$ instead of $F_8^\dagger$ gives $F_8^2|1\rangle = |{-1} \bmod 8\rangle = |7\rangle$ (from lesson 1, $F^2$ maps $j \mapsto -j$). A NumPy run gives $P(7) = 1$.
+    3. You would read $\varphi \approx 7/8 = 1 - \varphi$: the sign of the phase is flipped, as the lesson's common-mistakes list says.
+    4. A ($m = 1$) is the correct answer with $F^\dagger$, not with $F$.
+    5. C ($m = 4$) and D ($m = 0$) have no basis: the output is still a single basis state, just the negated one.
+    6. So the answer is **B**.
+- id: q021
+  lesson: 2
+  level: intermediate
+  type: single
+  q: Phase estimation with $t = 2$ counting qubits runs on an eigenstate with $\varphi = 1/3$. What is the probability of the most likely outcome?
+  options:
+  - $0.405$
+  - $0.688$
+  - $0.700$
+  - $0.750$
+  answer: C
+  solution: |
+    1. $2^t\varphi = 4/3 \approx 1.33$, so the nearest outcome is $m = 1$, with $\delta = \varphi - m/2^t = \frac13 - \frac14 = \frac{1}{12}$.
+    2. $P(1) = \frac{1}{2^{2t}}\frac{\sin^2(\pi2^t\delta)}{\sin^2(\pi\delta)} = \frac{1}{16}\cdot\frac{\sin^2(\pi/3)}{\sin^2(\pi/12)} = \frac{1}{16}\cdot\frac{0.75}{0.06699} \approx 0.700$.
+    3. Check: the full distribution (NumPy) is $P(0) = 0.0625$, $P(1) = 0.6998$, $P(2) = 0.1875$, $P(3) = 0.0502$, summing to 1.
+    4. A ($0.405 = 4/\pi^2$) is only the guaranteed lower bound.
+    5. B ($0.688$) is the value for $t = 3$ from the lesson's worked example.
+    6. D ($0.75$) is the numerator $\sin^2(\pi/3)$ alone; the denominator and the $1/16$ were dropped.
+    7. So the answer is **C**.
+- id: q022
+  lesson: 2
+  level: intermediate
+  type: single
+  q: What does this code print?
+  code: |
+    import numpy as np
+
+    def qpe_probs(phi, t):
+        T = 2 ** t
+        counting = np.exp(2j * np.pi * phi * np.arange(T)) / np.sqrt(T)
+        return np.abs(np.fft.fft(counting) / np.sqrt(T)) ** 2
+
+    p = qpe_probs(0.7, 4)
+    m = int(np.argmax(p))
+    print(m, f"{p[m]:.3f}")
+  lang: python
+  options:
+  - '`5 0.876`'
+  - '`11 1.000`'
+  - '`12 0.876`'
+  - '`11 0.876`'
+  answer: D
+  solution: |
+    1. `counting` is the register after kickback, $\frac14\sum_{k=0}^{15}e^{2\pi i\cdot0.7k}|k\rangle$ ($t = 4$, $T = 16$).
+    2. `np.fft.fft(...) / np.sqrt(T)` applies the **inverse** QFT ($\sqrt T F^\dagger$ divided by $\sqrt T$), as in the lesson's simulator.
+    3. $2^t\varphi = 11.2$, so the peak is at $m = 11$, with $\delta = 0.7 - 11/16 = 0.0125$.
+    4. $P(11) = \frac{1}{256}\frac{\sin^2(16\pi\cdot0.0125)}{\sin^2(0.0125\pi)} = \frac{1}{256}\frac{\sin^2(0.2\pi)}{\sin^2(0.0125\pi)} = \frac{1}{256}\cdot\frac{0.3455}{0.001541} \approx 0.876$.
+    5. Running the code prints `11 0.876`.
+    6. B would need $0.7$ to be an exact 4-bit fraction; $0.7 \cdot 16 = 11.2$ is not an integer.
+    7. C rounds $11.2$ the wrong way.
+    8. A is $16(1 - 0.7) = 4.8 \approx 5$, the sign-flipped estimate you would get by applying $F$ instead of $F^\dagger$.
+    9. So the answer is **D**.
+- id: q023
+  lesson: 2
+  level: intermediate
+  type: multi
+  q: The system register starts in $\sqrt{0.5}\,|u_0\rangle + \sqrt{0.3}\,|u_1\rangle + \sqrt{0.2}\,|u_2\rangle$, eigenstates of $U$ with exact phases $\varphi_0 = 0.25$, $\varphi_1 = 0.5$, $\varphi_2 = 0.75$. Phase estimation uses $t = 2$. Which statements are true? Select all that apply.
+  options:
+  - Every run gives $m = 4(0.5\cdot0.25 + 0.3\cdot0.5 + 0.2\cdot0.75) = 1.7$, rounded to $2$.
+  - $P(m = 1) = 0.5$
+  - $P(m = 3) = 0.3$
+  - $P(m = 2) = 0.3$
+  - After seeing $m = 2$, the system register is in $|u_1\rangle$.
+  answer:
+  - B
+  - D
+  - E
+  solution: |
+    1. Linearity gives $\sqrt{0.5}|1\rangle|u_0\rangle + \sqrt{0.3}|2\rangle|u_1\rangle + \sqrt{0.2}|3\rangle|u_2\rangle$, because $4\varphi_j = 1, 2, 3$ exactly.
+    2. B: $P(1) = |c_0|^2 = 0.5$. True.
+    3. D: $P(2) = |c_1|^2 = 0.3$. True.
+    4. E: outcome 2 appears only next to $|u_1\rangle$, so measuring it leaves the system in $|u_1\rangle$. True.
+    5. C is false: $P(3) = |c_2|^2 = 0.2$; $0.3$ belongs to $m = 2$.
+    6. A is false: phase estimation samples **one** eigenphase per run; it never averages them. Since the $|u_j\rangle$ are orthogonal, the branches do not interfere.
+    7. So the answer is **B, D and E**.
+- id: q024
+  lesson: 2
+  level: intermediate
+  type: single
+  q: Phase estimation on $U = e^{-iH\tau}$ with $\tau = 1$ returns $\varphi = 0.75$ for an eigenstate. You know every energy satisfies $|E| < \pi$. What is $E$?
+  options:
+  - $-3\pi/2$
+  - $\pi/2$
+  - $3\pi/2$
+  - $-\pi/2$
+  answer: B
+  solution: |
+    1. On an eigenstate, $e^{-iE\tau} = e^{2\pi i\varphi}$, so $-E\tau = 2\pi\varphi + 2\pi k$ for some integer $k$.
+    2. With $\tau = 1$, $\varphi = 0.75$: $E = -\frac{3\pi}{2} - 2\pi k$.
+    3. Only $k = -1$ gives $|E| < \pi$: $E = -\frac{3\pi}{2} + 2\pi = \frac{\pi}{2}$.
+    4. Check: $e^{-i\pi/2} = -i = e^{2\pi i\cdot0.75}$. Correct.
+    5. A ($-3\pi/2$) is the unwrapped value; it lies outside $(-\pi, \pi)$, so it is an alias.
+    6. C ($3\pi/2$) forgets the minus sign in $e^{-iHt}$ and also lies outside the range.
+    7. D ($-\pi/2$) forgets the minus sign but wraps correctly: $2\pi\cdot0.75 = 3\pi/2 \equiv -\pi/2$. This is the sign mistake from the lesson's warning.
+    8. So the answer is **B**.
+- id: q025
+  lesson: 2
+  level: intermediate
+  type: single
+  q: $U$ is a black box, so controlled-$U^{2^j}$ means $2^j$ applications of controlled-$U$. How many applications of controlled-$U$ does phase estimation with $t = 10$ counting qubits need in total?
+  options:
+  - $10$
+  - $55$
+  - $1023$
+  - $1024$
+  answer: C
+  solution: |
+    1. Counting qubit $q$ controls $U^{2^{t-1-q}}$, so the powers are $2^0, 2^1, \dots, 2^9$.
+    2. The total is $\sum_{j=0}^{9}2^j = 2^{10} - 1 = 1023$.
+    3. This is the $O(1/\epsilon)$ cost of precision $2^{-10}$: the Heisenberg limit.
+    4. A ($10$) would be right only if every power cost the same as one application, which is the special structure Shor's algorithm exploits ($U_a^{2^j} = U_{a^{2^j}\bmod N}$), not a black box.
+    5. B ($55 = 1 + 2 + \dots + 10$) treats the power on qubit $j$ as $j$ instead of $2^j$.
+    6. D ($1024 = 2^{10}$) is off by one.
+    7. So the answer is **C**.
+- id: q026
+  lesson: 2
+  level: advanced
+  type: single
+  q: Iterative phase estimation is reading an exact 3-bit phase $\varphi = 0.m_1m_2m_3$, one bit per round, starting with $m_3$. The first round returned $m_3 = 1$. In the second round, after controlled-$U^2$ the ancilla is $\frac{1}{\sqrt2}\big(|0\rangle + e^{2\pi i\,0.m_2m_3}|1\rangle\big)$. Which phase gate must be applied before the final $H$ so that measuring gives $m_2$ with certainty?
+  options:
+  - $\mathrm{diag}(1, -i)$
+  - $\mathrm{diag}(1, i)$
+  - $\mathrm{diag}(1, e^{-i\pi/4})$
+  - No correction; $H$ alone gives $m_2$
+  answer: A
+  solution: |
+    1. The kicked-back phase is $0.m_2m_3 = \frac{m_2}{2} + \frac{m_3}{4}$. The known part is $0.0m_3 = \frac14$, because $m_3 = 1$.
+    2. The lesson's correction is $\mathrm{diag}(1, e^{-2\pi i\,0.0m_3}) = \mathrm{diag}(1, e^{-2\pi i/4}) = \mathrm{diag}(1, -i)$.
+    3. After it the ancilla is $\frac{1}{\sqrt2}(|0\rangle + e^{i\pi m_2}|1\rangle) = \frac{1}{\sqrt2}(|0\rangle + (-1)^{m_2}|1\rangle)$, and $H$ maps this to $|m_2\rangle$ exactly. (For example, with $\varphi = 0.101_2$ the phase is $\frac14$, the correction removes it, and you measure $m_2 = 0$.)
+    4. B adds $\frac14$ instead of removing it. The phase becomes $\frac{m_2}{2} + \frac12$, so $H$ returns the **wrong** bit with certainty.
+    5. C removes $\frac18$, which is the size of correction needed in a later round (it removes $0.00m_3$), not this one. The phase is left at $\frac{m_2}{2} + \frac18$ and the outcome is random.
+    6. D leaves the phase at $\frac{m_2}{2} + \frac14$, so the ancilla is $(|0\rangle \pm i|1\rangle)/\sqrt2$ and $H$ gives 0 or 1 with probability $\frac12$ each.
+    7. So the answer is **A**.
+- id: q027
+  lesson: 2
+  level: advanced
+  type: multi
+  q: Which statements about the phase estimation output distribution $P(m) = \frac{1}{2^{2t}}\frac{\sin^2(\pi2^t\delta)}{\sin^2(\pi\delta)}$, with $\delta = \varphi - m/2^t$, are true? Select all that apply.
+  options:
+  - For $\varphi = 1/3$, going from $t = 3$ to $t = 9$ raises the probability of the nearest outcome from about $0.69$ to about $0.98$.
+  - Outcomes far from $2^t\varphi$ have probability falling off like $1/(2^t|\delta|)$.
+  - For every $\varphi$ and $t$, the single nearest outcome has probability at least $4/\pi^2 \approx 0.405$.
+  - For every $\varphi$ and $t$, the two nearest outcomes together have probability at least $8/\pi^2 \approx 0.81$.
+  - For $\varphi = 1/3$, no outcome ever has probability 1, whatever $t$ is.
+  answer:
+  - C
+  - D
+  - E
+  solution: |
+    1. C: with $|\delta| \le 2^{-(t+1)}$, the bounds $\sin x \ge 2x/\pi$ (top) and $\sin x \le x$ (bottom) give $P \ge 4/\pi^2$. True; a NumPy scan over $\varphi$ at $t = 6$ finds a worst case of $0.412$.
+    2. D: the worst case is $\varphi$ exactly halfway between two grid points, where each neighbour gets about $4/\pi^2$, so together at least $8/\pi^2 \approx 0.8106$. True; the same scan finds a worst case of $0.8108$.
+    3. E: $P(m) = 1$ requires $\delta = 0$, that is $2^t\varphi$ an integer. $1/3$ has an infinite binary expansion, so this never happens. True.
+    4. A is false: for $\varphi = 1/3$ the nearest outcome has probability $0.688$ at $t = 3$ and $0.684$ at $t = 9$. More qubits improve precision, not the probability of the nearest outcome.
+    5. B is false: the tail bound is $P(m) \le \frac{1}{4(2^t\delta)^2}$, an inverse **square** fall-off.
+    6. So the answer is **C, D and E**.
+- id: q028
+  lesson: 2
+  level: advanced
+  type: single
+  q: Phase estimation is used with $U = e^{-iH\tau}$, $\tau = 2$. Energies are decoded as $E = -2\pi\varphi/\tau$, wrapped into the interval $(-\pi/\tau, \pi/\tau]$. The Hamiltonian has an eigenstate with energy $E = 2.5$. Ignoring finite precision, which energy is reported for it?
+  options:
+  - $2.5$
+  - $-2.5$
+  - $0.64$
+  - $-0.64$
+  answer: D
+  solution: |
+    1. The eigenphase is $\varphi = -E\tau/2\pi \bmod 1 = -5/(2\pi) \bmod 1 = -0.7958 + 1 = 0.2042$.
+    2. Decoding gives $-2\pi\cdot0.2042/2 = -0.6416$, which already lies in $(-\pi/2, \pi/2] = (-1.571, 1.571]$.
+    3. So the reported energy is $-0.64 = 2.5 - 2\pi/\tau = 2.5 - \pi$: an **alias**. The interval of width $2\pi/\tau = \pi$ cannot hold $E = 2.5$, because $|E|\tau = 5 > \pi$.
+    4. The cure from the lesson: choose $\tau$ so that $|E|\tau < \pi$ for the whole spectrum, here $\tau < \pi/2.5 \approx 1.26$.
+    5. A would be right only with a large enough decoding interval.
+    6. B flips the sign, as if $U = e^{+iH\tau}$.
+    7. C is $\pi - 2.5$, the alias with the sign also flipped.
+    8. So the answer is **D**.
+- id: q029
+  lesson: 3
+  level: basic
+  type: single
+  q: What is the order of $a = 2$ modulo $N = 33$?
+  options:
+  - $5$
+  - $32$
+  - $20$
+  - $10$
+  answer: D
+  solution: |
+    1. Powers of 2 modulo 33: $2, 4, 8, 16, 32, 64 \equiv 31, 62 \equiv 29, 58 \equiv 25, 50 \equiv 17, 34 \equiv 1$.
+    2. The first power equal to 1 is $2^{10}$, so $r = 10$. (Shortcut: $2^5 = 32 \equiv -1$, so $2^{10} \equiv 1$, and no smaller power works.)
+    3. A ($5$): $2^5 \equiv -1$, not $+1$.
+    4. C ($20$): $2^{20} \equiv 1$ too, but 20 is a multiple of the order, not the smallest exponent. ($20 = \varphi(33)$, Euler's totient.)
+    5. B ($32 = N - 1$) is the Fermat exponent, which only works when $N$ is prime; 33 is not.
+    6. So the answer is **D**.
+- id: q030
+  lesson: 3
+  level: basic
+  type: multi
+  q: Shor's classical shell runs with $N = 33$ and $a = 2$, and order finding returns the correct order $r = 10$. Which statements are true? Select all that apply.
+  options:
+  - $\gcd(2^5 - 1, 33)$ is a non-trivial factor of 33.
+  - This $a$ is useless; the algorithm picks another random $a$.
+  - $r$ is even, so the first test passes.
+  - $2^{5} \equiv -1 \pmod{33}$.
+  answer:
+  - B
+  - C
+  - D
+  solution: |
+    1. C: $r = 10$ is even. True.
+    2. D: $2^{r/2} = 2^5 = 32 = 33 - 1 \equiv -1$. True.
+    3. A is false: $\gcd(31, 33) = 1$ and $\gcd(33, 33) = 33$, both trivial. When $a^{r/2} \equiv -1$, $N$ divides $a^{r/2} + 1$, so the gcds learn nothing.
+    4. B: step 4 of the shell says that if $r$ is odd **or** $a^{r/2} \equiv -1$, go back and choose a new $a$. True.
+    5. So the answer is **B, C and D**.
+- id: q031
+  lesson: 3
+  level: basic
+  type: single
+  q: For $N = 35$, how many counting qubits does the rule $t = 2L$, with $L = \lceil\log_2 N\rceil$, give?
+  options:
+  - $6$
+  - $11$
+  - $12$
+  - $70$
+  answer: C
+  solution: |
+    1. $2^5 = 32 < 35 \le 64 = 2^6$, so $L = 6$.
+    2. $t = 2L = 12$, and indeed $2^{12} = 4096 \ge N^2 = 1225$, as Legendre's criterion needs.
+    3. A ($6$) is $L$ itself: far too few bits to pin down $s/r$.
+    4. B ($11$) is the smallest $t$ with $2^t \ge N^2$ ($2048 \ge 1225$). It would also work, but it is not what the rule $t = 2L$ gives.
+    5. D ($70 = 2N$) confuses the number $N$ with its bit length $L$.
+    6. So the answer is **C**.
+- id: q032
+  lesson: 3
+  level: basic
+  type: multi
+  q: In which cases does Shor's algorithm find a factor **without** running the quantum order-finding step? Select all that apply.
+  options:
+  - $N = 77$, and the random choice is $a = 3$
+  - $N = 22$
+  - $N = 27$
+  - $N = 35$, and the random choice is $a = 10$
+  - $N = 35$, and the random choice is $a = 2$
+  answer:
+  - B
+  - C
+  - D
+  solution: |
+    1. B: $N = 22$ is even, so step 1 returns 2 immediately.
+    2. C: $27 = 3^3$ is a prime power, detected classically in step 1, which returns 3.
+    3. D: $\gcd(10, 35) = 5 > 1$, a lucky factor in step 2.
+    4. E: $\gcd(2, 35) = 1$, so the order of 2 modulo 35 must be found quantumly.
+    5. A: $\gcd(3, 77) = 1$, so order finding is needed.
+    6. So the answer is **B, C and D**.
+- id: q033
+  lesson: 3
+  level: basic
+  type: single
+  q: What is the continued fraction expansion of $3/8$?
+  options:
+  - $[0; 3, 8]$
+  - $[0; 2, 3]$
+  - $[0; 8, 3]$
+  - $[0; 2, 1, 2]$
+  answer: D
+  solution: |
+    1. $3/8$ has integer part $0$; invert the rest: $8/3 = 2 + \frac23$.
+    2. Integer part $2$; invert $\frac23$: $\frac32 = 1 + \frac12$.
+    3. Integer part $1$; invert $\frac12$: $2$, with no remainder.
+    4. So $3/8 = [0; 2, 1, 2]$, with convergents $0, \frac12, \frac13, \frac38$. (The lesson's `continued_fraction(3, 8)` returns `[0, 2, 1, 2]`.)
+    5. B: $[0; 2, 3] = \frac{1}{2 + 1/3} = \frac37$.
+    6. C: $[0; 8, 3] = \frac{1}{8 + 1/3} = \frac{3}{25}$.
+    7. A: $[0; 3, 8] = \frac{1}{3 + 1/8} = \frac{8}{25}$.
+    8. So the answer is **D**.
+- id: q034
+  lesson: 3
+  level: basic
+  type: multi
+  q: Let $U_a|y\rangle = |ay \bmod N\rangle$ for $y < N$ and $U_a|y\rangle = |y\rangle$ for $y \ge N$, with $\gcd(a, N) = 1$ and $r$ the order of $a$. Which statements are true? Select all that apply.
+  options:
+  - $U_a$ is unitary.
+  - $U_a$ is Hermitian.
+  - $U_a^r = I$.
+  - $U_a$ is diagonal in the computational basis.
+  - $U_a$ is a permutation matrix.
+  answer:
+  - A
+  - C
+  - E
+  solution: |
+    1. Because $a$ is invertible modulo $N$, $y \mapsto ay \bmod N$ is a bijection of $\{0, \dots, N-1\}$, and the other basis states are fixed. So $U_a$ is a permutation matrix (E), and every permutation matrix is unitary (A).
+    2. C: $U_a^r|y\rangle = |a^ry \bmod N\rangle = |y\rangle$ for $y < N$, and the other states never move, so $U_a^r = I$. (NumPy confirms $U_7^4 = I$ for $N = 15$.)
+    3. B is false in general: Hermitian would mean $U_a = U_a^\dagger = U_a^{-1} = U_{a^{-1}}$, which needs $a^2 \equiv 1$. For $a = 7$, $N = 15$, $U_7$ is not symmetric.
+    4. D is false: $U_a$ moves basis states ($|1\rangle \mapsto |a\rangle$); its eigenstates are the superpositions $|u_s\rangle$, not basis states.
+    5. So the answer is **A, C and E**.
+- id: q035
+  lesson: 3
+  level: intermediate
+  type: single
+  q: For $N = 21$, $a = 2$ and $t = 10$, a run returns $m = 683$. The continued fraction of $683/1024$ has convergents $0, 1, \frac23, \frac{683}{1024}$. What should you do next?
+  options:
+  - Take $r = 3$, the last denominator below $N$, and compute $\gcd(2^{3/2} \pm 1, 21)$.
+  - Check $2^3 \bmod 21 = 8 \ne 1$, so 3 is only a divisor of $r$; try multiples, find $2^6 \equiv 1$, so $r = 6$.
+  - Take $r = 1024$.
+  - Discard the run, because $683/1024$ is not exactly a fraction with denominator below 21.
+  answer: B
+  solution: |
+    1. The last convergent with denominator below 21 is $\frac23$, so the candidate is $r' = 3$.
+    2. Always verify: $2^3 = 8 \not\equiv 1 \pmod{21}$. So 3 is not the order. This happens when $\gcd(s, r) > 1$: here $683/1024 \approx 0.667 = \frac46$, so $s = 4$ and $r = 6$ share the factor 2.
+    3. Try small multiples of $r'$: $2^6 = 64 = 3\cdot21 + 1 \equiv 1$. So $r = 6$.
+    4. Then $2^3 = 8 \not\equiv -1$, so $\gcd(7, 21) = 7$ and $\gcd(9, 21) = 3$ factor 21.
+    5. A skips the check, which is the lesson's common mistake 2; with an odd candidate you cannot even form $a^{r/2}$.
+    6. C confuses the size of the counting register, $2^t$, with the order.
+    7. D: outcomes are only exact when $r$ divides $2^t$. Legendre's criterion guarantees that the nearest outcome's convergents contain $s/r$ in lowest terms, so the run is useful.
+    8. So the answer is **B**.
+- id: q036
+  lesson: 3
+  level: intermediate
+  type: single
+  q: Factor $N = 15$ with $a = 11$. What is the order, and what does the gcd step give?
+  options:
+  - $r = 4$; factors 3 and 5
+  - $r = 2$; no factors, because $11 \equiv -1 \pmod{15}$
+  - $r = 2$; factors 5 and 3, from $\gcd(10, 15)$ and $\gcd(12, 15)$
+  - $r = 2$; factors 11 and 15
+  answer: C
+  solution: |
+    1. $11^2 = 121 = 8\cdot15 + 1 \equiv 1$, and $11 \not\equiv 1$, so $r = 2$. (Phase estimation with $t = 8$ would return $m = 0$ or $m = 128$, each with probability $\frac12$; $128/256 = \frac12$ reveals $r = 2$.)
+    2. $r$ is even and $a^{r/2} = 11$. Since $-1 \equiv 14 \pmod{15}$, $11 \not\equiv -1$.
+    3. $\gcd(11 - 1, 15) = \gcd(10, 15) = 5$ and $\gcd(11 + 1, 15) = \gcd(12, 15) = 3$.
+    4. A has the wrong order: $11^2$ is already 1.
+    5. B confuses $11$ with $-1$; modulo 15, $-1$ is $14$.
+    6. D lists $a$ and $N$, not the gcds; neither is a non-trivial factor.
+    7. So the answer is **C**.
+- id: q037
+  lesson: 3
+  level: intermediate
+  type: multi
+  q: Which statements about the eigenstates $|u_s\rangle = \frac{1}{\sqrt r}\sum_{k=0}^{r-1}e^{-2\pi isk/r}|a^k \bmod N\rangle$ of $U_a$ are true? Select all that apply.
+  options:
+  - $U_a|u_s\rangle = e^{2\pi is/r}|u_s\rangle$
+  - $\frac{1}{\sqrt r}\sum_{s=0}^{r-1}|u_s\rangle = |1\rangle$
+  - You can prepare $|u_1\rangle$ directly, without knowing $r$.
+  - Phase estimation on the input $|1\rangle$ returns an estimate of $s/r$ for a uniformly random $s \in \{0, \dots, r-1\}$.
+  - $U_a^{2^j} = U_{a^{2^j} \bmod N}$, so each controlled power is a single modular multiplication.
+  answer:
+  - A
+  - B
+  - D
+  - E
+  solution: |
+    1. A: $U_a$ shifts $|a^k\rangle \to |a^{k+1}\rangle$; re-indexing the sum (and using $a^r \equiv 1$ to wrap round) pulls out $e^{2\pi is/r}$. True.
+    2. B: $\frac1r\sum_k\big(\sum_se^{-2\pi isk/r}\big)|a^k\rangle$; the inner sum is $r$ for $k = 0$ and 0 otherwise, leaving $|a^0\rangle = |1\rangle$. True.
+    3. D: since $|1\rangle$ is an equal superposition of the $r$ eigenstates, phase estimation samples $s/r$ with probability $1/r$ each. True.
+    4. E: $U_a^{2^j}|y\rangle = |a^{2^j}y\rangle$, and $a^{2^j} \bmod N$ is precomputed classically by repeated squaring. True.
+    5. C is false: writing $|u_1\rangle$ down needs the orbit length $r$ and phases that depend on $r$, which is exactly the unknown. That is why the algorithm uses $|1\rangle$.
+    6. So the answer is **A, B, D and E**.
+- id: q038
+  lesson: 3
+  level: intermediate
+  type: multi
+  q: For $N = 15$ and $a = 7$, the controlled powers multiply by $c_j = 7^{2^j} \bmod 15$. Which statements are true? Select all that apply.
+  options:
+  - $c_1 = 4$
+  - $c_2 = 1$
+  - For $j \ge 2$ the controlled-$U_{c_j}$ gates are identities and can be dropped.
+  - $c_3 = 13$
+  - Each $c_j$ should be produced inside the circuit by $2^j$ repeated multiplications by 7.
+  answer:
+  - A
+  - B
+  - C
+  solution: |
+    1. Repeated squaring: $c_0 = 7$, $c_1 = 7^2 = 49 \equiv 4$, $c_2 = 4^2 = 16 \equiv 1$, $c_3 = 1^2 = 1$.
+    2. A and B are therefore true.
+    3. C: $U_1$ is the identity, so its controlled version does nothing and can be omitted. (This is consistent with $r = 4$: $7^{2^j}$ for $2^j \ge 4$ is a power of $7^4 \equiv 1$.)
+    4. D is false: $13 = 7^3 \bmod 15$, the result of using $j$ instead of $2^j$ as the exponent.
+    5. E is false and is the lesson's common mistake 4: the numbers are precomputed classically, so each controlled power costs one modular multiplication.
+    6. So the answer is **A, B and C**.
+- id: q039
+  lesson: 3
+  level: intermediate
+  type: single
+  q: $N = 105 = 3\cdot5\cdot7$ is odd with $m = 3$ distinct prime factors. What lower bound does the lesson's theorem give on the probability that a random $a$ coprime to $N$ has an even order with $a^{r/2} \not\equiv -1 \pmod N$?
+  options:
+  - $\frac12$
+  - $\frac34$
+  - $\frac78$
+  - $\frac18$
+  answer: B
+  solution: |
+    1. The theorem states $P \ge 1 - 2^{1-m}$ for odd $N$ with $m \ge 2$ distinct prime factors.
+    2. With $m = 3$: $1 - 2^{-2} = \frac34$.
+    3. The reason: the bad cases need all the 2-adic orders $d_i$ to match, and each of the other $m - 1 = 2$ primes matches with probability at most $\frac12$.
+    4. A ($\frac12$) is the bound for $m = 2$, the weakest case, which the theorem quotes as the floor.
+    5. C ($\frac78 = 1 - 2^{-m}$) uses the exponent $-m$ instead of $1 - m$.
+    6. D ($\frac18 = 2^{-m}$) is a failure probability of the wrong size, not a success probability.
+    7. So the answer is **B**.
+- id: q040
+  lesson: 3
+  level: advanced
+  type: single
+  q: For $N = 15$, consider all 8 values $a \in [1, 15)$ coprime to 15. For what fraction of them does the reduction succeed, that is, the order $r$ is even and $a^{r/2} \not\equiv -1 \pmod{15}$?
+  options:
+  - $\frac12$
+  - $\frac58$
+  - $\frac34$
+  - $1$
+  answer: C
+  solution: |
+    1. The coprime values are $1, 2, 4, 7, 8, 11, 13, 14$. Compute each order and $a^{r/2}$ (recall $-1 \equiv 14$):
+    2. $a = 1$: $r = 1$, odd. Fails.
+    3. $a = 2$: $r = 4$, $2^2 = 4$. Succeeds. $a = 7$: $r = 4$, $49 \equiv 4$. Succeeds. $a = 8$: $r = 4$, $64 \equiv 4$. Succeeds. $a = 13$: $r = 4$, $169 \equiv 4$. Succeeds.
+    4. $a = 4$: $r = 2$, $4^1 = 4$. Succeeds. $a = 11$: $r = 2$, $11$. Succeeds.
+    5. $a = 14$: $r = 2$, $14^1 = 14 \equiv -1$. Fails.
+    6. That is $6/8 = \frac34$ (a short Python loop confirms it), comfortably above the theorem's bound $1 - 2^{1-2} = \frac12$.
+    7. A is the theorem's guaranteed bound, not the actual fraction.
+    8. B miscounts, typically by also rejecting one of the $r = 2$ cases such as $a = 4$ or $a = 11$.
+    9. D forgets the two failures: $a = 1$ (odd order) and $a = 14 \equiv -1$.
+    10. So the answer is **C**.
+- id: q041
+  lesson: 3
+  level: advanced
+  type: multi
+  q: For $N = 21$, $a = 2$ (order $r = 6$) and $t = 10$, the outcomes below are among the most likely. For which of them does `Fraction(m, 1024).limit_denominator(20)` have denominator exactly 6, so that one run gives $r$ directly? Select all that apply.
+  options:
+  - $m = 171$
+  - $m = 341$
+  - $m = 512$
+  - $m = 853$
+  - $m = 0$
+  answer:
+  - A
+  - D
+  solution: |
+    1. The peaks sit near $s\cdot1024/6$ for $s = 0, \dots, 5$: about $0, 170.7, 341.3, 512, 682.7, 853.3$.
+    2. A: $171/1024 \approx 0.1670$, closest fraction with denominator below 21 is $\frac16$ ($s = 1$). Denominator 6.
+    3. D: $853/1024 \approx 0.8330$ gives $\frac56$ ($s = 5$). Denominator 6.
+    4. B: $341/1024 \approx 0.3330$ gives $\frac13$. Here $s = 2$ shares the factor 2 with $r = 6$, so only the divisor 3 appears.
+    5. C: $512/1024 = \frac12$ exactly ($s = 3$ shares the factor 3 with 6), giving the divisor 2.
+    6. E: $m = 0$ is $s = 0$, which carries no information.
+    7. Only $s$ coprime to 6 ($s = 1, 5$) reveal $r$ directly. Summing the exact distribution over all such outcomes gives about $0.32$ per run, which is why the lesson verifies candidates and combines runs with the lcm trick. Running `limit_denominator(20)` on the five values reproduces the fractions above.
+    8. So the answer is **A and D**.
+- id: q042
+  lesson: 3
+  level: advanced
+  type: single
+  q: Suppose you skip the classical prime-power check and run Shor's reduction on $N = 9 = 3^2$. For which $a$ coprime to 9 does the gcd step produce a non-trivial factor?
+  options:
+  - None of them
+  - Every $a$ whose order is even
+  - Only $a = 2$
+  - Only $a = 8$
+  answer: A
+  solution: |
+    1. The values coprime to 9 are $1, 2, 4, 5, 7, 8$, with orders $1, 6, 3, 6, 3, 2$.
+    2. Odd orders ($a = 1, 4, 7$) fail at once.
+    3. Even orders: $a = 2$: $2^3 = 8 \equiv -1$. $a = 5$: $5^3 = 125 = 13\cdot9 + 8 \equiv -1$. $a = 8$: $8^1 = 8 \equiv -1$. All three hit the bad case $a^{r/2} \equiv -1$.
+    4. The reason: $\mathbb{Z}_9^*$ is cyclic, so it has exactly one element of order 2, namely $-1$. Since $a^{r/2}$ always has order 2, it is always $-1$. The reduction needs at least two distinct prime factors, which is why the algorithm checks for prime powers classically first.
+    5. B, C and D all claim a success, but each even-order case gives $a^{r/2} \equiv -1$, so $\gcd(a^{r/2} + 1, 9) = 9$ and $\gcd(a^{r/2} - 1, 9) = \gcd(7, 9) = 1$: trivial.
+    6. So the answer is **A**.
+- id: q043
+  lesson: 4
+  level: basic
+  type: single
+  q: What is $e^{-i\frac{\pi}{4}X}|0\rangle$?
+  options:
+  - $\frac{1}{\sqrt2}\big(|0\rangle + i|1\rangle\big)$
+  - $\frac{1}{\sqrt2}\big(|0\rangle + |1\rangle\big)$
+  - $e^{-i\pi/4}|1\rangle$
+  - $\frac{1}{\sqrt2}\big(|0\rangle - i|1\rangle\big)$
+  answer: D
+  solution: |
+    1. Because $X^2 = I$, $e^{-i\theta X} = \cos\theta\,I - i\sin\theta\,X$.
+    2. With $\theta = \pi/4$: $\frac{1}{\sqrt2}(I - iX)$.
+    3. Acting on $|0\rangle$: $\frac{1}{\sqrt2}(|0\rangle - iX|0\rangle) = \frac{1}{\sqrt2}(|0\rangle - i|1\rangle)$, which `expm` in SciPy confirms.
+    4. B drops the factor $-i$ in front of $\sin\theta$: that would be a real rotation such as $R_y$, not an $X$ exponential.
+    5. C treats the exponential as $e^{-i\theta}X$, a mistake the lesson's quick check also warns about.
+    6. A has the wrong sign of the exponent, giving $e^{+i\pi X/4}|0\rangle$.
+    7. So the answer is **D**.
+- id: q044
+  lesson: 4
+  level: basic
+  type: multi
+  q: Which circuits implement $e^{-i\theta Z_0Z_1}$ exactly? Here $R_z(\phi) = \mathrm{diag}(e^{-i\phi/2}, e^{i\phi/2})$. Select all that apply.
+  options:
+  - CNOT from qubit 0 to 1, then $R_z(2\theta)$ on qubit 1, then CNOT from qubit 0 to 1
+  - CNOT from qubit 1 to 0, then $R_z(2\theta)$ on qubit 0, then CNOT from qubit 1 to 0
+  - CNOT from qubit 0 to 1, then $R_z(\theta)$ on qubit 1, then CNOT from qubit 0 to 1
+  - $H$ on both qubits, then the circuit of the first option, then $H$ on both qubits
+  answer:
+  - A
+  - B
+  solution: |
+    1. $e^{-i\theta Z_0Z_1}$ multiplies $|x_0x_1\rangle$ by $e^{-i\theta(-1)^{x_0\oplus x_1}}$. Any circuit that writes the parity onto one qubit, applies $\mathrm{diag}(e^{-i\theta}, e^{i\theta}) = R_z(2\theta)$ there, and uncomputes the parity does this.
+    2. A is the lesson's worked example. True.
+    3. B does the same with the roles of the qubits swapped: CNOT $1\to0$ puts the parity on qubit 0. The parity is symmetric, so it works too. True.
+    4. C uses $R_z(\theta) = \mathrm{diag}(e^{-i\theta/2}, e^{i\theta/2})$, which implements $e^{-i\theta Z_0Z_1/2}$: half the intended angle (the off-by-two mistake).
+    5. D conjugates by $H\otimes H$, and $HZH = X$, so it implements $e^{-i\theta X_0X_1}$ instead.
+    6. All four were compared with `expm` for $\theta = 0.37$: A and B match, C and D do not.
+    7. So the answer is **A and B**.
+- id: q045
+  lesson: 4
+  level: basic
+  type: single
+  q: How many CNOTs does the ladder construction use for $e^{-i\theta P}$ with $P = X_0Z_1Y_2Z_3X_4$?
+  options:
+  - $5$
+  - $10$
+  - $8$
+  - $4$
+  answer: C
+  solution: |
+    1. The string acts non-trivially on all five qubits, so its weight is $k = 5$.
+    2. The ladder uses $k - 1 = 4$ CNOTs to compute the parity into the last qubit and another 4 to uncompute it: $2(k - 1) = 8$.
+    3. The basis changes ($H$ for each $X$, $HS^\dagger$ for each $Y$) and the $R_z$ are single-qubit gates and add no CNOTs.
+    4. A ($5$) counts one CNOT per qubit.
+    5. B ($10 = 2k$) adds one CNOT too many on each side.
+    6. D ($4$) counts only the computing half of the ladder and forgets to uncompute the parity.
+    7. So the answer is **C**.
+- id: q046
+  lesson: 4
+  level: basic
+  type: multi
+  q: Which pairs of Pauli strings commute? Select all that apply.
+  options:
+  - $XX$ and $YY$
+  - $XZ$ and $ZX$
+  - $XIZ$ and $ZIZ$
+  - $XYZ$ and $XYZ$
+  - $ZXZ$ and $XZX$
+  answer:
+  - A
+  - B
+  - D
+  solution: |
+    1. Rule: two Pauli strings commute exactly when the number of positions where both are non-identity and **different** is even.
+    2. A: positions 0 and 1 have $X$ vs $Y$: two anticommuting positions, even, so they commute.
+    3. B: $X$ vs $Z$ and $Z$ vs $X$: two positions, so they commute.
+    4. C: position 0 has $X$ vs $Z$ (anticommute); position 2 has $Z$ vs $Z$ (commute). One position, odd: they anticommute.
+    5. D: every string commutes with itself (zero differing positions).
+    6. E: all three positions differ ($Z$/$X$, $X$/$Z$, $Z$/$X$): three, odd, so they anticommute.
+    7. A direct check with Kronecker products in NumPy agrees.
+    8. So the answer is **A, B and D**.
+- id: q047
+  lesson: 4
+  level: basic
+  type: single
+  q: A one-qubit Hamiltonian is $H = \begin{pmatrix}1 & 2-i\\ 2+i & -1\end{pmatrix}$. What is its Pauli expansion $c_II + c_XX + c_YY + c_ZZ$?
+  options:
+  - $2X + Y - Z$
+  - $2X - Y + Z$
+  - $I + 2X + Y$
+  - $2X + Y + Z$
+  answer: D
+  solution: |
+    1. Use $c_P = \mathrm{tr}(PH)/2$.
+    2. $c_I = \mathrm{tr}(H)/2 = (1 - 1)/2 = 0$.
+    3. $c_X = (H_{01} + H_{10})/2 = ((2 - i) + (2 + i))/2 = 2$.
+    4. $c_Y = \mathrm{tr}(YH)/2 = \big((-i)(2+i) + i(2-i)\big)/2 = \big((1 - 2i) + (1 + 2i)\big)/2 = 1$.
+    5. $c_Z = (H_{00} - H_{11})/2 = (1 + 1)/2 = 1$.
+    6. Check: $2X + Y + Z = \begin{pmatrix}1 & 2 - i\\ 2 + i & -1\end{pmatrix}$, since the $(0,1)$ entry is $c_X - ic_Y$.
+    7. B gets the sign of $c_Y$ wrong, which happens if you read $H_{01} = c_X + ic_Y$.
+    8. C mistakes the trace for $c_I$ and drops $Z$; the trace here is 0.
+    9. A flips the sign of $c_Z$ by computing $H_{11} - H_{00}$.
+    10. So the answer is **D**.
+- id: q048
+  lesson: 4
+  level: basic
+  type: multi
+  q: Consider the transverse-field Ising chain $H = -J\sum_iZ_iZ_{i+1} - h\sum_iX_i$, split into $A$ (all $ZZ$ terms) and $B$ (all $X$ terms). Which statements are true? Select all that apply.
+  options:
+  - The total second-order Trotter error also falls like $1/r$.
+  - All the $ZZ$ terms commute with each other.
+  - All the $X$ terms commute with each other.
+  - $Z_iZ_{i+1}$ commutes with $X_i$.
+  - The total first-order Trotter error falls like $1/r$ in the number of steps $r$.
+  answer:
+  - B
+  - C
+  - E
+  solution: |
+    1. B: two $ZZ$ terms have only $Z$ or $I$ in each position, so they never differ non-trivially. True; hence $e^{-iA\Delta}$ is an exact product of $ZZ$ exponentials.
+    2. C: $X$ terms on different qubits commute. True.
+    3. D is false: $Z_iZ_{i+1}$ and $X_i$ differ only at position $i$ ($Z$ vs $X$), an odd count, so they anticommute. That is why Trotterisation is needed at all.
+    4. E: the first-order bound $\frac{t^2}{2r}\|[A,B]\|$ falls like $1/r$, and the lesson's table shows the error halving per doubling of $r$. True.
+    5. A is false: second order has total error $O(t^3/r^2)$, quartering per doubling.
+    6. So the answer is **B, C and E**.
+- id: q049
+  lesson: 4
+  level: intermediate
+  type: single
+  q: $H = 0.5X + 2Z$ is split as $A = 0.5X$, $B = 2Z$ and simulated for $t = 1$ with first-order Trotter. Using $\epsilon_1 \le \frac{t^2}{2r}\|[A,B]\|$, how many steps guarantee $\epsilon_1 \le 0.05$?
+  options:
+  - $10$
+  - $400$
+  - $40$
+  - $20$
+  answer: D
+  solution: |
+    1. $[X, Z] = XZ - ZX = -2iY$, so $[A, B] = 0.5\cdot2\cdot(-2iY) = -2iY$, with operator norm $\|[A,B]\| = 2$ (NumPy agrees).
+    2. Require $\frac{1^2}{2r}\cdot2 \le 0.05$, that is $\frac1r \le 0.05$, so $r = 20$.
+    3. The measured error at $r = 20$ is about $0.021$, comfortably inside the bound.
+    4. A ($10$) uses $\|[X,Z]\| = 1$, forgetting that $[X, Z] = -2iY$ has norm 2.
+    5. C ($40$) drops the factor $\frac12$ from the bound.
+    6. B ($400$) treats the requirement as $\epsilon^2$ instead of $\epsilon$.
+    7. So the answer is **D**.
+- id: q050
+  lesson: 4
+  level: intermediate
+  type: single
+  q: To exponentiate a Pauli string with a $Y$ on qubit 0, the circuit changes basis on that qubit, runs the CNOT ladder and $R_z$, then changes back. Which gate acts on qubit 0 just **before** the ladder?
+  options:
+  - $(SH)^\dagger = HS^\dagger$, that is, $S^\dagger$ first and then $H$
+  - $SH$, that is, $H$ first and then $S$
+  - $H$ alone
+  - $HS$, that is, $S$ first and then $H$
+  answer: A
+  solution: |
+    1. You need a basis change $B$ with $BZB^\dagger = Y$. The lesson uses $B = SH$: $SHZHS^\dagger = SXS^\dagger = Y$.
+    2. Then $e^{-i\theta Y\cdots} = B\,e^{-i\theta Z\cdots}B^\dagger$, and in time order $B^\dagger$ acts **first**: $B^\dagger = (SH)^\dagger = H^\dagger S^\dagger = HS^\dagger$, meaning $S^\dagger$ is applied, then $H$.
+    3. Check: the effective string is $(HS^\dagger)^\dagger Z(HS^\dagger) = SHZHS^\dagger = Y$. NumPy confirms this.
+    4. B applies $SH$ before the ladder. The effective string is $(SH)^\dagger Z(SH) = HS^\dagger ZSH = HZH = X$: it exponentiates $X$, not $Y$.
+    5. C gives $HZH = X$ as well: the right change for an $X$ factor, not a $Y$.
+    6. D uses $S$ instead of $S^\dagger$: the effective string is $S^\dagger HZHS = S^\dagger XS = -Y$, so the rotation runs backwards. The lesson lists this as a common mistake.
+    7. So the answer is **A**.
+- id: q051
+  lesson: 4
+  level: intermediate
+  type: multi
+  q: $S_2(\Delta) = e^{-iA\Delta/2}e^{-iB\Delta}e^{-iA\Delta/2}$ is the second-order (symmetric) Trotter step. Which statements are true? Select all that apply.
+  options:
+  - $S_2(\Delta)S_2(-\Delta) = I$
+  - After $r$ steps for total time $t$, the error is $O(t^3/r^2)$.
+  - $S_2$ needs twice as many exponentials per step as first order, because the half-steps of consecutive steps cannot be merged.
+  - Suzuki's fourth-order formula has total error $O(t^5/r^4)$.
+  - If $[A, B] = 0$, Trotterisation is exact for every $r$.
+  answer:
+  - A
+  - B
+  - D
+  - E
+  solution: |
+    1. A: $S_2(-\Delta) = e^{iA\Delta/2}e^{iB\Delta}e^{iA\Delta/2}$, and multiplying, the factors cancel from the middle outwards. True; this time symmetry kills the even-order error terms.
+    2. B: the one-step error is $O(\Delta^3)$, and $r$ steps of size $t/r$ give $O(t^3/r^2)$. True.
+    3. D: order-$2k$ Suzuki formulas have error $O(t^{2k+1}/r^{2k})$; with $k = 2$ that is $O(t^5/r^4)$. True.
+    4. E: commuting terms give $e^{-i(A+B)t} = e^{-iAt}e^{-iBt}$ exactly. True.
+    5. C is false: the last $e^{-iA\Delta/2}$ of one step and the first of the next merge into one $e^{-iA\Delta}$, so $S_2$ costs almost nothing extra over first order.
+    6. So the answer is **A, B, D and E**.
+- id: q052
+  lesson: 4
+  level: intermediate
+  type: single
+  q: What does this code print?
+  code: |
+    import numpy as np
+    from scipy.linalg import expm
+
+    X = np.array([[0, 1], [1, 0]])
+    Z = np.diag([1.0, -1.0])
+    exact = expm(-1j * (X + Z) * 1.0)
+    for r in (10, 20):
+        d = 1.0 / r
+        S = np.linalg.matrix_power(expm(-1j * X * d) @ expm(-1j * Z * d), r)
+        print(r, round(np.linalg.norm(S - exact, 2), 4))
+  lang: python
+  options:
+  - '`10 0.07` and then `20 0.0349`'
+  - '`10 0.07` and then `20 0.0175`'
+  - '`10 0.1` and then `20 0.05`'
+  - '`10 0.07` and then `20 0.07`'
+  answer: A
+  solution: |
+    1. The code compares $r$ first-order Trotter steps for $H = X + Z$, $t = 1$, with the exact `expm`, in operator norm.
+    2. First-order error falls like $1/r$, so doubling $r$ from 10 to 20 should roughly halve it.
+    3. Running the code prints `10 0.07` (the rounded value $0.0700$ prints as `0.07`) and `20 0.0349`: the error halves.
+    4. B shows the error quartering, which is second-order behaviour.
+    5. C is the rigorous bound $\frac{t^2}{2r}\|[X,Z]\| = \frac{2}{2r} = \frac1r$, not the actual error. The bound is about $1.4$ times the true value here.
+    6. D would mean no convergence at all.
+    7. So the answer is **A**.
+- id: q053
+  lesson: 4
+  level: intermediate
+  type: single
+  q: A first-order Trotter circuit for the open 8-spin transverse-field Ising chain uses the ladder construction for each $Z_iZ_{i+1}$ term and single-qubit $R_x$ gates for the field. How many CNOTs do $r = 50$ steps use?
+  options:
+  - $350$
+  - $700$
+  - $800$
+  - $1400$
+  answer: B
+  solution: |
+    1. An open chain of $n = 8$ spins has $n - 1 = 7$ bonds, so 7 $ZZ$ terms per step.
+    2. Each $e^{-i\theta Z_iZ_{i+1}}$ is a weight-2 string: $2(2 - 1) = 2$ CNOTs.
+    3. The field terms are single-qubit $R_x$ rotations: no CNOTs.
+    4. Per step: $7\times2 = 14$ CNOTs. For 50 steps: $700$.
+    5. A ($350$) uses one CNOT per $ZZ$ term, forgetting to uncompute the parity.
+    6. C ($800$) counts 8 bonds, as if the chain were periodic.
+    7. D ($1400$) uses four CNOTs per $ZZ$ term.
+    8. So the answer is **B**.
+- id: q054
+  lesson: 4
+  level: advanced
+  type: multi
+  q: For which two- or three-qubit Hamiltonians does first-order Trotterisation, splitting $H$ into its individual Pauli terms, have **zero** error for every number of steps? Select all that apply.
+  options:
+  - $X_0X_1 + Y_0Y_1 + Z_0Z_1$
+  - $Z_0Z_1 + X_0X_1$
+  - $Z_0 + X_0$
+  - $Z_0Z_1 + X_1$
+  - $X_0X_1X_2 + Z_0Z_1Z_2$
+  answer:
+  - A
+  - B
+  solution: |
+    1. The product of exponentials equals $e^{-iHt}$ for every $r$ exactly when all the terms commute; if two terms anticommute, the leading error $\frac{\Delta^2}{2}[A,B]$ is non-zero.
+    2. A: each pair ($XX$/$YY$, $XX$/$ZZ$, $YY$/$ZZ$) differs in two positions: even, so all commute. Zero error. (This is why the lesson's Heisenberg bond gate is exact.)
+    3. B: $ZZ$ and $XX$ differ in two positions: commute. Zero error.
+    4. C: $Z$ and $X$ on the same qubit anticommute.
+    5. D: $Z_0Z_1$ and $X_1$ differ only at position 1: anticommute.
+    6. E: the strings differ in all three positions, an odd number, so they anticommute even though each is "all $X$" or "all $Z$".
+    7. Checking all pairs with NumPy commutators confirms A and B only.
+    8. So the answer is **A and B**.
+- id: q055
+  lesson: 4
+  level: advanced
+  type: single
+  q: A second-order Trotter simulation has a measured error of $0.012$ at $r = 32$ steps, and you have checked that its error quarters with each doubling of $r$. Roughly how many steps bring the error down to $0.001$?
+  options:
+  - $111$
+  - $384$
+  - $64$
+  - $73$
+  answer: A
+  solution: |
+    1. Quartering per doubling means error $\approx C/r^2$, so $\epsilon(r) = 0.012\,(32/r)^2$.
+    2. Set $0.012\,(32/r)^2 = 0.001$: $(32/r)^2 = 1/12$, so $r = 32\sqrt{12} \approx 110.9$, about 111 steps.
+    3. B ($384 = 32\times12$) assumes first-order $1/r$ scaling.
+    4. C ($64$) is one doubling, which only reaches $0.003$.
+    5. D ($73 \approx 32\times12^{1/3}$) assumes $1/r^3$ scaling.
+    6. So the answer is **A**.
+- id: q056
+  lesson: 4
+  level: advanced
+  type: single
+  q: An unknown product formula has measured errors $3.2\times10^{-3}$ at $r = 10$ and $2.0\times10^{-4}$ at $r = 20$, for the same total time. If its total error behaves like $C/r^p$, what is $p$, and what error do you predict at $r = 40$?
+  options:
+  - $p = 4$; about $1.25\times10^{-5}$
+  - $p = 2$; about $5\times10^{-5}$
+  - $p = 4$; about $1.0\times10^{-4}$
+  - $p = 3$; about $2.5\times10^{-5}$
+  answer: A
+  solution: |
+    1. The ratio is $3.2\times10^{-3}/2.0\times10^{-4} = 16 = 2^p$, so $p = 4$: a fourth-order formula (such as Suzuki's, with error $O(t^5/r^4)$).
+    2. Doubling again divides by 16: $2.0\times10^{-4}/16 = 1.25\times10^{-5}$.
+    3. B assumes second order; a factor 16 from one doubling is too much for $p = 2$.
+    4. C has the right order but divides by 2 instead of $2^4$ for the next doubling.
+    5. D assumes $p = 3$ (factor 8 per doubling) and also gets the prediction wrong for that order ($2\times10^{-4}/8 = 2.5\times10^{-5}$ only matches $p = 3$, which the data rule out).
+    6. So the answer is **A**.
+- id: q057
+  lesson: 5
+  level: basic
+  type: multi
+  q: For the lesson's hydrogen Hamiltonian, the exact ground-state energy (including nuclear repulsion) is $-1.13731$ Ha and the highest eigenvalue is $+0.495$ Ha. Which values could be the **exact** (noiseless, infinite-shot) energy $\langle\psi|H|\psi\rangle + E_{\text{nuc}}$ of some normalised state? Select all that apply.
+  options:
+  - $-1.10$ Ha
+  - $-1.13731$ Ha
+  - $-1.14$ Ha
+  - $-1.20$ Ha
+  - $-0.50$ Ha
+  answer:
+  - A
+  - B
+  - E
+  solution: |
+    1. Expanding in the eigenbasis, $\langle\psi|H|\psi\rangle = \sum_j|c_j|^2E_j$ is a weighted average of eigenvalues, so it always lies between the smallest and largest eigenvalue: here between $-1.13731$ and $+0.495$.
+    2. Every value in that interval is reachable, for example by a superposition of the ground state and the highest eigenstate with suitable weights.
+    3. A ($-1.10$) and E ($-0.50$) lie inside the interval: possible.
+    4. B is the ground-state energy itself, reached by the ground state (equality case of the variational principle): possible.
+    5. C ($-1.14$) and D ($-1.20$) lie below $E_0$, which the variational principle forbids. An exact expectation that low means a bug, such as a missing constant term.
+    6. So the answer is **A, B and E**.
+- id: q058
+  lesson: 5
+  level: basic
+  type: single
+  q: A parameter $\theta$ enters a circuit through one $R_y(\theta)$ gate. You measure $E(\theta + \pi/2) = 0.3$ and $E(\theta - \pi/2) = -0.5$. What is $\partial E/\partial\theta$?
+  options:
+  - $-0.1$
+  - $0.8$
+  - $-0.4$
+  - $0.4$
+  answer: D
+  solution: |
+    1. $R_y(\theta) = e^{-i\theta Y/2}$, so the parameter-shift rule applies: $\partial_\theta E = \frac12\big[E(\theta + \frac\pi2) - E(\theta - \frac\pi2)\big]$.
+    2. $\frac12[0.3 - (-0.5)] = \frac12(0.8) = 0.4$.
+    3. B ($0.8$) forgets the factor $\frac12$.
+    4. C ($-0.4$) subtracts in the wrong order.
+    5. A ($-0.1$) averages the two energies, $\frac12(0.3 + (-0.5))$, instead of taking their difference.
+    6. So the answer is **D**.
+- id: q059
+  lesson: 5
+  level: basic
+  type: multi
+  q: Which of these Pauli strings can be estimated from the **same shots** as $ZZI$, that is, are qubit-wise commuting with it? Select all that apply.
+  options:
+  - $YII$
+  - $ZIZ$
+  - $IZI$
+  - $XZI$
+  - $ZZZ$
+  answer:
+  - B
+  - C
+  - E
+  solution: |
+    1. Two strings share a measurement basis when, on every qubit, they have the same Pauli or at least one has $I$.
+    2. B: qubits $(Z, Z)$, $(Z, I)$, $(I, Z)$. Compatible: all read from a $Z$-basis measurement.
+    3. C: $(Z, I)$, $(Z, Z)$, $(I, I)$. Compatible.
+    4. E: $(Z, Z)$, $(Z, Z)$, $(I, Z)$. Compatible.
+    5. D: qubit 0 has $Z$ in one string and $X$ in the other: different bases.
+    6. A: qubit 0 has $Z$ vs $Y$: different bases.
+    7. So the answer is **B, C and E**.
+- id: q060
+  lesson: 5
+  level: basic
+  type: single
+  q: In the lesson's two-qubit H₂ model, $H = g_0II + g_1IZ + g_2ZI + g_3ZZ + g_4XX$ with $g_0 = -1.052373$, $g_1 = 0.397937$, $g_2 = -0.397937$, $g_3 = -0.011280$, $g_4 = 0.180931$, and nuclear repulsion $0.719969$ Ha. What total energy does the Hartree-Fock state $|01\rangle$ have?
+  options:
+  - $-1.836968$ Ha
+  - $-1.137306$ Ha
+  - $-1.116999$ Ha
+  - $-1.052373$ Ha
+  answer: C
+  solution: |
+    1. In $|01\rangle$, qubit 0 is $|0\rangle$ and qubit 1 is $|1\rangle$. So $\langle II\rangle = 1$, $\langle IZ\rangle = -1$ ($Z$ on qubit 1), $\langle ZI\rangle = +1$, $\langle ZZ\rangle = (+1)(-1) = -1$, and $\langle XX\rangle = 0$ (it flips both bits, giving an orthogonal state).
+    2. Electronic energy: $g_0 - g_1 + g_2 - g_3 = -1.052373 - 0.397937 - 0.397937 + 0.011280 = -1.836968$ Ha (to six decimals).
+    3. Adding $0.719969$: $-1.116999$ Ha. The lesson's code prints the same Hartree-Fock value.
+    4. B is the exact (full configuration interaction) energy; Hartree-Fock lies about $20$ mHa above it, the correlation energy that one rotation recovers.
+    5. A forgets the nuclear repulsion.
+    6. D keeps only the constant $g_0$.
+    7. So the answer is **C**.
+- id: q061
+  lesson: 5
+  level: basic
+  type: single
+  q: For MaxCut on the 4-cycle with edges $(0,1), (1,2), (2,3), (3,0)$, what is the cut value $C(x) = \sum_{(i,j)}x_i\oplus x_j$ of $x = 0110$?
+  options:
+  - $1$
+  - $2$
+  - $3$
+  - $4$
+  answer: B
+  solution: |
+    1. Read the bits: $x_0 = 0$, $x_1 = 1$, $x_2 = 1$, $x_3 = 0$.
+    2. Edge $(0,1)$: $0\oplus1 = 1$. Edge $(1,2)$: $1\oplus1 = 0$. Edge $(2,3)$: $1\oplus0 = 1$. Edge $(3,0)$: $0\oplus0 = 0$.
+    3. Total: $C = 2$.
+    4. D ($4$) is the maximum cut, reached by the alternating strings $0101$ and $1010$, not by $0110$.
+    5. A and C come from miscounting one edge, typically forgetting the wrap-around edge $(3,0)$ or counting equal ends as cut.
+    6. So the answer is **B**.
+- id: q062
+  lesson: 5
+  level: basic
+  type: multi
+  q: Which of these are real obstacles for VQE and QAOA, as described in the lesson? Select all that apply.
+  options:
+  - 'Barren plateaus: gradient variances that shrink exponentially with the number of qubits'
+  - Poor local minima in the energy landscape
+  - The number of shots needed for each energy estimate
+  - The variational principle fails for parameterised states, so the optimiser can converge below $E_0$
+  answer:
+  - A
+  - B
+  - C
+  solution: |
+    1. A: for deep random-looking ansätze the gradient variance decays exponentially in $n$, so gradients drown in shot noise. A real obstacle.
+    2. B: variational landscapes are riddled with poor local minima, so one optimiser run is not trustworthy. A real obstacle.
+    3. C: shot counts of order $(\sum_j|c_j|)^2/\epsilon^2$ per energy evaluation, times hundreds of evaluations, often dominate the cost. A real obstacle.
+    4. D is false: the variational principle holds for **every** normalised state, parameterised or not. An exact energy below $E_0$ signals a bug, not a property of the ansatz.
+    5. So the answer is **A, B and C**.
+- id: q063
+  lesson: 5
+  level: intermediate
+  type: single
+  q: A qubit Hamiltonian has $\sum_j|c_j| = 2$ (constant term excluded). Using the worst-case estimate $S \approx (\sum_j|c_j|)^2/\epsilon^2$, how many shots does one energy estimate with standard error $\epsilon = 0.01$ need?
+  options:
+  - $200$
+  - $400$
+  - $40{,}000$
+  - $4{,}000{,}000$
+  answer: C
+  solution: |
+    1. $S \approx \lambda^2/\epsilon^2 = 2^2/0.01^2 = 4/10^{-4} = 40{,}000$.
+    2. The reason for the square: the standard error of a mean of $S$ shots falls only like $1/\sqrt S$.
+    3. A ($200 = \lambda/\epsilon$) is Heisenberg-style scaling, which belongs to phase estimation, not to sampling.
+    4. B ($400 = \lambda^2/\epsilon$) forgets to square $\epsilon$.
+    5. D ($4\times10^6$) corresponds to $\epsilon = 0.001$, ten times tighter than asked.
+    6. So the answer is **C**.
+- id: q064
+  lesson: 5
+  level: intermediate
+  type: single
+  q: A one-parameter circuit has $E(\theta) = -1 + 0.6\cos\theta - 0.8\sin\theta$. What is the minimum energy over $\theta$?
+  options:
+  - $-2.4$
+  - $-2.0$
+  - $-1.8$
+  - $-1.6$
+  answer: B
+  solution: |
+    1. The minimum of $b\cos\theta + c\sin\theta$ is $-\sqrt{b^2 + c^2}$ (it is $\sqrt{b^2+c^2}\cos(\theta - \theta_0)$ for some angle $\theta_0$).
+    2. $\sqrt{0.36 + 0.64} = 1$, so $E_{\min} = -1 - 1 = -2.0$, reached where $\cos\theta = -0.6$ and $\sin\theta = 0.8$, at $\theta \approx 2.214$. A fine grid search gives the same.
+    3. A ($-2.4$) adds $-0.6$ and $-0.8$ as if both terms could reach their minima at the same $\theta$; they cannot, since $\cos\theta = -1$ and $\sin\theta = 1$ never happen together.
+    4. C ($-1.8$) minimises only the sine term.
+    5. D ($-1.6$) minimises only the cosine term.
+    6. So the answer is **B**.
+- id: q065
+  lesson: 5
+  level: intermediate
+  type: multi
+  q: For the H₂ ansatz $|\psi(\theta)\rangle = \cos\frac\theta2|01\rangle + \sin\frac\theta2|10\rangle$, which expectation values are correct? Select all that apply.
+  options:
+  - $\langle ZI\rangle = \cos\theta$
+  - $\langle XX\rangle = 0$
+  - $\langle ZZ\rangle = -1$
+  - $\langle IZ\rangle = \cos\theta$
+  - $\langle XX\rangle = \sin\theta$
+  answer:
+  - A
+  - C
+  - E
+  solution: |
+    1. Let $c = \cos\frac\theta2$, $s = \sin\frac\theta2$.
+    2. C: both $|01\rangle$ and $|10\rangle$ have opposite bits, so $ZZ = -1$ on each, and $\langle ZZ\rangle = -1$. True.
+    3. A: $Z$ on qubit 0 is $+1$ on $|01\rangle$ and $-1$ on $|10\rangle$: $\langle ZI\rangle = c^2 - s^2 = \cos\theta$. True.
+    4. E: $XX$ swaps $|01\rangle \leftrightarrow |10\rangle$, so $\langle XX\rangle = 2cs = \sin\theta$. True.
+    5. D is false: $Z$ on qubit 1 is $-1$ on $|01\rangle$ and $+1$ on $|10\rangle$, so $\langle IZ\rangle = s^2 - c^2 = -\cos\theta$.
+    6. B is false: $\langle XX\rangle$ vanishes only for the basis states ($\theta = 0$ or $\pi$); the superposition has $\sin\theta$.
+    7. At $\theta = 0.7$, NumPy gives $\langle IZ\rangle = -0.7648$, $\langle ZI\rangle = 0.7648$, $\langle ZZ\rangle = -1$, $\langle XX\rangle = 0.6442 = \sin 0.7$.
+    8. So the answer is **A, C and E**.
+- id: q066
+  lesson: 5
+  level: intermediate
+  type: single
+  q: 'QAOA with $p = 1$ runs on a graph with one edge (two vertices), using the lesson''s conventions: start in $|{+}{+}\rangle$, apply $e^{-i\gamma C}$ with $C(x) = x_0\oplus x_1$, then $e^{-i\beta X}$ (that is, $R_x(2\beta)$) on each qubit. What is $\langle C\rangle$ at $\gamma = \pi/2$, $\beta = \pi/8$?'
+  options:
+  - $0.5$
+  - $0.75$
+  - $0.854$
+  - $1$
+  answer: D
+  solution: |
+    1. Start: $\frac12(|00\rangle + |01\rangle + |10\rangle + |11\rangle)$.
+    2. Cost layer at $\gamma = \pi/2$: the cut strings $01, 10$ get $e^{-i\pi/2} = -i$. The state is $\frac{1}{\sqrt2}\big(|\Phi^+\rangle - i|\Psi^+\rangle\big)$ with $|\Phi^+\rangle = \frac{|00\rangle + |11\rangle}{\sqrt2}$, $|\Psi^+\rangle = \frac{|01\rangle + |10\rangle}{\sqrt2}$.
+    3. Mixer: $X_0$ and $X_1$ each map $|\Phi^+\rangle \leftrightarrow |\Psi^+\rangle$, so on these two states $X_0 + X_1$ acts like $2\sigma_x$, and $e^{-i\beta(X_0 + X_1)}$ acts like $e^{-2i\beta\sigma_x} = e^{-i(\pi/4)\sigma_x} = \frac{1}{\sqrt2}(I - i\sigma_x)$.
+    4. Apply it to the coefficients $(1, -i)/\sqrt2$: $\frac12\big(1 - i(-i),\ -i - i\big) = \frac12(0, -2i) = (0, -i)$. The final state is $-i|\Psi^+\rangle$.
+    5. Every outcome is $01$ or $10$, both cut, so $\langle C\rangle = 1$: the optimum. The lesson-style NumPy simulation gives $1.0000$.
+    6. A ($0.5$) is $\langle C\rangle$ of the starting state $|{+}{+}\rangle$, before any layer.
+    7. B ($0.75$) is a typical value for $p = 1$ on larger regular graphs, not this edge.
+    8. C ($0.854 = \cos^2\frac\pi8$) mixes up the mixer angle with a success probability.
+    9. So the answer is **D**.
+- id: q067
+  lesson: 5
+  level: intermediate
+  type: single
+  q: A circuit has $d = 50$ parameters, each in its own $R_y$ gate, and every energy estimate uses $10^4$ shots. How many shots does one full parameter-shift gradient cost?
+  options:
+  - $10^4$
+  - $5\times10^5$
+  - $10^6$
+  - $2\times10^4$
+  answer: C
+  solution: |
+    1. Each partial derivative needs two energies, at $\theta_k \pm \pi/2$, so the gradient needs $2d = 100$ energy evaluations.
+    2. $100\times10^4 = 10^6$ shots.
+    3. A ($10^4$) is a single energy evaluation.
+    4. B ($5\times10^5$) counts one evaluation per parameter, forgetting that each shift rule needs two.
+    5. D ($2\times10^4$) assumes the whole gradient costs two evaluations, as if backpropagation existed on quantum hardware. The lesson stresses that it does not.
+    6. So the answer is **C**.
+- id: q068
+  lesson: 5
+  level: advanced
+  type: single
+  q: Near an eigenstate, one Pauli term $P$ with coefficient $c = 1$ has $\langle P\rangle = 0.96$. How many shots give its estimate a standard error of $0.01$?
+  options:
+  - $784$
+  - $10{,}000$
+  - $400$
+  - $9{,}216$
+  answer: A
+  solution: |
+    1. One shot of $P$ is $\pm1$ with mean $\langle P\rangle$, so its variance is $1 - \langle P\rangle^2 = 1 - 0.9216 = 0.0784$.
+    2. With $S$ shots the standard error is $\sqrt{0.0784/S}$. Setting this to $0.01$: $S = 0.0784/10^{-4} = 784$.
+    3. This is why the lesson notes that fewer shots are needed near an eigenstate: the shot-to-shot fluctuations are small.
+    4. B ($10{,}000$) uses the worst-case variance 1.
+    5. C ($400$) uses $1 - \langle P\rangle = 0.04$ instead of $1 - \langle P\rangle^2$.
+    6. D ($9{,}216$) uses $\langle P\rangle^2 = 0.9216$ as the variance.
+    7. So the answer is **A**.
+- id: q069
+  lesson: 5
+  level: advanced
+  type: multi
+  q: Which statements about parameter-shift gradients are true? Select all that apply.
+  options:
+  - For $R_y(\theta) = e^{-i\theta Y/2}$, $\partial_\theta E = \frac12\big[E(\theta + \frac\pi2) - E(\theta - \frac\pi2)\big]$ exactly.
+  - For a gate $e^{-i\theta Z_0Z_1}$ (no factor $\frac12$), $\partial_\theta E = E(\theta + \frac\pi4) - E(\theta - \frac\pi4)$ exactly.
+  - The parameter-shift rule is exact only to first order in the shift, like a finite difference.
+  - If the same $\theta$ appears in two gates, $\partial_\theta E$ is the sum of two shift-rule terms, each shifting only one of the gates.
+  - For the gate $e^{-i\theta Z_0Z_1}$, the usual rule $\frac12\big[E(\theta + \frac\pi2) - E(\theta - \frac\pi2)\big]$ still gives the derivative.
+  answer:
+  - A
+  - B
+  - D
+  solution: |
+    1. A: this is the lesson's theorem; $E = a + b\cos\theta + c\sin\theta$ makes it exact. True.
+    2. B: write $\phi = 2\theta$, so the gate is $e^{-i\phi Z_0Z_1/2}$ and the rule applies in $\phi$: $\partial_\theta E = 2\partial_\phi E = E(\phi + \frac\pi2) - E(\phi - \frac\pi2)$, and a shift of $\frac\pi2$ in $\phi$ is a shift of $\frac\pi4$ in $\theta$. True; a random-circuit check in NumPy matches a finite difference to $10^{-10}$.
+    3. D: by the product rule, the derivative is the sum of the derivatives with respect to each occurrence, and each is given exactly by its own shift rule. True.
+    4. C is false: the rule is exact, which is its whole advantage over finite differences.
+    5. E is false: in $\theta$, $E$ has the form $a + b\cos2\theta + c\sin2\theta$, with period $\pi$. Shifting by $\pm\frac\pi2$ moves by a full period, so the difference is always 0 (NumPy gives $10^{-15}$).
+    6. So the answer is **A, B and D**.
+- id: q070
+  lesson: 5
+  level: advanced
+  type: single
+  q: In a barren plateau, the variance of a gradient component is $10^{-2}$ at $n = 4$ qubits and falls by a factor of $3.5$ for every **two** qubits added. Each shot has variance about 1, so resolving a gradient of typical size (one standard deviation) needs roughly $S \approx 1/\mathrm{Var}$ shots. About how many shots per gradient component are needed at $n = 20$?
+  options:
+  - About $2\times10^6$
+  - About $1.5\times10^3$
+  - About $2\times10^4$
+  - About $5\times10^{10}$
+  answer: A
+  solution: |
+    1. From $n = 4$ to $n = 20$ is 16 qubits, that is 8 steps of two qubits.
+    2. $\mathrm{Var}(20) = 10^{-2}/3.5^8 = 10^{-2}/22{,}519 \approx 4.4\times10^{-7}$.
+    3. The gradient's typical size is $\sqrt{\mathrm{Var}}$, and the shot noise of a mean is $1/\sqrt S$. Matching them gives $S \approx 1/\mathrm{Var} \approx 2.3\times10^6$.
+    4. B ($1/\sqrt{\mathrm{Var}} \approx 1.5\times10^3$) forgets that precision costs the square of the number of shots.
+    5. C ($3.5^8 \approx 2\times10^4$) uses only the growth factor and forgets the starting variance $10^{-2}$.
+    6. D applies the factor 3.5 per qubit instead of per two qubits ($10^2\times3.5^{16} \approx 5\times10^{10}$).
+    7. Each extra pair of qubits multiplies the cost by 3.5: the exponential signature of a barren plateau.
+    8. So the answer is **A**.
+- id: q071
+  lesson: 6
+  level: basic
+  type: single
+  q: What is the purity $\mathrm{tr}(\rho^2)$ of $\rho = \mathrm{diag}(0.75, 0.25)$?
+  options:
+  - $0.75$
+  - $0.625$
+  - $1$
+  - $0.5$
+  answer: B
+  solution: |
+    1. For a diagonal matrix, $\mathrm{tr}(\rho^2) = \sum_i\rho_{ii}^2 = 0.75^2 + 0.25^2 = 0.5625 + 0.0625 = 0.625$.
+    2. Check with the Bloch formula: $\vec r = (0, 0, 0.5)$, so the purity is $(1 + |\vec r|^2)/2 = (1 + 0.25)/2 = 0.625$.
+    3. A ($0.75$) is the largest eigenvalue, not the purity.
+    4. C ($1$) is the purity of a pure state; $\rho$ has two non-zero eigenvalues, so it is mixed.
+    5. D ($0.5$) is the minimum purity for a qubit, reached only by $I/2$.
+    6. So the answer is **B**.
+- id: q072
+  lesson: 6
+  level: basic
+  type: single
+  q: What is the Bloch vector $(r_x, r_y, r_z)$ of $\rho = \begin{pmatrix}0.7 & 0.2 - 0.1i\\ 0.2 + 0.1i & 0.3\end{pmatrix}$?
+  options:
+  - $(0.4,\ 0.2,\ 0.7)$
+  - $(0.4,\ -0.2,\ 0.4)$
+  - $(0.2,\ 0.1,\ 0.4)$
+  - $(0.4,\ 0.2,\ 0.4)$
+  answer: D
+  solution: |
+    1. From $\rho = \frac12(I + r_xX + r_yY + r_zZ)$, the entries are $\rho_{00} = \frac{1 + r_z}{2}$ and $\rho_{01} = \frac{r_x - ir_y}{2}$.
+    2. $r_z = 2\rho_{00} - 1 = 1.4 - 1 = 0.4$.
+    3. $r_x - ir_y = 2\rho_{01} = 0.4 - 0.2i$, so $r_x = 0.4$ and $r_y = 0.2$.
+    4. Check with traces: $\mathrm{tr}(\rho Y) = i(\rho_{01} - \rho_{10}) = i(-0.2i) = 0.2$. NumPy gives $(0.4, 0.2, 0.4)$. Its length $0.6 < 1$, so $\rho$ is mixed.
+    5. B flips the sign of $r_y$, from reading $\rho_{01} = (r_x + ir_y)/2$.
+    6. C forgets the factor 2 between $\rho_{01}$ and $(r_x - ir_y)$.
+    7. A uses $\rho_{00}$ itself as $r_z$.
+    8. So the answer is **D**.
+- id: q073
+  lesson: 6
+  level: basic
+  type: multi
+  q: Which matrices are valid one-qubit density matrices? Select all that apply.
+  options:
+  - $\begin{pmatrix}0.5 & 0.5\\ 0.5 & 0.5\end{pmatrix}$
+  - $\begin{pmatrix}0.6 & 0.5\\ 0.5 & 0.4\end{pmatrix}$
+  - $\begin{pmatrix}0.9 & 0.3i\\ -0.3i & 0.1\end{pmatrix}$
+  - $\begin{pmatrix}1 & 0\\ 0 & 0\end{pmatrix}$
+  - $\begin{pmatrix}0.5 & 0.6\\ 0.6 & 0.5\end{pmatrix}$
+  answer:
+  - A
+  - C
+  - D
+  solution: |
+    1. Test: Hermitian, trace 1, and both eigenvalues $\ge 0$. For a $2\times2$ Hermitian matrix with trace 1, the last condition is $\det\rho \ge 0$.
+    2. A: $\det = 0.25 - 0.25 = 0$. Valid (it is $|+\rangle\langle+|$, pure).
+    3. C: Hermitian (the off-diagonal entries are conjugates), $\det = 0.09 - |0.3i|^2 = 0.09 - 0.09 = 0$. Valid, and pure.
+    4. D: $|0\rangle\langle0|$. Valid.
+    5. B: $\det = 0.24 - 0.25 = -0.01 < 0$, so one eigenvalue is negative ($\approx -0.0099$). Invalid.
+    6. E: eigenvalues $0.5 \pm 0.6$, one of them $-0.1$. Invalid; its Bloch vector would have length $1.2 > 1$.
+    7. So the answer is **A, C and D**.
+- id: q074
+  lesson: 6
+  level: basic
+  type: single
+  q: A qubit in $|1\rangle$ goes through an amplitude-damping channel with $\gamma = 0.36$. What is the probability of then measuring 1?
+  options:
+  - $0.36$
+  - $0.64$
+  - $0.8$
+  - $0.5$
+  answer: B
+  solution: |
+    1. From the table, amplitude damping maps $r_z \mapsto \gamma + (1 - \gamma)r_z$.
+    2. $|1\rangle$ has $r_z = -1$, so $r_z \mapsto 0.36 - 0.64 = -0.28$.
+    3. $P(1) = (1 - r_z)/2 = 1.28/2 = 0.64 = 1 - \gamma$: the excited population decays by the factor $1 - \gamma$.
+    4. A ($0.36$) is the probability of having decayed to $|0\rangle$, that is $P(0)$.
+    5. C ($0.8 = \sqrt{1-\gamma}$) is the factor by which the **amplitude** and the coherences shrink, not the population.
+    6. D ($0.5$) would be the maximally mixed state; amplitude damping pulls towards $|0\rangle$, not towards the centre.
+    7. So the answer is **B**.
+- id: q075
+  lesson: 6
+  level: basic
+  type: single
+  q: A qubit has $T_1 = 100\ \mu$s, and additional pure dephasing with $T_\phi = 50\ \mu$s. What is $T_2$?
+  options:
+  - $40\ \mu$s
+  - $50\ \mu$s
+  - $200\ \mu$s
+  - $33.3\ \mu$s
+  answer: A
+  solution: |
+    1. Use $\frac{1}{T_2} = \frac{1}{2T_1} + \frac{1}{T_\phi} = \frac{1}{200} + \frac{1}{50} = 0.005 + 0.02 = 0.025\ \mu\text{s}^{-1}$.
+    2. $T_2 = 40\ \mu$s, which satisfies $T_2 \le 2T_1$.
+    3. B ($50$) ignores the dephasing caused by relaxation itself.
+    4. C ($200 = 2T_1$) is the relaxation-limited value with no pure dephasing.
+    5. D ($33.3$) uses $\frac{1}{T_1}$ instead of $\frac{1}{2T_1}$.
+    6. So the answer is **A**.
+- id: q076
+  lesson: 6
+  level: basic
+  type: multi
+  q: Which sets of operators are valid Kraus operators of a quantum channel (that is, satisfy $\sum_kK_k^\dagger K_k = I$)? Select all that apply.
+  options:
+  - $\{\sqrt{0.9}\,I,\ \sqrt{0.1}\,X\}$
+  - $\{0.9\,I,\ 0.1\,Z\}$
+  - $\left\{\begin{pmatrix}1&0\\0&\sqrt{0.5}\end{pmatrix},\ \begin{pmatrix}0&\sqrt{0.5}\\0&0\end{pmatrix}\right\}$
+  - $\{|0\rangle\langle0|,\ |1\rangle\langle1|\}$
+  - $\{I,\ X\}$
+  answer:
+  - A
+  - C
+  - D
+  solution: |
+    1. A: $0.9I + 0.1X^2 = 0.9I + 0.1I = I$. Valid (a bit flip with $p = 0.1$).
+    2. C: $K_0^\dagger K_0 = \mathrm{diag}(1, 0.5)$ and $K_1^\dagger K_1 = \mathrm{diag}(0, 0.5)$; the sum is $I$. Valid (amplitude damping with $\gamma = 0.5$).
+    3. D: $|0\rangle\langle0| + |1\rangle\langle1| = I$. Valid: this channel measures in the $Z$ basis and forgets the result, erasing all coherence.
+    4. B: $0.81I + 0.01I = 0.82I \ne I$. The coefficients were not square-rooted, so the trace shrinks.
+    5. E: $I + I = 2I$: trace-increasing, not a channel.
+    6. So the answer is **A, C and D**.
+- id: q077
+  lesson: 6
+  level: intermediate
+  type: multi
+  q: For the pure state $\sqrt{0.8}\,|00\rangle + \sqrt{0.2}\,|11\rangle$, which statements are true? Select all that apply.
+  options:
+  - The negativity is $0.8$.
+  - The entanglement entropy $S(\rho_A)$ is about $0.722$ ebit.
+  - $\rho_A = \mathrm{diag}(0.8, 0.2)$
+  - The concurrence is $0.8$.
+  - $\rho_A$ is pure.
+  answer:
+  - B
+  - C
+  - D
+  solution: |
+    1. The state is already in Schmidt form, with $\lambda = (0.8, 0.2)$.
+    2. C: tracing out $B$ kills the cross terms, leaving $\rho_A = \mathrm{diag}(0.8, 0.2)$. True.
+    3. B: $S = -0.8\log_20.8 - 0.2\log_20.2 = 0.2575 + 0.4644 = 0.722$ ebit. True.
+    4. D: for $a|00\rangle + b|11\rangle$ the concurrence is $2|ab| = 2\sqrt{0.16} = 0.8$. True.
+    5. E is false: $\rho_A$ has two non-zero eigenvalues, so it is mixed (purity $0.68$). An entangled pure state always has mixed parts.
+    6. A is false: the negativity of $a|00\rangle + b|11\rangle$ is $|ab| = 0.4$, half the concurrence. (The lesson's code gives $0.5$ for the Bell state, where $|ab| = 0.5$.)
+    7. So the answer is **B, C and D**.
+- id: q078
+  lesson: 6
+  level: intermediate
+  type: single
+  q: What is the reduced state $\rho_A$ of qubit 0 for $|\psi\rangle = \frac{1}{\sqrt3}\big(|00\rangle + |01\rangle + |10\rangle\big)$?
+  options:
+  - $\frac13\begin{pmatrix}2 & 1\\ 1 & 1\end{pmatrix}$
+  - $\frac13\begin{pmatrix}2 & 0\\ 0 & 1\end{pmatrix}$
+  - $\frac13\begin{pmatrix}1 & 1\\ 1 & 2\end{pmatrix}$
+  - $\frac12\begin{pmatrix}1 & 1\\ 1 & 1\end{pmatrix}$
+  answer: A
+  solution: |
+    1. Arrange the amplitudes as a matrix $M$ with rows indexed by qubit 0 and columns by qubit 1: $M = \frac{1}{\sqrt3}\begin{pmatrix}1 & 1\\ 1 & 0\end{pmatrix}$.
+    2. $\rho_A = MM^\dagger = \frac13\begin{pmatrix}1\cdot1 + 1\cdot1 & 1\cdot1 + 1\cdot0\\ 1\cdot1 + 0\cdot1 & 1\cdot1 + 0\cdot0\end{pmatrix} = \frac13\begin{pmatrix}2 & 1\\ 1 & 1\end{pmatrix}$.
+    3. Check: $P(q_0 = 0) = |\tfrac{1}{\sqrt3}|^2 + |\tfrac{1}{\sqrt3}|^2 = \tfrac23$ (from $|00\rangle$ and $|01\rangle$). NumPy's reshape-and-multiply gives the same matrix.
+    4. B drops the off-diagonal terms. They survive because $|00\rangle$ and $|10\rangle$ share the same qubit-1 value, so their cross term is not killed by the trace.
+    5. C swaps the labels $0 \leftrightarrow 1$ of qubit 0.
+    6. D is $|+\rangle\langle+|$, a pure state; $\rho_A$ cannot be pure because $|\psi\rangle$ is entangled ($\det M \ne 0$).
+    7. So the answer is **A**.
+- id: q079
+  lesson: 6
+  level: intermediate
+  type: multi
+  q: For the Werner state $\rho_p = p\,|\Phi^+\rangle\langle\Phi^+| + (1 - p)\,I/4$, which statements are true? Select all that apply.
+  options:
+  - $S(\rho_A) = 1$ for every $p$.
+  - $\rho_p$ is entangled exactly when $p > 1/3$.
+  - The purity is $\mathrm{tr}(\rho_p^2) = (1 + 3p^2)/4$.
+  - At $p = 1/2$ the concurrence is 0.
+  - For this mixed state, $S(\rho_A)$ measures how entangled it is.
+  answer:
+  - A
+  - B
+  - C
+  solution: |
+    1. A: both terms have reduced state $I/2$, so $\rho_A = I/2$ and $S(\rho_A) = 1$ for every $p$. True.
+    2. B: the negativity and concurrence become positive exactly for $p > 1/3$, as the lesson's table shows. True.
+    3. C: the eigenvalues are $\frac{1 + 3p}{4}$ (once) and $\frac{1 - p}{4}$ (three times), so the purity is $\frac{(1 + 3p)^2 + 3(1 - p)^2}{16} = \frac{4 + 12p^2}{16} = \frac{1 + 3p^2}{4}$. True; at $p = \frac12$ both sides are $0.4375$.
+    4. D is false: the concurrence of the Werner state is $\max(0, \frac{3p - 1}{2})$, which is $0.25$ at $p = \frac12$ (Wootters's formula in NumPy agrees).
+    5. E is false: $S(\rho_A) = 1$ even for separable Werner states ($p \le 1/3$); for mixed states the entropy of a part also counts classical mixing. Use negativity or concurrence instead.
+    6. So the answer is **A, B and C**.
+- id: q080
+  lesson: 6
+  level: intermediate
+  type: single
+  q: A qubit with $T_1 = 60\ \mu$s and $T_2 = 45\ \mu$s is prepared in $|+\rangle$ and left idle for $30\ \mu$s. What is the probability of the outcome $+$ in an $X$-basis measurement?
+  options:
+  - $0.803$
+  - $0.757$
+  - $0.513$
+  - $0.700$
+  answer: B
+  solution: |
+    1. The coherence (the $x$ component of the Bloch vector) decays with $T_2$: $r_x = e^{-t/T_2} = e^{-30/45} = e^{-2/3} \approx 0.513$.
+    2. $P(+) = (1 + r_x)/2 = 1.513/2 \approx 0.757$.
+    3. (Meanwhile $r_z$ relaxes to $1 - e^{-30/60} \approx 0.393$, but that does not affect an $X$ measurement.)
+    4. A ($0.803$) uses $T_1$ instead of $T_2$ for the decay of $r_x$: $(1 + e^{-0.5})/2$.
+    5. C ($0.513$) is $r_x$ itself, not a probability.
+    6. D ($0.700$) multiplies the $T_2$ decay by an extra $e^{-t/2T_1}$, counting relaxation twice; $T_2$ already includes it.
+    7. So the answer is **B**.
+- id: q081
+  lesson: 6
+  level: intermediate
+  type: single
+  q: Each qubit of the 4-qubit GHZ state $\frac{1}{\sqrt2}(|0000\rangle + |1111\rangle)$ independently suffers a phase flip with probability $p = 0.05$. What is the fidelity with the original GHZ state?
+  options:
+  - $0.656$
+  - $0.815$
+  - $0.828$
+  - $0.900$
+  answer: C
+  solution: |
+    1. The lesson's result is $F = \frac{1 + (1 - 2p)^n}{2}$: each phase-flip channel multiplies the off-diagonal blocks $|0^n\rangle\langle1^n|$ and $|1^n\rangle\langle0^n|$ by $1 - 2p$.
+    2. With $n = 4$, $p = 0.05$: $(0.9)^4 = 0.6561$, so $F = 1.6561/2 \approx 0.828$.
+    3. Another view: an **even** number of $Z$ flips leaves GHZ unchanged and an odd number turns it into the orthogonal state $\frac{1}{\sqrt2}(|0000\rangle - |1111\rangle)$, so $F = P(\text{even number of flips}) = \frac{1 + (1-2p)^n}{2}$.
+    4. A ($0.656$) is the coherence factor $(1 - 2p)^4$ alone, not the fidelity.
+    5. B ($0.815 = 0.95^4$) is the probability of no flip at all; it misses the two-flip and four-flip cases, which also leave GHZ intact.
+    6. D ($0.9 = 1 - 2p$) is the single-qubit coherence factor; the GHZ coherence decays $n$ times faster.
+    7. So the answer is **C**.
+- id: q082
+  lesson: 6
+  level: advanced
+  type: single
+  q: You are given one copy of either $|0\rangle$ or $|+\rangle$, each with probability $\frac12$. What is the highest possible probability of guessing correctly which one it is?
+  options:
+  - $0.75$
+  - $0.854$
+  - $0.5$
+  - $1$
+  answer: B
+  solution: |
+    1. The Helstrom bound gives the best single-shot success probability $\frac12(1 + D)$, where $D$ is the trace distance.
+    2. For qubits, $D$ is half the Euclidean distance between the Bloch vectors: $|0\rangle$ is $(0, 0, 1)$ and $|+\rangle$ is $(1, 0, 0)$, at distance $\sqrt2$, so $D = \frac{\sqrt2}{2} \approx 0.707$. (The eigenvalues of $|0\rangle\langle0| - |+\rangle\langle+|$ are $\pm0.707$, giving the same $D$.)
+    3. Success probability $\frac12(1 + 0.707) \approx 0.854$.
+    4. A ($0.75$) uses the overlap $|\langle0|+\rangle|^2 = \frac12$ in place of $D$; overlap and trace distance are different quantities.
+    5. C ($0.5$) is random guessing, which ignores the measurement entirely.
+    6. D ($1$) would need the states to be orthogonal; $\langle0|+\rangle = \frac{1}{\sqrt2} \ne 0$.
+    7. So the answer is **B**.
+- id: q083
+  lesson: 6
+  level: advanced
+  type: single
+  q: A paper's noise model applies $X$, $Y$ or $Z$ to a qubit, each with probability $0.01$ (total error probability $0.03$). Written in the lesson's form $\rho \mapsto (1 - p)\rho + p\,I/2$, what is $p$?
+  options:
+  - $0.03$
+  - $0.04$
+  - $0.0225$
+  - $0.01$
+  answer: B
+  solution: |
+    1. The paper's channel is $\rho \mapsto (1 - 3q)\rho + q(X\rho X + Y\rho Y + Z\rho Z)$ with $q = 0.01$.
+    2. For any one-qubit $\rho$ with trace 1, $\rho + X\rho X + Y\rho Y + Z\rho Z = 2I$, so $X\rho X + Y\rho Y + Z\rho Z = 2I - \rho$. (Checked numerically on random density matrices.)
+    3. Substituting: $(1 - 3q)\rho + q(2I - \rho) = (1 - 4q)\rho + 4q\,\frac I2$. So $p = 4q = 0.04$.
+    4. Equivalently, the lesson's warning: $p_{\text{Pauli}} = \frac{3p}{4}$, so $p = \frac43\cdot0.03 = 0.04$. Replacing by $I/2$ with probability $p$ includes the $\frac14$ chance that "junk" is accidentally the right state.
+    5. A ($0.03$) mixes the two conventions, the mistake the lesson warns about.
+    6. C ($0.0225 = \frac34\cdot0.03$) converts in the wrong direction.
+    7. D ($0.01$) is the probability of each single Pauli.
+    8. So the answer is **B**.
+- id: q084
+  lesson: 6
+  level: advanced
+  type: multi
+  q: Which statements about one-qubit channels are true? Select all that apply.
+  options:
+  - Phase damping with parameter $\lambda$ equals a phase flip with $p = \lambda/2$.
+  - Every one-qubit channel can be written with at most two Kraus operators.
+  - The transpose map $\rho \mapsto \rho^T$ is positive but not completely positive.
+  - A phase flip with $p = 0.1$ followed by a phase flip with $q = 0.2$ equals a single phase flip with probability $0.26$.
+  - Repeating an amplitude-damping channel with fixed $\gamma > 0$ over and over drives every state towards $|0\rangle\langle0|$.
+  answer:
+  - C
+  - D
+  - E
+  solution: |
+    1. C: transposing a single density matrix gives a valid density matrix, but applying it to half of a Bell state gives the partial transpose, which has a negative eigenvalue. True.
+    2. D: each phase flip multiplies $r_x, r_y$ by $1 - 2p$. Together: $0.8\times0.6 = 0.48 = 1 - 2p'$, so $p' = 0.26$ (the probability that exactly one of the two flips happens: $0.1 + 0.2 - 2\cdot0.02$). True; NumPy confirms the two channels are equal.
+    3. E: $k$ applications compose to amplitude damping with $\gamma_k = 1 - (1-\gamma)^k \to 1$, which sends every state to $|0\rangle\langle0|$ (Bloch vector $(0, 0, 1)$). True.
+    4. A is false: phase damping shrinks $r_x$ by $\sqrt{1 - \lambda}$, while a phase flip shrinks it by $1 - 2p$. They match for $p = \frac{1 - \sqrt{1-\lambda}}{2}$, not $\lambda/2$ (which would shrink by $1 - \lambda$).
+    5. B is false: the depolarising channel needs four Kraus operators ($I, X, Y, Z$ with weights); a qubit channel can need up to $d^2 = 4$.
+    6. So the answer is **C, D and E**.
+- id: q085
+  lesson: 7
+  level: basic
+  type: single
+  q: Each of the three qubits of the bit-flip code suffers an $X$ independently with probability $p = 0.1$. What is the logical error rate $p_L$ after majority-vote correction?
+  options:
+  - $0.01$
+  - $0.001$
+  - $0.03$
+  - $0.028$
+  answer: D
+  solution: |
+    1. Correction fails when two or three qubits flip: $p_L = 3p^2(1-p) + p^3 = 3p^2 - 2p^3$.
+    2. With $p = 0.1$: $3(0.01) - 2(0.001) = 0.03 - 0.002 = 0.028$, better than the bare $0.1$.
+    3. A ($0.01 = p^2$) forgets that there are three ways to choose the two flipped qubits.
+    4. C ($0.03 = 3p^2$) is the leading term only, dropping the $-2p^3$ correction.
+    5. B ($0.001 = p^3$) counts only the case where all three flip.
+    6. So the answer is **D**.
+- id: q086
+  lesson: 7
+  level: basic
+  type: single
+  q: In the three-qubit bit-flip code, the syndrome measurement gives $Z_0Z_1 = -1$ and $Z_1Z_2 = +1$. Which correction do you apply?
+  options:
+  - $X$ on qubit 0
+  - $X$ on qubit 1
+  - $X$ on qubit 2
+  - No correction
+  answer: A
+  solution: |
+    1. $Z_0Z_1 = -1$ says qubits 0 and 1 disagree; $Z_1Z_2 = +1$ says qubits 1 and 2 agree.
+    2. The odd one out is qubit 0, so the error was $X_0$ and the correction is $X_0$ (row 2 of the lesson's syndrome table).
+    3. B: $X_1$ would make **both** parities $-1$.
+    4. C: $X_2$ gives $(+1, -1)$.
+    5. D: no error gives $(+1, +1)$.
+    6. So the answer is **A**.
+- id: q087
+  lesson: 7
+  level: basic
+  type: multi
+  q: Which statements about quantum error correction are true? Select all that apply.
+  options:
+  - $X$-type stabilisers detect $Z$ errors.
+  - A stabiliser code on $n$ qubits with $n - k$ independent generators encodes $k$ logical qubits.
+  - A code of distance 3 corrects any error on a single qubit.
+  - The three-qubit bit-flip code corrects a single $Z$ error.
+  - Encoding $a|0\rangle + b|1\rangle$ as $a|000\rangle + b|111\rangle$ makes three copies of the state.
+  answer:
+  - A
+  - B
+  - C
+  solution: |
+    1. B: each independent generator halves the code space, leaving $2^n/2^{n-k} = 2^k$ dimensions. True.
+    2. C: distance $d$ corrects $\lfloor(d-1)/2\rfloor$ arbitrary errors; for $d = 3$ that is one. True.
+    3. A: a $Z$ error anticommutes with an $X$-type generator wherever they overlap an odd number of times, flipping its sign. True.
+    4. D is false: $Z_0(a|000\rangle + b|111\rangle) = a|000\rangle - b|111\rangle$ is a valid codeword with the wrong logical state, and both parities stay $+1$. Against general errors the code has distance 1.
+    5. E is false: $a|000\rangle + b|111\rangle \ne (a|0\rangle + b|1\rangle)^{\otimes3}$. It is one entangled state, so no-cloning is not violated.
+    6. So the answer is **A, B and C**.
+- id: q088
+  lesson: 7
+  level: basic
+  type: multi
+  q: A quantum code has distance $d = 5$. Which statements are true? Select all that apply.
+  options:
+  - Every error acting on 5 qubits is detected.
+  - It corrects any error acting on at most 2 qubits.
+  - Any error acting on at most 4 qubits is either detected or acts trivially on the code space.
+  - It corrects any error acting on at most 3 qubits.
+  answer:
+  - B
+  - C
+  solution: |
+    1. B: $t = \lfloor(d-1)/2\rfloor = \lfloor4/2\rfloor = 2$. True.
+    2. C: a non-trivial undetectable error is a logical operator, and the lightest one has weight $d = 5$; so every error of weight at most 4 either triggers a syndrome or is in the stabiliser group. True.
+    3. D is false: correcting all errors of weight $t$ needs every product $E_a^\dagger E_b$ (weight up to $2t$) to stay below $d$. With $t = 3$, two different weight-3 errors can multiply to a weight-5 logical operator; they then give the same syndrome but need different corrections.
+    4. A is false: some weight-5 Pauli strings are logical operators (that is what distance 5 means), and they have zero syndrome.
+    5. So the answer is **B and C**.
+- id: q089
+  lesson: 7
+  level: intermediate
+  type: single
+  q: The six Steane checks $g_1, \dots, g_6$ (with $g_1 = IIIXXXX$, $g_2 = IXXIIXX$, $g_3 = XIXIXIX$ and $g_4, g_5, g_6$ the same patterns with $Z$) return $(-1, +1, +1, +1, +1, +1)$. Qubits are numbered 0 to 6. Which error occurred?
+  options:
+  - $X$ on qubit 4
+  - $X$ on qubit 3
+  - $Z$ on qubit 4
+  - $Z$ on qubit 3
+  answer: D
+  solution: |
+    1. The $X$-type checks $g_1, g_2, g_3$ detect $Z$ errors; the $Z$-type checks $g_4, g_5, g_6$ detect $X$ errors.
+    2. $X$-type syndrome $(-1, +1, +1)$: reading $-1$ as 1 gives $100_2 = 4$, so the $Z$ error is on qubit $4 - 1 = 3$.
+    3. $Z$-type syndrome $(+1, +1, +1)$: no $X$ error.
+    4. Check: $Z_3$ overlaps $g_1 = IIIXXXX$ at position 3 (one anticommuting position) and does not touch $g_2$ or $g_3$, matching column 3 of the Hamming matrix, $(1, 0, 0)^T$.
+    5. B mixes up which checks find which errors.
+    6. C forgets that the syndrome spells the position **plus one**.
+    7. A makes both mistakes.
+    8. So the answer is **D**.
+- id: q090
+  lesson: 7
+  level: intermediate
+  type: multi
+  q: In the Steane code, a $Y$ error hits qubit 2 (qubits numbered 0 to 6). Which generators return $-1$? Select all that apply.
+  options:
+  - $g_1 = IIIXXXX$
+  - $g_2 = IXXIIXX$
+  - $g_3 = XIXIXIX$
+  - $g_4 = IIIZZZZ$
+  - $g_5 = IZZIIZZ$
+  - $g_6 = ZIZIZIZ$
+  answer:
+  - B
+  - C
+  - E
+  - F
+  solution: |
+    1. A generator returns $-1$ when it anticommutes with the error. A single-qubit $Y$ anticommutes with both $X$ and $Z$ at the same position, and commutes with $I$.
+    2. Position 2 of each generator: $g_1$ has $I$ (commutes), $g_2$ has $X$ (anticommutes), $g_3$ has $X$ (anticommutes), $g_4$ has $I$, $g_5$ has $Z$ (anticommutes), $g_6$ has $Z$ (anticommutes).
+    3. So $g_2, g_3, g_5, g_6$ flip. Both halves of the syndrome read $011_2 = 3$, pointing at qubit $3 - 1 = 2$, which is how the decoder recognises a $Y$ (an $X$ and a $Z$ at the same place).
+    4. $g_1$ and $g_4$ have $I$ at position 2, so they cannot detect it.
+    5. So the answer is **B, C, E and F**.
+- id: q091
+  lesson: 7
+  level: intermediate
+  type: multi
+  q: The bit-flip code holds $0.6|000\rangle + 0.8i|111\rangle$, and qubit 1 suffers the over-rotation $e^{-i0.2X}$. You measure the syndrome $(Z_0Z_1, Z_1Z_2)$ and correct. Which statements are true? Select all that apply.
+  options:
+  - After the correction, a residual error of order $0.2$ remains in the encoded state.
+  - The syndrome $(+1, +1)$ occurs with probability $\cos^2(0.2) \approx 0.961$.
+  - The syndrome $(-1, -1)$ occurs with probability $\sin^2(0.2) \approx 0.039$.
+  - The syndrome $(-1, +1)$ occurs with non-zero probability.
+  - After the correction, the encoded state is recovered exactly whichever syndrome occurs.
+  answer:
+  - B
+  - C
+  - E
+  solution: |
+    1. $e^{-i0.2X_1} = \cos(0.2)I - i\sin(0.2)X_1$, so the damaged state is $\cos(0.2)|\bar\psi\rangle - i\sin(0.2)X_1|\bar\psi\rangle$.
+    2. The two terms have different syndromes: $(+1, +1)$ for the first and $(-1, -1)$ for the second. Measuring collapses onto one of them.
+    3. B: probability $\cos^2(0.2) = 0.9605$. True. C: probability $\sin^2(0.2) = 0.0395$. True. (The lesson's code prints exactly these.)
+    4. E: in the first branch the state is already $|\bar\psi\rangle$; in the second it is $X_1|\bar\psi\rangle$ (up to a phase), and the correction $X_1$ restores it. Fidelity 1 either way. True: the measurement discretises the continuous error.
+    5. D is false: $(-1, +1)$ would need an $X_0$ component, which this error does not have.
+    6. A is false: no continuous remainder survives; that is the point of discretisation.
+    7. So the answer is **B, C and E**.
+- id: q092
+  lesson: 7
+  level: intermediate
+  type: single
+  q: A concatenated scheme has $p^{(k)} = p_{\text{th}}\,(p/p_{\text{th}})^{2^k}$ with $p_{\text{th}} = 10^{-2}$, and the physical error rate is $p = 10^{-3}$. What is the logical error rate after $k = 2$ levels?
+  options:
+  - $10^{-4}$
+  - $10^{-5}$
+  - $10^{-6}$
+  - $10^{-8}$
+  answer: C
+  solution: |
+    1. $p/p_{\text{th}} = 0.1$ and $2^k = 4$, so $p^{(2)} = 10^{-2}\times(0.1)^4 = 10^{-6}$.
+    2. Step by step with $c = 1/p_{\text{th}} = 100$: level 1 gives $cp^2 = 100\times10^{-6} = 10^{-4}$; level 2 gives $c(10^{-4})^2 = 10^{-6}$.
+    3. A ($10^{-4}$) is one level.
+    4. B ($10^{-5}$) assumes the error falls by a factor of 10 per level, a geometric rather than doubly exponential decrease.
+    5. D ($10^{-8}$) squares $10^{-4}$ but forgets the constant $c = 100$.
+    6. So the answer is **C**.
+- id: q093
+  lesson: 7
+  level: advanced
+  type: single
+  q: A Steane-code block suffers $X$ errors on qubits 0 and 6. The decoder reads the $Z$-type syndrome as a binary position and applies one $X$. What happens?
+  options:
+  - It applies $X_5$, leaving $X_0X_5X_6$, which is a logical $\bar X$ error.
+  - It applies $X_0X_6$ and restores the state.
+  - It applies $X_6$, leaving a single correctable error on qubit 0.
+  - It applies nothing, because two errors cancel each other's syndromes.
+  answer: A
+  solution: |
+    1. An $X$ on qubit $j$ flips the $Z$-type checks according to column $j$ of the Hamming matrix: column 0 is $(0,0,1)$ and column 6 is $(1,1,1)$.
+    2. Two errors give the sum modulo 2: $(0,0,1)\oplus(1,1,1) = (1,1,0)$, read as $110_2 = 6$, so the decoder flips qubit $6 - 1 = 5$.
+    3. The net operator is $X_0X_5X_6$. It overlaps each $Z$-type generator in an even number of places ($\{5,6\}$, $\{5,6\}$, $\{0,6\}$), so it has zero syndrome, and it has odd weight 3, so it is not a stabiliser: it is a logical operator. The lesson's simulation of exactly this case shows the fidelity collapsing.
+    4. B would need the decoder to know there were two errors; a distance-3 code cannot distinguish them from one error elsewhere.
+    5. C reads the syndrome incorrectly.
+    6. D is false: the syndromes add modulo 2, they do not cancel (they would only cancel for two errors with the same column, which means the same qubit).
+    7. So the answer is **A**.
+- id: q094
+  lesson: 7
+  level: advanced
+  type: single
+  q: A surface code has $p_{\text{th}} = 1\%$ and $p_L \approx 0.1\,(p/p_{\text{th}})^{(d+1)/2}$. With physical error rate $p = 0.2\%$, what is the smallest odd distance $d$ giving $p_L \le 10^{-9}$, and roughly how many physical qubits ($\approx 2d^2$) does one logical qubit then need?
+  options:
+  - $d = 23$, about 1,060 physical qubits
+  - $d = 17$, about 580 physical qubits
+  - $d = 11$, about 240 physical qubits
+  - $d = 45$, about 4,050 physical qubits
+  answer: A
+  solution: |
+    1. $p/p_{\text{th}} = 0.2$, so we need $0.1\times0.2^{(d+1)/2} \le 10^{-9}$, that is $0.2^{(d+1)/2} \le 10^{-8}$.
+    2. $(d+1)/2 \ge 8/\log_{10}5 = 8/0.699 \approx 11.4$, so $(d+1)/2 = 12$ and $d = 23$.
+    3. Check: $d = 21$ gives $0.1\times0.2^{11} \approx 2.0\times10^{-9}$ (too big); $d = 23$ gives $0.1\times0.2^{12} \approx 4.1\times10^{-10}$ (enough).
+    4. Physical qubits: $2d^2 = 2\times529 = 1058$, about 1,060.
+    5. B ($d = 17$) gives $0.1\times0.2^9 \approx 5\times10^{-8}$, fifty times too high.
+    6. C ($d = 11$) gives about $6\times10^{-6}$.
+    7. D ($d = 45$) uses $d$ in the exponent instead of $(d+1)/2$, needlessly doubling the distance.
+    8. So the answer is **A**.
+- id: q095
+  lesson: 7
+  level: advanced
+  type: multi
+  q: Which statements about stabiliser codes and fault tolerance are true? Select all that apply.
+  options:
+  - In Shor's nine-qubit code, $Z_0$ and $Z_1$ act identically on the code space, so the code is degenerate.
+  - No quantum code has a universal set of transversal gates.
+  - Circuits of Clifford gates with Pauli measurements, acting on computational-basis inputs, can be simulated efficiently on a classical computer.
+  - The Steane code implements a logical $T$ gate transversally as $T^{\otimes7}$.
+  - Concatenation lowers the logical error rate even when the physical error rate is above threshold.
+  answer:
+  - A
+  - B
+  - C
+  solution: |
+    1. A: $Z_0Z_1$ is one of the Shor code's stabilisers (it checks the first bit-flip block), so $Z_0 = Z_1(Z_0Z_1)$ acts on codewords exactly like $Z_1$. Different errors acting identically is what degenerate means. True.
+    2. B: this is the Eastin-Knill theorem. True.
+    3. C: this is the Gottesman-Knill theorem; tracking stabiliser generators takes polynomial time. True.
+    4. D is false: the Steane code's transversal gates are the Clifford gates $H$, $S$ and CNOT. The $T$ gate is supplied by magic state distillation, a large part of the cost in resource estimates.
+    5. E is false: above threshold, $cp > 1$ and $(cp)^{2^k}$ grows, so each level of concatenation makes things worse.
+    6. So the answer is **A, B and C**.
+- id: q096
+  lesson: 7
+  level: advanced
+  type: single
+  q: A non-degenerate $[[n, 1, 3]]$ code must give a different syndrome to no error and to each of the $3n$ single-qubit errors $X_j, Y_j, Z_j$, using its $n - 1$ syndrome bits. What is the smallest $n$ allowed by this counting (the quantum Hamming bound)?
+  options:
+  - $5$
+  - $7$
+  - $3$
+  - $9$
+  answer: A
+  solution: |
+    1. The syndromes available are $2^{n-1}$, and they must distinguish $1 + 3n$ cases, so $2^{n-1} \ge 1 + 3n$.
+    2. $n = 4$: $8 \ge 13$ fails. $n = 5$: $16 \ge 16$ holds, with equality.
+    3. So $n = 5$, met exactly by the five-qubit $[[5,1,3]]$ code, a **perfect** code in which every syndrome is used.
+    4. B ($7$) is the Steane code: valid ($64 \ge 22$) but not the smallest.
+    5. C ($3$) is the repetition code, which only handles one type of error; $4 \ge 10$ fails.
+    6. D ($9$) is Shor's code, larger still (and degenerate).
+    7. So the answer is **A**.
+- id: q097
+  lesson: 7
+  level: advanced
+  type: single
+  q: A five-qubit repetition code (encode $0\to00000$, $1\to11111$, majority vote) faces independent bit flips with probability $p = 0.1$. What is its logical error rate?
+  options:
+  - $0.0081$
+  - $0.00856$
+  - $0.028$
+  - $0.001$
+  answer: B
+  solution: |
+    1. Majority vote fails when 3, 4 or 5 of the qubits flip.
+    2. $P(3) = \binom53p^3(1-p)^2 = 10\times0.001\times0.81 = 0.0081$.
+    3. $P(4) = \binom54p^4(1-p) = 5\times0.0001\times0.9 = 0.00045$.
+    4. $P(5) = p^5 = 0.00001$.
+    5. Total: $0.0081 + 0.00045 + 0.00001 = 0.00856$ (an exact sum in Python agrees).
+    6. A ($0.0081$) keeps only the three-flip term.
+    7. C ($0.028$) is the three-qubit code's rate; more qubits help below $p = \frac12$.
+    8. D ($0.001 = p^3$) is the probability that three **particular** qubits flip, with no binomial factor and no other cases.
+    9. So the answer is **B**.
+- id: q098
+  lesson: 8
+  level: basic
+  type: multi
+  q: Which of these containments between complexity classes are **proved**? Select all that apply.
+  options:
+  - $\mathrm{P} \subseteq \mathrm{BPP}$
+  - $\mathrm{BPP} \subseteq \mathrm{BQP}$
+  - $\mathrm{BQP} \subseteq \mathrm{PSPACE}$
+  - $\mathrm{NP} \subseteq \mathrm{BQP}$
+  - $\mathrm{BQP} \subseteq \mathrm{NP}$
+  answer:
+  - A
+  - B
+  - C
+  solution: |
+    1. A: a deterministic algorithm is a randomised one that ignores its coins. Proved.
+    2. B: a quantum computer can make random coins (measure $H|0\rangle$) and run any classical circuit reversibly with Toffoli gates. Proved.
+    3. C: the depth-first path sum computes acceptance probabilities in polynomial space. Proved (in fact $\mathrm{BQP} \subseteq \mathrm{PP} \subseteq \mathrm{PSPACE}$).
+    4. D is not known and is believed false: Grover-type search gains only a square root, and no structure-exploiting algorithm for NP-complete problems is known.
+    5. E is not known either: there is no known way to certify every BQP computation with a classical certificate (relative to an oracle, BQP is not even inside PH).
+    6. So the answer is **A, B and C**.
+- id: q099
+  lesson: 8
+  level: basic
+  type: multi
+  q: In Simon's algorithm with $n = 3$ and hidden string $s = 110$ (bits $s_0s_1s_2$), which outcomes $y$ can the measurement give? Select all that apply.
+  options:
+  - $011$
+  - $000$
+  - $001$
+  - $101$
+  - $110$
+  answer:
+  - B
+  - C
+  - E
+  solution: |
+    1. Each run gives a uniformly random $y$ with $y\cdot s = y_0s_0 + y_1s_1 + y_2s_2 \equiv 0 \pmod 2$. With $s = 110$ this is $y_0 + y_1 \equiv 0$: the first two bits must be equal.
+    2. B ($000$): $0 + 0 = 0$. Possible (though it carries no information).
+    3. C ($001$): $0 + 0 = 0$. Possible.
+    4. E ($110$): $1 + 1 = 2 \equiv 0$. Possible.
+    5. D ($101$): $1 + 0 = 1$. Impossible: its amplitude $\frac{1}{\sqrt{2^{n+1}}}\big((-1)^{x_0\cdot y} + (-1)^{(x_0\oplus s)\cdot y}\big)$ cancels exactly.
+    6. A ($011$): $0 + 1 = 1$. Impossible.
+    7. The full allowed set is $\{000, 001, 110, 111\}$, each with probability $\frac14$.
+    8. So the answer is **B, C and E**.
+- id: q100
+  lesson: 8
+  level: basic
+  type: single
+  q: Feynman's path sum for $\langle y|U|x\rangle$ inserts a complete set of basis states between consecutive gates. For a circuit of $T = 9$ gates on $n = 3$ qubits, how many terms does the sum have at most?
+  options:
+  - $2^{9}$
+  - $2^{27}$
+  - $2^{24}$
+  - $27$
+  answer: C
+  solution: |
+    1. There are $T - 1 = 8$ gaps between consecutive gates, and each gets a sum over $2^n = 8$ basis states.
+    2. The number of paths is $(2^3)^8 = 2^{24} \approx 1.7\times10^7$, matching the lesson's count $2^{n(T-1)}$.
+    3. The depth-first evaluation keeps only the current path, $O(nT)$ bits of memory, which is the point of the $\mathrm{BQP}\subseteq\mathrm{PSPACE}$ proof. (Most terms are zero because each gate touches few qubits, which is why the lesson's recursive code makes far fewer calls.)
+    4. B ($2^{27}$) inserts a sum at all $T$ positions, including outside the first and last gate, where the endpoints $x$ and $y$ are fixed.
+    5. A ($2^9$) counts two choices per gate instead of $2^n$ per gap.
+    6. D ($27 = nT$) is the memory size, not the number of terms.
+    7. So the answer is **C**.
+- id: q101
+  lesson: 8
+  level: basic
+  type: single
+  q: An unstructured search has one marked item among $N = 10^6$. Roughly how many oracle queries does Grover's algorithm need, a count that the lower bound of Bennett, Bernstein, Brassard and Vazirani shows cannot be beaten by more than a constant factor?
+  options:
+  - About $20$
+  - About $785$
+  - About $500{,}000$
+  - About $10^6$
+  answer: B
+  solution: |
+    1. Grover needs about $\frac\pi4\sqrt N$ queries: $\frac\pi4\times1000 \approx 785$.
+    2. The hybrid argument shows every quantum algorithm needs $\Omega(\sqrt N)$ queries, so this is optimal up to constants.
+    3. A ($\log_2 10^6 \approx 20$) is what a **structured** problem such as binary search on a sorted list needs; unstructured search has no such structure.
+    4. C ($N/2$) is the classical average.
+    5. D ($N$) is the classical worst case.
+    6. So the answer is **B**.
+- id: q102
+  lesson: 8
+  level: intermediate
+  type: single
+  q: A BQP algorithm is correct with probability exactly $2/3$ on each independent run. You run it 5 times and take the majority vote. What is the probability that the majority is wrong?
+  options:
+  - $0.210$
+  - $0.757$
+  - $0.333$
+  - $0.045$
+  answer: A
+  solution: |
+    1. The majority of 5 is wrong when at most 2 runs are correct: $\sum_{j=0}^{2}\binom5j(2/3)^j(1/3)^{5-j}$.
+    2. Over the common denominator $3^5 = 243$: $j = 0$: $1$; $j = 1$: $5\times2 = 10$; $j = 2$: $10\times4 = 40$. Total $51/243 \approx 0.210$.
+    3. This matches the lesson's `majority_error(5)`.
+    4. B ($e^{-5/18} \approx 0.757$) is the Hoeffding bound: true but very loose for small $k$.
+    5. C ($1/3$) is a single run's error; voting helps.
+    6. D ($11/243 \approx 0.045$) forgets the $j = 2$ term.
+    7. So the answer is **A**.
+- id: q103
+  lesson: 8
+  level: intermediate
+  type: single
+  q: Simon's algorithm on $n = 4$ bits returns the outcomes $1010$, $0110$ and $0011$. Which non-zero hidden string $s$ is consistent with all three?
+  options:
+  - $1100$
+  - $1010$
+  - $0101$
+  - $1111$
+  answer: D
+  solution: |
+    1. Every outcome satisfies $y\cdot s \equiv 0 \pmod 2$. The three outcomes give the equations $s_0 + s_2 = 0$, $s_1 + s_2 = 0$, $s_2 + s_3 = 0$ over GF(2).
+    2. So $s_0 = s_2$, $s_1 = s_2$ and $s_3 = s_2$: all four bits are equal. The non-zero solution is $s = 1111$.
+    3. Check: each outcome has even weight, so its dot product with $1111$ is even.
+    4. B ($1010$): $0110\cdot1010 = 0 + 0 + 1 + 0 = 1$, odd. Inconsistent.
+    5. C ($0101$): $0110\cdot0101 = 0 + 1 + 0 + 0 = 1$, odd. Inconsistent.
+    6. A ($1100$): $1010\cdot1100 = 1 + 0 + 0 + 0 = 1$, odd. Inconsistent.
+    7. Three independent equations in four unknowns leave exactly one non-zero solution, as Simon's algorithm needs.
+    8. So the answer is **D**.
+- id: q104
+  lesson: 8
+  level: intermediate
+  type: multi
+  q: Which statements about the linear cross-entropy benchmark $F_{\text{XEB}} = 2^n\,\overline{p(x_i)} - 1$ and Porter-Thomas statistics are true? Select all that apply.
+  options:
+  - A high $F_{\text{XEB}}$ on its own proves that no classical computer could have produced the samples.
+  - $F_{\text{XEB}} \approx 1$ for samples drawn from the ideal output distribution.
+  - $F_{\text{XEB}} \approx 0$ for uniformly random bit strings.
+  - Computing $F_{\text{XEB}}$ does not require the ideal probabilities $p(x)$.
+  - Under Porter-Thomas statistics, about $e^{-2} \approx 13.5\%$ of bit strings have $2^np(x) > 2$.
+  answer:
+  - B
+  - C
+  - E
+  solution: |
+    1. B: for Porter-Thomas outputs, $\mathbb E_{x\sim p}[2^np(x)] = 2$, so $F_{\text{XEB}} \approx 2 - 1 = 1$. True.
+    2. C: for uniform samples, $\mathbb E[2^np(x)] = 2^n\cdot\frac{1}{2^n}\sum_xp(x) = 1$, so $F_{\text{XEB}} \approx 0$. True.
+    3. E: Porter-Thomas means $2^np(x)$ is exponentially distributed, so $P(2^np > t) = e^{-t}$; at $t = 2$ that is $0.135$. True (the lesson's simulation prints values close to this).
+    4. D is false: the formula averages the **ideal** $p(x_i)$ over the samples, and computing those is exactly what is classically hard at scale.
+    5. A is false: hardness rests on complexity conjectures and on the best known classical algorithms, which have repeatedly improved; a benchmark value is evidence about fidelity, not a proof of hardness.
+    6. So the answer is **B, C and E**.
+- id: q105
+  lesson: 8
+  level: intermediate
+  type: single
+  q: Suppose BQP were defined with acceptance thresholds $0.51$ and $0.49$ instead of $2/3$ and $1/3$. What would change?
+  options:
+  - 'Nothing: majority voting over enough independent runs amplifies any constant gap to $2/3$ versus $1/3$.'
+  - The class would become PP.
+  - The class would become BPP.
+  - The class would shrink, because amplification only works when starting from $2/3$.
+  answer: A
+  solution: |
+    1. With a gap $\delta = 0.01$ above $\frac12$, the Hoeffding bound gives a majority error of at most $e^{-2k\delta^2}$.
+    2. To reach error $\le \frac13$ you need $e^{-2k(0.0001)} \le \frac13$, about $k = 5{,}500$ runs: a constant, independent of the input size. Polynomial time is preserved, so the class is unchanged.
+    3. The lesson goes further: even a gap of $1/\mathrm{poly}(m)$ can be amplified with polynomially many runs.
+    4. B is wrong: PP allows a gap that can be exponentially small, which cannot be amplified efficiently; a constant gap of $0.01$ is nothing like that.
+    5. C is wrong: the thresholds do not change what the circuits can do; the machines are still quantum.
+    6. D is wrong: amplification works from any constant above $\frac12$, as step 1 shows.
+    7. So the answer is **A**.
+- id: q106
+  lesson: 8
+  level: advanced
+  type: multi
+  q: Which kinds of quantum computation can be simulated efficiently on a classical computer, according to known results? Select all that apply.
+  options:
+  - Clifford circuits ($H$, $S$, CNOT) with Pauli measurements on computational-basis inputs
+  - Matchgate circuits, which describe free fermions
+  - Circuits whose states stay weakly entangled, so they are matrix product states of small bond dimension
+  - Sampling from IQP circuits $H^{\otimes n}DH^{\otimes n}$ with general diagonal $D$
+  - Sampling from random circuits whose depth is comparable to the number of qubits
+  answer:
+  - A
+  - B
+  - C
+  solution: |
+    1. A: the Gottesman-Knill theorem; track $n$ stabiliser generators as $(x|z)$ bit vectors. Efficient.
+    2. B: matchgate (free-fermion) circuits are classically simulable. Efficient.
+    3. C: matrix product states with small bond dimension are stored and updated in polynomial time. Efficient.
+    4. D is not: exact IQP sampling in classical polynomial time would collapse the polynomial hierarchy, which is why it is a quantum advantage proposal.
+    5. E is not believed efficient either: random circuit sampling is the basis of advantage experiments, although clever tensor-network methods keep moving the frontier.
+    6. The lesson's point: entanglement alone is not enough for a speedup; a useful algorithm must escape all of these simulable families.
+    7. So the answer is **A, B and C**.
+- id: q107
+  lesson: 8
+  level: advanced
+  type: single
+  q: For an ideal random circuit on $n$ qubits whose output probabilities follow the Porter-Thomas distribution (so $u = 2^np(x)$ is exponentially distributed over the bit strings, with mean 1), what is the expected value of $2^np(x)$ when $x$ is **sampled from the circuit**, that is, from $p$ itself?
+  options:
+  - $1$
+  - $2$
+  - $e$
+  - $\frac12$
+  answer: B
+  solution: |
+    1. Sampling from $p$ weights each string by $p(x)$: $\mathbb E_{x\sim p}[2^np(x)] = \sum_xp(x)\cdot2^np(x) = \frac{1}{2^n}\sum_x(2^np(x))^2$.
+    2. That is the average of $u^2$ over all strings, the second moment of an exponential distribution with mean 1, which is $2$.
+    3. Hence $F_{\text{XEB}} = 2 - 1 = 1$ for ideal samples, as the lesson states.
+    4. A ($1$) is the average over **uniformly** chosen strings, which gives $F_{\text{XEB}} = 0$.
+    5. C ($e$) and D ($\frac12$) do not arise from the exponential distribution's moments here.
+    6. So the answer is **B**.
+- id: q108
+  lesson: 8
+  level: advanced
+  type: single
+  q: Using the polynomial method (a $T$-query algorithm's acceptance probability is a polynomial of degree at most $2T$ in the input bits), what is the minimum number of quantum queries needed to compute the parity of $N = 16$ bits with certainty?
+  options:
+  - $4$
+  - $8$
+  - $16$
+  - $1$
+  answer: B
+  solution: |
+    1. Parity of $N$ bits, written as a multilinear polynomial, has degree $N$: in $\pm1$ form it is the product of all $N$ variables.
+    2. An algorithm with $T$ queries yields a polynomial of degree at most $2T$, so $2T \ge 16$ and $T \ge 8$.
+    3. Eight queries also suffice: Deutsch's algorithm finds the parity of two bits with one query, so pair up the 16 bits.
+    4. So quantum computers save only a factor of 2 on parity, an example of the result that query speedups for total functions are at most polynomial.
+    5. A ($4 = \sqrt{16}$) assumes a Grover-type square-root speedup, which the degree argument rules out.
+    6. C ($16$) is the classical requirement.
+    7. D ($1$) would need a degree-2 polynomial to represent a degree-16 function.
+    8. So the answer is **B**.
+- id: q109
+  lesson: 8
+  level: advanced
+  type: multi
+  q: Which statements about QMA, the local Hamiltonian problem and dequantisation are true? Select all that apply.
+  options:
+  - The 2-local Hamiltonian problem is QMA-complete.
+  - QMA-hardness shows that no molecule's ground-state energy can be found efficiently on a quantum computer.
+  - The HHL linear-system algorithm outputs a quantum state $|x\rangle$, not the solution vector $x$ written out.
+  - Tang's classical algorithm matched a quantum recommendation algorithm, up to polynomial factors, given the same sampling data structure.
+  - BosonSampling output probabilities are determinants of matrices.
+  answer:
+  - A
+  - C
+  - D
+  solution: |
+    1. A: Kitaev proved 5-local Hamiltonian QMA-complete, and later work brought it down to 2-local. True.
+    2. C: HHL produces $|x\rangle$; reading out all of $x$ would cost exponentially many measurements, so it helps only when a few expectation values of $|x\rangle$ suffice. True.
+    3. D: Tang showed that the quantum algorithm's input data structure also lets a classical algorithm sample cleverly. True.
+    4. B is false: QMA-hardness is a **worst-case** statement. Quantum chemistry hopes that physically relevant molecules are not worst-case instances and that good initial states (for example Hartree-Fock) have large overlap with the ground state.
+    5. E is false: BosonSampling probabilities are **permanents**, which are #P-hard; determinants are easy to compute (they describe free fermions).
+    6. So the answer is **A, C and D**.
+- id: q110
+  lesson: 8
+  level: advanced
+  type: single
+  q: Each run of an algorithm is correct with probability $\frac12 + \delta$, with $\delta = 0.01$. The Hoeffding bound says the majority of $k$ runs is wrong with probability at most $e^{-2k\delta^2}$. How many runs make this bound at most $e^{-10}$?
+  options:
+  - $500$
+  - $1{,}000$
+  - $50{,}000$
+  - $100{,}000$
+  answer: C
+  solution: |
+    1. Require $2k\delta^2 \ge 10$, that is $k \ge \frac{10}{2\delta^2} = \frac{10}{2\times10^{-4}} = 50{,}000$.
+    2. The cost grows like $1/\delta^2$: halving the advantage quadruples the runs. For $\delta = 1/\mathrm{poly}(m)$ this is still polynomial, which is why tiny advantages can be amplified.
+    3. A ($500 = \frac{10}{2\delta}$) forgets to square $\delta$.
+    4. B ($1{,}000 = \frac{10}{\delta}$) forgets both the square and the factor 2.
+    5. D ($100{,}000 = \frac{10}{\delta^2}$) forgets the factor 2 in the exponent.
+    6. So the answer is **C**.

@@ -1,0 +1,2326 @@
+module: sys-440
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: How to read a systems paper
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      At the end of Keshav's *first pass* over a paper (5 to 10 minutes) you should be able to state the "five Cs". Which list are they?
+    options:
+      - 'Code, cost, coverage, compatibility, citations'
+      - 'Claim, counter-claim, caveats, conclusion, critique'
+      - 'Category, context, correctness, contributions, clarity'
+      - 'Cores, caches, clocks, compilers, configuration'
+    answer: C
+    solution: |
+      1. The first pass reads the title, abstract, introduction, headings and conclusion, and glances at the figures and references.
+      2. Keshav says it should leave you able to name the paper's **category** (new system? measurement?), its **context** (the earlier work it builds on), whether its assumptions look **correct**, its main **contributions**, and how **clear** the writing is. That is C.
+      3. A lists things you might check about software, not about a paper's argument.
+      4. B mixes in parts of a critique (counter-claims, critique) that come much later, after the second and third passes.
+      5. D lists details of an experimental machine, which a 10-minute skim does not reach.
+      6. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which of these are lines of the **claim card** that the lesson asks you to fill in during the second pass? Select all that apply.
+    options:
+      - 'Prestige: how well known the authors and their organisation are'
+      - 'Weakest link: the assumption or experiment that, if it failed, would sink the claim'
+      - 'Miniature: the smallest simulation that would show the same effect'
+      - 'Citation count: how often the paper has been cited since'
+      - 'Assumptions: workload, hardware, failure model, scale'
+    answer: [B, C, E]
+    solution: |
+      1. The claim card has seven lines: claim, insight, mechanism, assumptions, evidence, weakest link and miniature.
+      2. B is on it: the weakest link is what you would attack as a reviewer.
+      3. C is on it: the miniature is how you would check the claim yourself.
+      4. E is on it: assumptions about workload, hardware, failures and scale bound what the evidence shows.
+      5. A is not on it, and should not be: the card judges the argument and evidence, not who wrote it.
+      6. D is not on it: citations measure influence, not whether this claim is supported by this paper's evidence.
+      7. So the answer is **B, C, E**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      According to the lesson, which sentence best states the **contribution** of a systems paper?
+    options:
+      - '"We built a file system called X."'
+      - '"A file system that writes only sequentially can use most of the disk''s bandwidth for small writes."'
+      - '"X is 12,000 lines of C and runs on Linux."'
+      - '"X is the first file system designed in our group."'
+    answer: B
+    solution: |
+      1. The lesson defines the contribution as what the field knows after reading the paper that it did not know before.
+      2. That is a *claim* a reader could test, such as B (the lesson's own example, the claim of the log-structured file system paper).
+      3. A names an artefact; it says nothing anyone can check or reuse. The lesson warns that the contribution is usually *not* "a system called X".
+      4. C is an implementation detail: useful context, but not new knowledge.
+      5. D is about the authors, not the field.
+      6. So the answer is **B**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about micro- and macrobenchmarks are correct, according to the lesson? Select all that apply.
+    options:
+      - 'A paper with only microbenchmarks has shown that real applications benefit'
+      - 'A microbenchmark isolates one operation, such as a null system call or a 4 KiB read'
+      - 'A macrobenchmark runs a whole application, where the improved operation may be a small share of the time'
+      - 'Microbenchmarks explain *why* a system is faster; macrobenchmarks show whether it *matters*'
+    answer: [B, C, D]
+    solution: |
+      1. B is the lesson's definition of a microbenchmark.
+      2. D is the lesson's summary of what each kind of benchmark is for.
+      3. C is true: in a whole application the improved operation might be 2% of the time, so a large microbenchmark gain can become a small end-to-end gain.
+      4. A is false, and is exactly the gap the lesson warns about: a paper with only microbenchmarks has not shown that the improvement survives contact with a real application.
+      5. So the answer is **B, C, D**.
+
+  - id: q005
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's end-to-end miniature, a file of $n = 1000$ packets is sent over a path where each packet is lost with probability $p = 0.001$. If only the *whole file* is retried end to end, roughly how many packet transmissions are expected, and how many with link-level retransmission of each packet?
+    options:
+      - 'About 1,001 end to end and about 2,720 with link retry'
+      - 'About 2,720 end to end and about 1,001 with link retry'
+      - 'About 1,000 in both cases'
+      - 'About 2,000 end to end and about 1,001 with link retry'
+    answer: B
+    solution: |
+      1. End to end only: the whole file must arrive intact in one attempt, which happens with probability $(1-p)^n = 0.999^{1000} \approx 0.368$.
+      2. The expected number of attempts is $1/0.368 \approx 2.72$, each costing $n = 1000$ transmissions: $n/(1-p)^n \approx 2{,}720$.
+      3. With link retry each packet independently needs $1/(1-p) \approx 1.001$ transmissions: $1000 \times 1.001 \approx 1{,}001$.
+      4. A swaps the two designs. C ignores losses entirely. D assumes the whole file is sent exactly twice, but the expected number of attempts is $1/0.999^{1000} \approx 2.72$, not 2.
+      5. This is the *performance* half of the end-to-end argument: lower-layer retry is a performance optimisation that matters more as files grow.
+      6. So the answer is **B**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements are part of the argument of Saltzer, Reed and Clark's *End-to-End Arguments in System Design*, as the lesson presents it? Select all that apply.
+    options:
+      - 'Errors that happen inside a host, such as a corrupted buffer in memory, are invisible to link-level checks'
+      - 'Lower layers should never retransmit, because the end points will check anyway'
+      - 'A function such as reliable delivery can be implemented completely only with the knowledge of the application at the end points'
+      - 'Providing reliability in a lower layer can still be worthwhile as a performance optimisation'
+    answer: [A, C, D]
+    solution: |
+      1. C is the paper's central claim: only an end-to-end check covers every place an error can happen.
+      2. A is the *insight* behind it: corruption in host memory, a buggy file-system buffer or a disk controller happens after every link check has passed. The lesson's simulation shows 50 bad files in 100,000 slipping through with link checks only and none with the end-to-end check.
+      3. D is the other half: if errors are common or files large, retrying only end to end is ruinously expensive, so lower layers should still try to be reliable *for performance*.
+      4. B is false and contradicts D: the paper does not forbid lower-layer reliability, it says it is an optimisation rather than a guarantee.
+      5. So the answer is **A, C, D**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A new system's run times, divided by the old system's, are $2$, $0.5$ and $4$ on three benchmarks. What is the geometric mean of these ratios, and what is the geometric mean if you instead normalise the old system to the new one?
+    options:
+      - 'About 1.59, and about 0.63'
+      - 'About 2.17, and about 0.92'
+      - 'About 1.59, and about 1.59'
+      - 'About 2.17, and about 0.46'
+    answer: A
+    solution: |
+      1. Geometric mean: $(2 \times 0.5 \times 4)^{1/3} = 4^{1/3} \approx 1.587$.
+      2. Normalising the other way replaces each ratio $r_i$ by $1/r_i$: $0.5, 2, 0.25$, whose geometric mean is $(0.25)^{1/3} \approx 0.630 = 1/1.587$. The two summaries agree: the new system takes about 1.59 times as long.
+      3. B gives the *arithmetic* means: $(2 + 0.5 + 4)/3 \approx 2.17$ and $(0.5 + 2 + 0.25)/3 \approx 0.92$. Their product is not 1, which is the inconsistency Fleming and Wallace warned about.
+      4. C forgets that reversing the reference inverts every ratio.
+      5. D pairs the arithmetic mean with its reciprocal, which is not what any summary of the reversed ratios gives.
+      6. So the answer is **A**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Machine A runs two benchmarks in 1 s and 1000 s; machine B runs them in 10 s and 100 s. Which statements are true? Select all that apply.
+    options:
+      - 'Normalised to A, the arithmetic mean of B''s time ratios is 5.05'
+      - 'Normalised to B, the arithmetic mean of A''s time ratios is also 5.05'
+      - 'The geometric mean of the ratios is 1 whichever machine is the reference'
+      - 'The geometric mean changes when the reference machine changes'
+      - 'The arithmetic mean of normalised ratios does not depend on the reference'
+    answer: [A, B, C]
+    solution: |
+      1. Normalised to A, B's ratios are $10/1 = 10$ and $100/1000 = 0.1$; their arithmetic mean is $(10 + 0.1)/2 = 5.05$. A is true.
+      2. Normalised to B, A's ratios are $0.1$ and $10$, with the same arithmetic mean 5.05. B is true: each machine looks "5.05 times slower" than the other.
+      3. The geometric mean is $\sqrt{10 \times 0.1} = 1$ in both directions. C is true.
+      4. D is false: the geometric mean of reciprocals is the reciprocal of the geometric mean, so the conclusion never flips.
+      5. E is false: A and B together show that the arithmetic mean gives contradictory answers depending on the reference.
+      6. So the answer is **A, B, C**.
+
+  - id: q009
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A user request fans out to 100 servers. Each server, independently, is slow with probability 1%. Using Dean and Barroso's argument in *The Tail at Scale*, what is the probability that the request waits for at least one slow server?
+    options:
+      - 'About 1%'
+      - 'About 10%'
+      - 'Exactly 100%'
+      - 'About 63%'
+    answer: D
+    solution: |
+      1. The request is fast only if *every* server is fast: probability $(1-p)^n = 0.99^{100} \approx 0.366$.
+      2. So it meets at least one slow server with probability $1 - 0.366 \approx 0.634$, nearly two requests in three.
+      3. A is the probability for a single server, ignoring fan-out.
+      4. B is roughly the value for a fan-out of 10 ($1 - 0.99^{10} \approx 0.096$).
+      5. C adds the probabilities ($100 \times 1\%$), which double-counts cases where several servers are slow; the probability approaches 1 only for much larger fan-outs.
+      6. So the answer is **D**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's exercise functions, what does `max_fanout(0.01, 0.5)` return: the largest fan-out $n$ for which a request that touches $n$ servers, each slow with probability 1%, is slow with probability at most 50%?
+    code: |
+      def p_slow(p, n):
+          return 1 - (1 - p) ** n
+
+      def max_fanout(p, target):
+          n = 0
+          while p_slow(p, n + 1) <= target:
+              n += 1
+          return n
+
+      print(max_fanout(0.01, 0.5))
+    options:
+      - '`68`'
+      - '`69`'
+      - '`50`'
+      - '`100`'
+    answer: A
+    solution: |
+      1. We need the largest $n$ with $1 - 0.99^n \le 0.5$, that is $0.99^n \ge 0.5$, so $n \le \ln 0.5 / \ln 0.99 \approx 68.97$.
+      2. The loop increases `n` while `p_slow(p, n + 1)` stays within the target. `p_slow(0.01, 68)` $\approx 0.495 \le 0.5$, so `n` reaches 68; `p_slow(0.01, 69)` $\approx 0.5002 > 0.5$, so the loop stops. It prints `68`.
+      3. B, 69, is one too many: 69 servers already push the slow probability just over 50%.
+      4. C, 50, comes from dividing the target by $p$ ($0.5 / 0.01$), which treats the probabilities as additive.
+      5. D, 100, is $1/p$, the fan-out at which on average one server is slow; the slow probability there is about 63%, well over the target.
+      6. So the answer is **A**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's bootstrap example (400 latency samples per system), the ratio old/new is 1.20 for the median with 95% interval [1.06, 1.35], and 1.37 for p99 with interval [0.94, 1.79]. What is the correct conclusion?
+    options:
+      - 'Both the median and the tail improved, and the tail improved more'
+      - 'Neither difference is real, because both intervals are wide'
+      - 'The typical request really is faster, but the data cannot tell whether the tail improved'
+      - 'The tail improved but the median did not'
+    answer: C
+    solution: |
+      1. A ratio old/new above 1 means the new system is faster. A difference is supported when the interval excludes 1.
+      2. The median's interval [1.06, 1.35] excludes 1: the new system really is faster in the typical case.
+      3. The p99 interval [0.94, 1.79] contains 1, so a ratio of 1 (no improvement) is consistent with the data, even though the point estimate 1.37 looks better.
+      4. A trusts the p99 point estimate and ignores its interval. B ignores that the median's interval excludes 1. D has the two results the wrong way round.
+      5. The reason is sample size: only about four of 400 samples lie beyond the 99th percentile, so the p99 is estimated from very few values.
+      6. So the answer is **C**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about measuring and comparing tail latency are supported by the lesson? Select all that apply.
+    options:
+      - 'With 400 samples, only about four lie beyond the 99th percentile'
+      - 'A p99.9 reported from a thousand requests rests on one or two samples'
+      - 'A tail claim needs many more measurements than a median claim'
+      - 'If runs of the two systems are paired (same inputs, same machine slot), resampling the pairs together gives a narrower, more honest interval'
+      - 'Bootstrap intervals for p99 are narrower than for the median because p99 values are larger'
+    answer: [A, B, C, D]
+    solution: |
+      1. A: 1% of 400 is 4 samples, so the p99 is pinned down by a handful of values.
+      2. B: 0.1% of 1,000 is 1, so a p99.9 from 1,000 requests is essentially one sample.
+      3. C follows from A and B: the lesson concludes that a tail claim needs many more measurements than a median claim.
+      4. D is from the bootstrap exercise's solution: when runs are paired, resampling pairs removes variation the two systems share, which narrows the interval.
+      5. E is false: in the example the p99 interval was about three times *wider* than the median's, because few samples determine it. The size of the values has nothing to do with it.
+      6. So the answer is **A, B, C, D**.
+
+  - id: q013
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which of these are parts of the critique format the lesson uses (roughly the format of a programme-committee review)? Select all that apply.
+    options:
+      - 'A rewrite of the paper''s abstract in better English'
+      - 'A summary of 3 to 5 sentences in your own words'
+      - 'Numbered contributions, each with the evidence offered for it'
+      - 'Questions and experiments that would most change your mind'
+      - 'A verdict together with your confidence in it'
+    answer: [B, C, D, E]
+    solution: |
+      1. The format has six parts: summary, contributions, strengths, weaknesses, questions and experiments, and verdict and confidence.
+      2. B, C, D and E are four of them. The lesson calls the questions-and-experiments part the most useful part of a review.
+      3. A is not part of it: a critique judges the paper; restating or polishing it adds nothing, and the lesson's list of mistakes warns against writing a summary instead of a critique.
+      4. So the answer is **B, C, D, E**.
+
+  - id: q014
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's coordinated-omission simulation, a server with a 1 ms service time stalls for 2 s during a 100 s run, and requests are scheduled every 10 ms. The closed-loop generator reports p99 of about 1 ms. What does the open-loop generator show, and why?
+    options:
+      - 'Also about 1 ms, because the server is identical in both runs'
+      - 'About 2 ms, because only the request in flight during the stall is delayed'
+      - 'About 100 s, because every later request queues behind the stall'
+      - 'About 1.1 s, because the 200 requests (2%) scheduled during the stall all wait, and the closed loop never sent them'
+    answer: D
+    solution: |
+      1. The open-loop generator sends on schedule regardless of responses, like independent users. During the 2 s stall it still sends one request every 10 ms: $2 / 0.01 = 200$ requests, 2% of the 10,000 in the run.
+      2. Those requests wait up to two seconds, so more than 1% of all requests are slow, and the 99th percentile lands inside them: the simulation reports about 1,101 ms.
+      3. The closed loop waited for the one stalled response before sending again, so it *omitted* those 200 requests and only one request in 10,000 saw the stall: p99 stays near 1 ms.
+      4. A is wrong: the server is identical, but the measurement is not. B describes the closed loop's view. C is wrong because the backlog drains in about 0.2 s after the stall (200 requests at 1 ms each), so later requests are fast again.
+      5. So the answer is **D**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      The lesson's exercise corrects a closed-loop recording for coordinated omission: for every latency `L` larger than the intended interval, it adds the synthetic values `L - interval`, `L - 2*interval`, ... while they are still at least `interval`. What does this print?
+    code: |
+      def correct(latencies, interval):
+          out = []
+          for L in latencies:
+              out.append(L)
+              m = L - interval
+              while m >= interval:
+                  out.append(m)
+                  m -= interval
+          return sorted(out)
+
+      print(correct([5, 32], 10))
+    options:
+      - '`[5, 32]`'
+      - '`[5, 12, 22, 32]`'
+      - '`[2, 5, 12, 22, 32]`'
+      - '`[5, 10, 20, 30, 32]`'
+    answer: B
+    solution: |
+      1. `L = 5`: append 5. `m = 5 - 10 = -5`, not `>= 10`, so nothing more. `out = [5]`.
+      2. `L = 32`: append 32. `m = 22 >= 10`: append 22, `m = 12`. `12 >= 10`: append 12, `m = 2`. `2 < 10`: stop. `out = [5, 32, 22, 12]`.
+      3. Sorted: `[5, 12, 22, 32]`.
+      4. A forgets the correction: 32 exceeds the 10 ms interval, so requests that should have been sent 10 and 20 ms later are missing.
+      5. C continues one step too far: 2 is below the interval, so a request sent then would not have been delayed by the stall (the loop requires `m >= interval`).
+      6. D invents multiples of the interval instead of subtracting from the observed latency: the request sent 10 ms later would have waited `32 - 10 = 22`, not 10.
+      7. So the answer is **B**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A closed-loop tool with a 10 ms intended interval records 1,000 latencies: 999 of 1 ms and one of 500 ms (a stall). Using the lesson's `correct` function and the nearest-rank percentile (`sorted(v)[ceil(q/100 * n) - 1]`), what are the raw and the corrected p99?
+    options:
+      - 'Raw 1 ms, corrected 1 ms'
+      - 'Raw 1 ms, corrected 500 ms'
+      - 'Raw 1 ms, corrected 400 ms'
+      - 'Raw 500 ms, corrected 400 ms'
+    answer: C
+    solution: |
+      1. Raw: $n = 1000$, index $\lceil 0.99 \times 1000 \rceil - 1 = 989$; the sorted list has 999 ones first, so the value is 1 ms.
+      2. Correction: the 500 ms value adds 490, 480, ..., 10: 49 synthetic values. The corrected list has $999 + 50 = 1049$ values: 999 ones, then 10, 20, ..., 500.
+      3. Corrected index: $\lceil 0.99 \times 1049 \rceil - 1 = 1039 - 1 = 1038$. Positions 0 to 998 are ones, so position 1038 is the 40th of the values 10, 20, ..., that is 400 ms.
+      4. A ignores the synthetic values. B takes the maximum instead of the 99th percentile. D gets the raw p99 wrong: with only one slow sample in 1,000, the 99th percentile of the raw data is still 1 ms.
+      5. The jump from 1 ms to 400 ms is the hidden tail that coordinated omission concealed.
+      6. So the answer is **C**.
+
+  - id: q017
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      You are designing a **reproduction in miniature** of a paper's key figure. Which practices does the lesson recommend? Select all that apply.
+    options:
+      - 'Aim to reproduce the *shape* of the result (a crossover, a collapse past saturation), not its absolute numbers'
+      - 'Keep the dimensionless ratios, such as utilisation or cache size over working set, and shrink everything else'
+      - 'Write down the shape you expect before running the simulation'
+      - 'Treat a miniature that matches the paper as proof that the paper''s system works for the stated reason'
+      - 'Vary something the paper held fixed, to see whether the effect survives'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: absolute numbers will not match on different hardware; shapes should.
+      2. B: dimensionless ratios decide the shape, while absolute sizes mostly do not.
+      3. C: predicting first means a surprise is noticed: it is either a bug or a finding.
+      4. E: varying what the paper held fixed is where a reproduction becomes research.
+      5. D is false: the lesson says a miniature cannot prove a paper right; it shows the mechanism *can* cause the effect, not that it *did* in the authors' system. It can, however, show a claim is fragile.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q018
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      A paper claims: "Our scheduler cuts p99 latency of a key-value server by 5x over Linux's default scheduler, with no loss of throughput." Which experiments would most directly test whether the 5x is a robust property rather than an artefact? Select all that apply.
+    options:
+      - 'Compare against Linux *tuned* fairly (interrupt affinity, busy polling, pinned threads), not only its defaults'
+      - 'Plot latency against offered load from low load to past saturation'
+      - 'Generate load open loop (for example Poisson arrivals), so stalls cannot hide queueing'
+      - 'Report the mean latency of three runs at the single load level used in the paper'
+      - 'Use a closed-loop load generator so the offered load stays steady'
+    answer: [A, B, C]
+    solution: |
+      1. A tests the baseline: if the gain disappears against tuned Linux, the contribution was the tuning, not the scheduler.
+      2. B tests whether the gain holds across load levels or is a lucky point; a 5x at one load is a point, not a property.
+      3. C removes coordinated omission, which can make either system look better than it is.
+      4. D is weak: a mean of three runs at one load says nothing about the tail or about other loads.
+      5. E is harmful: a closed loop stops sending during stalls and hides exactly the queueing that tail latency measures.
+      6. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: The UNIX time-sharing system
+  # ------------------------------------------------------------------
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Ritchie and Thompson built UNIX after their organisation withdrew from an earlier, ambitious time-sharing project with a single-level store, rings of protection and dynamic linking. Which project was it?
+    options:
+      - 'Plan 9'
+      - 'VM/370'
+      - 'Multics'
+      - 'Disco'
+    answer: C
+    solution: |
+      1. The lesson describes Multics, begun in the mid-1960s, as powerful and large, with a single-level store, protection rings and dynamic linking. UNIX began in 1969 after the withdrawal from it.
+      2. A, Plan 9, is a *later* system (1995) by several of the same people, which pushed the "everything is a file" idea further.
+      3. B, VM/370, is IBM's virtual-machine time-sharing system, the mainframe ancestor of the virtualisation lesson, not UNIX's predecessor.
+      4. D, Disco, is a 1997 virtual machine monitor.
+      5. So the answer is **C**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which kinds of file does the 1974 UNIX paper describe? Select all that apply.
+    options:
+      - 'Record-structured files whose record format the kernel enforces'
+      - 'Ordinary files: sequences of bytes with no structure imposed by the system'
+      - 'Socket files for network connections'
+      - 'Directories: files that map names to files'
+      - 'Special files that stand for devices, such as `/dev/tty`'
+    answer: [B, D, E]
+    solution: |
+      1. The paper has exactly three kinds of file: ordinary, directory and special. B, D and E describe them.
+      2. Special files let devices use the same names, protection and `read`/`write` calls as files.
+      3. A is false: the paper deliberately imposes *no* structure; records, lines and formats are the programs' business.
+      4. C is false for the 1974 paper: networking arrived later with sockets, which needed calls such as `connect` and `accept` that are not `read` and `write`.
+      5. So the answer is **B, D, E**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      In the UNIX file system, what does a directory entry contain?
+    options:
+      - 'A name and an i-number'
+      - 'A name, the owner and the protection bits'
+      - 'A name and the addresses of the file''s data blocks'
+      - 'The full path of the file and its size'
+    answer: A
+    solution: |
+      1. A directory entry is just a pair (name, i-number). Everything else about the file lives in its i-node.
+      2. B and C put i-node contents (owner, protection, block addresses) in the directory. If they lived in the entry, two links to the same file could disagree about its owner or its blocks.
+      3. D is wrong twice: entries hold one path *component*, not a full path, and the size is in the i-node.
+      4. Because the name is not part of the file, a file can have several names (links) or none.
+      5. So the answer is **A**.
+
+  - id: q022
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      In a traditional UNIX file system, the root directory contains the subdirectories `usr`, `etc` and `bin` and the ordinary file `motd`. What is the root directory's link count?
+    options:
+      - '3'
+      - '4'
+      - '6'
+      - '5'
+    answer: D
+    solution: |
+      1. A directory's link count is 2 plus the number of its subdirectories.
+      2. The 2: for the root, its own `.` and its own `..` (the root's `..` points to itself); for other directories, the parent's entry and their own `.`.
+      3. Each subdirectory's `..` entry is one more link: `usr/..`, `etc/..` and `bin/..` add 3.
+      4. Total $2 + 3 = 5$. The file `motd` adds nothing to the root's count, because a file has no `..` entry.
+      5. A counts only the subdirectories. B forgets one of `.` and `..`. C wrongly counts `motd` as a link to the root.
+      6. So the answer is **D**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      A file has two names, `/a/x` and `/b/y`, and one process has it open. Using the rules of the lesson's `MiniFS` model, which statements are true? Select all that apply.
+    options:
+      - 'The storage is freed at the moment the second name is unlinked'
+      - 'After `unlink("/a/x")`, the link count is 1 and the file is not freed'
+      - 'After both unlinks, a new `open("/b/y")` still finds the file'
+      - 'After both names are unlinked, the process can still read the file through its open descriptor'
+      - 'The storage is freed when the process closes the file or exits'
+    answer: [B, D, E]
+    solution: |
+      1. An i-node is freed only when its link count **and** its open count are both zero.
+      2. B: one unlink lowers the link count from 2 to 1; a name remains, so nothing is freed.
+      3. D: after both unlinks the link count is 0 but the open count is 1, so the i-node and its data survive and the open descriptor still works. The lesson's model prints the contents at exactly this point.
+      4. E: the last close brings the open count to 0 with no links left, so the i-node is freed then.
+      5. A is false: it ignores the open count. This is why a disk can stay "full" after a huge log is deleted while a process still writes to it.
+      6. C is false: opening goes through a name, and no directory entry names the file any more.
+      7. So the answer is **B, D, E**.
+
+  - id: q024
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Why must `cd` be a command built into the shell rather than a program such as `/bin/cd`?
+    options:
+      - 'Because `chdir` is a privileged call that ordinary programs may not make'
+      - 'Because a program run by the shell is a forked child, and changing the child''s current directory cannot change the shell''s'
+      - 'Because the shell must check that the directory exists before changing to it'
+      - 'Because directories cannot be opened by ordinary programs'
+    answer: B
+    solution: |
+      1. The shell runs a command by forking a child, which then `exec`s the program.
+      2. `/bin/cd dir` would call `chdir(dir)`, changing the *child's* current directory, which is part of the child's own process state.
+      3. The child then exits; the shell's own current directory is a separate copy made at `fork` and is untouched. So `cd` must run inside the shell process itself.
+      4. A is false: any process may change its own current directory. C is not the reason: a program could check that too. D is false: directories are files and can be opened and read.
+      5. The same reasoning explains why `exit`, `umask` and setting shell variables are built-ins: a child can never change its parent's state.
+      6. So the answer is **B**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      To run `ls > out`, a buggy shell forks, and in the child (which has descriptors 0, 1 and 2 open on the terminal) it calls `open("out")` and then `exec("ls")`, but forgets to `close(1)` first. What happens?
+    options:
+      - '`ls` writes its listing into `out`, as intended'
+      - '`exec` fails, because descriptor 1 is already open'
+      - '`out` is opened as descriptor 3; `ls` still writes its listing to the terminal, and `out` stays empty'
+      - '`open` replaces descriptor 1 automatically, because output files always use descriptor 1'
+    answer: C
+    solution: |
+      1. `open` returns the **lowest free** descriptor. With 0, 1 and 2 already open, that is 3.
+      2. `exec` keeps open files, so `ls` starts with 0, 1 and 2 on the terminal and an extra descriptor 3 on `out` that it never uses.
+      3. `ls` writes to descriptor 1, which is still the terminal, so the listing appears on screen and `out` is created but empty.
+      4. A would need descriptor 1 to be closed first, so that `open` reuses it; that is the step the shell forgot.
+      5. B is false: `exec` does not care which descriptors are open. D is false: the kernel has no notion of "output files"; the lowest-free rule is what the real shell relies on.
+      6. So the answer is **C**.
+
+  - id: q026
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about UNIX `fork`, `exec` and `wait` are true? Select all that apply.
+    options:
+      - '`fork` returns the child''s process ID in the parent and 0 in the child'
+      - '`exec` replaces the calling process''s image; its open files and current directory survive'
+      - '`exec` creates a new process to run the program'
+      - '`wait` suspends the parent until a child terminates'
+      - 'In a multi-threaded process, `fork` copies every thread into the child'
+    answer: [A, B, D]
+    solution: |
+      1. A: both processes continue from the same point; the return value tells them apart.
+      2. B: this is what makes redirection work: descriptors arranged before `exec` are inherited by the new program.
+      3. D: `wait` is how the shell waits for a command to finish.
+      4. C is false: `exec` loads a new program into the *same* process; creating a process is `fork`'s job, and the separation is the paper's key design choice.
+      5. E is false: the child gets only the calling thread, one of the reasons *A fork() in the Road* gives for calling `fork` non-composable.
+      6. So the answer is **A, B, D**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's pipeline simulation, three filters each take on average 1 ms per chunk with exponentially varying times. Running them one after another with temporary files takes about 6,008 ms. With pipes, a 1-chunk buffer gives about 2,986 ms and a 64-chunk buffer about 2,089 ms. Which explanation fits these numbers?
+    options:
+      - 'Pipes are faster only because they avoid writing temporary files to disk'
+      - 'Overlap approaches a 3x speed-up; with a tiny buffer a briefly slow stage blocks the stage before it and starves the one after it, so the speed-up is only about 2x'
+      - 'The 1-chunk buffer is slower because of the cost of extra system calls per chunk'
+      - 'A pipeline always runs at the speed of the sum of its stages, so the buffer size cannot matter'
+    answer: B
+    solution: |
+      1. The speed-ups are $6008/2986 \approx 2.01$ and $6008/2089 \approx 2.88$.
+      2. Three equal stages that overlap perfectly would give 3x: a pipeline runs at the speed of its slowest stage, not the sum of all stages.
+      3. With variable work per chunk and a one-chunk buffer, a stage that is briefly slow fills the buffer and blocks its predecessor, and empties the next buffer and starves its successor. Larger buffers absorb those bursts, approaching 3x.
+      4. A is wrong: the model has no disk at all; the gain comes from concurrency. C is wrong: the model charges nothing for system calls; the difference comes purely from blocking. D contradicts both results.
+      5. So the answer is **B**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      With unbounded pipe buffers, stage `i` can start chunk `j` once it has finished chunk `j - 1` and stage `i - 1` has finished chunk `j`. What does this print?
+    code: |
+      def pipeline_time(t):
+          k, n = len(t), len(t[0])
+          F = [[0] * n for _ in range(k)]
+          for i in range(k):
+              for j in range(n):
+                  above = F[i - 1][j] if i > 0 else 0
+                  left = F[i][j - 1] if j > 0 else 0
+                  F[i][j] = max(above, left) + t[i][j]
+          return F[-1][-1]
+
+      t = [[1, 4, 1],
+           [2, 2, 2]]
+      print(pipeline_time(t), sum(sum(row) for row in t))
+    options:
+      - '`7 12`'
+      - '`12 12`'
+      - '`8 12`'
+      - '`9 12`'
+    answer: D
+    solution: |
+      1. Stage 0 has no stage before it: `F[0] = [1, 1+4, 5+1] = [1, 5, 6]`.
+      2. Stage 1, chunk 0: `max(F[0][0]=1, 0) + 2 = 3`.
+      3. Chunk 1: `max(F[0][1]=5, F[1][0]=3) + 2 = 7`: stage 1 waits for stage 0's slow chunk.
+      4. Chunk 2: `max(F[0][2]=6, F[1][1]=7) + 2 = 9`.
+      5. The sequential time is the sum of all work, $6 + 6 = 12$. The program prints `9 12`.
+      6. A, 7, assumes stage 1 never waits: it starts at 1 and works $2 + 2 + 2$ ms, ignoring that stage 0's slow chunk 1 is ready only at 5. B is the sequential time, with no overlap. C, 8, adds stage 1's last chunk to stage 0's finish time ($6 + 2$), forgetting that stage 1 is still busy with chunk 1 until 7.
+      7. So the answer is **D**.
+
+  - id: q029
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Four streaming filters each take exactly 2 ms per chunk, and the input is 10 chunks. With unbounded pipe buffers, how long does the pipeline take, and how long would running the filters one after another with temporary files take?
+    options:
+      - '20 ms with pipes, 80 ms with temporary files'
+      - '26 ms with pipes, 80 ms with temporary files'
+      - '28 ms with pipes, 80 ms with temporary files'
+      - '26 ms with pipes, 40 ms with temporary files'
+    answer: B
+    solution: |
+      1. With equal times the lesson gives the fill-then-stream formula: (stages + chunks - 1) x time per chunk $= (4 + 10 - 1) \times 2 = 26$ ms.
+      2. The first chunk needs $4 \times 2 = 8$ ms to pass all stages (filling); after that one chunk leaves every 2 ms for the remaining 9 chunks: $8 + 18 = 26$.
+      3. Sequentially, each stage processes all 10 chunks: $4 \times 10 \times 2 = 80$ ms.
+      4. A, 20 ms, is one stage's total, ignoring the time to fill the pipeline. C, 28 ms, uses (stages + chunks) x time, one slot too many. D's 40 ms counts only two of the four stages.
+      5. So the answer is **B**.
+
+  - id: q030
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      In `cat big | sort | uniq`, each stage alone would take about 10 seconds. Why does the pipeline take roughly 20 seconds rather than 10?
+    options:
+      - '`sort` must read all its input before it can output its first line, so `uniq` cannot overlap with `sort`''s input phase'
+      - 'Pipes copy data twice, doubling the time'
+      - 'Only two processes can run at once in a pipeline'
+      - '`uniq` reads its input twice'
+    answer: A
+    solution: |
+      1. `cat` streams into `sort`, so they overlap during the first 10 seconds.
+      2. `sort` is a **pipeline breaker**: it cannot output anything until it has seen its last input line, so `uniq` has nothing to do until about 10 s.
+      3. `uniq` then streams `sort`'s output, overlapping with it. Total: about 20 s, between the 10 s of a perfect pipeline and the 30 s of running them one after another.
+      4. B, C and D are not properties of pipes or of these programs. Database query planners use the same idea: sorts and hash-join build sides split a plan into pipelined segments.
+      5. So the answer is **A**.
+
+  - id: q031
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      A shell runs `producer | consumer`, and `consumer` hangs forever after `producer` has finished. Which statements about pipe ends are true? Select all that apply.
+    options:
+      - 'A reader sees end-of-file only when every write end of the pipe is closed'
+      - 'End-of-file arrives as soon as the writing program exits, whatever other copies exist'
+      - 'A write end still held by the shell itself is enough to keep `consumer` waiting'
+      - 'The kernel closes all unused pipe ends automatically during `exec`'
+      - 'A write end inherited by an unrelated child keeps `consumer` waiting too'
+    answer: [A, C, E]
+    solution: |
+      1. A: end-of-file means "no writer can ever write again", which is only true when every write end is closed.
+      2. C and E: every `fork` copies all the shell's descriptors, so the shell and other children may hold copies of the write end. Any one of them keeps the pipe alive. This is the hang in the lesson's list of common mistakes.
+      3. B is false: the producer's exit closes only *its* copy.
+      4. D is false: `exec` keeps open files (that is what makes redirection work), so unused ends must be closed explicitly before `exec`.
+      5. So the answer is **A, C, E**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      In the lesson's `run_pipeline` exercise, the shell runs `ls | grep x | wc -l`. Suppose the shell, after forking the `grep` child, forgets to close its copy of the write end of the *first* pipe (the one `ls` writes to), but everything else is done correctly. What goes wrong?
+    options:
+      - 'Nothing: the extra descriptor in the shell is harmless'
+      - '`ls` fails, because a pipe can have only one writer'
+      - '`wc -l` reads twice as many lines'
+      - '`grep` never sees end-of-file on its input after `ls` finishes, so it, and then `wc -l`, wait forever'
+    answer: D
+    solution: |
+      1. The first pipe's write end is held by `ls` (as its descriptor 1) and, because of the bug, also by the shell.
+      2. When `ls` exits, its copy closes, but the shell's copy remains, so the pipe still has a writer.
+      3. `grep` reads from that pipe and sees end-of-file only when *every* write end is closed, so it blocks forever. `grep` never exits, so its own output pipe never closes and `wc -l` also waits forever.
+      4. The exercise's tests catch exactly this: each pipe must end with exactly one reader and one writer; here the first pipe has two writers.
+      5. A is wrong for the reason above. B is wrong: a pipe may have many writers; that is legal, just harmful here. C is wrong: no extra data is written; the problem is a missing end-of-file.
+      6. So the answer is **D**.
+
+  - id: q033
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's illustrative cost model (`fork_exec_us = 30 + (bytes // page) * 25 / 1000 + 150` microseconds, `spawn_us = 180`), roughly how long does `fork` plus `exec` take for a 16 GiB parent with 4 KiB pages, and with 2 MiB pages?
+    options:
+      - 'About 105 ms with 4 KiB pages and about 0.38 ms with 2 MiB pages'
+      - 'About 0.18 ms in both cases, because copy-on-write copies nothing'
+      - 'About 105 ms in both cases, because page size does not affect page tables'
+      - 'About 6.7 ms with 4 KiB pages and about 0.19 ms with 2 MiB pages'
+    answer: A
+    solution: |
+      1. With 4 KiB pages: $16 \times 2^{30} / 4096 = 4{,}194{,}304$ page-table entries, each costing 25 ns: $104{,}857.6\ \mu s$. Adding $30 + 150 = 180\ \mu s$ gives about $105{,}038\ \mu s \approx 105$ ms.
+      2. With 2 MiB pages: $16 \times 2^{30} / 2^{21} = 8192$ entries, costing $204.8\ \mu s$, plus 180: about $385\ \mu s \approx 0.38$ ms.
+      3. B is the cost of `spawn`, which never copies the parent's mappings. Copy-on-write avoids copying *pages*, but `fork` must still copy page tables and mark entries read-only, which is what the model charges for.
+      4. C ignores that larger pages shrink the page tables by a factor of 512.
+      5. D gives the numbers for a 1 GiB parent (6,734 and 193 µs in the lesson's table).
+      6. So the answer is **A**.
+
+  - id: q034
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which of these are arguments that *A fork() in the Road* (HotOS 2019) makes against `fork`? Select all that apply.
+    options:
+      - 'Modern kernels copy all of the parent''s memory eagerly at `fork`'
+      - 'It forces the kernel to overcommit memory or reserve memory for a full copy, because it cannot know whether the child will touch its pages'
+      - 'It is impossible to write a working shell with `fork`'
+      - 'Its cost grows with the parent''s address-space size, even with copy-on-write'
+      - 'By default the child inherits everything, including secrets and open files, and shares the parent''s address-space layout'
+    answer: [B, D, E]
+    solution: |
+      1. B: the "forces overcommit" argument: memory must either be reserved for a full copy or promised without being available.
+      2. D: the performance argument: page tables are copied and entries marked read-only, so the cost scales with the parent's mappings.
+      3. E: the security argument: inheritance is opt-out, and a shared layout weakens address randomisation.
+      4. A is false: modern kernels share pages copy-on-write; the lesson lists "assuming fork copies memory" as a common mistake.
+      5. C is false: shells use `fork` every day. The paper argues that `fork` is a poor default and a liability for large, multi-threaded processes, not that it cannot work.
+      6. So the answer is **B, D, E**.
+
+  - id: q035
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      A critique of *A fork() in the Road* asks whether a `spawn`-style call can replace every use of `fork`. Which of these uses rely on the child being a copy of the running parent, so that `posix_spawn` alone does not cover them? Select all that apply.
+    options:
+      - 'A database that forks itself to write a consistent snapshot of its memory'
+      - 'A shell starting `ls` with its output redirected to a file'
+      - 'A preforked server whose workers share warm state set up before the fork'
+      - 'A fuzzer that forks from a snapshot of an initialised target before each test input'
+    answer: [A, C, D]
+    solution: |
+      1. `spawn` creates a process and loads a *new* program in one step, with explicit lists of what to inherit. It cannot hand the child a copy of the parent's current memory.
+      2. A, C and D each depend on exactly that copy: a frozen view of the parent's memory for the snapshot, warm state for the workers, an initialised target for the fuzzer. The lesson's model critique lists all three as uses the paper should weigh.
+      3. B is the classic case `spawn` *does* cover: the program is new, and redirection can be described by the explicit inheritance list (`posix_spawn` has file actions for this).
+      4. So the answer is **A, C, D**.
+
+  - id: q036
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Fifty years on, which assessments of UNIX's design does the lesson's critique make? Select all that apply.
+    options:
+      - 'The owner-plus-permission-bits protection model proved sufficient for modern needs'
+      - 'The byte-stream file and the hierarchical name space became universal'
+      - 'Networking strained "everything is a file": sockets needed calls such as `connect` and `accept`'
+      - 'The catch-all `ioctl` call is the opposite of a uniform interface'
+    answer: [B, C, D]
+    solution: |
+      1. B is in "what lasted": byte streams, a hierarchical name space, small-integer file descriptors and the shell as a user program are now standard.
+      2. C and D are in "what strained": sockets and `ioctl` are where everything-is-a-file stopped. Plan 9 later pushed the file idea much further.
+      3. A is false: the lesson says the protection model proved too coarse, leading to capabilities, access-control lists and sandboxes.
+      4. So the answer is **B, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: File system design: FFS, LFS and copy-on-write
+  # ------------------------------------------------------------------
+  - id: q037
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      In the lesson's model of a 1980s disk (3,600 rpm, 28 ms average seek, 1.25 MB/s raw transfer), what fraction of the disk's bandwidth does a stream of 512-byte blocks scattered over the disk achieve?
+    options:
+      - 'About 50%'
+      - 'About 1%'
+      - 'About 35%'
+      - 'About 96%'
+    answer: B
+    solution: |
+      1. Each request pays a 28 ms seek plus half a revolution ($8.33$ ms at 3,600 rpm) plus a transfer of $512 / 1.25\times10^6 \approx 0.41$ ms.
+      2. Effective bandwidth $= 512 / 0.0367 \approx 13.9$ KB/s, about 1.1% of 1.25 MB/s. That is roughly where the original UNIX file system was.
+      3. A is the FFS rotational-layout case (8 KiB blocks, no seek, one-block gap). C is 8 KiB blocks with a short 4 ms seek within a cylinder group. D is one huge 1 MiB sequential transfer.
+      4. So the answer is **B**.
+
+  - id: q038
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      On the same disk model ($B_{\text{eff}} = b / (t_{\text{seek}} + t_{\text{rot}} + b/R)$ with 3,600 rpm and $R = 1.25$ MB/s), what fraction of the raw bandwidth does a stream of 4 KiB requests get, each with a short 4 ms seek and an average rotational delay?
+    options:
+      - 'About 35%'
+      - 'About 50%'
+      - 'About 21%'
+      - 'About 12%'
+    answer: C
+    solution: |
+      1. Rotational delay: half a revolution, $0.5 \times 60/3600 = 8.33$ ms.
+      2. Transfer: $4096 / 1.25\times10^6 = 3.28$ ms.
+      3. Total per request: $4 + 8.33 + 3.28 = 15.61$ ms, of which 3.28 ms is transfer.
+      4. Fraction $= 3.28 / 15.61 \approx 0.21$, an effective bandwidth of about 262 KB/s.
+      5. A is the result for 8 KiB blocks with the same seek: larger blocks amortise the same positioning time. B needs no seek and a rotational layout. D is roughly what 2 KiB blocks would get ($1.64 / 13.97 \approx 12\%$).
+      6. So the answer is **C**.
+
+  - id: q039
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which mechanisms belong to the Fast File System (McKusick, Joy, Leffler and Fabry, 1984)? Select all that apply.
+    options:
+      - 'Writing all changes, data and metadata together, into one sequential log'
+      - 'Larger blocks (4 or 8 KiB) that can be split into fragments for the tails of small files'
+      - 'Cylinder groups, each with its own superblock copy, i-nodes, free-block bitmap and data'
+      - 'Taking snapshots by keeping an old root of a copy-on-write tree'
+      - 'Placing consecutive blocks of a file with a rotational gap so the next block arrives as it is requested'
+    answer: [B, C, E]
+    solution: |
+      1. B, C and E are FFS's mechanisms: bigger transfers per positioning delay, short seeks within a group, and rotational layout.
+      2. A is the log-structured file system's idea (Rosenblum and Ousterhout, 1991), which never places blocks carefully at all.
+      3. D is copy-on-write (WAFL, 1994, then ZFS and Btrfs).
+      4. So the answer is **B, C, E**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `space_used` rule (whole blocks for a file's full blocks, whole fragments for the remainder), how many bytes do files of sizes 3,000, 8,192 and 10,000 use with 8 KiB blocks and 1 KiB fragments, and how many with 8 KiB blocks and no fragments?
+    code: |
+      def space_used(sizes, block, frag):
+          total = 0
+          for s in sizes:
+              full, rest = divmod(s, block)
+              total += full * block + -(-rest // frag) * frag
+          return total
+
+      sizes = [3000, 8192, 10000]
+      print(space_used(sizes, 8192, 1024), space_used(sizes, 8192, 8192))
+    options:
+      - '`21504 32768`'
+      - '`21192 24576`'
+      - '`22528 32768`'
+      - '`21504 24576`'
+    answer: A
+    solution: |
+      1. With 1 KiB fragments. 3,000: `divmod` gives (0, 3000); ceil(3000/1024) = 3 fragments = 3,072. 8,192: (1, 0) gives 8,192 and no fragment. 10,000: (1, 1808) gives 8,192 + 2 fragments = 10,240. Total $3072 + 8192 + 10240 = 21{,}504$.
+      2. Without fragments (`frag = block`): 3,000 rounds up to 8,192; 8,192 stays 8,192; 10,000 needs 2 blocks = 16,384. Total 32,768.
+      3. B adds the raw sizes (21,192) and counts 10,000 as one block. C rounds 8,192 up to an extra fragment, but a remainder of 0 needs none. D forgets that 10,000 bytes need two whole blocks without fragments.
+      4. The data itself is 21,192 bytes, so fragments cut the waste from about 35% to about 1.5% here.
+      5. So the answer is **A**.
+
+  - id: q041
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      FFS normally places a file's data blocks in the cylinder group of its i-node, but it deliberately spreads a *large* file across several groups once it passes about a megabyte. Why?
+    options:
+      - 'Because one cylinder group cannot address more than a megabyte'
+      - 'So that a single big file cannot fill a group and destroy locality for every other file placed there'
+      - 'To make reading the large file sequentially faster'
+      - 'Because fragments can only be used in the first megabyte of a file'
+    answer: B
+    solution: |
+      1. FFS's locality policies work only while each group has free space: files of the same directory go in the directory's group, and their data near their i-nodes.
+      2. A large file left in one group would use up its free blocks, forcing every later file of that directory far away. Spreading big files after a megabyte or so protects the other files' locality. That is B.
+      3. A is not a limit the design states. C is backwards: switching groups costs a seek, which FFS accepts once per large chunk because the transfers are long. D is false: fragments are only for the *tail* of a small file.
+      4. So the answer is **B**.
+
+  - id: q042
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Rosenblum and Ousterhout's log-structured file system starts from two technology trends. Which pair is it?
+    options:
+      - 'Disks were getting smaller and networks faster'
+      - 'Flash memory was replacing disks, and flash cannot overwrite in place'
+      - 'Multiprocessors were arriving, and file systems did not scale across cores'
+      - 'Growing memories would cache most reads, so disk traffic would be mostly writes; and processors were improving far faster than seek times'
+    answer: D
+    solution: |
+      1. Bigger file caches absorb reads, so what reaches the disk is dominated by writes, many of them small.
+      2. Processor speed was improving much faster than seek time, so every seek was becoming relatively more expensive.
+      3. Together they motivate buffering all changes in memory and writing them in one long sequential transfer: D.
+      4. A is not the argument. B describes why LFS's ideas later returned in SSDs, years after the paper (1991). C is the problem Disco addressed for operating systems, not the LFS argument.
+      5. So the answer is **D**.
+
+  - id: q043
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which are mechanisms of the log-structured file system? Select all that apply.
+    options:
+      - 'Updating each i-node in place at a fixed disk address'
+      - 'An i-node map, written to the log, that records where each i-node currently is'
+      - 'A fixed checkpoint region from which recovery rolls forward through the log'
+      - 'Scanning the whole disk after every crash to rebuild the free list'
+      - 'A segment cleaner that copies live blocks out of old segments so they can be reused'
+    answer: [B, C, E]
+    solution: |
+      1. In LFS i-nodes move every time they are written, so an **i-node map** (B) records their current locations; the map itself goes to the log.
+      2. The location of the map is kept in a fixed **checkpoint region** (C). Crash recovery reads the latest checkpoint and rolls forward through the log written after it.
+      3. The **cleaner** (E) reclaims space from segments whose blocks have been overwritten.
+      4. A is false: nothing is updated in place; that is exactly why the i-node map is needed.
+      5. D is false: checkpoint plus roll-forward is what lets LFS avoid scanning the whole disk.
+      6. So the answer is **B, C, E**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      An LFS cleaner cleans segments that are 90% live ($u = 0.9$). Per segment's worth of *new* data, how much does it read, how much does it write back, and what is the write cost?
+    options:
+      - 'Reads 10 segments, writes back 9 segments of live data, write cost 20'
+      - 'Reads 1 segment, writes back 0.9, write cost 2.9'
+      - 'Reads 10 segments, writes back 9 segments, write cost 19'
+      - 'Reads 9 segments, writes back 10 segments, write cost 20'
+    answer: A
+    solution: |
+      1. Each cleaned segment frees only $1 - u = 0.1$ of a segment, so to free one whole segment the cleaner reads $1/(1-u) = 10$ segments.
+      2. Their live data, $u/(1-u) = 9$ segments, must be written back.
+      3. The freed segment then takes 1 segment of new data. Total traffic $10 + 9 + 1 = 20$ per segment of new data: write cost $2/(1-u) = 20$.
+      4. B considers a single segment and frees only a tenth of one, so it does not produce a segment of free space. C forgets to count writing the new data itself. D swaps reading and writing back.
+      5. So the answer is **A**.
+
+  - id: q045
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's "When does the log win?" example, one small write on the 1980s disk costs about 13.2 ms against 0.82 ms of pure transfer for 1 KiB, and creating a file with five such writes gives an update-in-place write cost of about 80, so LFS wins while cleaned segments are below about 97.5% live. If the update-in-place system **clustered** the work into two such writes instead of five, below what utilisation of cleaned segments would LFS still win?
+    options:
+      - 'About 97.5%'
+      - 'About 87.5%'
+      - 'About 93.8%'
+      - 'About 60%'
+    answer: C
+    solution: |
+      1. One small write costs about $13.15 / 0.82 \approx 16.06$ times the pure transfer, so two writes give an update-in-place write cost of about 32.1.
+      2. LFS breaks even when $2/(1-u) = 32.1$, so $u = 1 - 2/32.1 \approx 0.938$.
+      3. A is the five-write answer: clustering lowers the bar LFS has to clear. B would correspond to a write cost of 16, a single write. D has no basis in the formula.
+      4. This is the lesson's warning in numbers: clustering in update-in-place systems narrows LFS's advantage, and for large sequential writes (write cost near 1) any cleaning at all makes LFS lose.
+      5. So the answer is **C**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      The lesson's cleaning simulator printed these write costs (disk utilisation, formula, uniform writes with greedy cleaning, hot-and-cold writes with greedy, hot-and-cold with cost-benefit):
+
+      ```text
+       disk u   2/(1-u)  uniform+greedy  hot+greedy  hot+cost-benefit
+        0.20      2.50            1.20        2.16              2.25
+        0.60      5.00            3.10        3.48              2.85
+        0.75      8.00            4.87        5.22              3.64
+        0.85     13.33            8.56        8.78              5.66
+      ```
+
+      Which conclusions do these numbers support? Select all that apply.
+    options:
+      - 'Every measured write cost is below $2/(1-u)$ at the disk''s utilisation, because the cleaner picks segments emptier than the average'
+      - 'Cost-benefit cleaning beats greedy cleaning on the hot-and-cold workload at every utilisation shown'
+      - 'With greedy cleaning, locality makes things worse at high utilisation, the paper''s surprise'
+      - 'At 75% utilisation, cost-benefit cleaning with age sorting cuts the write cost by about 30% compared with greedy on the same workload'
+      - 'The table shows that the disk''s utilisation is the right $u$ to put into the write-cost formula'
+    answer: [A, C, D]
+    solution: |
+      1. A: every column is below the formula column, for example 4.87 against 8.00 at 0.75: cleaned segments are emptier than the disk as a whole.
+      2. C: at 0.75 and 0.85, hot+greedy (5.22, 8.78) is worse than uniform+greedy (4.87, 8.56). Cold segments decay slowly and sit just above the cleaning threshold, hoarding free space.
+      3. D: at 0.75, $3.64 / 5.22 \approx 0.70$, about a 30% reduction.
+      4. B is false: at 0.20, cost-benefit (2.25) is slightly *worse* than greedy (2.16); the advantage appears at high utilisation.
+      5. E is false and is the opposite of A: if the disk's utilisation were the right $u$, the measured costs would match the formula column. The formula's $u$ is the utilisation of the segments actually cleaned.
+      6. So the answer is **A, C, D**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Four segments are given as (live fraction $u$, time its youngest block was written): segment 0 = (0.6, 200), segment 1 = (0.2, 995), segment 2 = (0.9, 0), segment 3 = (0.4, 700). At time 1000, which two segments does the **cost-benefit** policy, score $(1-u)\cdot\text{age}/(1+u)$, clean first, and which two does **greedy** clean first?
+    options:
+      - 'Cost-benefit: 1 then 3; greedy: 1 then 3'
+      - 'Cost-benefit: 2 then 0; greedy: 1 then 3'
+      - 'Cost-benefit: 3 then 0; greedy: 3 then 1'
+      - 'Cost-benefit: 0 then 3; greedy: 1 then 3'
+    answer: D
+    solution: |
+      1. Ages: segment 0: 800, segment 1: 5, segment 2: 1000, segment 3: 300.
+      2. Scores: segment 0: $0.4 \times 800 / 1.6 = 200$; segment 1: $0.8 \times 5 / 1.2 \approx 3.3$; segment 2: $0.1 \times 1000 / 1.9 \approx 52.6$; segment 3: $0.6 \times 300 / 1.4 \approx 128.6$. Highest first: 0, 3, 2, 1.
+      3. Greedy sorts by $u$ ascending: 1 (0.2), 3 (0.4), 0 (0.6), 2 (0.9).
+      4. Greedy's first choice, segment 1, is the emptiest but was written 5 time units ago: it is hot and would have emptied further on its own. Cost-benefit leaves it until last.
+      5. A gives greedy's order for both. B ranks segment 2 first because it is oldest, but at 90% live it frees almost nothing. C sorts cost-benefit wrongly and greedy by the wrong key.
+      6. So the answer is **D**.
+
+  - id: q048
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A disk running LFS is 80% full. A student concludes that its write cost must be $2/(1-0.8) = 10$. What is wrong with this reasoning?
+    options:
+      - 'The formula uses the utilisation of the segments being cleaned, which a good cleaner keeps well below the disk''s utilisation'
+      - 'The formula is $1/(1-u)$, so the cost is 5'
+      - 'Nothing: the write cost of an 80% full disk is always 10'
+      - 'The formula applies only to disks that are less than half full'
+    answer: A
+    solution: |
+      1. The derivation counts what the cleaner reads and writes back from the segments it *chooses*, so $u$ is their live fraction.
+      2. A cleaner that picks nearly empty segments can have a write cost far below 10 on an 80% full disk; the lesson's simulator shows exactly this. That is A, the first item in the lesson's list of common mistakes.
+      3. B forgets that reading the segments costs bandwidth too: the formula is $2/(1-u)$. C is the mistake itself. D is not a condition of the formula.
+      4. So the answer is **A**.
+
+  - id: q049
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Seltzer and colleagues' comparisons found that a clustered FFS matched or beat LFS on many workloads, while the LFS paper had shown large wins. According to the lesson, why did careful researchers reach different conclusions?
+    options:
+      - 'One side made arithmetic errors in computing the write cost'
+      - 'LFS performs well only on simulators, never on real disks'
+      - 'They measured different workloads, different disk utilisations and different baselines (FFS with or without clustering)'
+      - 'The later papers used solid-state drives, which favour update-in-place designs'
+    answer: C
+    solution: |
+      1. The LFS paper emphasised small-file creation on a fresh disk against FFS as of 1991. The later comparisons included random updates to a large, nearly full file, against FFS with **clustering**.
+      2. Each side was right about its own operating point: a file-system claim is a claim about a workload and an operating point. That is C.
+      3. A is not suggested: the lesson says both sides were careful. B is false: Sprite LFS ran on real disks. D is false: these were all hard-disk studies of the early 1990s.
+      4. So the answer is **C**.
+
+  - id: q050
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Where do LFS's ideas live on, according to the lesson? Select all that apply.
+    options:
+      - 'The flash translation layer inside SSDs, whose garbage collection is a segment cleaner'
+      - 'The cylinder groups of ext4'
+      - 'Write amplification in SSDs, the reappearance of LFS''s write cost'
+      - 'File systems for flash such as F2FS'
+      - 'The log-structured merge-tree used by key-value stores'
+    answer: [A, C, D, E]
+    solution: |
+      1. Flash cannot overwrite a page in place and must erase large blocks, so every SSD has a log-structured translation layer (A) whose cleaner is called garbage collection, and its cost is write amplification (C).
+      2. F2FS (D) is a log-structured file system for flash, and the LSM-tree (E) of key-value stores is a direct descendant.
+      3. B is false: ext4's block groups descend from FFS's cylinder groups, the update-in-place design LFS argued against.
+      4. So the answer is **A, C, D, E**.
+
+  - id: q051
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      In a copy-on-write file system such as WAFL, what makes an update atomic with respect to crashes?
+    options:
+      - 'A journal records each block before it is overwritten'
+      - 'New copies of the changed blocks and all their ancestors are written elsewhere, then a single root pointer is overwritten'
+      - 'Writes are ordered so the disk is always consistent apart from leaked space'
+      - 'The cleaner finishes before any metadata is written'
+    answer: B
+    solution: |
+      1. COW never overwrites a block in place: it writes the new data block somewhere free, then new copies of every block on the path up to the root.
+      2. Before the final root-pointer write, the old tree is intact; after it, the new tree is. There is no in-between state for a crash to expose. That is B.
+      3. A describes journaling. C describes soft updates. D mixes in LFS's cleaner, which COW file systems do not use.
+      4. So the answer is **B**.
+
+  - id: q052
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A copy-on-write store keeps $2^{12} = 4096$ data blocks as leaves of a complete binary tree of depth 12. You take a snapshot (keep the old root) and then update one data block. How many tree nodes were in the original tree, how many are written by the update, and how many are in use by the live tree plus the snapshot?
+    options:
+      - '4,096 nodes; 1 written; 4,097 in use'
+      - '8,191 nodes; 12 written; 8,203 in use'
+      - '8,191 nodes; 13 written; 16,382 in use'
+      - '8,191 nodes; 13 written; 8,204 in use'
+    answer: D
+    solution: |
+      1. A complete binary tree with 4096 leaves has $2^{13} - 1 = 8191$ nodes (the lesson's depth-10 tree has 2047).
+      2. An update copies the path from the leaf to the root: the leaf and its 12 ancestors, $12 + 1 = 13$ nodes.
+      3. The snapshot keeps the old path alive and shares everything else, so the two trees together use $8191 + 13 = 8204$ nodes.
+      4. A counts only the leaves and forgets that every ancestor must point to the new copy. B forgets the leaf itself (depth, not depth + 1). C copies the whole tree for the snapshot, which is exactly what COW avoids.
+      5. So the answer is **D**.
+
+  - id: q053
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's `CowStore` exercise (a binary tree of `2**depth` leaves; `write` copies the path to the root; `blocks_in_use` counts nodes reachable from the live root and all snapshots), what does this print?
+    code: |
+      s = CowStore(3)            # 8 leaves, 15 nodes
+      snap = s.snapshot()
+      s.write(0, "x")
+      print(s.blocks_in_use(), end=" ")
+      s.write(7, "y")
+      print(s.blocks_in_use())
+    options:
+      - '`19 23`'
+      - '`19 22`'
+      - '`15 15`'
+      - '`18 21`'
+    answer: B
+    solution: |
+      1. The tree has depth 3: root, two children `L` and `R`, four grandchildren, eight leaves; 15 nodes.
+      2. The snapshot keeps the original root. `write(0, "x")` creates a new leaf 0, a new `LL`, a new `L` and a new root: 4 new nodes, all still referenced alongside the snapshot's originals. In use: $15 + 4 = 19$.
+      3. `write(7, "y")` copies root, `R`, `RR` and leaf 7. The live root it replaces was the private copy made by the first write, referenced by nothing else, so it becomes garbage: net 0 for the root. `R`, `RR` and leaf 7 were still shared with the snapshot, so their new copies add 3. In use: $19 + 3 = 22$.
+      4. A assumes all four nodes of the second path are extra, forgetting that the live root was already private. C ignores the snapshot. D forgets that a COW update also copies the leaf itself.
+      5. So the answer is **B**.
+
+  - id: q054
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which pairings of crash-consistency approach and its cost are correct, according to the lesson's table? Select all that apply.
+    options:
+      - 'Journaling: metadata (or all data) is written twice, once to the log and once in place'
+      - 'Soft updates: careful ordering of in-place writes, at the price of complex dependency tracking'
+      - 'Log-structured: no extra cost at all, because the log is the file system'
+      - 'Copy-on-write: write amplification, and fragmentation of files that are updated in place'
+    answer: [A, B, D]
+    solution: |
+      1. A: write-ahead logging writes changes to the log first, then in place, and replays the log after a crash.
+      2. B: soft updates order writes so the disk is always consistent apart from leaked space; tracking the dependencies is complex.
+      3. D: COW copies a path to the root per update, and a file rewritten randomly ends up scattered (Btrfs lets you turn COW off per file for this reason).
+      4. C is false: log structuring pays for **cleaning**.
+      5. So the answer is **A, B, D**.
+
+  - id: q055
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      An application saves a document by writing `doc.tmp` and then calling `rename("doc.tmp", "doc")`, claiming this is crash-safe "because rename is atomic". Which statements are correct? Select all that apply.
+    options:
+      - 'Rename is atomic for the *names*, but nothing in this protocol forces `doc.tmp`''s data to disk before the rename is persisted'
+      - 'Calling `fsync` on `doc.tmp` before the rename (and on the directory after it) closes the gap'
+      - 'Running the save a thousand times without losing data proves the protocol safe'
+      - 'A good test records the block writes the file system issues and builds every disk image a crash could leave, including allowed reorderings'
+      - 'On a copy-on-write file system the protocol is automatically safe without `fsync`, because COW updates are atomic'
+    answer: [A, B, D]
+    solution: |
+      1. A: if the rename reaches disk before the data blocks, a crash can leave `doc` empty or full of garbage, with the old version gone.
+      2. B: forcing the data first and the directory change afterwards gives the ordering the application assumed.
+      3. D: this is how tools in the style of the OSDI 2014 study explore crash states: every prefix of the write stream and every reordering allowed between flushes.
+      4. C is false: crash-free runs test nothing about crashes; an anecdote cannot test a guarantee.
+      5. E is false: COW makes the *file system's* update atomic, but the application's protocol still depends on which operations are persisted together and in what order. The lesson stresses that none of the four approaches makes applications crash-safe without careful use of `fsync`.
+      6. So the answer is **A, B, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Virtualisation: from Disco to modern hypervisors
+  # ------------------------------------------------------------------
+  - id: q056
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What problem did Disco (Bugnion, Devine and Rosenblum, SOSP 1997) set out to solve?
+    options:
+      - 'The x86 processor could not be virtualised by trap-and-emulate'
+      - 'Commodity operating systems ran badly on new scalable NUMA multiprocessors, and adapting them would take years'
+      - 'Cloud providers needed to pack many customers onto one server'
+      - 'Serverless functions needed to boot in milliseconds'
+    answer: B
+    solution: |
+      1. Disco's problem was one of *software*: commodity operating systems did not scale to many processors, did not place memory near the processors using it, and were not fault-tolerant across nodes.
+      2. Its insight was to put a thin monitor underneath and run several copies of a commodity OS (IRIX on MIPS), letting the monitor handle the global problems. That is B.
+      3. A is the later x86 problem; Disco ran on MIPS, which is classically virtualisable. C is how virtualisation was used later. D is the motivation for Firecracker (2020).
+      4. So the answer is **B**.
+
+  - id: q057
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which mechanisms did Disco use? Select all that apply.
+    options:
+      - 'Binary translation of the guest kernel''s code'
+      - 'A per-VM pmap from guest "physical" pages to real machine pages'
+      - 'Intercepting software TLB refills and caching composed mappings in a second-level software TLB'
+      - 'Hardware nested paging to remove shadow mappings'
+      - 'Migrating and replicating pages between NUMA nodes without the guest noticing'
+    answer: [B, C, E]
+    solution: |
+      1. B: each VM sees physical pages numbered from 0, and Disco maps them to machine pages.
+      2. C: MIPS fills its TLB in software, so Disco can insert the composed mapping and cache it.
+      3. E: by changing machine mappings, Disco moves a page to the node that uses it, or replicates read-only pages.
+      4. A is false: MIPS is classically virtualisable, so trap-and-emulate suffices; binary translation was the answer for x86.
+      5. D is false: nested paging hardware arrived about a decade later.
+      6. So the answer is **B, C, E**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      The lesson's page-sharing simulation (15% zero pages, 35% pages from a common OS pool, the rest private) printed savings of 25.2% for 1 VM, 39.5% for 4, 44.5% for 8 and 46.8% for 16. Which statements does this support? Select all that apply.
+    options:
+      - 'Savings grow with the number of similar VMs and level off'
+      - 'Savings level off because private pages can never be shared'
+      - 'The absolute percentages would be the same for any mix of pages, so they can be quoted for any deployment'
+      - 'Even one VM saves memory, because its zero pages and repeated OS pages share among themselves'
+      - 'Two pages may be shared as soon as their hashes match, without comparing contents'
+    answer: [A, B, D]
+    solution: |
+      1. A: more VMs running the same software share more of the OS pool; the gain per added VM falls as the pool is already covered.
+      2. B: about half of each VM's pages are private random data, so the saving can never exceed the non-private share.
+      3. D: within a single VM, all zero pages collapse to one machine page and repeated OS pages share too, giving the 25.2%.
+      4. C is false: the lesson warns that the percentages depend entirely on the mix of pages, the first thing to ask about any paper's sharing numbers.
+      5. E is false: the simulation compares full contents after a hash match, because a hash match is only a hint.
+      6. So the answer is **A, B, D**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's exercise functions, what does this print?
+    code: |
+      def machine_pages(vms):
+          return len({p for vm in vms for p in vm})
+
+      def saving(vms):
+          guest = sum(len(vm) for vm in vms)
+          return 1 - machine_pages(vms) / guest
+
+      vms = [["k1", "k2", "zero", "zero", "p1"],
+             ["k1", "k2", "zero", "zero", "p2"],
+             ["k1", "zero", "p3"]]
+      print(machine_pages(vms), round(saving(vms), 2))
+    options:
+      - '`6 0.54`'
+      - '`8 0.38`'
+      - '`13 0.0`'
+      - '`3 0.77`'
+    answer: A
+    solution: |
+      1. Guest pages: $5 + 5 + 3 = 13$.
+      2. Distinct contents: `k1`, `k2`, `zero`, `p1`, `p2`, `p3`: 6 machine pages.
+      3. Saving: $1 - 6/13 \approx 0.538$, printed as `0.54`.
+      4. B shares only across VMs and keeps each VM's duplicate zero pages separate. C shares nothing. D counts only one machine page per VM.
+      5. So the answer is **A**.
+
+  - id: q060
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which are fair weaknesses of Disco's evaluation, as discussed in the lesson's critique? Select all that apply.
+    options:
+      - 'Most of the evaluation ran on the SimOS simulator, because the target FLASH machine did not exist yet'
+      - 'IRIX needed small changes, for example relinking its kernel to run in mapped space, so "unmodified" was not quite true'
+      - 'Short simulated runs left long-term effects such as page-migration stability unmeasured'
+      - 'Memory savings depend on VMs running the same OS and reading the same files'
+      - 'MIPS cannot be virtualised by trap-and-emulate, so the results are invalid'
+    answer: [A, B, C, D]
+    solution: |
+      1. A: simulators can miss effects such as interrupt behaviour and memory-system contention that dominate virtualisation overhead.
+      2. B: IRIX's kernel ran in a segment that bypasses the TLB, which a monitor cannot intercept, so it had to be relinked; drivers and hints were added too.
+      3. C: simulation limits runs to seconds of virtual time.
+      4. D: sharing pays only when VMs are similar; an experiment with different OS versions and applications would test it.
+      5. E is false: MIPS satisfies the Popek and Goldberg condition, which is why Disco needed no binary translation. The critique bounds what the paper proved; it does not invalidate it.
+      6. So the answer is **A, B, C, D**.
+
+  - id: q061
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Why could the classic x86 not be virtualised by pure trap-and-emulate?
+    options:
+      - 'It had no privileged instructions at all'
+      - 'Its page tables were filled by software'
+      - 'Some sensitive instructions, such as `popf`, behave differently in user mode without trapping'
+      - 'It had too few registers to save guest state'
+    answer: C
+    solution: |
+      1. Trap-and-emulate requires every sensitive instruction to trap when run deprivileged (the Popek and Goldberg condition).
+      2. On x86, `popf` silently ignores changes to the interrupt flag in user mode instead of trapping, so the monitor never gets control to emulate it. That is C.
+      3. A is false: x86 has privileged instructions; the problem is the sensitive ones that are not privileged. B describes MIPS, whose software-filled TLB helped Disco. D is not the obstacle.
+      4. So the answer is **C**.
+
+  - id: q062
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about the three answers to the x86 problem are correct? Select all that apply.
+    options:
+      - 'Paravirtualisation runs completely unmodified guest operating systems'
+      - 'Binary translation rewrites the guest kernel''s code on the fly, replacing sensitive instructions with calls into the monitor'
+      - 'Xen''s paravirtualised guests call the hypervisor with hypercalls and batch page-table updates'
+      - 'First-generation hardware assistance removed the need for shadow page tables'
+      - 'With hardware assistance, sensitive operations cause a VM exit, with guest state saved in a control structure in memory'
+    answer: [B, C, E]
+    solution: |
+      1. B describes binary translation; guest user code still runs directly.
+      2. C describes Xen: it gives up unmodified guests in exchange for simplicity and speed.
+      3. E describes VT-x and AMD-V.
+      4. A is false: paravirtualisation *modifies* the guest kernel; that is its defining trade-off.
+      5. D is false: first-generation hardware did nothing for memory virtualisation; shadow page tables remained until nested paging arrived, and they are why it was often slow.
+      6. So the answer is **B, C, E**.
+
+  - id: q063
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's illustrative cost model, a "process creation" workload has, per million guest instructions, 60 system calls, 300 page-table writes, 5 I/O exits and 2,000 TLB misses. Hardware assistance with shadow tables costs 0, 2,500, 3,500 and 0 extra cycles per event respectively. What is its overhead, as a fraction of one million cycles?
+    options:
+      - 'About 18.8%'
+      - 'About 25.8%'
+      - 'About 3.0%'
+      - 'About 76.8%'
+    answer: D
+    solution: |
+      1. Extra cycles: system calls $60 \times 0 = 0$; page-table writes $300 \times 2500 = 750{,}000$; I/O exits $5 \times 3500 = 17{,}500$; TLB misses $2000 \times 0 = 0$.
+      2. Total 767,500 extra cycles per million: about 76.8%.
+      3. A is binary translation's overhead on the same workload ($90{,}000 + 90{,}000 + 7{,}500 = 187{,}500$), which shows why it won here. B is nested paging's (17,500 for I/O plus 240,000 for TLB misses). C is shadow-table hardware on the *system-call-heavy* workload.
+      4. The page-table writes dominate: each one is an expensive VM exit to update shadow tables, exactly Adams and Agesen's explanation.
+      5. So the answer is **D**.
+
+  - id: q064
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      With the lesson's exercise `crossover`, what does this print? It returns the smallest number of extra `pte` events at which monitor `"bt"` becomes strictly cheaper than `"hw"`.
+    code: |
+      def overhead(events, cost):
+          return sum(count * cost[e] for e, count in events.items()) / 1e6
+
+      def crossover(base, extra_event, costs, a, b, limit=10000):
+          for n in range(limit + 1):
+              ev = dict(base)
+              ev[extra_event] = ev.get(extra_event, 0) + n
+              if overhead(ev, costs[a]) < overhead(ev, costs[b]):
+                  return n
+          return None
+
+      costs = {"bt": {"syscall": 1500, "pte": 300},
+               "hw": {"syscall": 0, "pte": 2500}}
+      print(crossover({"syscall": 100, "pte": 0}, "pte", costs, "bt", "hw"))
+    options:
+      - '`68`'
+      - '`60`'
+      - '`69`'
+      - '`None`'
+    answer: C
+    solution: |
+      1. With 100 system calls and $n$ page-table writes: `bt` costs $150{,}000 + 300n$ cycles, `hw` costs $2500n$.
+      2. `bt` is strictly cheaper when $150{,}000 + 300n < 2500n$, that is $n > 150{,}000 / 2200 \approx 68.2$.
+      3. At $n = 68$: $170{,}400 > 170{,}000$, not cheaper. At $n = 69$: $170{,}700 < 172{,}500$, cheaper. The loop returns 69.
+      4. A is the last value where `hw` still wins. B divides by 2500 instead of by the difference $2500 - 300$. D would mean the lines never cross, but each extra write saves `bt` 2,200 cycles.
+      5. So the answer is **C**.
+
+  - id: q065
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Continue the previous question: a new processor generation halves the cost of a page-table-write exit under hardware assistance from 2,500 to 1,250 cycles; everything else is unchanged. Now how many page-table writes (with the same 100 system calls) does it take before binary translation becomes strictly cheaper?
+    options:
+      - '35'
+      - '69'
+      - '120'
+      - '158'
+    answer: D
+    solution: |
+      1. `bt` still costs $150{,}000 + 300n$; `hw` now costs $1250n$.
+      2. Crossover: $150{,}000 + 300n < 1250n \iff n > 150{,}000 / 950 \approx 157.9$, so $n = 158$.
+      3. Halving the exit cost more than doubled the number of page-table writes needed for binary translation to win.
+      4. A halves the old answer, as if the crossover scaled with the exit cost alone. B is the old answer, ignoring the change. C divides by 1250 instead of $1250 - 300$.
+      5. This is the lesson's reading habit in numbers: a result about first-generation hardware is a statement about cost parameters, so record the parameters, not only the winner.
+      6. So the answer is **D**.
+
+  - id: q066
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      With nested paging, guest page tables of $g$ levels and host page tables of $h$ levels, a TLB miss can take $(g+1)(h+1) - 1$ memory references. How many is that for four levels on each side, compared with a native four-level walk?
+    options:
+      - '24, against 4 natively'
+      - '16, against 4 natively'
+      - '8, against 4 natively'
+      - '25, against 5 natively'
+    answer: A
+    solution: |
+      1. $(4+1)(4+1) - 1 = 24$.
+      2. Natively ($h = 0$) the formula gives $g = 4$ references, so the nested walk is 6 times longer in the worst case.
+      3. B multiplies the levels ($4 \times 4$), forgetting that every guest page-table pointer itself needs a host walk *plus* the read, and the final address needs one more host walk. C adds them. D drops the "$-1$" and counts the native walk wrongly.
+      4. Page-walk caches (Bhargava and colleagues, ASPLOS 2008) and large pages cut this cost.
+      5. So the answer is **A**.
+
+  - id: q067
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's exercise, what do `walk_refs(5, 4)` and `slowdown(5, 4)` return for a guest with five-level page tables on a host with four-level nested tables?
+    code: |
+      def walk_refs(g, h):
+          return (g + 1) * (h + 1) - 1
+
+      def slowdown(g, h):
+          return walk_refs(g, h) / walk_refs(g, 0)
+
+      print(walk_refs(5, 4), slowdown(5, 4))
+    options:
+      - '`30 6.0`'
+      - '`29 5.8`'
+      - '`24 4.8`'
+      - '`29 7.25`'
+    answer: B
+    solution: |
+      1. `walk_refs(5, 4)` $= 6 \times 5 - 1 = 29$.
+      2. `walk_refs(5, 0)` $= 6 \times 1 - 1 = 5$, the native five-level walk.
+      3. `slowdown` $= 29 / 5 = 5.8$.
+      4. A forgets the $-1$. C uses four levels on both sides. D divides by the host's 4 levels instead of the guest's native walk of 5.
+      5. So the answer is **B**.
+
+  - id: q068
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In ESX Server, what does inflating a **balloon** in a guest achieve that the hypervisor paging guest memory itself cannot?
+    options:
+      - 'It compresses the guest''s memory so it takes less space'
+      - 'It works without any software inside the guest'
+      - 'It makes the guest choose, with its own replacement policy, which pages to give up, avoiding blind choices and double paging'
+      - 'It frees memory instantly, with no paging by anyone'
+    answer: C
+    solution: |
+      1. The hypervisor sees only machine pages; it does not know which ones the guest considers cold.
+      2. The balloon driver allocates pinned memory inside the guest; the guest, now short of memory, decides what to page out using its own knowledge, and the hypervisor reclaims the machine pages behind the balloon. That is C.
+      3. Paging blind risks **double paging**: the hypervisor evicts a page that the guest later chooses to page out, reading it back only to write it out again.
+      4. A is a different technique. B is false: the balloon *is* a driver in the guest. D is false: the guest may have to page out to make room for the balloon.
+      5. So the answer is **C**.
+
+  - id: q069
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Two VMs have equal shares and each wants 1,000 MB, but only 1,000 MB is free. One uses all its memory actively; the other actively uses only 100 MB. With an idle memory tax of $\tau = 0.9$, how does ESX's rule (reclaim from the lowest $\rho = S/(P(f + k(1-f)))$, $k = 1/(1-\tau)$) divide the memory?
+    options:
+      - 'Busy VM about 740 MB, idle VM about 260 MB'
+      - 'Busy VM 500 MB, idle VM 500 MB'
+      - 'Busy VM 900 MB, idle VM 100 MB'
+      - 'Busy VM about 828 MB, idle VM about 172 MB'
+    answer: D
+    solution: |
+      1. $k = 1/(1 - 0.9) = 10$: an idle page costs ten times an active one.
+      2. Busy VM: $f = 1$, so $\rho_b = S/P_b$. Idle VM: $P_i(f + 10(1-f)) = 100 + 10(P_i - 100) = 10P_i - 900$, so $\rho_i = S/(10P_i - 900)$.
+      3. Reclaiming continues until the ratios are equal: $P_b = 10P_i - 900$ with $P_b + P_i = 1000$, so $11P_i = 1900$, $P_i \approx 172.7$, $P_b \approx 827.3$. The lesson's 1 MB-step simulation prints 828 and 172.
+      4. A is the answer for the default $\tau = 0.75$. B is pure proportional share ($\tau = 0$). C strips the idle VM to its working set, which would need an infinite tax; with a finite tax, shares still mean something.
+      5. So the answer is **D**.
+
+  - id: q070
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Two VMs have equal shares and each wants 800 MB, but only 1,000 MB is free. VM `a` actively uses all 800 MB; VM `b` actively uses 200 MB. With the default tax $\tau = 0.75$, what allocation does the ESX rule converge to?
+    options:
+      - '`a` 500 MB, `b` 500 MB'
+      - '`a` 680 MB, `b` 320 MB'
+      - '`a` 800 MB, `b` 200 MB'
+      - '`a` 600 MB, `b` 400 MB'
+    answer: B
+    solution: |
+      1. $k = 1/(1 - 0.75) = 4$.
+      2. VM `a` is fully active: $\rho_a = S/P_a$.
+      3. VM `b`: $P_b(f + 4(1-f))$ with $f = 200/P_b$ gives $200 + 4(P_b - 200) = 4P_b - 600$, so $\rho_b = S/(4P_b - 600)$.
+      4. Equal ratios: $P_a = 4P_b - 600$, and $P_a + P_b = 1000$, so $5P_b = 1600$: $P_b = 320$, $P_a = 680$. Running the lesson's `allocate` function gives exactly `{'a': 680, 'b': 320}`.
+      5. A is plain proportional share. C gives `b` only its working set, ignoring that the tax is finite. D comes from charging idle pages twice ($k = 2$, the rate for $\tau = 0.5$) rather than four times: then $P_a = 2P_b - 200$ and $P_b = 400$.
+      6. So the answer is **B**.
+
+  - id: q071
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about ESX Server's **content-based page sharing** are correct? Select all that apply.
+    options:
+      - 'Identical pages are found by hashing contents, and then compared in full before sharing'
+      - 'Shared pages are mapped copy-on-write, so a write gives the writer a private copy'
+      - 'A matching hash is enough proof that two pages are identical'
+      - 'Sharing can leak information between VMs through the timing of copy-on-write'
+      - 'It requires modifying the guest so that it reports which pages came from the same disk block'
+    answer: [A, B, D]
+    solution: |
+      1. A: hashes collide, so a hash match is only a hint; the full comparison prevents a guest's data from silently changing.
+      2. B: sharing is safe only because any write breaks the sharing with a private copy.
+      3. D: a VM can tell whether another VM holds a page by timing a write to its own copy; many clouds disable cross-VM sharing for this reason.
+      4. C is false: it is the mistake A guards against.
+      5. E is false: that describes Disco's transparent sharing, which knew pages came from the same disk block. ESX's approach needs no guest changes.
+      6. So the answer is **A, B, D**.
+
+  - id: q072
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about modern hypervisor designs are correct, according to the lesson? Select all that apply.
+    options:
+      - 'KVM makes the Linux kernel a hypervisor: each virtual CPU is an ordinary Linux thread and guest memory is ordinary process memory'
+      - 'KVM follows Disco''s design of a thin monitor written from scratch beneath every operating system'
+      - 'Firecracker uses a minimal device model, written in a memory-safe language, on top of KVM'
+      - 'With SR-IOV and an IOMMU, a guest can drive a virtual function of a network card directly, with its DMA confined'
+      - 'AMD SEV and Intel TDX encrypt a VM''s memory so that even the hypervisor cannot read it'
+    answer: [A, C, D, E]
+    solution: |
+      1. A: KVM reuses Linux's scheduler, memory manager and drivers; QEMU emulates devices in user space.
+      2. C: Firecracker keeps only a few virtio devices and a serial console, so functions get VM isolation, fast boots and small overhead.
+      3. D: SR-IOV presents many virtual functions; the IOMMU translates and restricts their DMA, so data moves with no hypervisor involvement.
+      4. E: confidential computing turns the trust relationship upside down: the guest no longer trusts the monitor.
+      5. B is false: the lesson calls KVM the *opposite* of Disco's thin monitor; it argues that the hard parts of a hypervisor are parts an operating system already has.
+      6. So the answer is **A, C, D, E**.
+
+  - id: q073
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      The lesson's ballooning exercise counts faults when the guest itself uses LRU replacement. What does this print?
+    code: |
+      from collections import OrderedDict
+
+      def lru_faults(trace, capacity):
+          mem = OrderedDict()
+          faults = 0
+          for p in trace:
+              if p in mem:
+                  mem.move_to_end(p)
+                  continue
+              faults += 1
+              if len(mem) == capacity:
+                  mem.popitem(last=False)
+              mem[p] = True
+          return faults
+
+      print(lru_faults([1, 2, 3, 1, 4, 1, 2], 3), lru_faults([1, 2, 3, 4, 1, 2, 3, 4], 3))
+    options:
+      - '`5 8`'
+      - '`4 8`'
+      - '`5 4`'
+      - '`6 7`'
+    answer: A
+    solution: |
+      1. First trace, capacity 3: 1, 2, 3 fault (3 faults; order 1, 2, 3). 1 hits (order 2, 3, 1). 4 faults and evicts the least recent, 2 (4 faults; order 3, 1, 4). 1 hits (order 3, 4, 1). 2 faults and evicts 3 (5 faults). Result 5.
+      2. Second trace: a loop over 4 pages with room for 3. Every access finds its page just evicted, so all 8 accesses fault. This is LRU's worst case from the exercise: a cyclic scan one page larger than memory.
+      3. B misses the final fault on page 2 in the first trace. C assumes the loop hits after the first round, which would need capacity 4. D miscounts both traces.
+      4. The exercise's point: LRU is not always good, but the guest's policy uses the guest's knowledge, while a hypervisor's blind choice cannot.
+      5. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Kernel bypass, eBPF and modern I/O
+  # ------------------------------------------------------------------
+  - id: q074
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      On Ethernet each frame also occupies 20 bytes of wire time (preamble and inter-frame gap). How many minimum-sized 64-byte packets per second can a 100 Gb/s link carry, and how much time does that leave per packet?
+    options:
+      - 'About 195 million per second, 5.1 ns each'
+      - 'About 14.9 million per second, 67.2 ns each'
+      - 'About 148.8 million per second, 6.7 ns each'
+      - 'About 8.2 million per second, 121.6 ns each'
+    answer: C
+    solution: |
+      1. Each frame occupies $64 + 20 = 84$ bytes $= 672$ bits on the wire.
+      2. $100 \times 10^9 / 672 \approx 148.8$ million packets per second, one every $6.72$ ns, about 20 cycles of a 3 GHz core.
+      3. A forgets the 20 bytes of overhead ($10^{11} / 512$). B is the rate for a 10 Gb/s link. D is for 1500-byte frames at 100 Gb/s.
+      4. So the answer is **C**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `cores_needed(gbps, frame_bytes, ns_per_packet)` (packet budget from the wire rate, perfect scaling across cores), how many cores does a 40 Gb/s link of 64-byte frames need if each packet costs 100 ns of processing?
+    options:
+      - '6'
+      - '5'
+      - '2'
+      - '60'
+    answer: A
+    solution: |
+      1. Packet rate: $40 \times 10^9 / (8 \times 84) \approx 59.5$ million per second, a budget of $16.8$ ns per packet.
+      2. Each packet needs 100 ns, so one core handles $16.8/100$ of the traffic: $100 / 16.8 \approx 5.95$ cores of work.
+      3. Rounding up to whole cores gives 6.
+      4. B rounds down, leaving the last 0.95 of a core's work undone. C, 2, divides 100 ns by the 67.2 ns budget of a 10 Gb/s link instead of the 16.8 ns budget of this 40 Gb/s link. D multiplies by 10, confusing nanoseconds with tens of nanoseconds.
+      5. As the lesson notes, the result assumes perfect scaling, which needs per-core queues; a shared kernel stack would need more.
+      6. So the answer is **A**.
+
+  - id: q076
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      A DPDK-style poll-mode driver maps a network card's rings into one application and spins on them. Which statements about its per-packet savings and its drawbacks are true? Select all that apply.
+    options:
+      - 'It removes interrupts and system calls from the per-packet path'
+      - 'It removes the application''s own processing time per packet'
+      - 'Cores spin at 100% even when the link is idle'
+      - 'The kernel''s network stack, firewall and tools no longer see the traffic'
+      - 'Many applications can share the card through the kernel as before'
+    answer: [A, C, D]
+    solution: |
+      1. A: packets are processed in batches straight from the ring, with no interrupts, system calls, copies or locks (each core owns its queues).
+      2. C: polling wastes cores at low load, the main practical objection to bypass.
+      3. D: the bypassed path skips everything the kernel provided, which a fair comparison must count.
+      4. B is false: bypass removes overheads, not the work the application itself must do.
+      5. E is false: the application owns the device exclusively; sharing with protection is what Arrakis later added through SR-IOV.
+      6. So the answer is **A, C, D**.
+
+  - id: q077
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      What is **receive livelock**, as described by Mogul and Ramakrishnan?
+    options:
+      - 'Two kernel threads waiting on each other''s locks, so no packet is processed'
+      - 'Past the system''s capacity, high-priority interrupt handling of arriving packets crowds out the processing that delivers them, so delivered throughput falls as load rises'
+      - 'A network card that stops raising interrupts after its ring fills'
+      - 'Packets arriving out of order and being retransmitted forever'
+    answer: B
+    solution: |
+      1. Each arriving packet raises an interrupt whose handler runs at the highest priority and queues the packet; protocol processing and the application run later at lower priority.
+      2. Under overload the processor spends more and more time taking in packets it will later drop, and delivered throughput falls, reaching zero while the CPU is 100% busy. That is B: alive but making no progress.
+      3. A is deadlock, where nothing runs at all. C and D are not what the paper describes.
+      4. So the answer is **B**.
+
+  - id: q078
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      In the steady-state livelock model, interrupts cost $c_{\text{int}} = 4\ \mu s$ per arriving packet and take priority, and processing costs $c_{\text{proc}} = 12\ \mu s$ per delivered packet, so the interrupt-driven throughput is $\min(\lambda, (1 - \lambda c_{\text{int}})/c_{\text{proc}})$. What does the interrupt-driven system deliver at an offered load of 150,000 packets per second, and what does a polling system with the same costs deliver?
+    options:
+      - 'About 33,300 and 62,500 packets/s'
+      - 'About 62,500 and 62,500 packets/s'
+      - 'About 50,000 and 150,000 packets/s'
+      - 'About 33,300 and 33,300 packets/s'
+    answer: A
+    solution: |
+      1. Interrupts consume $150{,}000 \times 4\ \mu s = 0.6$ of the processor, leaving 0.4.
+      2. The remaining time processes $0.4 / 12\ \mu s \approx 33{,}333$ packets per second. The lesson's simulation prints 32,750 at this load.
+      3. Polling does driver work only for packets it will process and lets the device drop the excess, so it stays at its capacity $1/(4 + 12)\ \mu s = 62{,}500$.
+      4. B ignores livelock. C is the interrupt-driven value at 100,000 packets/s paired with the offered load. D assumes polling suffers the same collapse.
+      5. So the answer is **A**.
+
+  - id: q079
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which parts make up the fix for receive livelock that Linux adopted as NAPI? Select all that apply.
+    options:
+      - 'Give the interrupt handler even higher priority so packets are queued faster'
+      - 'Use an interrupt only to announce that work is waiting, then disable interrupts and poll the device'
+      - 'Process packets with a quota per poll so that later stages and other tasks get the processor'
+      - 'Make the queue after the interrupt handler much larger'
+      - 'Let the device drop excess packets when its own ring is full, at no processor cost'
+    answer: [B, C, E]
+    solution: |
+      1. B, C and E are the three parts of the fix: poll after the first interrupt, bound each poll with a quota, and drop work early and cheaply in the device.
+      2. The general lesson: drop work as early as possible, before you have invested anything in it.
+      3. A makes livelock worse: interrupt handling is the work that crowds out delivery.
+      4. D does not help: a bigger queue still has to be filled by interrupt work for packets that may be dropped later, and it adds delay.
+      5. So the answer is **B, C, E**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A faster machine has $c_{\text{int}} = 2\ \mu s$ and $c_{\text{proc}} = 8\ \mu s$. In the steady-state model, what is its maximum loss-free receive rate (MLFRR), and at what offered load does its interrupt-driven throughput fall to zero?
+    options:
+      - 'MLFRR 125,000 packets/s; zero at 500,000 packets/s'
+      - 'MLFRR 100,000 packets/s; zero at 125,000 packets/s'
+      - 'MLFRR 100,000 packets/s; zero at 500,000 packets/s'
+      - 'MLFRR 500,000 packets/s; zero at 100,000 packets/s'
+    answer: C
+    solution: |
+      1. The MLFRR solves $\lambda = (1 - \lambda c_{\text{int}})/c_{\text{proc}}$, so $\lambda = 1/(c_{\text{int}} + c_{\text{proc}}) = 1/10\ \mu s = 100{,}000$ packets/s: the same capacity a polling design has.
+      2. Throughput reaches zero when interrupts alone use the whole processor: $\lambda c_{\text{int}} = 1$, so $\lambda = 1/2\ \mu s = 500{,}000$ packets/s.
+      3. A uses $1/c_{\text{proc}}$ for the MLFRR, ignoring interrupt cost. B uses $1/c_{\text{proc}}$ for the zero point. D swaps the two.
+      4. So the answer is **C**.
+
+  - id: q081
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      In Arrakis (*The Operating System is the Control Plane*, OSDI 2014), the kernel keeps some jobs and others move to each application's data plane. Which statements describe the design correctly? Select all that apply.
+    options:
+      - 'The kernel processes every packet before handing it to the application'
+      - 'The kernel names, sets up and polices virtual devices, enforcing access control and resource limits'
+      - 'Each application sends and receives through its own SR-IOV virtual device, using a user-level library'
+      - 'The IOMMU confines each virtual device''s DMA to its owner''s memory'
+      - 'Applications run inside the kernel to avoid system calls'
+    answer: [B, C, D]
+    solution: |
+      1. Arrakis splits the work: the kernel is the **control plane** (B): naming, access control and resource limits for the virtual devices.
+      2. The **data plane** (C) is per application: its own virtual device and queues, reached directly from user space.
+      3. Protection comes from hardware (D): SR-IOV gives each application its own device, and the IOMMU restricts its memory accesses.
+      4. A is false: removing the kernel from the per-packet path is the whole point.
+      5. E is false: applications stay in user space; it is the kernel that leaves the data path.
+      6. So the answer is **B, C, D**.
+
+  - id: q082
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      IX processes packets with **adaptive batching**. What does that mean, and why does it matter?
+    options:
+      - 'It always waits until a fixed batch of 64 packets has arrived, to maximise throughput'
+      - 'It batches only when a backlog has already formed, so batching raises throughput under load without adding latency at light load'
+      - 'It adapts the network card''s interrupt rate to the packet rate'
+      - 'It batches system calls from many applications into one kernel crossing'
+    answer: B
+    solution: |
+      1. Batching amortises fixed costs but makes an early packet wait for the batch to fill.
+      2. IX batches only the work that is already queued: under load, batches are large and throughput rises; at light load each packet is processed at once, so latency does not suffer. That is B.
+      3. A is fixed batching, the design whose latency cost adaptive batching avoids. C describes interrupt coalescing, not IX's idea. D is closer to FlexSC's exception-less system calls.
+      4. IX's other recurring idea is **run to completion**: a packet goes through the stack and the application's handler without being queued between stages.
+      5. So the answer is **B**.
+
+  - id: q083
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      What problem of kernel-bypass systems does Shenango (NSDI 2019) address, and how?
+    options:
+      - 'Bypass systems cannot be protected; Shenango adds an IOMMU'
+      - 'Bypass systems drop packets under overload; Shenango adds a quota per poll'
+      - 'Spinning cores waste capacity at low load; a dedicated IOKernel core watches queues and moves cores between applications at microsecond granularity'
+      - 'Per-core queues give long tails; Shenango adds work stealing between cores'
+    answer: C
+    solution: |
+      1. Bypass designs typically dedicate cores that spin even when there is no work, the main practical objection to them.
+      2. Shenango dedicates one core to an **IOKernel** that watches every application's queues and reallocates cores at microsecond scale: latency-sensitive applications get cores the moment a queue builds up, and batch work uses them otherwise. That is C.
+      3. A describes Arrakis's protection mechanism. B is the livelock fix (NAPI). D is ZygOS.
+      4. So the answer is **C**.
+
+  - id: q084
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      The lesson simulated 8 cores with Poisson arrivals and exponential 10 µs service times. At 90% load, one shared queue (c-FCFS) gave a p99 of about 69 µs and eight per-core queues with random assignment (d-FCFS) about 358 µs. Which explanation is right?
+    options:
+      - 'With per-core queues a request waits whenever *its* core is busy, even while other cores are idle; with one queue it waits only when all cores are busy'
+      - 'Per-core queues are slower because each core must lock the shared queue'
+      - 'The d-FCFS cores have less total capacity than the c-FCFS cores'
+      - 'Random assignment sends more requests to some cores on average than to others'
+    answer: A
+    solution: |
+      1. Both designs have the same 8 cores and the same load, so total capacity is equal (C is false).
+      2. In d-FCFS, the tail is that of eight separate single-server queues: a request can sit behind a long one on its own core while another core is free. In c-FCFS, any free core takes the next request. That is A, and the gap widens with load (about 2x at 50%, about 5x at 90%).
+      3. B is backwards: it is the *shared* queue that needs synchronisation, which is why bypass designs avoided it and why ZygOS uses work stealing to approximate it.
+      4. D is false: random assignment is uniform on average; the problem is momentary imbalance, not a biased average.
+      5. So the answer is **A**.
+
+  - id: q085
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the lesson's c-FCFS versus d-FCFS tail-latency simulator are correct? Select all that apply.
+    options:
+      - 'At low load, the c-FCFS p99 is close to the p99 of the service time alone, $10 \ln 100 \approx 46\ \mu s$'
+      - 'With a single core, the two disciplines are the same queue and agree in distribution'
+      - 'With one core the two runs give identical numbers, because they draw random numbers in the same order'
+      - 'ZygOS''s work stealing aims to get most of the shared queue''s tail benefit with little sharing'
+      - 'At 50% load the per-core design already has roughly twice the p99 of the shared queue'
+    answer: [A, B, D, E]
+    solution: |
+      1. A: with little waiting, latency is just service time; the 99th percentile of an exponential with mean 10 is $10 \ln 100 \approx 46$. The exercise's test expects a value between 40 and 55.
+      2. B: with $k = 1$ both designs send every request to the one core, so they are the same system, a useful sanity check for a simulator.
+      3. D: ZygOS keeps per-core queues for speed and steals work to approximate a single queue.
+      4. E: the lesson's table shows 45.5 against 92.9 µs at 50% load.
+      5. C is false: the exercise points out that the two policies draw random numbers in a different order (d-FCFS also draws a core), so they agree only in distribution, which is why its test uses a loose bound.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q086
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      What did FlexSC (Soares and Stumm, OSDI 2010) find about the cost of a system call?
+    options:
+      - 'The mode switch itself is the whole cost, so faster trap instructions solve the problem'
+      - 'System calls are free on modern processors'
+      - 'The cost is mostly in copying arguments between user and kernel memory'
+      - 'Besides the direct cost of the mode switch, the kernel evicts the application''s state from caches, TLBs and branch predictors, an indirect cost that can be far larger'
+    answer: D
+    solution: |
+      1. FlexSC measured both the **direct** cost (the trap and mode switch) and the **indirect** cost: kernel code and data pollute the caches, TLBs and branch predictors the application was using.
+      2. That is D. Its fix, exception-less system calls, writes requests into shared memory pages for kernel threads (possibly on other cores) to process, so many calls share each crossing and kernel and user work stay on different cores.
+      3. A ignores the indirect cost. B is false. C is not the finding the lesson reports.
+      4. So the answer is **D**.
+
+  - id: q087
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about Linux's io_uring are correct? Select all that apply.
+    options:
+      - 'Application and kernel share a submission queue and a completion queue'
+      - 'It can only be used for reads and writes of files on disk'
+      - 'One `io_uring_enter` call can submit and reap many operations'
+      - 'In SQPOLL mode a kernel thread polls the submission queue, so a busy application makes no system calls at all'
+      - 'It requires a network card with SR-IOV'
+    answer: [A, C, D]
+    solution: |
+      1. A: requests go into the shared submission ring; results come back in the completion ring.
+      2. C: batching many operations per crossing is the point, the same shape as FlexSC.
+      3. D: SQPOLL removes the crossing in the steady state, at the cost of a polling kernel thread.
+      4. B is false: reads, writes, accepts, sends and opens can all be submitted, and operations can be linked into chains.
+      5. E is false: io_uring keeps the kernel in the data path and needs no special hardware; SR-IOV belongs to designs such as Arrakis.
+      6. So the answer is **A, C, D**.
+
+  - id: q088
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Each I/O operation does $c_{\text{op}} = 500$ ns of real work, and each user-kernel crossing costs $c_{\text{sys}} = 1\ \mu s$. With batches of $B$ operations per crossing, the cost per operation is $c_{\text{op}} + c_{\text{sys}}/B$. What is the smallest batch that brings the cost within 5% of the pure work?
+    options:
+      - '20'
+      - '2'
+      - '40'
+      - '400'
+    answer: C
+    solution: |
+      1. We need $c_{\text{sys}}/B \le 0.05\,c_{\text{op}}$, that is $1000/B \le 25$ ns.
+      2. So $B \ge 1000/25 = 40$. Check: at $B = 40$ the cost is $500 + 25 = 525$ ns, exactly 5% above 500; at 39 it is about 525.6 ns, just over.
+      3. A gives 10% instead of 5% ($1000/20 = 50$ ns). B is $c_{\text{sys}}/c_{\text{op}}$, which only makes the overhead equal to the work. D treats 5% as 0.005.
+      4. The batch needed grows with the ratio of crossing cost to work, which is why removing the crossing altogether (bypass, SQPOLL) matters most for the smallest operations.
+      5. So the answer is **C**.
+
+  - id: q089
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      The lesson's BPF-like filter accepts IPv4 TCP packets to port 80. Its first test is `("jlt_len", 38, 11)`: if the packet is shorter than 38 bytes, jump to `ret` with verdict 0. It then checks bytes 12 and 13 (EtherType `0x0800`), byte 23 (protocol 6) and bytes 36 and 37 (port `0x0050`). Which of these packets does it **accept**? All bytes not mentioned are zero.
+    options:
+      - 'A 60-byte packet with EtherType `0x0800`, protocol 6 and bytes 36, 37 = `0x1F`, `0x90` (port 8080)'
+      - 'A 60-byte packet with EtherType `0x86DD`, protocol byte 6 and port byte 37 = 80'
+      - 'A 37-byte packet with EtherType `0x0800` and protocol 6'
+      - 'A 38-byte packet with EtherType `0x0800`, protocol 6 and byte 37 = 80'
+    answer: D
+    solution: |
+      1. D: length 38 is not less than 38, so execution falls through. Byte 12 = `0x08`, byte 13 = `0x00`, byte 23 = 6, byte 36 = 0, byte 37 = 80: every `jne` falls through, `mov r0, 1`, return 1. The last byte read is offset 37, the last byte of a 38-byte packet. Running the lesson's `run` confirms it returns 1.
+      2. A: byte 36 is `0x1F`, not 0, so `jne r1, 0, 3` jumps to `ret` with verdict 0.
+      3. B: byte 12 is `0x86`, not `0x08`, so the first EtherType check jumps to `ret` with verdict 0.
+      4. C: 37 is less than 38, so the length check jumps straight to `ret` with verdict 0, before any byte is read. Without that check, reading offset 37 would run off the end of the packet.
+      5. So the answer is **D**.
+
+  - id: q090
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Using the rules of the lesson's path-sensitive verifier exercise (forward jumps only, no falling off the end, no reading an unwritten register, and an `ld` at offset `off` only if the path has proven `len(pkt) > off`; the fall-through of `("jlt_len", n, skip)` proves `len(pkt) >= n`, the jump branch proves nothing), which programs are **accepted**? Select all that apply.
+    options:
+      - '`[("mov",0,0), ("jlt_len",20,1), ("ld",1,20), ("ret",0)]`'
+      - '`[("mov",0,1), ("jlt_len",8,1), ("ld",1,7), ("ret",1)]`'
+      - '`[("jlt_len",20,1), ("ld",1,19), ("mov",0,1), ("ret",0)]`'
+      - '`[("mov",0,1), ("jlt_len",4,1), ("ret",0), ("mov",1,2)]`'
+      - '`[("mov",0,0), ("jlt_len",40,2), ("ld",1,39), ("mov",0,1), ("ret",0)]`'
+    answer: [C, E]
+    solution: |
+      1. A is rejected (bounds): the fall-through proves `len >= 20`, so offsets up to 19 are safe; offset 20 needs `len >= 21`. An off-by-one is exactly what the verifier must catch.
+      2. B is rejected (uninitialised): on the jump branch from pc 1 to pc 3, the load at pc 2 is skipped, so `ret 1` reads `r1`, which was never written on that path.
+      3. C is accepted: the fall-through proves `len >= 20` before the load at offset 19; the jump branch goes to pc 2, which writes `r0` before `ret 0`.
+      4. D is rejected (end): the jump branch goes to pc 3, `mov 1, 2`, and then execution runs past the last instruction, which is not a `ret`.
+      5. E is accepted: the fall-through proves `len >= 40` before the load at offset 39, and the jump goes forward to pc 4, `ret 0`, where `r0` was written at pc 0.
+      6. Running the lesson's `verify` on each program gives the same verdicts.
+      7. So the answer is **C, E**.
+
+  - id: q091
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about eBPF and XDP are correct, according to the lesson? Select all that apply.
+    options:
+      - 'XDP runs eBPF programs at network receive, before the kernel allocates anything for the packet'
+      - 'eBPF programs keep state in maps, such as hash tables and arrays, that user space can share'
+      - 'XDP gives up cooperation with the kernel''s network stack in exchange for speed'
+      - 'Because the verifier is complex kernel code, bugs in it have been exploited, and unprivileged eBPF is now commonly disabled'
+      - 'The verifier proves that a program computes the result its author intended'
+    answer: [A, B, D]
+    solution: |
+      1. A: XDP is the earliest hook, which is why it reaches packet rates comparable to kernel-bypass frameworks.
+      2. B: maps plus a fixed set of helper functions are how programs keep state and interact with the kernel.
+      3. D: the lesson calls the verifier eBPF's weakest point; a bug lets an unprivileged program read or write kernel memory.
+      4. C is false: the XDP paper's point is that it keeps the efficiency of bypass *while* staying in the kernel and cooperating with its stack.
+      5. E is false: the verifier proves safety (termination, initialised registers, bounded memory accesses, permitted helpers), not functional correctness.
+      6. So the answer is **A, B, D**.
+
+  - id: q092
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      A paper claims its user-space network stack serves 10x more key-value requests per second than Linux at one fifth of the median latency. It used 64-byte GETs, one server with all 16 cores busy-polling for the new stack, and Linux in its default configuration. Which criticisms are valid? Select all that apply.
+    options:
+      - 'Throughput per core actually used, and efficiency at low load, are missing'
+      - 'Default Linux is a weak baseline; Linux with busy polling and tuned interrupt affinity, or an io_uring or XDP server, would be fairer'
+      - 'Reporting only the median at one load hides tail latency and behaviour up to saturation'
+      - 'Tiny GETs magnify every per-packet cost Linux pays and say nothing about larger values or writes'
+      - 'Kernel-bypass results can never be trusted, so the paper should be rejected'
+    answer: [A, B, C, D]
+    solution: |
+      1. A: spinning 16 cores to beat Linux, whose cores sleep when idle, is a trade-off, not a speed-up, until throughput per core and energy are reported.
+      2. B: a fair baseline is the strongest reasonable alternative, tuned as carefully as the new system.
+      3. C: key-value stores are judged by tail latency under load; latency-versus-load curves with open-loop load are needed.
+      4. D: a workload of only tiny GETs is the bypass system's best case.
+      5. E is not a valid criticism: it is an opinion with no experiment behind it. The lesson asks that each weakness come with the test that would expose it.
+      6. So the answer is **A, B, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Systems for machine learning
+  # ------------------------------------------------------------------
+  - id: q093
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      An accelerator has a peak of 300 TFLOP/s and 2 TB/s of memory bandwidth. In the roofline model, what is its ridge point, and what does it mean for a kernel to lie below it?
+    options:
+      - '600 FLOP/byte; the kernel is compute-bound'
+      - '150 FLOP/byte; the kernel is memory-bound, so faster arithmetic would not help it'
+      - '150 FLOP/byte; the kernel is compute-bound'
+      - '0.0067 FLOP/byte; the kernel is memory-bound'
+    answer: B
+    solution: |
+      1. The ridge point is $I = P/B = 300 \times 10^{12} / 2 \times 10^{12} = 150$ FLOP per byte.
+      2. Attainable performance is $\min(P, I \cdot B)$. Below the ridge, $I \cdot B < P$: performance is limited by memory bandwidth, so the kernel is memory-bound and faster arithmetic units would not help. That is B.
+      3. A multiplies instead of dividing. C has the right number but the wrong side of the roof. D divides the wrong way round ($B/P$).
+      4. So the answer is **B**.
+
+  - id: q094
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A newer accelerator has 1,000 TFLOP/s peak and 4 TB/s bandwidth. A 512 x 512 x 512 matrix multiplication with 16-bit numbers has arithmetic intensity $2n^3/(3 \cdot 2n^2) = n/3 \approx 170.7$ FLOP/byte. What can it attain?
+    options:
+      - 'About 683 TFLOP/s (68% of peak); it is memory-bound on this machine'
+      - '1,000 TFLOP/s; large matrix multiplications are always compute-bound'
+      - 'About 341 TFLOP/s; it is memory-bound'
+      - 'About 683 TFLOP/s; it is compute-bound'
+    answer: A
+    solution: |
+      1. Ridge point: $1000 / 4 = 250$ FLOP/byte.
+      2. $170.7 < 250$, so the kernel is below the ridge: attainable $= 170.7 \times 4 \times 10^{12} \approx 683$ TFLOP/s, 68% of peak, limited by memory bandwidth.
+      3. B ignores bandwidth: on the lesson's 300/2 accelerator (ridge 150) this multiplication *would* be compute-bound, but raising peak compute faster than bandwidth moved the ridge past it.
+      4. C halves the intensity, as if only the inputs were read twice. D computes the right number but names the wrong bound.
+      5. So the answer is **A**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      The lesson's exercise counts the bytes of a matrix multiplication exactly: both inputs read once and the output written once. What does this print for one token's matrix-vector product and for a batch of 64 tokens?
+    code: |
+      def matmul_intensity(m, n, k, bytes_per=2):
+          flops = 2 * m * n * k
+          moved = bytes_per * (m * k + k * n + m * n)
+          return flops / moved
+
+      print(round(matmul_intensity(1, 4096, 4096), 3),
+            round(matmul_intensity(64, 4096, 4096), 1))
+    options:
+      - '`1.0 64.0`'
+      - '`2.0 128.0`'
+      - '`1.0 62.1`'
+      - '`0.5 32.0`'
+    answer: C
+    solution: |
+      1. $m = 1$: FLOPs $= 2 \times 4096^2 = 33{,}554{,}432$. Bytes $= 2(4096 + 4096^2 + 4096) = 33{,}570{,}816$. Intensity $\approx 0.9995$, printed `1.0`: one multiply-add per weight read.
+      2. $m = 64$: FLOPs $= 2 \times 64 \times 4096^2$. Bytes $= 2(64 \times 4096 + 4096^2 + 64 \times 4096) = 2 \times 17{,}301{,}504$. Intensity $= 64 \times 4096^2 / 17{,}301{,}504 \approx 62.06$, printed `62.1`.
+      3. A counts only the weight matrix, as the lesson's quick table does; the exact count is slightly lower because activations are read and written too.
+      4. B forgets the 2 bytes per number. D counts each number as 4 bytes.
+      5. Batching 64 requests multiplies the work by 64 while the weight traffic stays almost the same, which is the case for batching in LLM serving. Both values are still below a ridge of 150, so decoding remains memory-bound.
+      6. So the answer is **C**.
+
+  - id: q096
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Using the $6ND$ rule, estimate the training time of a 13-billion-parameter model on 2 trillion tokens with 2,048 accelerators of 300 TFLOP/s peak at 50% model FLOPs utilisation (MFU).
+    options:
+      - 'About 2.9 days'
+      - 'About 5.9 days'
+      - 'About 11.8 days'
+      - 'About 2.0 days'
+    answer: B
+    solution: |
+      1. Work: $6 \times 13\times10^9 \times 2\times10^{12} = 1.56\times10^{23}$ FLOPs.
+      2. Delivered rate: $2048 \times 3\times10^{14} \times 0.5 = 3.07\times10^{17}$ FLOP/s.
+      3. Time: $1.56\times10^{23} / 3.07\times10^{17} \approx 5.08\times10^5$ s $\approx 5.9$ days.
+      4. A, 2.9 days, is what you get by using $3ND$ (half the work) or by ignoring the 50% utilisation and assuming the full peak. C doubles the time, as if MFU were 25% or only 1,024 accelerators were used. D uses $2ND$, the cost of forward passes only (the serving rule), instead of $6ND$ for training.
+      5. So the answer is **B**.
+
+  - id: q097
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements match the lesson's rules of thumb for ML workloads? Select all that apply.
+    options:
+      - 'Training a dense transformer with $N$ parameters on $D$ tokens takes about $6ND$ floating-point operations'
+      - 'Serving one token costs about $2N$ floating-point operations'
+      - 'Generating text with a batch of one is compute-bound, because it multiplies every weight'
+      - 'FlashAttention speeds up attention by tiling it so intermediate results stay in fast on-chip memory, without changing what it computes'
+      - 'Model FLOPs utilisation is the fraction of peak memory bandwidth used'
+    answer: [A, B, D]
+    solution: |
+      1. A: two FLOPs per multiply-add in the forward pass and four in the backward pass give $6ND$ (Kaplan and colleagues' rule).
+      2. B: one forward pass over $N$ parameters is about $2N$.
+      3. D: FlashAttention applies the roofline: less memory traffic makes a memory-bound kernel faster, with the same result.
+      4. C is false: batch-1 decoding is a matrix-vector product with intensity about 1 FLOP/byte, deep in memory-bound territory; the accelerator spends its time reading weights.
+      5. E is false: MFU is the fraction of peak *compute* spent on the model's own arithmetic.
+      6. So the answer is **A, B, D**.
+
+  - id: q098
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements describe the **parameter server** as in Li and colleagues' OSDI 2014 paper? Select all that apply.
+    options:
+      - 'Parameters are sharded across server machines; workers push gradients and pull fresh parameters'
+      - 'Every worker ends up summing all gradients itself, with no servers'
+      - 'Workers may be synchronous, asynchronous, or run ahead by at most a few steps (bounded staleness)'
+      - 'It is treated as a distributed key-value store, reusing ideas such as consistent hashing and chain replication'
+    answer: [A, C, D]
+    solution: |
+      1. A: push and pull against sharded servers is the defining pattern.
+      2. C: the paper offers a choice of consistency models; bounded staleness sits between the two extremes.
+      3. D: the lesson notes you will recognise consistent hashing and chain replication from the distributed-systems modules.
+      4. B describes all-reduce, the alternative that won for dense models on fast clusters.
+      5. So the answer is **A, C, D**.
+
+  - id: q099
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Ten workers run ring all-reduce on a 1 GB gradient. How much does each worker send in total, and how many sequential communication steps are there?
+    options:
+      - '1 GB per worker, 10 steps'
+      - '10 GB per worker, 9 steps'
+      - '0.1 GB per worker, 2 steps'
+      - '1.8 GB per worker, 18 steps'
+    answer: D
+    solution: |
+      1. The gradient is split into $n = 10$ chunks of 0.1 GB.
+      2. Reduce-scatter: $n - 1 = 9$ steps, each sending one chunk. All-gather: another 9 steps.
+      3. Each worker sends $2(n-1)/n \times 1 = 1.8$ GB in $2(n-1) = 18$ steps.
+      4. A counts one copy of the gradient and one step per worker. B is closer to the traffic of a single parameter server, which receives and sends all $n$ gradients. C counts one chunk per phase.
+      5. Bandwidth per worker stays just under twice the gradient whatever $n$ is; it is the number of steps, and so latency, that grows.
+      6. So the answer is **D**.
+
+  - id: q100
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the lesson's ring all-reduce implementation are correct? Select all that apply.
+    options:
+      - 'After the reduce-scatter phase, worker `i` holds the complete sum of chunk `(i + 1) % n`'
+      - 'Each round''s messages must all be collected before any is applied; otherwise a chunk could travel several hops in one round and the sums would be wrong'
+      - 'With `n = 1`, both loops are empty and the result is the input'
+      - 'The data each worker sends grows linearly with the number of workers'
+      - 'A single parameter server''s traffic per step stays constant as workers are added'
+    answer: [A, B, C]
+    solution: |
+      1. A: chunk `c` starts at worker `c`, gains one contribution per hop, and after `n - 1` hops rests, complete, at worker `c - 1`; so worker `i` holds chunk `i + 1`.
+      2. B: gathering a round's messages first models simultaneous sends.
+      3. C: with one worker there is nothing to exchange; the loops `range(n - 1)` run zero times.
+      4. D is false: each worker sends $2(n-1)/n$ times the gradient, almost constant (the lesson's table: 1,200 numbers for 2 workers, 2,250 for 16).
+      5. E is false: a single server receives and sends $n$ gradients per step ($2nS$: 4,800 numbers for 2 workers, 38,400 for 16), so its link becomes the bottleneck.
+      6. So the answer is **A, B, C**.
+
+  - id: q101
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      In GPipe-style pipeline parallelism with $p$ stages and $m$ micro-batches, what fraction of time is lost to the **bubble**, and what did the GPipe authors recommend?
+    options:
+      - '$(p - 1)/m$; at least $m = p$ micro-batches'
+      - '$(p - 1)/(m + p - 1)$; at least $m \ge 4p$ micro-batches'
+      - '$p/(m + p)$; exactly one micro-batch per stage'
+      - '$1/p$; as many stages as possible'
+    answer: B
+    solution: |
+      1. A pipeline of $p$ stages processing $m$ micro-batches takes $m + p - 1$ time slots, of which each device is busy for $m$: the idle fraction is $(p - 1)/(m + p - 1)$.
+      2. The GPipe authors recommended $m \ge 4p$; for example 4 stages with 16 micro-batches gives $3/19 \approx 15.8\%$, below 20%. That is B.
+      3. A has the wrong denominator. C uses the wrong formula and would give a large bubble with one micro-batch per stage. D has no basis; more stages *increase* the bubble.
+      4. So the answer is **B**.
+
+  - id: q102
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A pipeline has 4 stages. What is the smallest number of micro-batches that keeps the bubble fraction at or below 10%?
+    options:
+      - '27'
+      - '16'
+      - '30'
+      - '36'
+    answer: A
+    solution: |
+      1. Bubble $= (p-1)/(m+p-1) = 3/(m + 3) \le 0.1 \iff m + 3 \ge 30 \iff m \ge 27$.
+      2. Check: $m = 27$ gives $3/30 = 10\%$ exactly; $m = 26$ gives $3/29 \approx 10.3\%$.
+      3. B is GPipe's rule of thumb $m = 4p$, which gives about 15.8%, above the target. C is $m + p - 1$ rather than $m$. D is $9p$, more than needed.
+      4. More micro-batches shrink the bubble but make each one smaller and less efficient, so you choose the smallest that meets the target.
+      5. So the answer is **A**.
+
+  - id: q103
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      With mixed-precision Adam (16 bytes per parameter), how much memory per device does a 10-billion-parameter model need for weights, gradients and optimiser state under plain data parallelism, ZeRO-1, ZeRO-2 and ZeRO-3 on 32 devices?
+    options:
+      - '160, 40, 20 and 5 GB'
+      - '160, 43.75, 24.4 and 5 GB'
+      - '160, 120, 140 and 5 GB'
+      - '20, 43.75, 24.4 and 0.6 GB'
+    answer: B
+    solution: |
+      1. Plain: $16\Psi = 160$ GB.
+      2. ZeRO-1 shards the 12 bytes of optimiser state: $4\Psi + 12\Psi/N_d = 40 + 3.75 = 43.75$ GB.
+      3. ZeRO-2 also shards the 2 bytes of gradients: $2\Psi + 14\Psi/N_d = 20 + 4.375 \approx 24.4$ GB.
+      4. ZeRO-3 shards everything: $16\Psi/N_d = 5$ GB.
+      5. A keeps only the unsharded part and forgets the shards each device still holds. C writes the *sharded* totals before dividing by $N_d$. D starts from 2 bytes per parameter, the 16-bit weights alone.
+      6. So the answer is **B**.
+
+  - id: q104
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about training memory are correct, according to the lesson? Select all that apply.
+    options:
+      - 'Of the 16 bytes per parameter, 12 are the 32-bit master weight and Adam''s two moments'
+      - 'ZeRO-3 reduces communication compared with plain data parallelism'
+      - 'Activations, saved during the forward pass for the backward pass, are a separate cost not covered by the 16 bytes'
+      - 'Activation checkpointing stores only some activations and recomputes the rest, trading about one extra forward pass for memory'
+      - 'With a single device, ZeRO-3 already saves most of the memory'
+    answer: [A, C, D]
+    solution: |
+      1. A: 2 bytes for the 16-bit weight, 2 for its gradient, 12 for the 32-bit master weight and two Adam moments.
+      2. C: activations come on top, which is why activation checkpointing exists.
+      3. D: it gives memory that grows like the square root of the depth at the cost of recomputation.
+      4. B is false: ZeRO-3 must gather each layer's parameters before using them, adding about 50% to data-parallel communication according to its authors.
+      5. E is false: with $N_d = 1$ every ZeRO stage equals the baseline; sharding across one device saves nothing.
+      6. So the answer is **A, C, D**.
+
+  - id: q105
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about batching in LLM serving are correct? Select all that apply.
+    options:
+      - 'Request-level batching runs a batch until every request in it finishes, wasting the slots of requests that finish early'
+      - 'Orca schedules at iteration level: after every step, finished requests leave and waiting ones join (continuous batching)'
+      - 'Batching is unnecessary for generation, because one request already keeps the accelerator busy'
+      - 'Larger batches are limited by memory for the KV cache'
+    answer: [A, B, D]
+    solution: |
+      1. A: and new requests must wait for the whole batch, raising latency.
+      2. B: this is Orca's contribution, now standard.
+      3. D: every request in the batch needs its own KV cache, which is why PagedAttention's memory savings become throughput.
+      4. C is false: batch-1 decoding is memory-bound; batching is the only way to make each weight read serve many requests.
+      5. So the answer is **A, B, D**.
+
+  - id: q106
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A model has 32 layers and a hidden size of 4,096, and keeps its KV cache in 16-bit numbers. How large is the KV cache per token, and for one 4,000-token conversation?
+    options:
+      - '256 KiB per token; about 1.0 GB'
+      - '512 KiB per token; about 2.1 GB'
+      - '1 MiB per token; about 4.2 GB'
+      - '8 KiB per token; about 33 MB'
+    answer: B
+    solution: |
+      1. Per token: $2 \times \text{layers} \times \text{hidden} \times \text{bytes} = 2 \times 32 \times 4096 \times 2 = 524{,}288$ bytes $= 512$ KiB (the factor 2 is one key and one value vector per layer).
+      2. For 4,000 tokens: $524{,}288 \times 4000 \approx 2.1 \times 10^9$ bytes, about 2.1 GB.
+      3. A forgets either the key-and-value factor or the 2 bytes per number. C counts both factors twice. D forgets the layers.
+      4. So the answer is **B**.
+
+  - id: q107
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's `max_batch` exercise, which admits requests in order until the next one does not fit, what does this print?
+    code: |
+      import math
+
+      def max_batch(lengths, memory, per_token, policy, max_len=2048, block=16):
+          used = 0
+          count = 0
+          for n in lengths:
+              tokens = max_len if policy == "contiguous" else math.ceil(n / block) * block
+              need = tokens * per_token
+              if used + need > memory:
+                  break
+              used += need
+              count += 1
+          return count
+
+      lengths = [100, 1000, 17, 2048, 300]
+      per = 1000
+      print(max_batch(lengths, 2048 * per * 2, per, "contiguous"),
+            max_batch(lengths, 2048 * per * 2, per, "paged"),
+            max_batch(lengths, 3000 * per, per, "paged"))
+    options:
+      - '`2 5 4`'
+      - '`2 4 3`'
+      - '`2 5 3`'
+      - '`1 5 3`'
+    answer: C
+    solution: |
+      1. Contiguous, room for 4,096 tokens: each request reserves 2,048, so two fit (4,096); the third would need 6,144. Prints `2`.
+      2. Paged, 4,096 tokens: 100 rounds up to 112, 1,000 to 1,008, 17 to 32, 2,048 stays 2,048, 300 to 304. Running totals: 112, 1,120, 1,152, 3,200, 3,504, all within 4,096. Prints `5`.
+      3. Paged, 3,000 tokens: 112, 1,120, 1,152 fit; adding 2,048 gives 3,200 > 3,000, so the loop **breaks** there, even though the 304-token request after it would fit. Prints `3`.
+      4. A forgets that admission stops at the first request that does not fit and counts the 300-token request too. B miscounts the second paged case. D thinks two maximum-length reservations do not fit exactly into 4,096.
+      5. So the answer is **C**.
+
+  - id: q108
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      The lesson's PagedAttention miniature (40 GB for the KV cache, 819,200 bytes per token, final request lengths averaging about 789 tokens, maximum length 2,048, 16-token blocks) reports: contiguous allocation fits 23 requests and fills 39% of its reservation with tokens; paging fits 61 and uses 99%. Which statements are correct? Select all that apply.
+    options:
+      - 'Contiguous allocation wastes memory because it reserves the maximum length, the output length being unknown in advance'
+      - 'With paging, waste is at most one partly filled block per request'
+      - 'Paging makes each matrix multiplication faster, which is where vLLM''s gains came from'
+      - 'Because decoding is memory-bound, a larger batch means proportionally more tokens per second from the same hardware'
+      - 'The miniature is generous to contiguous allocation, because it ignores external fragmentation between buffers'
+    answer: [A, B, D, E]
+    solution: |
+      1. A: reserving 2,048 tokens for requests averaging about 789 is internal fragmentation: $789/2048 \approx 39\%$.
+      2. B: blocks are allocated on demand, so only the last block of each request can be partly empty.
+      3. D: a weight read serves every request in the batch, so going from 23 to 61 requests raises throughput.
+      4. E: the lesson says so explicitly; it also ignores the cost of the extra indirection in the attention kernel, so the result is a bound, not a prediction.
+      5. C is false: paging is a memory-management change; it does not change the arithmetic, and the gains came from larger batches.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q109
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      In the lesson's staleness miniature, synchronous gradient descent (staleness 0) converges in 44 steps at its best learning rate, and with staleness 4 it needs 161 steps at its best rate. Suppose asynchrony with staleness 4 makes each step 2.5 times faster because no worker waits for stragglers. What happens to time to accuracy?
+    options:
+      - 'Training finishes 2.5 times sooner'
+      - 'Training finishes about 3.7 times sooner'
+      - 'Training takes about 1.5 times longer'
+      - 'No change, because the two effects cancel'
+    answer: C
+    solution: |
+      1. Time to accuracy = steps x time per step.
+      2. Synchronous: $44 \times t$. Asynchronous: $161 \times t/2.5 = 64.4\,t$.
+      3. Ratio: $64.4/44 \approx 1.46$: the asynchronous run takes about 1.5 times *longer*, although every step is faster.
+      4. A is what a paper reporting only step time or samples per second would claim: hardware efficiency without statistical efficiency. B divides the wrong way. D would need the step count to grow by exactly 2.5x, but it grew by $161/44 \approx 3.7$x.
+      5. This is why the honest metric is time to a fixed accuracy, as the MLPerf benchmarks measure.
+      6. So the answer is **C**.
+
+  - id: q110
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      You are reviewing ML-systems papers. Which requests reflect the lesson's advice on reading them critically? Select all that apply.
+    options:
+      - 'Report wall-clock time to a fixed quality target, not only samples per second'
+      - 'Report model FLOPs utilisation rather than quoting peak FLOP/s as achieved'
+      - 'For a serving system, report throughput within a latency target (time to first token, time per output token) on realistic length distributions'
+      - 'When comparing synchronous and asynchronous training, tune each configuration''s learning rate separately'
+      - 'Use the same learning rate for every configuration, so that only the system changes'
+    answer: [A, B, C, D]
+    solution: |
+      1. A: hardware efficiency can rise while training gets slower; only time to accuracy captures both kinds of efficiency.
+      2. B: MFU is the honest headline for a training system; 40% is good for large runs.
+      3. C: throughput, latency per token and time to first token trade off, so a serving claim needs a latency target and realistic prompt and output lengths.
+      4. D: staleness caps the usable learning rate, as the miniature shows, so a shared rate would be unfair to one side.
+      5. E is false for the same reason: a rate that suits synchronous training can diverge with stale gradients (the lesson's exercise shows `steps_to_converge(4, 1.0)` diverging). Fixing it confounds the comparison instead of isolating the system.
+      6. So the answer is **A, B, C, D**.

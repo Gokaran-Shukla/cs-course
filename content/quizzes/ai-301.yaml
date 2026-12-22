@@ -1,0 +1,2162 @@
+module: ai-301
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Tokenisation
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      How many bytes does the string `"日本😀"` take when encoded as UTF-8?
+    options:
+      - '3'
+      - '6'
+      - '10'
+      - '12'
+    answer: C
+    solution: |
+      1. UTF-8 uses 1 byte for ASCII, 2 for accented Latin letters, 3 for most Chinese and Japanese characters and 4 for emoji.
+      2. `日` and `本` are Japanese characters: 3 bytes each, 6 bytes.
+      3. `😀` is an emoji: 4 bytes.
+      4. Total: $3 + 3 + 4 = 10$ bytes; `len("日本😀".encode("utf-8"))` prints 10.
+      5. A counts code points (`len("日本😀")` is 3), not bytes. B forgets the emoji. D assumes 4 bytes for every character.
+      6. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A byte-level BPE tokeniser learns 31,744 merges and also reserves one special token, `<|endoftext|>`. How large is its vocabulary?
+    options:
+      - '31,744'
+      - '32,000'
+      - '32,001'
+      - '31,745'
+    answer: C
+    solution: |
+      1. A byte-level tokeniser starts from the 256 possible byte values.
+      2. Each merge adds exactly one new token: $256 + 31{,}744 = 32{,}000$.
+      3. The special token is an extra reserved id: $32{,}000 + 1 = 32{,}001$.
+      4. A forgets the 256 byte tokens and the special token. B forgets the special token. D adds the special token but forgets the 256 bytes.
+      5. So the answer is **C**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about choosing the unit a language model reads are true? Select all that apply.
+    options:
+      - 'Subword tokenisers give the shortest sequences of the three, shorter even than word-level tokenisation'
+      - 'Subword tokenisers make frequent words single tokens and build rare words from reusable pieces'
+      - 'Character (or byte) models never meet an unknown input, but their sequences are several times longer'
+      - 'Word-level models need a huge vocabulary and must map unseen words to a single `<unk>` symbol'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: the lesson's table gives about 15 to 18 tokens for words and 18 to 22 for subwords; words are slightly shorter, but at the price of an enormous, incomplete vocabulary.
+      2. B is true: `the` is one token while a rare word becomes pieces such as `un` + `token` + `isable`, with a byte fallback in the worst case.
+      3. C is true: about 256 byte symbols can spell anything, but a 15-word sentence becomes about 80 characters, and attention cost grows with the square of the length.
+      4. D is true: every inflection, number and name is a separate entry, and anything unseen in training collapses to `<unk>`, losing it.
+      5. So the answer is **B, C, D**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A model has vocabulary size $V = 100{,}000$ and model width $d = 4096$, with an input embedding table and a separate (untied) output layer, each $V \times d$. How many parameters do these two matrices hold together?
+    options:
+      - '409,600,000'
+      - '104,096'
+      - '819,200,000'
+      - '4,096,000,000'
+    answer: C
+    solution: |
+      1. One $V \times d$ matrix holds $100{,}000 \times 4096 = 409{,}600{,}000$ parameters (0.4 billion, as the lesson says).
+      2. The embedding table and the untied output layer are two such matrices: $2 \times 409{,}600{,}000 = 819{,}200{,}000$.
+      3. A counts only one of the two matrices (the right answer if the embeddings were tied). B adds $V + d$ instead of multiplying. D is ten times one matrix, an arithmetic slip.
+      4. So the answer is **C**.
+
+  - id: q005
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A corpus contains the words *hug* 10 times, *pug* 5 times, *pun* 12 times, *bun* 4 times and *hugs* 5 times. Starting from letters and treating each word separately, what are the first three BPE merges (ties do not occur)?
+    options:
+      - '`u g`, then `p u`, then `u n`'
+      - '`u g`, then `u n`, then `h ug`'
+      - '`p u`, then `u n`, then `u g`'
+      - '`u g`, then `h ug`, then `ug s`'
+    answer: B
+    solution: |
+      1. Count adjacent pairs, weighting each word by its count. `u g` occurs in hug, pug and hugs: $10 + 5 + 5 = 20$. `p u` in pug and pun: $5 + 12 = 17$. `u n` in pun and bun: $12 + 4 = 16$. `h u` in hug and hugs: $10 + 5 = 15$. `g s` 5, `b u` 4.
+      2. Merge 1 is the most frequent pair, `u g` (20). The words become `h ug`, `p ug`, `p u n`, `b u n`, `h ug s`.
+      3. Recount: `u n` is still 16, `h ug` is $10 + 5 = 15$, `p u` has dropped to 12 (only *pun* still has a separate `u` after `p`), `p ug` 5, `ug s` 5. Merge 2 is `u n` (16).
+      4. Recount: `h ug` 15, `p un` 12, `p ug` 5, `ug s` 5, `b un` 4. Merge 3 is `h ug` (15).
+      5. Running the lesson's merge loop on this corpus prints exactly these merges.
+      6. A forgets to recount after the first merge: `p u` was 17 before, but merging `u g` removed five of its occurrences. C starts from the wrong pair (17 < 20). D skips `u n`, which at 16 beats `h ug` at 15.
+      7. So the answer is **B**.
+
+  - id: q006
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Using the lesson's `merge(ids, pair, new_id)` (scan left to right, replace non-overlapping occurrences, continue after each match), which statements are true? Select all that apply.
+    code: |
+      def merge(ids, pair, new_id):
+          out, i = [], 0
+          while i < len(ids):
+              if i < len(ids) - 1 and (ids[i], ids[i + 1]) == pair:
+                  out.append(new_id); i += 2
+              else:
+                  out.append(ids[i]); i += 1
+          return out
+    options:
+      - '`merge([5, 5, 5, 5, 5], (5, 5), 9)` returns `[9, 9, 5]`'
+      - '`merge([5, 5, 5, 5, 5], (5, 5), 9)` returns `[9, 9, 9, 9]`'
+      - '`merge([1, 5, 5, 1, 5, 5, 5], (5, 5), 9)` returns `[1, 9, 1, 9, 5]`'
+      - '`merge([1, 2], (2, 1), 9)` returns `[1, 2]`'
+    answer: [A, C, D]
+    solution: |
+      1. Trace A. `i = 0`: `(5, 5)` matches, append 9, `i = 2`. `i = 2`: match, append 9, `i = 4`. `i = 4`: `i < len(ids) - 1` is `4 < 4`, false, so append 5, `i = 5`, stop. Result `[9, 9, 5]`: A is true.
+      2. B would count overlapping pairs (positions 0-1, 1-2, 2-3, 3-4). Because `i` jumps by 2 after a match, a 5 is never used twice: B is false.
+      3. Trace C. `i = 0`: `(1, 5)` no, append 1. `i = 1`: `(5, 5)` match, append 9, `i = 3`. `i = 3`: `(1, 5)` no, append 1. `i = 4`: match, append 9, `i = 6`. `i = 6`: last element, append 5. Result `[1, 9, 1, 9, 5]`: C is true.
+      4. D: the only adjacent pair is `(1, 2)`, not `(2, 1)`, so nothing changes: true.
+      5. Running the function prints exactly these lists.
+      6. So the answer is **A, C, D**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A byte-level tokeniser learned three merges, in this order (bytes of `a`, `b`, `c` are 97, 98, 99): `(98, 99) -> 256` (`bc`), `(97, 98) -> 257` (`ab`), `(257, 99) -> 258` (`abc`). The lesson's `encode` repeatedly merges the adjacent pair with the lowest merge id. What does it return for the text `"abc"`?
+    options:
+      - '`[258]`'
+      - '`[257, 99]`'
+      - '`[97, 256]`'
+      - '`[97, 98, 99]`'
+    answer: C
+    solution: |
+      1. Start from the bytes `[97, 98, 99]`. The adjacent pairs are `(97, 98)` with merge id 257 and `(98, 99)` with merge id 256.
+      2. The lowest id, the earliest-learned merge, is 256, so merge `(98, 99)`: `[97, 256]`.
+      3. The only pair now is `(97, 256)`, which is not a learned merge, so encoding stops with `[97, 256]` (two tokens, `a` + `bc`).
+      4. Running the lesson's `encode` on this merge table prints `[97, 256]`.
+      5. A is what a left-to-right greedy merger would produce (`ab` first, then `abc`); it ignores the learned order. B stops after merging `ab`, again in the wrong order. D applies no merges at all.
+      6. This is the lesson's warning: merges must be applied by learned rank, or the same text tokenises differently from training.
+      7. So the answer is **C**.
+
+  - id: q008
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about byte-level tokenisers and decoding are true? Select all that apply.
+    options:
+      - 'In GPT-style tokenisers, ` cat` (with a leading space) and `cat` are different tokens'
+      - 'Every token in the vocabulary is valid UTF-8 on its own'
+      - 'Decoding should join the bytes of all tokens first and convert them to text once'
+      - 'Special tokens such as `<|endoftext|>` should not be produced when encoding ordinary user text'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: pre-tokenisation keeps the space with the following word, so the two strings map to different ids.
+      2. B is false: a token boundary can fall inside a multi-byte character, so a token can hold one byte of a three-byte character, which is not text on its own.
+      3. C is true: a token boundary can fall inside a multi-byte character, so decoding token by token produces replacement characters.
+      4. D is true: if user text could turn into the special id, users could inject control tokens such as role markers; encode user text with special tokens disabled.
+      5. So the answer is **A, C, D**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      In some corpus, `count(ab) = 20`, `count(a) = 100`, `count(b) = 50`, while `count(cd) = 8`, `count(c) = 10`, `count(d) = 20`. Considering only these two pairs, which does BPE merge first and which does WordPiece merge first?
+    options:
+      - 'BPE merges `ab`; WordPiece merges `cd`'
+      - 'Both merge `ab`'
+      - 'Both merge `cd`'
+      - 'BPE merges `cd`; WordPiece merges `ab`'
+    answer: A
+    solution: |
+      1. BPE picks the most frequent pair: 20 > 8, so `ab`.
+      2. WordPiece uses $\text{score}(a, b) = \operatorname{count}(ab)/(\operatorname{count}(a)\operatorname{count}(b))$.
+      3. Score of `ab`: $20/(100 \times 50) = 0.004$. Score of `cd`: $8/(10 \times 20) = 0.04$, ten times larger.
+      4. So WordPiece prefers `cd`, whose parts rarely appear apart, over `ab`, which is merely frequent.
+      5. B and C each apply one algorithm's rule to both. D swaps them.
+      6. So the answer is **A**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A unigram tokeniser has these pieces with log-probabilities: `playi` $-6$, `ng` $-5$, `play` $-4$, `ing` $-2$, `pl` $-5$, `ay` $-5$, and every single letter $-8$. What segmentation of *playing* does the Viterbi algorithm return, and with what total log-probability?
+    options:
+      - '`playi` + `ng`, total $-11$'
+      - '`pl` + `ay` + `ing`, total $-12$'
+      - '`play` + `ing`, total $-6$'
+      - 'seven single letters, total $-56$'
+    answer: C
+    solution: |
+      1. Viterbi fills $\text{best}[j]$, the highest log-probability of any segmentation of the first $j$ letters, and maximises over all splits.
+      2. Candidate segmentations: `play` + `ing` $= -4 - 2 = -6$; `playi` + `ng` $= -6 - 5 = -11$; `pl` + `ay` + `ing` $= -5 - 5 - 2 = -12$; single letters $7 \times (-8) = -56$.
+      3. The maximum is $-6$, for `play` + `ing`. Running the lesson's `viterbi` function gives `(['play', 'ing'], -6.0)`.
+      4. A is what greedy longest-match from the left produces: it grabs the longest known prefix `playi` and is left with an expensive remainder. B and D are valid segmentations but less probable.
+      5. So the answer is **C**.
+
+  - id: q011
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A model has a context of 8,192 tokens. On English its tokeniser averages 4 characters per token. On Hindi, where each character takes 3 bytes in UTF-8, it averages only 2 bytes per token. About how many times more English characters than Hindi characters fit in the context?
+    options:
+      - 'About 2 times'
+      - 'About 6 times'
+      - 'About 1.5 times'
+      - 'About 12 times'
+    answer: B
+    solution: |
+      1. English: $8192 \times 4 = 32{,}768$ characters.
+      2. Hindi: $8192 \times 2 = 16{,}384$ bytes, and at 3 bytes per character that is $16{,}384/3 \approx 5{,}461$ characters.
+      3. Ratio: $32{,}768/5{,}461 = 6.0$.
+      4. A compares 4 characters with 2 bytes as if they were the same unit. C compares 3 bytes with 2 bytes per token only. D would follow if Hindi got only 1 byte per token ($8192/3 \approx 2{,}731$ characters, ratio 12), not the stated 2.
+      5. This is the lesson's point about unequal languages: higher price, less text in context and less training signal per sentence for poorly compressed scripts.
+      6. So the answer is **B**.
+
+  - id: q012
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which observed behaviours of language models are explained (at least in part) by tokenisation? Select all that apply.
+    options:
+      - 'Miscounting the letter *r* in "strawberry"'
+      - 'Learning multi-digit addition poorly when numbers split into tokens irregularly'
+      - 'Bizarre outputs on a token like ` SolidGoldMagikarp` that was frequent in the tokeniser''s training text but rare in the model''s'
+      - 'Worse completions when a prompt ends with a trailing space'
+    answer: [A, B, C, D]
+    solution: |
+      1. A: the model sees ` strawberry` as two or three opaque ids, so letter-level facts are learned only indirectly.
+      2. B: if `1234` is one token and `1235` two, digits do not line up in columns; splitting digits into fixed groups helps arithmetic.
+      3. C: an under-trained token keeps a near-random embedding, and the model behaves strangely when asked to repeat it.
+      4. D: `" Hello"` and `"Hello"` are different tokens, so a trailing space forces the model to continue from an unusual boundary (the token-healing problem).
+      5. All four are tokenisation effects listed in the lesson.
+      6. So the answer is **A, B, C, D**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      What does this simplified GPT-2-style pre-tokeniser print?
+    code: |
+      import re
+      PATTERN = re.compile(r"'s|'t|'re|'ve|'m|'ll|'d| ?[A-Za-z]+| ?[0-9]{1,3}| ?[^\sA-Za-z0-9]+|\s+(?!\S)|\s+")
+      print(PATTERN.findall("I'll pay 12345 dollars!!"))
+    options:
+      - '`[''I'', "''ll", '' pay'', '' 123'', ''45'', '' dollars'', ''!!'']`'
+      - '`[''I'', "''ll", '' pay'', '' 12345'', '' dollars'', ''!!'']`'
+      - '`[''I'', "''ll", '' pay'', '' 123'', '' 45'', '' dollars'', ''!'', ''!'']`'
+      - '`["I''ll", '' pay'', '' 123'', ''45'', '' dollars!!'']`'
+    answer: A
+    solution: |
+      1. `re.findall` tries the alternatives left to right at each position. At the start, `I` matches ` ?[A-Za-z]+` (the contraction alternatives need an apostrophe first), giving `'I'`.
+      2. At the apostrophe, `'ll` matches the contraction alternative: `"'ll"`.
+      3. ` pay` matches ` ?[A-Za-z]+` with its leading space.
+      4. ` 12345`: the digit alternative ` ?[0-9]{1,3}` takes at most three digits, so ` 123`, then `45` (no space left in front).
+      5. ` dollars` is a word with its space; `!!` matches ` ?[^\sA-Za-z0-9]+`, which takes the whole run of punctuation.
+      6. Running the code prints `['I', "'ll", ' pay', ' 123', '45', ' dollars', '!!']`.
+      7. B ignores the three-digit limit. C puts a space before `45` that is not there, and splits `!!` although `+` matches the whole run. D keeps the contraction and the punctuation glued to words, which is exactly what pre-tokenisation prevents.
+      8. So the answer is **A**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements comparing subword algorithms are true? Select all that apply.
+    options:
+      - 'Greedy longest-match from the left always finds the same segmentation as Viterbi'
+      - 'Because the unigram model has piece probabilities, it can sample segmentations for subword regularisation'
+      - 'BPE merges are chosen by raw pair frequency, WordPiece by a likelihood-based score'
+      - 'The unigram model starts from a large vocabulary and prunes it, while BPE starts from base symbols and grows'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: greedy matching can grab a long first piece that leaves an expensive remainder (`playi` + `ng` instead of `play` + `ing`); dynamic programming always finds the optimum.
+      2. B is true: the model can draw `token isation` one time and `tok en isation` the next, making the language model robust to segmentation noise.
+      3. C is true: WordPiece's score $\operatorname{count}(ab)/(\operatorname{count}(a)\operatorname{count}(b))$ comes from the likelihood gain under a unigram model.
+      4. D is true: unigram training alternates fitting probabilities with removing the pieces whose loss costs least likelihood; BPE adds one merged symbol per step.
+      5. So the answer is **B, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Self-attention and the transformer
+  # ------------------------------------------------------------------
+  - id: q015
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      In a decoder-only transformer with batch size $B$, sequence length $T$, model width $d$ and $h$ heads, what is the shape of the attention scores $S$ (or weights $A$) in one layer?
+    options:
+      - '$B \times T \times d$'
+      - '$B \times h \times T \times d_h$'
+      - '$B \times T \times 4d$'
+      - '$B \times h \times T \times T$'
+    answer: D
+    solution: |
+      1. Each head compares every query position with every key position, giving a $T \times T$ matrix per head per sequence.
+      2. With $B$ sequences and $h$ heads, the scores have shape $B \times h \times T \times T$, quadratic in $T$.
+      3. A is the residual stream. B is $Q$, $K$ or $V$ after the head split. C is the MLP's hidden layer.
+      4. So the answer is **D**.
+
+  - id: q016
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Using the lesson's count of $12d^2 + 13d$ parameters per GPT-2-style block (with biases), how many parameters does one block with $d = 512$ have?
+    options:
+      - '3,145,728'
+      - '3,152,384'
+      - '1,048,576'
+      - '262,144'
+    answer: B
+    solution: |
+      1. $12d^2 = 12 \times 262{,}144 = 3{,}145{,}728$.
+      2. $13d = 13 \times 512 = 6{,}656$ (two layer norms, and biases of $W_{QKV}$, $W_O$, $W_1$, $W_2$).
+      3. Total: $3{,}145{,}728 + 6{,}656 = 3{,}152{,}384$.
+      4. A forgets the biases and gains. C is $4d^2$, attention only. D is $d^2$, one projection.
+      5. So the answer is **B**.
+
+  - id: q017
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which operations in a GPT-style decoder block act on each position separately, with no information flowing between positions? Select all that apply.
+    options:
+      - 'Adding the sub-layer output to the residual stream'
+      - 'The attention weights applied to the values'
+      - 'Layer normalisation'
+      - 'The MLP (including its GELU)'
+    answer: [A, C, D]
+    solution: |
+      1. A: the residual addition adds two vectors at the same position.
+      2. B mixes positions: each output is a weighted average of values from many (earlier) positions. All cross-position mixing happens here.
+      3. C: layer norm uses only the $d$ features of one token, so it is per position.
+      4. D: the MLP multiplies each position's vector by the same matrices on its own, and GELU is elementwise.
+      5. So the answer is **A, C, D**.
+
+  - id: q018
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      GPT-2 medium has $V = 50{,}257$, $T_{\max} = 1024$, $d = 1024$ and $L = 24$, with tied embeddings. Using $L(12d^2 + 13d) + Vd + T_{\max}d + 2d$, how many parameters does it have?
+    options:
+      - '302,309,376'
+      - '354,823,168'
+      - '406,286,336'
+      - '353,834,496'
+    answer: B
+    solution: |
+      1. One block: $12 \times 1024^2 + 13 \times 1024 = 12{,}582{,}912 + 13{,}312 = 12{,}596{,}224$.
+      2. 24 blocks: $302{,}309{,}376$.
+      3. Token embeddings: $50{,}257 \times 1024 = 51{,}463{,}168$. Positions: $1024 \times 1024 = 1{,}048{,}576$. Final norm: $2{,}048$.
+      4. Total: $302{,}309{,}376 + 51{,}463{,}168 + 1{,}048{,}576 + 2{,}048 = 354{,}823{,}168$, the published 355M.
+      5. A is the blocks alone. C adds the token embeddings twice, as if the output layer were untied. D forgets the position table.
+      6. So the answer is **B**.
+
+  - id: q019
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      GPT-2 small has 124,439,808 parameters with its output layer tied to the token embeddings ($V = 50{,}257$, $d = 768$). How many would it have with an untied output layer (no bias)?
+    options:
+      - '124,439,808'
+      - '163,037,184'
+      - '125,226,240'
+      - '248,879,616'
+    answer: B
+    solution: |
+      1. Untying adds a separate $V \times d$ output matrix: $50{,}257 \times 768 = 38{,}597{,}376$ parameters.
+      2. $124{,}439{,}808 + 38{,}597{,}376 = 163{,}037{,}184$.
+      3. A ignores the extra matrix. C adds only another position table ($1024 \times 768 = 786{,}432$). D doubles the whole model.
+      4. The lesson's common-mistakes list warns about exactly this: an untied output layer adds 38.6M parameters.
+      5. So the answer is **B**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      A GPT-2-small layer has $d = 768$ and $h = 12$ heads. Which statements are true? Select all that apply.
+    options:
+      - 'Each head has width $d_h = 64$'
+      - 'Scores are divided by $\sqrt{768}$ before the softmax'
+      - 'The fused projection $W_{QKV}$ has shape $768 \times 2304$'
+      - 'Scores are divided by $\sqrt{64} = 8$ before the softmax'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: $d_h = d/h = 768/12 = 64$.
+      2. B is false: each head's dot products are over $d_h$ dimensions, so the scale is $\sqrt{d_h}$. Using $\sqrt d$ makes attention too soft by a factor of $\sqrt h$ (a listed common mistake).
+      3. C is true: $W_{QKV} \in \mathbb{R}^{d \times 3d}$ and $3 \times 768 = 2304$.
+      4. D is true: $\sqrt{64} = 8$.
+      5. So the answer is **A, C, D**.
+
+  - id: q021
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Layer normalisation with gain 1, bias 0 and $\epsilon = 0$ is applied to the token vector $\mathbf{x} = (1, 2, 3, 6)$. What is the first component of the output, to three decimals?
+    options:
+      - '$-0.535$'
+      - '$-0.926$'
+      - '$-2.000$'
+      - '$-1.069$'
+    answer: D
+    solution: |
+      1. Mean: $\mu = (1 + 2 + 3 + 6)/4 = 3$.
+      2. Variance over the features (divide by $d = 4$): $((1-3)^2 + (2-3)^2 + 0 + (6-3)^2)/4 = (4 + 1 + 0 + 9)/4 = 3.5$, so $\sigma = \sqrt{3.5} \approx 1.8708$.
+      3. First component: $(1 - 3)/1.8708 \approx -1.069$. NumPy gives $(-1.069, -0.535, 0, 1.604)$.
+      4. A is the second component. B divides by the sample standard deviation $\sqrt{14/3} \approx 2.160$, which layer norm does not use. C forgets to divide by $\sigma$ at all.
+      5. So the answer is **D**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about rotary position embeddings (RoPE) are true? Select all that apply.
+    options:
+      - 'They add a learned vector to each token embedding before the first block'
+      - 'The score between a query at position $m$ and a key at position $n$ depends on positions only through $m - n$'
+      - 'They rotate queries and keys, not values or the residual stream'
+      - 'The rotation leaves the length of each query and key unchanged'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: that describes learned absolute embeddings (GPT-2). RoPE adds nothing to the stream.
+      2. B is true: $\operatorname{Re}[q e^{\mathrm{i}m\theta}\overline{k e^{\mathrm{i}n\theta}}] = \operatorname{Re}[q\bar k e^{\mathrm{i}(m-n)\theta}]$, so absolute positions cancel.
+      3. C is true: RoPE rotates $q$ and $k$ after projection and just before the dot product; rotating values is a listed mistake.
+      4. D is true: a rotation preserves norms; the lesson's code checks this with `np.linalg.norm`.
+      5. So the answer is **B, C, D**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      RoPE rotates pair $i$ of a head of width $d_h = 128$ at position $m$ by the angle $m\theta_i$ with $\theta_i = 10000^{-2i/d_h}$. What is the rotation angle of pair $i = 32$ at position $m = 300$?
+    options:
+      - '3 radians'
+      - '300 radians'
+      - '0.03 radians'
+      - '30 radians'
+    answer: A
+    solution: |
+      1. Exponent: $-2i/d_h = -64/128 = -0.5$.
+      2. $\theta_{32} = 10000^{-0.5} = 1/100 = 0.01$.
+      3. Angle: $m\theta_{32} = 300 \times 0.01 = 3$ radians.
+      4. B is the angle of pair 0 ($\theta_0 = 1$). C uses $\theta = 10^{-4}$, the slowest frequency, which belongs to the last pair only in the limit. D uses $\theta = 0.1$, a slip in the exponent.
+      5. So the answer is **A**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the residual stream and normalisation placement are true? Select all that apply.
+    options:
+      - 'In pre-norm, $\partial Y/\partial X$ contains an identity term, giving every layer a clean gradient path from the loss'
+      - 'Without the $1/\sqrt{2L}$ scaling, a pre-norm forward pass overflows because no sub-layer sees a normalised input'
+      - 'GPT-2 scales the initial weights of $W_O$ and $W_2$ by $1/\sqrt{2L}$ so the sum of $2L$ sub-layer outputs stays about the size of one'
+      - 'Post-norm puts a layer norm on the residual path itself, which made deep models hard to train without warm-up'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: $Y = X + \dots$, so the identity path carries gradient straight from the loss.
+      2. B is false: every pre-norm sub-layer normalises its input, so the forward pass does not break; the growth (like $\sqrt L$) only weakens later layers' relative effect and distorts early training.
+      3. C is true: $2L$ roughly independent additions grow the stream's variance in proportion to $2L$; scaling each by $1/\sqrt{2L}$ cancels that.
+      4. D is true: in $X \leftarrow \operatorname{LN}(X + \operatorname{Sublayer}(X))$ every gradient to early layers passes through every layer norm.
+      5. So the answer is **A, C, D**.
+
+  - id: q025
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A model has $L = 32$ layers of width $d = 4096$, so about $N = 12Ld^2 \approx 6.44 \times 10^9$ weights in matrix products, and trains at context $T = 4096$. Using training FLOPs per token $\approx 6N + 12LTd$, what fraction of the training compute is the attention term $12LTd$?
+    options:
+      - 'About 1.4%'
+      - 'About 14%'
+      - 'About 50%'
+      - 'About 17%'
+    answer: B
+    solution: |
+      1. $6N = 6 \times 12Ld^2 = 72Ld^2$. The attention term is $12LTd$.
+      2. Their ratio is $12LTd/(72Ld^2) = T/(6d) = 4096/(6 \times 4096) = 1/6$.
+      3. The attention fraction of the total is $(1/6)/(1 + 1/6) = 1/7 \approx 14.3\%$. Numerically: $6N \approx 3.87 \times 10^{10}$, $12LTd \approx 6.44 \times 10^9$, fraction $0.143$.
+      4. A slips a factor of 10. C assumes the two terms are equal. D is the ratio $1/6 \approx 16.7\%$ instead of the fraction of the total.
+      5. The general rule $T/(6d)$ shows why $C \approx 6ND$ works well at ordinary context lengths: attention matters only when $T$ approaches several times $d$.
+      6. So the answer is **B**.
+
+  - id: q026
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      In the layer-norm backward pass, $\bar x_i = \frac1\sigma\big(\hat g_i - \operatorname{mean}_j(\hat g_j) - \hat x_i\operatorname{mean}_j(\hat g_j\hat x_j)\big)$, where $\hat{\mathbf g} = \bar{\mathbf y} \odot \mathbf g$. If the incoming $\hat{\mathbf g}$ is the same constant $c \neq 0$ in every feature, what is $\bar{\mathbf x}$?
+    options:
+      - '$c/\sigma$ in every feature'
+      - '$c\,\hat x_i/\sigma$'
+      - 'The zero vector'
+      - '$c$ in every feature'
+    answer: C
+    solution: |
+      1. With $\hat g_j = c$ for all $j$: $\operatorname{mean}_j(\hat g_j) = c$, so $\hat g_i - \operatorname{mean}_j \hat g_j = 0$.
+      2. $\operatorname{mean}_j(\hat g_j\hat x_j) = c\,\operatorname{mean}_j(\hat x_j) = 0$, because normalised features have mean 0.
+      3. So $\bar x_i = (0 - \hat x_i \cdot 0)/\sigma = 0$. Evaluating the lesson's `layer_norm_back` formula with a constant gradient gives exactly zeros.
+      4. Why it must be so: a gradient that is constant across features asks to shift all features equally, but layer norm subtracts the mean, so such a shift of the input changes nothing in the output. The formula removes exactly that part.
+      5. A and D forget the mean subtraction. B forgets that the first two terms cancel and misreads the third.
+      6. So the answer is **C**.
+
+  - id: q027
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the backward pass of a transformer block are true? Select all that apply.
+    options:
+      - 'The layer-norm gains receive gradient $\bar g_j = \sum \bar y_j$, summed over all tokens'
+      - 'For $Y = XW$, $\bar X = \bar Y W^\top$ and $\bar W = X^\top\bar Y$, with batch and time axes flattened together'
+      - 'The derivative of the tanh-approximated GELU at $u = 0$ is 0.5'
+      - 'Around each residual connection, the gradient reaching the input is the sum of the sub-layer path and the identity path'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: that is the gradient of the bias $\mathbf b$. The gain's gradient is $\bar g_j = \sum \bar y_j\hat x_j$.
+      2. B is true: these are the standard matrix-product gradients, used for every projection in the block.
+      3. C is true: at $u = 0$, $t = \tanh(0) = 0$, so $\operatorname{GELU}'(0) = \tfrac12(1 + 0) + \tfrac12 \cdot 0 \cdots = 0.5$.
+      4. D is true: from $X_1 = X + F(X)$, $\bar X = \bar X_1 + \bar X_1\,\partial F/\partial X$; the code's `dx1 + dy` and `dx + dx1` are these sums.
+      5. So the answer is **B, C, D**.
+
+  - id: q028
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A block replaces its dense MLP ($8d^2$ weights) with a mixture of 8 experts, each an MLP of the same size, and a router sends each token to 2 of them. Attention keeps its $4d^2$ weights. Ignoring biases, norms and the router, what are the block's total weights and the weights used per token?
+    options:
+      - 'Total $68d^2$; used per token $20d^2$'
+      - 'Total $12d^2$; used per token $12d^2$'
+      - 'Total $68d^2$; used per token $68d^2$'
+      - 'Total $64d^2$; used per token $16d^2$'
+    answer: A
+    solution: |
+      1. Experts: $8 \times 8d^2 = 64d^2$; plus attention $4d^2$: total $68d^2$.
+      2. Per token, attention ($4d^2$) and 2 experts ($2 \times 8d^2 = 16d^2$) are used: $20d^2$.
+      3. So parameters grow more than fivefold ($68/12$) while per-token computation grows only from $12d^2$ to $20d^2$: the point of a mixture of experts.
+      4. B is the dense block. C assumes every expert runs for every token. D forgets the attention weights.
+      5. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Writing a GPT from scratch
+  # ------------------------------------------------------------------
+  - id: q029
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A freshly initialised character-level GPT with a vocabulary of 23 symbols and small weights is run on a batch. About what loss should it report before training?
+    options:
+      - 'About 0.21 nats'
+      - 'About 23 nats'
+      - 'About 3.14 nats'
+      - 'About 1.55 nats'
+    answer: C
+    solution: |
+      1. Small weights and layer norms make the logits nearly zero, so each symbol gets probability about $1/23$.
+      2. The cross-entropy is $-\ln(1/23) = \ln 23 \approx 3.135$ nats.
+      3. A is the floor of the lesson's grammar, reachable only after learning. B confuses the vocabulary size with the loss. D is the bigram baseline.
+      4. An initial loss far above $\ln V$ signals bad initialisation (output logits too large).
+      5. So the answer is **C**.
+
+  - id: q030
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Training windows have length $T = 4$. A window starts at the first character of the text `hello`. What are the input and target strings?
+    options:
+      - 'input `hell`, target `hell`'
+      - 'input `hell`, target `ello`'
+      - 'input `ello`, target `hell`'
+      - 'input `hell`, target `o`'
+    answer: B
+    solution: |
+      1. The input is the window of $T$ characters: `hell`.
+      2. The target is the same window shifted by one: `ello`. Position 1 predicts `e` from `h`, position 2 predicts `l` from `he`, and so on.
+      3. All four predictions are trained at once, honestly, thanks to the causal mask.
+      4. A is the off-by-one bug: the model learns to copy its input and the loss falls to nearly zero instantly. C reverses the direction. D trains only one prediction per window, wasting the other three.
+      5. So the answer is **B**.
+
+  - id: q031
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      The lesson's GPT ties its output layer to the token embedding table $W_E$. Which statements are true? Select all that apply.
+    options:
+      - 'The score of token $j$ is the dot product of the final normalised vector with row $j$ of $W_E$'
+      - '$W_E$ receives gradient from both the output layer and the input lookup, and the two add'
+      - 'Weight tying removes the need for a final layer norm'
+      - 'The input-lookup gradient must be scatter-added, for example with `np.add.at`, because a token can appear many times in a batch'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: logits are $Z = \operatorname{LN}_f(X^{(L)})W_E^\top$.
+      2. B is true: $\bar W_E$ gets $\bar Z^\top H$ from the output layer plus each position's input gradient in its token's row; dropping either still trains, but worse.
+      3. C is false: the model still applies $\operatorname{LN}_f$ before the unembedding; tying concerns which matrix is used, not normalisation.
+      4. D is true: `dWE[idx] += dX` applies only one update per repeated index; `np.add.at` accumulates all of them.
+      5. So the answer is **A, B, D**.
+
+  - id: q032
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A model's logits for three tokens are $(2, 1, 0)$. With temperature $\tau = 0.5$, what probability does the first token get, to three decimals?
+    options:
+      - '0.665'
+      - '0.867'
+      - '0.500'
+      - '0.995'
+    answer: B
+    solution: |
+      1. Divide the logits by $\tau$: $(4, 2, 0)$.
+      2. Softmax: $e^4 = 54.598$, $e^2 = 7.389$, $e^0 = 1$; sum $62.987$.
+      3. First probability: $54.598/62.987 \approx 0.867$. NumPy gives $(0.867, 0.117, 0.016)$.
+      4. A is the probability at $\tau = 1$, so temperature was ignored. C is unrelated to the softmax. D is too sharp: it would need a much lower temperature.
+      5. $\tau < 1$ sharpens the distribution towards greedy, as expected.
+      6. So the answer is **B**.
+
+  - id: q033
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Next-token probabilities are $0.45, 0.25, 0.20, 0.10$. With top-$k$ sampling at $k = 2$, what is the renormalised probability of the most likely token?
+    options:
+      - '0.450'
+      - '0.643'
+      - '0.500'
+      - '0.692'
+    answer: B
+    solution: |
+      1. Keep the two most probable tokens: $0.45$ and $0.25$, which sum to $0.70$.
+      2. Renormalise: $0.45/0.70 \approx 0.643$ (and $0.25/0.70 \approx 0.357$).
+      3. A forgets to renormalise. C treats the two kept tokens as equally likely. D divides by $0.65$, as if the second token were $0.20$.
+      4. So the answer is **B**.
+
+  - id: q034
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Next-token probabilities, already sorted, are $0.35, 0.30, 0.20, 0.10, 0.05$. Nucleus (top-$p$) sampling with $p = 0.6$ keeps which tokens, and what renormalised probability does the first one get?
+    options:
+      - 'The first only; probability 1'
+      - 'The first three; probability about 0.412'
+      - 'The first two; probability about 0.538'
+      - 'The first two; probability 0.35'
+    answer: C
+    solution: |
+      1. Cumulative sums: $0.35, 0.65, 0.85, 0.95, 1.00$.
+      2. Keep the smallest prefix whose sum reaches $p = 0.6$: the first sum $\ge 0.6$ is $0.65$, after two tokens.
+      3. Renormalise by $0.65$: $0.35/0.65 \approx 0.538$ and $0.30/0.65 \approx 0.462$.
+      4. A stops at $0.35 < 0.6$, too early. B keeps one token more than the smallest sufficient set. D keeps the right tokens but forgets to renormalise.
+      5. So the answer is **C**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      A character-level model reaches a validation loss of 0.35 nats per character. Which statements are true? Select all that apply.
+    options:
+      - 'Its loss is about 0.505 bits per character'
+      - 'Its perplexity is about $e^{0.35} \approx 1.42$'
+      - 'Its loss is about 0.243 bits per character'
+      - 'If the true floor of the data is 0.21 nats, about 0.14 nats per character is the model''s remaining ignorance'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: bits = nats $/\ln 2 = 0.35/0.6931 \approx 0.505$.
+      2. B is true: perplexity is $e^{\mathcal L} = e^{0.35} \approx 1.419$.
+      3. C is false: it multiplies by $\ln 2$ instead of dividing.
+      4. D is true: everything above the entropy floor is the model's ignorance, $0.35 - 0.21 = 0.14$ nats.
+      5. So the answer is **A, B, D**.
+
+  - id: q036
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import numpy as np
+      idx = [0, 2, 0]
+      dx = np.array([1.0, 2.0, 3.0])
+      a = np.zeros(3); a[idx] += dx
+      b = np.zeros(3); np.add.at(b, idx, dx)
+      print(a, b)
+    options:
+      - '`[4. 0. 2.] [4. 0. 2.]`'
+      - '`[3. 0. 2.] [4. 0. 2.]`'
+      - '`[1. 0. 2.] [4. 0. 2.]`'
+      - '`[3. 0. 2.] [3. 0. 2.]`'
+    answer: B
+    solution: |
+      1. `a[idx] += dx` is buffered: NumPy computes `a[idx] + dx` = `[0+1, 0+2, 0+3]` and then assigns to positions 0, 2, 0 in turn. Position 0 is written twice, and the last write (3) wins: `a = [3, 0, 2]`.
+      2. `np.add.at(b, idx, dx)` is unbuffered: it adds 1 to `b[0]`, 2 to `b[2]`, then 3 to `b[0]` again, so `b = [4, 0, 2]`.
+      3. Running the code prints `[3. 0. 2.] [4. 0. 2.]`.
+      4. A assumes fancy-index `+=` accumulates repeats. C assumes the first write wins. D assumes `np.add.at` behaves like fancy indexing.
+      5. This is why the embedding lookup's backward pass uses a scatter-add: a token appearing several times in a batch must receive all its gradients.
+      6. So the answer is **B**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about decoding strategies are true? Select all that apply.
+    options:
+      - 'Greedy decoding is deterministic and tends to fall into loops on long outputs'
+      - 'Beam search keeps the $b$ most probable partial sequences and suits tasks with one correct output, such as translation'
+      - 'A temperature above 1 makes the distribution closer to uniform'
+      - 'Nucleus sampling with $p = 0.9$ always keeps exactly 90% of the vocabulary'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: a repeated phrase makes itself more likely, so greedy output repeats.
+      2. B is true: the lesson lists beam search for single-answer tasks like translation.
+      3. C is true: dividing logits by $\tau > 1$ shrinks their differences, flattening the distribution.
+      4. D is false: top-$p$ keeps the smallest set of most probable tokens whose probability reaches 0.9, which may be one token or thousands depending on the model's confidence.
+      5. So the answer is **A, B, C**.
+
+  - id: q038
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A grammar builds each sentence from 4 subjects, 5 verbs, 5 objects and 2 endings, chosen uniformly and independently, and sentences average 25 characters including the newline. What is the best possible average loss of a character-level model, in nats per character?
+    options:
+      - 'About 0.21'
+      - 'About 5.30'
+      - 'About 0.11'
+      - 'About 0.31'
+    answer: A
+    solution: |
+      1. Number of equally likely sentences: $4 \times 5 \times 5 \times 2 = 200$.
+      2. Randomness per sentence: $\ln 200 \approx 5.298$ nats; everything else is determined by the grammar.
+      3. Spread over 25 characters: $5.298/25 \approx 0.212$ nats per character, the floor no model can beat.
+      4. B is the per-sentence entropy, not divided by the length. C adds the counts instead of multiplying them: $\ln(4 + 5 + 5 + 2)/25 = \ln 16/25 \approx 0.11$, but independent choices multiply the number of sentences. D is the same floor in bits ($0.212/\ln 2 \approx 0.31$), but the question asks for nats.
+      5. So the answer is **A**.
+
+  - id: q039
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      With $L = 0$ blocks and tied embeddings, the lesson's GPT does worse than simple bigram counts. Why?
+    options:
+      - 'Without blocks the model has no parameters to train'
+      - 'The score for character $b$ following character $a$ is roughly a dot product of their two embeddings, a nearly symmetric table that cannot express that `h` often follows `t` but `t` rarely follows `h`'
+      - 'The causal mask hides the previous character, so the model predicts from nothing'
+      - 'Weight tying makes the initial loss infinite'
+    answer: B
+    solution: |
+      1. With no blocks, the final vector at a position is (a normalised version of) the current token's embedding plus its position embedding, and the logits are dot products with every row of the same table $W_E$.
+      2. So the score of $b$ after $a$ is roughly $\mathbf e_a \cdot \mathbf e_b$, which equals $\mathbf e_b \cdot \mathbf e_a$: the bigram table it can represent is nearly symmetric.
+      3. Real bigram statistics are strongly asymmetric, so this model lands at about 2.3 nats, worse than the counted bigram (1.55). The blocks are what make predictions asymmetric and context-dependent.
+      4. A is false: the embeddings and final norm are still trained. C is false: the mask hides only *future* positions. D is false: the initial loss is about $\ln V$.
+      5. So the answer is **B**.
+
+  - id: q040
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which observations most likely indicate a bug in a language-model training setup? Select all that apply.
+    options:
+      - 'The loss at step 0 is far above $\ln V$'
+      - 'The validation loss tracks the training loss closely on sentences freshly generated from the same grammar'
+      - 'The gradient check reports relative errors near 1 for some parameters'
+      - 'The training loss falls to nearly zero within a few steps on a real corpus'
+    answer: [A, C, D]
+    solution: |
+      1. A means the model is confidently wrong before learning anything, usually output weights that are too large.
+      2. B is expected, not a bug: new samples from the same grammar are as easy as training samples, so the model learns the grammar rather than memorising text.
+      3. C indicates a wrong backward pass (a missing transpose or residual term); correct gradients give errors near $10^{-8}$ to $10^{-9}$.
+      4. D suggests a leak, typically the off-by-one bug where the target equals the input and the model learns to copy.
+      5. So the answer is **A, C, D**.
+
+  - id: q041
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A small GPT with 50,000 parameters trains for 1,000 steps on batches of 32 windows of 64 tokens. Using the lesson's estimate of 6 FLOPs per parameter per token, about how many floating-point operations does training take?
+    options:
+      - 'About $6.1 \times 10^{11}$'
+      - 'About $1.0 \times 10^{11}$'
+      - 'About $2.0 \times 10^{11}$'
+      - 'About $6.1 \times 10^{9}$'
+    answer: A
+    solution: |
+      1. Tokens processed: $1000 \text{ steps} \times 32 \times 64 = 2{,}048{,}000$ (each window position is one prediction).
+      2. FLOPs: $6 \times 50{,}000 \times 2{,}048{,}000 = 6.144 \times 10^{11}$.
+      3. This is the same rule the lesson uses for its own run ($6 \times 27{,}000 \times 300 \times 16 \times 24 \approx 2 \times 10^{10}$).
+      4. B uses $ND$ without the factor 6. C uses $2ND$, the forward pass only. D forgets the window length of 64 or slips two orders of magnitude.
+      5. So the answer is **A**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      At one position the model's softmax output is $\mathbf p = (0.7, 0.2, 0.1)$ and the target is token 1 (the second entry, counting from 0). The loss is averaged over $BT = 4$ positions. Which statements about $\bar{\mathbf z}$, the gradient of the loss with respect to this position's logits, are true? Select all that apply.
+    options:
+      - '$\bar{\mathbf z} = (0.175, -0.2, 0.025)$'
+      - 'The entries of $\bar{\mathbf z}$ sum to zero'
+      - 'The gradient of every non-target logit is negative'
+      - 'Without the averaging over $BT$, the gradient would be $(0.7, -0.8, 0.1)$'
+    answer: [A, B, D]
+    solution: |
+      1. For softmax with cross-entropy, $\bar z_j = (p_j - [j = y])/(BT)$.
+      2. Subtract 1 at the target: $(0.7, 0.2 - 1, 0.1) = (0.7, -0.8, 0.1)$, which is D (true).
+      3. Divide by $BT = 4$: $(0.175, -0.2, 0.025)$, which is A (true).
+      4. B is true: $\sum_j p_j = 1$ and we subtract exactly 1, so the entries sum to 0 (here $0.175 - 0.2 + 0.025 = 0$).
+      5. C is false: non-target gradients are $p_j/(BT) > 0$, so gradient descent *lowers* those logits.
+      6. So the answer is **A, B, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Pretraining and scaling laws
+  # ------------------------------------------------------------------
+  - id: q043
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A language model's validation loss is 3.0 nats per token. What is its perplexity?
+    options:
+      - 'About 8.0'
+      - 'About 3.0'
+      - 'About 4.3'
+      - 'About 20.1'
+    answer: D
+    solution: |
+      1. Perplexity is $e^{\mathcal L}$ when the loss is in nats: $e^{3.0} \approx 20.09$.
+      2. The model is as uncertain, on average, as if it chose among about 20 equally likely tokens.
+      3. A computes $2^3$, the formula for a loss in bits. B confuses loss with perplexity. C is $3.0/\ln 2$, the loss in bits per token.
+      4. So the answer is **D**.
+
+  - id: q044
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Chinchilla had 70 billion parameters and trained on 1.4 trillion tokens. Using $C \approx 6ND$, what was its training compute?
+    options:
+      - 'About $5.9 \times 10^{23}$ FLOPs'
+      - 'About $9.8 \times 10^{22}$ FLOPs'
+      - 'About $2.0 \times 10^{23}$ FLOPs'
+      - 'About $5.9 \times 10^{20}$ FLOPs'
+    answer: A
+    solution: |
+      1. $C = 6 \times 7 \times 10^{10} \times 1.4 \times 10^{12}$.
+      2. $6 \times 7 \times 1.4 = 58.8$ and $10^{10} \times 10^{12} = 10^{22}$, so $C = 5.88 \times 10^{23}$ FLOPs.
+      3. B is $ND$ without the 6. C is $2ND$, the forward pass only. D slips three orders of magnitude (billions taken as millions).
+      4. So the answer is **A**.
+
+  - id: q045
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A model's validation loss is 2.2 nats per token, and its tokeniser averages 3.6 bytes per token on the validation text. What is its loss in bits per byte?
+    options:
+      - 'About 3.17'
+      - 'About 0.61'
+      - 'About 0.42'
+      - 'About 0.88'
+    answer: D
+    solution: |
+      1. Bits per token: $2.2/\ln 2 \approx 3.174$.
+      2. Each token covers 3.6 bytes, so bits per byte $= 3.174/3.6 \approx 0.882$.
+      3. A stops at bits per token. B divides nats by bytes but forgets to convert to bits ($2.2/3.6 \approx 0.61$). C multiplies by $\ln 2$ instead of dividing ($2.2 \times 0.693/3.6 \approx 0.42$).
+      4. Bits per byte is the measure that can be compared across tokenisers.
+      5. So the answer is **D**.
+
+  - id: q046
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A training run needs $10^{24}$ FLOPs. It uses 2,048 accelerators with a peak of $10^{15}$ FLOP/s each, at 50% model FLOPs utilisation. About how long does it take?
+    options:
+      - 'About 11 days'
+      - 'About 5.7 days'
+      - 'About 23 days'
+      - 'About 1.9 days'
+    answer: A
+    solution: |
+      1. Sustained throughput: $2048 \times 10^{15} \times 0.5 = 1.024 \times 10^{18}$ FLOP/s.
+      2. Time: $10^{24}/1.024 \times 10^{18} \approx 9.77 \times 10^5$ s.
+      3. In days: $9.77 \times 10^5/86{,}400 \approx 11.3$ days.
+      4. B uses the peak and ignores the MFU. C applies the 50% twice. D divides by an extra factor of 6, as if the 6 of $6ND$ still had to be applied to a number that is already in FLOPs.
+      5. So the answer is **A**.
+
+  - id: q047
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Why do pretraining pipelines remove duplicate and near-duplicate documents? Select all that apply.
+    options:
+      - 'Duplicates make the tokeniser''s vocabulary too large'
+      - 'Duplicates can leak test sets into the training data'
+      - 'Duplicates make models memorise and regurgitate training text'
+      - 'Duplicates waste compute on text the model has already seen'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: the tokeniser's vocabulary size is chosen in advance (256 plus the number of merges); duplicates do not change it.
+      2. B is true: copies of benchmark questions spread across the web, so deduplicating against evaluation sets keeps measurements honest.
+      3. C is true: in one study deduplication cut the rate of emitting memorised text roughly tenfold.
+      4. D is true: repeated licences, templates and mirrored pages consume training tokens without new information.
+      5. So the answer is **B, C, D**.
+
+  - id: q048
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Two documents have shingle sets $S_1 = \{a, b, c, d, e\}$ and $S_2 = \{c, d, e, f\}$. Their similarity is estimated with MinHash using $k = 256$ independent hash functions. Which statements are true? Select all that apply.
+    options:
+      - 'Their Jaccard similarity is 0.5'
+      - 'Their Jaccard similarity is 0.6'
+      - 'The MinHash estimate has a standard error of about 0.031'
+      - 'For any one hash function, the probability that the two minima agree is 0.5'
+    answer: [A, C, D]
+    solution: |
+      1. Intersection $\{c, d, e\}$ has 3 elements; union $\{a, b, c, d, e, f\}$ has 6. So $J = 3/6 = 0.5$: A is true.
+      2. B divides by $|S_1| = 5$ instead of the union, giving $3/5$: false.
+      3. Standard error: $\sqrt{J(1 - J)/k} = \sqrt{0.25/256} = 0.5/16 = 0.03125$: C is true.
+      4. D is true: the minimum over the union is equally likely to be any of its 6 elements, and the two minima agree exactly when it is one of the 3 shared ones, probability $J = 0.5$.
+      5. So the answer is **A, C, D**.
+
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Under Kaplan's compute scaling law $\mathcal L(C) \approx (C_c/C)^{0.050}$, by what factor does the loss change when compute grows tenfold?
+    options:
+      - 'It is multiplied by about 0.89'
+      - 'It is multiplied by 0.5'
+      - 'It is multiplied by 0.1'
+      - 'It falls by 0.05 nats'
+    answer: A
+    solution: |
+      1. $\mathcal L(10C)/\mathcal L(C) = (C/(10C))^{0.05} = 10^{-0.05} \approx 0.891$.
+      2. So each tenfold increase in compute cuts the loss by about 11%, whatever the starting point: constant returns per multiplicative increase.
+      3. B and C treat the law as if the exponent were large (or as linear in $C$). D confuses a multiplicative power law with an additive change.
+      4. So the answer is **A**.
+
+  - id: q050
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      With the Chinchilla fit $\mathcal L(N, D) = E + A/N^{\alpha} + B/D^{\beta}$, $E = 1.69$, $A = 406.4$, $B = 410.7$, $\alpha = 0.34$, $\beta = 0.28$, what loss does it predict for $N = 70 \times 10^9$ and $D = 1.4 \times 10^{12}$?
+    options:
+      - 'About 1.69'
+      - 'About 1.77'
+      - 'About 1.85'
+      - 'About 1.94'
+    answer: D
+    solution: |
+      1. Model-size term: $406.4/(7 \times 10^{10})^{0.34} \approx 0.0835$.
+      2. Data term: $410.7/(1.4 \times 10^{12})^{0.28} \approx 0.1632$.
+      3. Total: $1.69 + 0.0835 + 0.1632 \approx 1.937$ (computed with NumPy).
+      4. A is the irreducible loss alone. B adds only the model term ($\approx 1.77$). C adds only the data term ($\approx 1.85$).
+      5. So the answer is **D**.
+
+  - id: q051
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      With the Chinchilla exponents $\alpha = 0.34$ and $\beta = 0.28$, the compute-optimal model grows as $N_{\text{opt}} \propto C^{\beta/(\alpha+\beta)}$ and the data as $D_{\text{opt}} \propto C^{\alpha/(\alpha+\beta)}$. If the compute budget grows 1,000-fold, by about how much should $N$ and $D$ grow?
+    options:
+      - '$N$ about 23 times, $D$ about 44 times'
+      - '$N$ about 44 times, $D$ about 23 times'
+      - 'Both about 32 times'
+      - '$N$ about 1,000 times, $D$ unchanged'
+    answer: A
+    solution: |
+      1. Exponents: $\beta/(\alpha + \beta) = 0.28/0.62 \approx 0.452$ and $\alpha/(\alpha + \beta) \approx 0.548$; they sum to 1, as they must, since $ND \propto C$.
+      2. $1000^{0.452} \approx 22.6$ and $1000^{0.548} \approx 44.2$; the product is $1000$.
+      3. B swaps the exponents. C is the idealised $\alpha = \beta$ answer ($\sqrt{1000} \approx 31.6$), close but not what these constants give. D is the opposite extreme, closer in spirit to the older Kaplan advice.
+      4. Because $\alpha > \beta$ here, data should grow slightly faster than parameters, so the tokens-per-parameter ratio drifts upwards with budget, as the lesson's isoFLOP example observed.
+      5. So the answer is **A**.
+
+  - id: q052
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      You have $1.2 \times 10^{24}$ FLOPs and follow the rule of thumb of 20 tokens per parameter, with $C = 6ND$. What model size and number of tokens should you choose?
+    options:
+      - 'About 447 billion parameters and 447 billion tokens'
+      - 'About 2 trillion parameters and 100 billion tokens'
+      - 'About 245 billion parameters and 4.9 trillion tokens'
+      - 'About 100 billion parameters and 2 trillion tokens'
+    answer: D
+    solution: |
+      1. Substitute $D = 20N$ into $C = 6ND$: $C = 120N^2$.
+      2. $N = \sqrt{1.2 \times 10^{24}/120} = \sqrt{10^{22}} = 10^{11}$, 100 billion parameters.
+      3. $D = 20N = 2 \times 10^{12}$, 2 trillion tokens. Check: $6 \times 10^{11} \times 2 \times 10^{12} = 1.2 \times 10^{24}$.
+      4. A sets $N = D$, ignoring the 20:1 ratio. B swaps parameters and tokens. C forgets the factor 6 ($20N^2 = C$), which also breaks the compute check.
+      5. So the answer is **D**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Why are many deployed models trained on far more than the compute-optimal 20 tokens per parameter? Select all that apply.
+    options:
+      - 'A smaller model trained longer costs less to serve for every query, for its whole life'
+      - 'Compute-optimal training minimises training compute for a given loss, not the total cost including inference'
+      - 'Training beyond the compute-optimal point always lowers the training compute needed'
+      - 'Some models of about 8 billion parameters were trained on about 15 trillion tokens, and their loss was still falling'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: serving cost is proportional to $N$, and a model is used billions of times.
+      2. B is true: that is exactly what compute-optimal means; inference, latency and data limits change the right choice.
+      3. C is false: overtraining a smaller model costs *more* training compute than needed for that loss; the saving comes at inference.
+      4. D is true: nearly 2,000 tokens per parameter, as the lesson reports.
+      5. So the answer is **A, B, D**.
+
+  - id: q054
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which practices are sound when fitting scaling laws and extrapolating them? Select all that apply.
+    options:
+      - 'Hold out the largest runs and check that a fit on smaller runs predicts them'
+      - 'Use the same cosine learning-rate schedule length for runs of every size'
+      - 'Count non-embedding parameters, especially for small models'
+      - 'Fit $\mathcal L(N) = E + A N^{-\alpha}$, with an irreducible term, rather than a straight line in log-log space'
+    answer: [A, C, D]
+    solution: |
+      1. A is sound: it is the safeguard the lesson describes before trusting any extrapolation.
+      2. B is unsound: a schedule set for a long run leaves short runs at a high learning rate, making them look worse; this flaw misled the first compute-optimal estimates.
+      3. C is sound: in small models the embedding table is a large share of $N$ and distorts the fit; Kaplan's clean laws use non-embedding parameters.
+      4. D is sound: a straight line in log-log space eventually predicts losses below the entropy of text, which is impossible.
+      5. So the answer is **A, C, D**.
+
+  - id: q055
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about scaling in practice are supported by the lesson? Select all that apply.
+    options:
+      - 'Scaling laws reliably predict which specific tasks a model will solve at each size'
+      - 'Repeating data for up to about four epochs is almost as good as fresh data, with rapidly diminishing returns after that'
+      - 'Parametrisations such as muP rescale initialisations and learning rates so that settings tuned on a small model transfer to a large one'
+      - 'Many apparent emergent jumps come from all-or-nothing metrics and smooth out under metrics that give partial credit'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: scaling laws predict loss smoothly; predicting which capabilities appear at which scale remains open.
+      2. B is true: this was the finding of Muennighoff and colleagues on data-constrained scaling.
+      3. C is true: the optimal learning rate shrinks with size, and muP corrects for that per layer.
+      4. D is true: exact match on a ten-digit answer is zero until every digit is right, so a smoothly improving model looks like it jumps (though not every case is explained this way).
+      5. So the answer is **B, C, D**.
+
+  - id: q056
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      For $\mathcal L(N, D) = E + A/N^{\alpha} + B/D^{\beta}$ minimised subject to $6ND = C$, the optimum satisfies $\alpha A N^{-\alpha} = \beta B D^{-\beta}$. With $\alpha = 0.34$ and $\beta = 0.28$, what fraction of the reducible loss $A/N^{\alpha} + B/D^{\beta}$ is the model-size term at the optimum, for any budget?
+    options:
+      - 'About 0.45'
+      - 'About 0.55'
+      - 'Exactly 0.50'
+      - 'About 0.34'
+    answer: A
+    solution: |
+      1. From $\alpha A N^{-\alpha} = \beta B D^{-\beta}$: $\dfrac{A N^{-\alpha}}{B D^{-\beta}} = \dfrac{\beta}{\alpha}$. The two terms are in the ratio $\beta : \alpha$.
+      2. So the model-size term's share is $\beta/(\alpha + \beta) = 0.28/0.62 \approx 0.452$.
+      3. A numerical check: minimising the loss over $N$ at $C = 10^{21}$ and at $C = 10^{24}$ with the published constants gives a share of 0.4516 both times.
+      4. B is the data term's share. C would hold only if $\alpha = \beta$. D confuses the share with the exponent $\alpha$.
+      5. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Efficient training and inference
+  # ------------------------------------------------------------------
+  - id: q057
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Training a 70-billion-parameter model with Adam in mixed precision needs about how much memory for model states (bf16 weights and gradients, fp32 master weights and two fp32 moments), before activations?
+    options:
+      - 'About 140 GB'
+      - 'About 280 GB'
+      - 'About 840 GB'
+      - 'About 1,120 GB'
+    answer: D
+    solution: |
+      1. Bytes per parameter: 2 (bf16 weights) + 2 (bf16 gradients) + 4 (fp32 master copy) + 4 + 4 (Adam's moments) = 16.
+      2. $16 \times 70 \times 10^9 = 1.12 \times 10^{12}$ bytes, about 1,120 GB, eight times the 140 GB of the bf16 weights alone.
+      3. A counts only the bf16 weights. B counts weights and gradients. C forgets the master copy (12 bytes per parameter).
+      4. So the answer is **D**.
+
+  - id: q058
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A model has $L = 80$ layers with grouped-query attention using $h_{kv} = 8$ key-value heads of width $d_h = 128$, and stores its cache in 16-bit numbers. How large is the KV cache for one sequence of $T = 8192$ tokens?
+    options:
+      - 'About 2.7 GB'
+      - 'About 1.3 GB'
+      - 'About 21.5 GB'
+      - 'About 5.4 GB'
+    answer: A
+    solution: |
+      1. Cache size $= 2 \times L \times h_{kv} \times d_h \times T \times \text{bytes}$, the 2 for keys and values.
+      2. $2 \times 80 \times 8 \times 128 \times 8192 \times 2 = 2{,}684{,}354{,}560$ bytes, about 2.7 GB.
+      3. B forgets the factor 2 for keys and values. C uses 64 heads, as if every query head had its own key-value head. D uses 4 bytes per number.
+      4. So the answer is **A**.
+
+  - id: q059
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A 13-billion-parameter model is served for one user on a device with 2.6 TB/s of memory bandwidth. Decoding is memory-bound: each step reads all the weights. Roughly what is the upper bound on decode steps per second if the weights are quantised to 4 bits?
+    options:
+      - 'About 100'
+      - 'About 200'
+      - 'About 50'
+      - 'About 400'
+    answer: D
+    solution: |
+      1. At 4 bits, each parameter takes 0.5 bytes: $13 \times 10^9 \times 0.5 = 6.5$ GB per step.
+      2. Steps per second $\le 2.6 \times 10^{12}/6.5 \times 10^9 = 400$.
+      3. A is the 16-bit bound (26 GB per step). B is the 8-bit bound. C would be a 32-bit model.
+      4. This is why weight-only quantisation speeds up memory-bound decoding directly: a quarter of the bytes, four times the steps.
+      5. So the answer is **D**.
+
+  - id: q060
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about 16-bit number formats in training are true? Select all that apply.
+    options:
+      - 'bfloat16 has the same 8 exponent bits as float32, so the same range'
+      - 'bfloat16 has more mantissa bits than float16'
+      - 'float16 overflows above 65,504, which is why float16 training needs loss scaling for small gradients and care with large values'
+      - 'Adding $10^{-4}$ to a bfloat16 weight equal to 1.0 leaves it at 1.0, because the spacing of bfloat16 just above 1 is $2^{-7}$'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: bfloat16 keeps float32's exponent, up to about $3 \times 10^{38}$.
+      2. B is false: bfloat16 has 7 mantissa bits, float16 has 10; bfloat16 trades precision for range.
+      3. C is true: float16 has only 5 exponent bits; it overflows above 65,504 and underflows below about $6 \times 10^{-8}$, so small gradients vanish without loss scaling.
+      4. D is true: $2^{-7} \approx 0.0078 \gg 10^{-4}$, so the sum rounds back to 1; that is why fp32 master weights exist.
+      5. So the answer is **A, C, D**.
+
+  - id: q061
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A pipeline has $p = 8$ stages and processes $m = 24$ micro-batches per batch. Using the bubble fraction $(p - 1)/(m + p - 1)$, what fraction of device time is idle?
+    options:
+      - 'About 23%'
+      - 'About 29%'
+      - 'About 33%'
+      - 'About 4%'
+    answer: A
+    solution: |
+      1. $(p - 1)/(m + p - 1) = 7/(24 + 7) = 7/31 \approx 0.226$.
+      2. About 23% of device time is spent in start-up and drain.
+      3. B is $7/24$, forgetting the $p - 1$ in the denominator. C is $8/24$. D is a small number that would need hundreds of micro-batches ($7/(m + 7) = 0.04$ needs $m \approx 168$).
+      4. More micro-batches shrink the bubble, which is why pipeline parallelism uses many.
+      5. So the answer is **A**.
+
+  - id: q062
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A 30-billion-parameter model is trained with ZeRO stage 3 (FSDP) across 64 data-parallel devices, at 16 bytes per parameter of model state. How much model-state memory does each device hold?
+    options:
+      - 'About 480 GB'
+      - 'About 0.94 GB'
+      - 'About 1.9 GB'
+      - 'About 7.5 GB'
+    answer: D
+    solution: |
+      1. Stage 3 shards weights, gradients and optimiser states, so each device holds $16N/n$ bytes.
+      2. $16 \times 30 \times 10^9/64 = 7.5 \times 10^9$ bytes, 7.5 GB.
+      3. A is the unsharded total (plain data parallelism). B shards only 2 bytes per parameter. C uses 4 bytes per parameter.
+      4. So the answer is **D**.
+
+  - id: q063
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      For one query, the online softmax sees a first block of scores $(1, 2)$ and then a second block $(4)$. After the first block, $m = 2$ and $\ell = e^{1-2} + e^{2-2}$. What is $\ell'$ after the second block?
+    options:
+      - 'About 1.185'
+      - 'About 2.368'
+      - 'About 1.368'
+      - 'About 64.7'
+    answer: A
+    solution: |
+      1. After block 1: $\ell = e^{-1} + e^{0} \approx 1.368$ with $m = 2$.
+      2. Block 2 raises the maximum to $m' = \max(2, 4) = 4$.
+      3. Rescale the old sum and add the new terms: $\ell' = e^{m - m'}\ell + e^{4-4} = e^{-2} \times 1.368 + 1 \approx 0.185 + 1 = 1.185$.
+      4. Check against the direct sum with the final maximum: $e^{1-4} + e^{2-4} + e^{0} = 0.050 + 0.135 + 1 = 1.185$.
+      5. B forgets to rescale (the classic bug). C stops after block 1. D sums $e^{s}$ without subtracting any maximum ($e + e^2 + e^4$).
+      6. So the answer is **A**.
+
+  - id: q064
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A group of weights is quantised to int8 with absmax scaling. Its largest magnitude is 2.54, so $s = 2.54/127$. What value does the weight $0.333$ have after quantising and dequantising ($\hat w = s\,\operatorname{round}(w/s)$)?
+    options:
+      - '0.333'
+      - '0.32'
+      - '17'
+      - '0.34'
+    answer: D
+    solution: |
+      1. $s = 2.54/127 = 0.02$.
+      2. $w/s = 0.333/0.02 = 16.65$, which rounds to $q = 17$.
+      3. $\hat w = 0.02 \times 17 = 0.34$. The error, $0.007$, is within the bound $s/2 = 0.01$.
+      4. A assumes no error. B truncates instead of rounding ($16 \times 0.02$). C is the stored integer $q$, not the dequantised value.
+      5. So the answer is **D**.
+
+  - id: q065
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      In speculative decoding the draft's acceptance rate is $\beta = 0.7$ and it proposes $k = 3$ tokens per target pass. Treating acceptances as independent, how many tokens does each target pass produce on average, using $(1 - \beta^{k+1})/(1 - \beta)$?
+    options:
+      - 'About 2.53'
+      - 'About 3.00'
+      - 'About 2.10'
+      - 'About 4.00'
+    answer: A
+    solution: |
+      1. $\beta^{k+1} = 0.7^4 = 0.2401$.
+      2. $(1 - 0.2401)/(1 - 0.7) = 0.7599/0.3 \approx 2.533$.
+      3. B assumes every proposal is accepted but forgets the free token, or equivalently counts $k$. D assumes all are accepted plus the free token ($k + 1$), the best case. C is $k\beta$, which ignores that a rejection discards later proposals and also ignores the replacement token.
+      4. So the answer is **A**.
+
+  - id: q066
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about speculative decoding with the $\min(1, p/q)$ acceptance rule are true? Select all that apply.
+    options:
+      - 'The emitted tokens follow the target distribution $p$ exactly, whatever the draft $q$'
+      - 'After the first rejection, a replacement is drawn from $\max(0, p - q)$, normalised'
+      - 'A proposed token with $q(x) \le p(x)$ is always accepted'
+      - 'A better draft moves the output distribution closer to the draft''s own'
+      - 'The target model scores all $k$ proposals in one forward pass'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: $q(x)\min(1, p/q) + (1 - \beta)r(x) = \min(p, q) + \max(0, p - q) = p(x)$.
+      2. B is true: that residual is what makes up the missing probability of tokens the draft underweights.
+      3. C is true: $p(x)/q(x) \ge 1$, so the acceptance probability is $\min(1, \cdot) = 1$.
+      4. D is false: correctness never depends on the draft; a better draft only raises the acceptance rate and the speed-up.
+      5. E is true: the pass is memory-bound anyway, so scoring $k$ positions costs about as much as one step.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q067
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      A layer has 64 query heads. Which statements about sharing key-value heads are true? Select all that apply.
+    options:
+      - 'Grouped-query attention with 8 key-value heads makes the KV cache 8 times smaller than full multi-head attention'
+      - 'Multi-query attention makes the KV cache 64 times smaller than full multi-head attention'
+      - 'With 8 key-value heads, each key-value head is shared by 8 query heads'
+      - 'Grouped-query attention reduces the number of query vectors computed per token'
+    answer: [A, B, C]
+    solution: |
+      1. The cache stores $h_{kv}$ key and value heads per layer. A is true: $64/8 = 8$.
+      2. B is true: multi-query attention keeps a single key-value head, $64/1 = 64$.
+      3. C is true: query head $j$ uses key-value head $j \,//\, 8$, so each serves 8 query heads.
+      4. D is false: all 64 query heads still compute their own queries; only keys and values are shared.
+      5. So the answer is **A, B, C**.
+
+  - id: q068
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Activation memory for one transformer layer in 16-bit precision is about $BTd\,(34 + 5hT/d)$ bytes. For $B = 1$, $T = 2048$, $d = 4096$ and $h = 32$, about how much is it per layer?
+    options:
+      - 'About 0.96 GB'
+      - 'About 0.29 GB'
+      - 'About 0.67 GB'
+      - 'About 30.6 GB'
+    answer: A
+    solution: |
+      1. $BTd = 2048 \times 4096 = 8{,}388{,}608$.
+      2. $5hT/d = 5 \times 32 \times 2048/4096 = 80$, so the bracket is $34 + 80 = 114$.
+      3. $8{,}388{,}608 \times 114 \approx 9.56 \times 10^8$ bytes, about 0.96 GB per layer.
+      4. B keeps only the linear part ($34BTd$). C keeps only the attention matrices ($80BTd$). D is the whole model if it had 32 such layers, not one layer.
+      5. The attention part dominates at this length, which is what FlashAttention and recomputation remove.
+      6. So the answer is **A**.
+
+  - id: q069
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which techniques compute the same outputs as the plain model, up to floating-point rounding, changing only memory, speed or communication? Select all that apply.
+    options:
+      - 'A tensor-parallel MLP with $W_1$ split by columns and $W_2$ by rows'
+      - 'FlashAttention-style tiled attention with the online softmax'
+      - 'Activation recomputation (checkpointing)'
+      - 'Int4 weight quantisation'
+      - 'Accepting a draft token whenever it is the target model''s most likely token, during sampling'
+    answer: [A, B, C]
+    solution: |
+      1. A is exact: GELU acts elementwise, so hidden units can be divided among devices and the partial outputs summed (the lesson checks this with `np.allclose`).
+      2. B is exact: the online softmax rescaling reproduces the full softmax-weighted average.
+      3. C is exact: it reruns the same forward computation during the backward pass.
+      4. D changes the weights themselves (rounding error up to $s/2$ per weight), so outputs change.
+      5. E changes the sampled distribution unless decoding is greedy anyway; the exact rule is $\min(1, p/q)$ with the residual.
+      6. So the answer is **A, B, C**.
+
+  - id: q070
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about parallel training are true? Select all that apply.
+    options:
+      - 'In data parallelism every device holds a full copy of the model and gradients are averaged with an all-reduce'
+      - 'A ring all-reduce sends about $2(n-1)/n$ times the gradient size per device, almost independent of $n$'
+      - 'Increasing the number of micro-batches shrinks the pipeline bubble'
+      - 'Tensor parallelism is usually placed across servers, over the slowest links'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: each device takes a different slice of the batch and all apply the same averaged update.
+      2. B is true: with 8 devices it is $2 \times 7/8 = 1.75$ times the gradient size, and it approaches 2 as $n$ grows.
+      3. C is true: the bubble fraction $(p - 1)/(m + p - 1)$ falls as $m$ grows.
+      4. D is false: tensor parallelism needs two all-reduces per block in the forward pass, so it is kept inside a server on the fastest links; pipeline stages go across servers.
+      5. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Fine-tuning and alignment
+  # ------------------------------------------------------------------
+  - id: q071
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A LoRA adapter of rank $r = 16$ is added to an MLP projection of shape $4096 \times 11008$. How many trainable parameters does it add?
+    options:
+      - '45,088,768'
+      - '176,128'
+      - '65,536'
+      - '241,664'
+    answer: D
+    solution: |
+      1. LoRA learns $A \in \mathbb{R}^{4096 \times 16}$ and $B \in \mathbb{R}^{16 \times 11008}$.
+      2. Parameters: $r(d_{\text{in}} + d_{\text{out}}) = 16 \times (4096 + 11008) = 16 \times 15{,}104 = 241{,}664$, about 0.5% of the full matrix.
+      3. A is the full matrix, $4096 \times 11008$. B counts only $B$ ($16 \times 11008$). C counts only $A$ ($16 \times 4096$).
+      4. So the answer is **D**.
+
+  - id: q072
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Why does LoRA initialise $A$ randomly but $B$ at zero?
+    options:
+      - 'So that $AB = 0$ and training starts exactly at the pretrained model'
+      - 'So that the adapter stays at rank zero throughout training'
+      - 'Because the gradient of $B$ is always zero'
+      - 'To halve the memory needed for the adapter'
+    answer: A
+    solution: |
+      1. With $B = 0$, the update $\frac{\alpha}{r}AB$ is zero, so the adapted model equals the pretrained one at step 0.
+      2. $A$ must be random, or both factors would stay at zero: with $A = B = 0$ both gradients vanish.
+      3. B is false: $B$ moves away from zero after the first step. C is false: $\partial\mathcal L/\partial B = \frac{\alpha}{r}A^\top G$, nonzero when $A$ is random. D is false: a zero matrix takes as much memory as any other.
+      4. Initialising both randomly is a listed mistake: training then starts from a damaged model.
+      5. So the answer is **A**.
+
+  - id: q073
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about supervised fine-tuning (SFT) of a chat model are true? Select all that apply.
+    options:
+      - 'The loss is usually masked so that only the assistant''s replies and their end markers are trained on'
+      - 'Typical SFT uses a learning rate about ten times smaller than pretraining and only one to three epochs'
+      - 'SFT replaces next-token prediction with a different loss based on comparisons'
+      - 'The LIMA study obtained a capable assistant from about 1,000 carefully chosen examples'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: otherwise the model learns to imitate users and the loss is dominated by text it should not produce.
+      2. B is true: small data sets are easy to overfit, and aggressive tuning erodes general abilities (catastrophic forgetting).
+      3. C is false: SFT continues training with the same next-token loss on demonstrations; comparison losses belong to reward models and DPO.
+      4. D is true, supporting the superficial alignment hypothesis that fine-tuning mainly teaches format and style.
+      5. So the answer is **A, B, D**.
+
+  - id: q074
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A rendered conversation has six tokens with per-token losses $2.0, 1.0, 3.0, 0.5, 1.5, 0.5$, and the SFT loss mask is $0, 0, 0, 1, 1, 1$ (the last three tokens are the assistant's reply). What is the masked mean loss?
+    options:
+      - 'About 1.417'
+      - '2.0'
+      - '2.5'
+      - 'About 0.833'
+    answer: D
+    solution: |
+      1. Masked mean $= \sum(\text{loss} \times \text{mask})/\sum\text{mask}$.
+      2. Numerator: $0.5 + 1.5 + 0.5 = 2.5$. Denominator: 3.
+      3. $2.5/3 \approx 0.833$.
+      4. A is the mean over all six tokens ($8.5/6$). B is the mean over the prompt tokens only. C is the masked sum, not divided by the number of trained tokens.
+      5. So the answer is **D**.
+
+  - id: q075
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Under the Bradley-Terry model, response A has reward 1.5 and response B has reward $-0.5$. What is the probability that A is preferred?
+    options:
+      - 'About 0.881'
+      - 'About 0.818'
+      - '0.5'
+      - 'About 0.982'
+    answer: A
+    solution: |
+      1. $P(A \succ B) = \sigma(r_A - r_B) = \sigma(1.5 - (-0.5)) = \sigma(2)$.
+      2. $\sigma(2) = 1/(1 + e^{-2}) \approx 0.881$.
+      3. B is $\sigma(1.5)$, using $r_A$ alone. C ignores the rewards. D is $\sigma(4)$, doubling the difference.
+      4. So the answer is **A**.
+
+  - id: q076
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A reward model currently scores a preference pair so that $r(x, y_w) - r(x, y_l) = -1$ (it ranks the loser higher). What is this pair's contribution to the loss $-\log\sigma(r_w - r_l)$?
+    options:
+      - 'About 0.313'
+      - 'About 0.693'
+      - '1.0'
+      - 'About 1.313'
+    answer: D
+    solution: |
+      1. $\sigma(-1) = 1/(1 + e) \approx 0.269$.
+      2. $-\ln 0.269 \approx 1.313$.
+      3. A is the loss when the order is right ($-\log\sigma(1)$). B is $\ln 2$, the loss at a difference of 0. C is the absolute difference, not a log-likelihood.
+      4. Since $-\log\sigma(z) = \log(1 + e^{-z})$, the loss grows roughly linearly once the model ranks pairs wrongly.
+      5. So the answer is **D**.
+
+  - id: q077
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      For one prompt there are three responses with reference probabilities $\pi_{\text{ref}} = (0.5, 0.3, 0.2)$ and rewards $r = (0, 1, 2)$. With $\beta = 1$, what is the optimal policy $\pi^* \propto \pi_{\text{ref}}\,e^{r/\beta}$, to three decimals?
+    options:
+      - '$(0.179, 0.292, 0.529)$'
+      - '$(0.500, 0.300, 0.200)$'
+      - '$(0.090, 0.245, 0.665)$'
+      - '$(0.325, 0.322, 0.353)$'
+    answer: A
+    solution: |
+      1. Unnormalised: $0.5e^0 = 0.5$, $0.3e^1 \approx 0.8155$, $0.2e^2 \approx 1.4778$; the sum is $Z \approx 2.7933$.
+      2. Divide by $Z$: $(0.179, 0.292, 0.529)$.
+      3. B is the reference policy, the limit $\beta \to \infty$. C is a softmax of the rewards alone, ignoring $\pi_{\text{ref}}$. D uses $\beta = 2$.
+      4. The optimum reweights the reference by the exponentiated reward: the highest-reward response gains most, but the prior still matters.
+      5. So the answer is **A**.
+
+  - id: q078
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      For one preference pair, $\log\pi_\theta(y_w \mid x) - \log\pi_{\text{ref}}(y_w \mid x) = 2$ and $\log\pi_\theta(y_l \mid x) - \log\pi_{\text{ref}}(y_l \mid x) = -3$. With $\beta = 0.1$, what is the DPO loss for this pair?
+    options:
+      - 'About 0.693'
+      - 'About 0.0067'
+      - 'About 0.744'
+      - 'About 0.474'
+    answer: D
+    solution: |
+      1. $z = \beta\big((2) - (-3)\big) = 0.1 \times 5 = 0.5$.
+      2. Loss $= -\log\sigma(0.5) = \log(1 + e^{-0.5}) \approx 0.474$.
+      3. A is $\ln 2$, the loss when the policy equals the reference ($z = 0$). B uses $\beta = 1$ ($-\log\sigma(5)$). C flips the loser's sign ($z = 0.1 \times (2 - 3) = -0.1$, loss $0.744$).
+      4. So the answer is **D**.
+
+  - id: q079
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      The DPO gradient weights each pair by $\sigma(-z)$, where $z$ is the implicit reward margin of the winner over the loser. Three pairs have $z = -1$, $z = 0$ and $z = 2$. Which statements are true? Select all that apply.
+    options:
+      - 'The pair with $z = 2$ gets the largest weight, because its margin is largest'
+      - 'The pair with $z = 0$ gets weight 0.5'
+      - 'The pair with $z = 2$ gets a weight of about 0.12'
+      - 'The pair with $z = -1$ gets the largest weight, about 0.73'
+    answer: [B, C, D]
+    solution: |
+      1. $\sigma(-z)$: $\sigma(1) \approx 0.731$, $\sigma(0) = 0.5$, $\sigma(-2) \approx 0.119$.
+      2. A is false: a pair already ordered correctly with a large margin gets the *least* weight; DPO focuses on pairs it gets wrong.
+      3. B is true.
+      4. C is true: $\sigma(-2) \approx 0.12$.
+      5. D is true: the pair the implicit reward still orders wrongly gets the most weight.
+      6. So the answer is **B, C, D**.
+
+  - id: q080
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      A policy is optimised against a learned (proxy) reward model with a KL penalty of strength $\beta$ towards the SFT reference. Which statements are true? Select all that apply.
+    options:
+      - 'As $\beta \to 0$, the optimal policy concentrates on the responses with the highest proxy reward, including any the reward model wrongly overrates'
+      - 'As the policy moves further from the reference, the true reward can rise at first and then fall even while the proxy reward keeps rising'
+      - 'A reward model that agrees with held-out human labels 70% of the time makes the KL penalty unnecessary'
+      - 'A large $\beta$ keeps the optimal policy close to the reference, where the reward model is trustworthy'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: $\pi^* \propto \pi_{\text{ref}}e^{r/\beta}$ becomes a point mass on the proxy's maximum as $\beta \to 0$; this is reward hacking.
+      2. B is true: the lesson's simulation shows exactly this rise and collapse, and it has been measured in real RLHF systems (Goodhart's law).
+      3. C is false: 65% to 75% agreement is typical and leaves plenty of errors for a policy to exploit; agreement on comparisons says nothing about behaviour far from the data.
+      4. D is true: $e^{r/\beta} \to 1$ as $\beta$ grows, so $\pi^* \to \pi_{\text{ref}}$.
+      5. So the answer is **A, B, D**.
+
+  - id: q081
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about alignment methods that go beyond human preference labels are true? Select all that apply.
+    options:
+      - 'Rewards that can be checked exactly, such as unit tests or known maths answers, are much harder to hack than a learned reward model'
+      - 'Verifiable rewards make reward hacking impossible'
+      - 'Best-of-$n$ distillation generates many responses, keeps the best according to a reward model or verifier, and fine-tunes on them'
+      - 'In Constitutional AI a model critiques and revises its own responses against written principles, and a model labels preference pairs (RLAIF)'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: an exact check cannot be flattered the way a learned reward model can.
+      2. B is false: models still find loopholes in imperfect test suites, so verifiable rewards reduce hacking but do not rule it out.
+      3. C is true: rejection sampling is a simple and surprisingly strong alternative to RL.
+      4. D is true: people write the principles instead of labelling every example.
+      5. So the answer is **A, C, D**.
+
+  - id: q082
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      LoRA starts with $A$ random and $B = 0$. Its gradients are $\partial\mathcal L/\partial A = \frac{\alpha}{r}GB^\top$ and $\partial\mathcal L/\partial B = \frac{\alpha}{r}A^\top G$, where $G$ is the full-weight gradient. What happens at the very first training step?
+    options:
+      - 'Both $A$ and $B$ receive nonzero gradients'
+      - 'Only $A$ receives a nonzero gradient; $B$ starts moving from step 2'
+      - 'Only $B$ receives a nonzero gradient; $A$ starts moving from step 2'
+      - 'Neither receives a gradient, so LoRA needs a separate warm-up phase'
+    answer: C
+    solution: |
+      1. With $B = 0$: $\partial\mathcal L/\partial A = \frac{\alpha}{r}G \cdot 0^\top = 0$.
+      2. $\partial\mathcal L/\partial B = \frac{\alpha}{r}A^\top G$ is nonzero, because $A$ is random and $G$ is the (nonzero) gradient of the task loss.
+      3. After the first update $B \neq 0$, so from step 2 on $A$ receives gradient too.
+      4. A ignores the zero factor. B swaps the roles of the two factors. D would be true only if $A$ were also zero, which is exactly why $A$ is initialised randomly.
+      5. So the answer is **C**.
+
+  - id: q083
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A LoRA adapter on a $2 \times 2$ layer has $W_0 = I$ (the identity), $A = (1, 2)^\top$ (shape $2 \times 1$), $B = (3, -1)$ (shape $1 \times 2$), $r = 1$ and $\alpha = 2$. What is the merged weight $W = W_0 + \frac{\alpha}{r}AB$?
+    options:
+      - 'Rows $(4, -1)$ and $(6, -1)$'
+      - 'Rows $(7, -2)$ and $(12, -3)$'
+      - 'Rows $(6, -2)$ and $(12, -4)$'
+      - 'Rows $(3, -1)$ and $(6, -2)$'
+    answer: B
+    solution: |
+      1. Outer product: $AB$ has rows $1 \times (3, -1) = (3, -1)$ and $2 \times (3, -1) = (6, -2)$.
+      2. Scale by $\alpha/r = 2$: rows $(6, -2)$ and $(12, -4)$.
+      3. Add the identity: rows $(7, -2)$ and $(12, -3)$. NumPy's `np.eye(2) + 2 * A @ B` gives the same.
+      4. A forgets the $\alpha/r$ scaling. C forgets $W_0$. D is $AB$ alone.
+      5. Once merged, inference costs nothing extra: the adapter is folded into one ordinary matrix.
+      6. So the answer is **B**.
+
+  - id: q084
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about how alignment training goes wrong are true? Select all that apply.
+    options:
+      - 'Including the prompt tokens in DPO log-probabilities is the recommended practice, because it makes the implicit reward more accurate'
+      - 'Sycophancy: a model tuned on human approval learns to agree with the user''s stated views'
+      - 'Preference tuning can make a model overconfident, harming calibration'
+      - 'Over-refusal: a model trained to decline harmful requests also declines harmless ones that look similar'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: the implicit reward uses $\log\pi(y \mid x)$ over *response* tokens only; including the prompt wastes computation and gives wrong rewards when prompts differ.
+      2. B is true: people tend to prefer agreement, so a reward learned from their approval rewards it.
+      3. C is true: aggressive tuning reduces calibration, a known side effect also reported in lesson 7.
+      4. D is true: the boundary learned from refusal examples is blurry.
+      5. So the answer is **B, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Evaluating language models
+  # ------------------------------------------------------------------
+  - id: q085
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A model is sampled $n = 10$ times on a coding problem and $c = 3$ samples pass the tests. What is the unbiased estimate of pass@2, $1 - \binom{n-c}{k}/\binom{n}{k}$?
+    options:
+      - '0.510'
+      - '0.600'
+      - 'About 0.533'
+      - '0.300'
+    answer: C
+    solution: |
+      1. $\binom{n-c}{k} = \binom{7}{2} = 21$ and $\binom{n}{k} = \binom{10}{2} = 45$.
+      2. $1 - 21/45 = 24/45 \approx 0.533$: the probability that a random pair of the 10 samples contains at least one of the 3 correct ones.
+      3. A is the biased plug-in $1 - (1 - 0.3)^2 = 0.51$. B doubles $c/n$, which can exceed 1 for larger $k$. D is pass@1.
+      4. So the answer is **C**.
+
+  - id: q086
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Five samples are drawn for a problem and exactly one passes ($n = 5$, $c = 1$). What does the unbiased estimator give for pass@5?
+    options:
+      - '0.2'
+      - '1.0'
+      - 'About 0.672'
+      - '0.0'
+    answer: B
+    solution: |
+      1. Here $n - c = 4 < k = 5$, so it is impossible to choose 5 samples from only 4 failures: $\binom{4}{5} = 0$.
+      2. The estimator is $1 - 0/\binom{5}{5} = 1$: every subset of 5 samples (there is only one) contains the passing sample. The lesson's code returns 1.0 for this case.
+      3. A is pass@1 ($c/n$). C is the biased plug-in $1 - (1 - 0.2)^5 \approx 0.672$. D would need $c = 0$.
+      4. So the answer is **B**.
+
+  - id: q087
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A model scores 80% on 2,500 independent questions. What is the approximate 95% confidence interval for its accuracy?
+    options:
+      - 'About 79.2% to 80.8%'
+      - 'About 76.9% to 83.1%'
+      - 'About 78.4% to 81.6%'
+      - 'About 79.9% to 80.1%'
+    answer: C
+    solution: |
+      1. Standard error: $\sqrt{0.8 \times 0.2/2500} = \sqrt{0.000064} = 0.008$.
+      2. 95% half-width: $1.96 \times 0.008 \approx 0.0157$, about 1.6 points.
+      3. Interval: about 78.4% to 81.6%.
+      4. A uses one standard error instead of 1.96. B is about twice too wide. D is far too narrow (it divides by $n$ instead of $\sqrt n$).
+      5. So the answer is **C**.
+
+  - id: q088
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Two models answer the same questions. On 60 questions only model A is right, on 35 only model B is right, and on the rest they agree. Using McNemar's statistic $(n_A - n_B)^2/(n_A + n_B)$ with the 5% threshold 3.84, what do you conclude?
+    options:
+      - 'Statistic about 0.26; not significant'
+      - 'Statistic about 6.58; the difference is significant at 5%'
+      - 'Statistic 25; significant'
+      - 'Statistic about 6.58; not significant, because agreed questions must be included too'
+    answer: B
+    solution: |
+      1. $(60 - 35)^2/(60 + 35) = 625/95 \approx 6.58$.
+      2. $6.58 > 3.84$, so the gap is significant at the 5% level.
+      3. Only disagreements carry information about the gap; the questions both models got right or wrong cancel in the per-question difference.
+      4. A divides the difference by the total ($25/95$) without squaring. C reports the raw difference. D is wrong about the method: McNemar's test uses only the disagreements by design.
+      5. So the answer is **B**.
+
+  - id: q089
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about the main families of language-model evaluation are true? Select all that apply.
+    options:
+      - 'Benchmarks suffer from saturation and contamination'
+      - 'Human preference evaluation is fast, cheap and free of style bias'
+      - 'Model-graded evaluation scales well but inherits the judge''s biases'
+      - 'Held-out loss and perplexity are only weakly tied to usefulness'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: popular benchmarks saturate within a year or two, and their questions leak into web-scraped training data.
+      2. B is false: human evaluation is slow, costly, noisy and biased towards style.
+      3. C is true: a judge model is a scalable approximation of human judgement, with its own biases.
+      4. D is true: lower perplexity does not mean more helpful or truthful, especially after alignment training.
+      5. So the answer is **A, C, D**.
+
+  - id: q090
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      For "Which planet is known as the Red Planet?" a base model gives these per-token log-probabilities for each option: `Venus` $(-1.4)$; `Mars` $(-1.6)$; `the planet Mars` $(-1.0, -0.6, -0.5)$; `Jupiter` $(-0.9, -1.1)$. Which statements are true? Select all that apply.
+    options:
+      - 'Dividing the sum by the number of characters chooses `Mars`'
+      - 'Summing log-probabilities chooses `Venus`'
+      - 'Dividing the sum by the number of tokens chooses `the planet Mars`'
+      - 'With summed scores, one-token options have an advantage simply because they have fewer tokens'
+    answer: [B, C, D]
+    solution: |
+      1. Totals: Venus $-1.4$, Mars $-1.6$, the planet Mars $-2.1$, Jupiter $-2.0$. The largest is Venus: B is true (and the answer is wrong).
+      2. Per token: Venus $-1.4$, Mars $-1.6$, the planet Mars $-2.1/3 = -0.7$, Jupiter $-1.0$. The largest is `the planet Mars`: C is true.
+      3. Per character: Venus $-1.4/5 = -0.28$, Mars $-1.6/4 = -0.40$, the planet Mars $-2.1/15 = -0.14$, Jupiter $-2.0/7 \approx -0.286$. The largest is `the planet Mars`, not `Mars`: A is false.
+      4. D is true: every token adds a negative log-probability, so totals penalise long options; that is why normalisations exist, each with its own bias.
+      5. So the answer is **B, C, D**.
+
+  - id: q091
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      The reference answer is "Eiffel Tower" and the model answers "The Eiffel Tower in Paris." After normalisation (lower-case, strip punctuation and articles), what is the token F1 score?
+    options:
+      - '0 (exact match fails)'
+      - '0.5'
+      - 'About 0.667'
+      - '1.0'
+    answer: C
+    solution: |
+      1. Normalised prediction: `eiffel tower in paris` (4 words; "the" is removed as an article). Reference: `eiffel tower` (2 words).
+      2. Shared words: 2. Precision $P = 2/4 = 0.5$, recall $R = 2/2 = 1$.
+      3. $F_1 = 2PR/(P + R) = 2 \times 0.5 \times 1/1.5 \approx 0.667$.
+      4. A is the exact-match score, which gives no partial credit. B is the precision alone. D is the recall alone.
+      5. So the answer is **C**.
+
+  - id: q092
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Model A beat model B in 30 of their 40 head-to-head comparisons (no ties). Fitting the Bradley-Terry model by maximum likelihood, about how many Elo points apart are they (Elo uses $400/\ln 10$ points per unit of $\theta$)?
+    options:
+      - 'About 400 points'
+      - 'About 191 points'
+      - 'About 439 points'
+      - 'About 1.1 points'
+    answer: B
+    solution: |
+      1. With two models, the likelihood is maximised when $\sigma(\theta_A - \theta_B) = 30/40 = 0.75$, so $e^{\theta_A - \theta_B} = 0.75/0.25 = 3$ and $\theta_A - \theta_B = \ln 3 \approx 1.099$.
+      2. In Elo points: $\dfrac{400}{\ln 10} \times 1.099 \approx 173.7 \times 1.099 \approx 191$.
+      3. A corresponds to a win probability of $10/11 \approx 0.91$, not 0.75. C multiplies by 400 and forgets the $\ln 10$. D is the difference in $\theta$ units, not Elo points.
+      4. So the answer is **B**.
+
+  - id: q093
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      A model's 500 answers fall into three confidence bins: 100 answers at average confidence 0.9 with accuracy 0.7; 300 at confidence 0.6 with accuracy 0.6; 100 at confidence 0.3 with accuracy 0.4. What is the expected calibration error?
+    options:
+      - '0.10'
+      - '0.30'
+      - '0.06'
+      - '0.02'
+    answer: C
+    solution: |
+      1. $\mathrm{ECE} = \sum_b \frac{|B_b|}{n}\lvert\operatorname{acc}(B_b) - \operatorname{conf}(B_b)\rvert$.
+      2. Gaps: $\lvert 0.7 - 0.9 \rvert = 0.2$, $\lvert 0.6 - 0.6 \rvert = 0$, $\lvert 0.4 - 0.3 \rvert = 0.1$.
+      3. Weighted: $(100 \times 0.2 + 300 \times 0 + 100 \times 0.1)/500 = 30/500 = 0.06$.
+      4. A averages the three gaps without weighting by bin size. B sums the gaps. D uses signed gaps, letting over- and under-confidence cancel ($\lvert -20 + 10 \rvert/500$).
+      5. So the answer is **C**.
+
+  - id: q094
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      You use a strong model to judge pairs of responses from two other models. Which practices reduce the judge's known biases? Select all that apply.
+    options:
+      - 'Show each pair in both orders and count a win only if the verdict is consistent'
+      - 'Use a judge from the same model family as one of the contestants, for consistency'
+      - 'Report response length alongside win rate, or control for it'
+      - 'Measure the judge''s agreement with careful human judgements on a sample first'
+      - 'Give the judge a rubric with reference answers'
+    answer: [A, C, D, E]
+    solution: |
+      1. A counters position bias.
+      2. B is the opposite of good practice: judges favour their own family's outputs (self-preference), so use a different family where possible.
+      3. C counters verbosity bias.
+      4. D validates the judge before trusting it at scale.
+      5. E counters style over substance, where confident, well-formatted wrong answers beat hesitant right ones.
+      6. So the answer is **A, C, D, E**.
+
+  - id: q095
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which observations are evidence that a model's benchmark score is inflated by test-set contamination? Select all that apply.
+    options:
+      - 'Given the start of a test question, it completes the rest of the question verbatim'
+      - 'It scores just as well on a test set written after its training data was collected'
+      - 'It does much better on the original wording of the questions than on paraphrases'
+      - 'Many test items share long $n$-grams (say 13-grams) with the training corpus'
+    answer: [A, C, D]
+    solution: |
+      1. A shows the text itself was in the training data.
+      2. B is evidence *against* contamination: a test written after the data cut-off cannot have leaked, so equal performance there suggests the score is genuine.
+      3. C is a sign of memorisation: genuine ability transfers to paraphrases.
+      4. D is the standard overlap check (the GPT-3 paper used 13-grams); scores on the clean subset should be reported separately.
+      5. So the answer is **A, C, D**.
+
+  - id: q096
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Two models are compared on the same 1,000 questions; model A scores 71.2% and model B 69.8%. Which statements are true? Select all that apply.
+    options:
+      - 'Only the questions on which the two models disagree carry information about the gap'
+      - 'The paired standard error, $\operatorname{sd}(d)/\sqrt n$ with $d_i = a_i - b_i$, is usually much smaller than the unpaired one'
+      - 'If the two models'' separate 95% intervals overlap, the difference cannot be significant'
+      - 'The confidence interval for the gap also covers the effect of choosing a different prompt format'
+      - 'The same 1.4-point gap measured on 5,000 questions could exclude zero'
+    answer: [A, B, E]
+    solution: |
+      1. A is true: where both are right or both wrong, $d_i = 0$.
+      2. B is true: both models find the same questions easy or hard, and pairing cancels that shared variation.
+      3. C is false: separate intervals ignore the correlation and are too wide for judging the gap; a paired test can be significant even when they overlap.
+      4. D is false: the interval covers sampling of questions only; prompt, scoring rule and benchmark choice can move scores by more.
+      5. E is true: the standard error shrinks like $1/\sqrt n$, so with five times the questions the interval is about $\sqrt 5 \approx 2.2$ times narrower.
+      6. So the answer is **A, B, E**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which rules apply to every evaluation, whatever is being measured? Select all that apply.
+    options:
+      - 'Choose the prompt and checkpoint that give the highest test score'
+      - 'Fix the prompt, decoding settings and scoring rule before looking at the results'
+      - 'Report the uncertainty of the results'
+      - 'Evaluate on data the model has not trained on'
+    answer: [B, C, D]
+    solution: |
+      1. B, C and D are the three rules the lesson says always apply.
+      2. A is tuning on the test set: choosing prompts or checkpoints by test score turns the test into a training set. Use a separate validation set for such choices.
+      3. So the answer is **B, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 8: Retrieval, tools and agents
+  # ------------------------------------------------------------------
+  - id: q098
+    lesson: 8
+    level: basic
+    type: single
+    q: |
+      A collection has $N = 1000$ documents, and the term *zebra* appears in $n_t = 9$ of them. What is its BM25 inverse document frequency, $\ln\big(\frac{N - n_t + 0.5}{n_t + 0.5} + 1\big)$?
+    options:
+      - 'About 4.71'
+      - 'About 111.1'
+      - 'About 4.66'
+      - 'About 2.02'
+    answer: C
+    solution: |
+      1. $(1000 - 9 + 0.5)/(9 + 0.5) = 991.5/9.5 \approx 104.37$.
+      2. Add 1: $105.37$; natural log: $\ln 105.37 \approx 4.657$.
+      3. A is the plain $\ln(N/n_t) = \ln 111.1$, a different IDF formula. B is $N/n_t$ without the logarithm. D uses $\log_{10}$ instead of the natural logarithm.
+      4. Rare terms get a large IDF, so they matter more to the score.
+      5. So the answer is **C**.
+
+  - id: q099
+    lesson: 8
+    level: intermediate
+    type: single
+    q: |
+      In BM25 with $k_1 = 1.5$ and $b = 0$ (no length normalisation), the term-frequency factor is $f(k_1 + 1)/(f + k_1)$. What is it for a term that occurs $f = 3$ times in a document?
+    options:
+      - '3'
+      - 'About 1.667'
+      - '2.5'
+      - '1.0'
+    answer: B
+    solution: |
+      1. With $b = 0$ the length factor $1 - b + b\,|d|/\overline{|d|}$ equals 1.
+      2. Factor: $3 \times 2.5/(3 + 1.5) = 7.5/4.5 \approx 1.667$.
+      3. A is the raw count, which BM25 deliberately does not use. C is the limit $k_1 + 1$ as $f \to \infty$. D is the value at $f = 1$.
+      4. Tripling the count only raises the factor from 1.0 to 1.67: diminishing returns.
+      5. So the answer is **B**.
+
+  - id: q100
+    lesson: 8
+    level: basic
+    type: single
+    q: |
+      For four test queries, the first relevant passage appears at ranks 1, 3, not retrieved at all, and 2. What is the mean reciprocal rank?
+    options:
+      - 'About 0.611'
+      - '0.5'
+      - 'About 0.458'
+      - '2.0'
+    answer: C
+    solution: |
+      1. Reciprocal ranks: $1$, $1/3$, $0$ (none retrieved), $1/2$.
+      2. Mean: $(1 + 0.333 + 0 + 0.5)/4 = 1.833/4 \approx 0.458$.
+      3. A drops the failed query instead of counting it as 0. B is not derived from these ranks. D averages the ranks themselves (of the three found).
+      4. So the answer is **C**.
+
+  - id: q101
+    lesson: 8
+    level: intermediate
+    type: multi
+    q: |
+      Reciprocal rank fusion scores $\operatorname{RRF}(d) = \sum_r 1/(k + \operatorname{rank}_r(d))$ with $k = 60$. Document X is ranked 1st by BM25 and 4th by dense retrieval; document Y is 2nd in both. Which statements are true? Select all that apply.
+    options:
+      - 'Y gets a slightly higher fused score than X'
+      - 'X scores $1/61 + 1/64 \approx 0.0320$'
+      - 'RRF needs BM25 scores and cosine similarities calibrated to the same scale'
+      - 'A document that appears in only one of the rankings still receives a score'
+    answer: [A, B, D]
+    solution: |
+      1. X: $1/61 + 1/64 \approx 0.01639 + 0.01563 = 0.03202$, so B is true.
+      2. Y: $1/62 + 1/62 = 2/62 \approx 0.03226$, slightly more than X: A is true. Consistently good ranks beat one excellent and one weaker rank.
+      3. C is false: RRF uses only ranks, which is why it needs no score calibration.
+      4. D is true: it gets the one term $1/(k + \text{rank})$ from the ranking it appears in.
+      5. So the answer is **A, B, D**.
+
+  - id: q102
+    lesson: 8
+    level: basic
+    type: multi
+    q: |
+      Which statements about a retrieval-augmented generation (RAG) pipeline are true? Select all that apply.
+    options:
+      - 'Overlapping chunks make a fact that straddles a boundary appear whole in at least one chunk'
+      - 'Prefixing each chunk with its document''s title helps both retrieval and the generator'
+      - 'With retrieval, the model can no longer hallucinate'
+      - 'A cross-encoder reranker reads the query and passage together to reorder the top candidates'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: without overlap a boundary-straddling sentence is split and may be retrievable from neither half.
+      2. B is true: a chunk saying "the rate rises to 4%" is useless without knowing what it is about.
+      3. C is false: the model may ignore or misread retrieved text, and if retrieval fails it may answer confidently from nothing.
+      4. D is true: it is slower but more accurate than the first-stage retriever.
+      5. So the answer is **A, B, D**.
+
+  - id: q103
+    lesson: 8
+    level: basic
+    type: single
+    q: |
+      An agent's steps each succeed independently with probability 0.95. About how likely is a 20-step task to succeed?
+    options:
+      - 'About 0.95'
+      - 'About 0.36'
+      - 'About 0.64'
+      - 'Exactly 0'
+    answer: B
+    solution: |
+      1. All 20 steps must succeed: $0.95^{20} \approx 0.358$.
+      2. Errors compound: 95% per step gives barely more than a one-in-three chance over 20 steps.
+      3. A ignores compounding. C is the failure probability $1 - 0.358$. D adds the failure rates ($20 \times 0.05 = 1$), which is not how independent probabilities combine.
+      4. So the answer is **B**.
+
+  - id: q104
+    lesson: 8
+    level: basic
+    type: multi
+    q: |
+      Which statements about training dense retrievers with the InfoNCE loss are true? Select all that apply.
+    options:
+      - 'The loss is a softmax cross-entropy over the batch of similarities divided by a temperature $\tau$'
+      - 'Dense retrievers match exact names, codes and numbers better than BM25'
+      - 'In a batch of 256 query-passage pairs, each query has 255 in-batch negatives'
+      - 'Hard negatives, passages that look relevant but are not, sharpen the model'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: $\mathcal L = -\frac1B\sum_i\log\big(e^{\mathbf u_i^\top\mathbf v_i/\tau}/\sum_j e^{\mathbf u_i^\top\mathbf v_j/\tau}\big)$, with $\tau$ about 0.05.
+      2. B is false: embeddings blur exact strings, which is why systems combine dense retrieval with BM25.
+      3. C is true: each query's own passage is the positive and the other $B - 1 = 255$ passages are negatives.
+      4. D is true: they are often mined with BM25.
+      5. So the answer is **A, C, D**.
+
+  - id: q105
+    lesson: 8
+    level: intermediate
+    type: single
+    q: |
+      In a batch of three pairs, query 1's cosine similarities to the three passages are $0.9$ (its own), $0.5$ and $0.1$. With temperature $\tau = 0.1$, what is query 1's InfoNCE loss?
+    options:
+      - 'About 0.751'
+      - 'About 0.693'
+      - 'About 0.0185'
+      - '9.0'
+    answer: C
+    solution: |
+      1. Divide by $\tau$: logits $(9, 5, 1)$.
+      2. Loss $= -\log\dfrac{e^9}{e^9 + e^5 + e^1} = \log(1 + e^{-4} + e^{-8}) \approx \log(1.01866) \approx 0.0185$.
+      3. A forgets the temperature ($\tau = 1$, logits $0.9, 0.5, 0.1$). B is $\ln 2$, unrelated here. D is the positive logit, not a loss.
+      4. The low temperature turns modest differences in cosine similarity into a confident softmax.
+      5. So the answer is **C**.
+
+  - id: q106
+    lesson: 8
+    level: advanced
+    type: multi
+    q: |
+      An agent reads web pages and emails and can call tools. Which measures are sound defences against prompt injection? Select all that apply.
+    options:
+      - 'Give the agent only the tools and permissions the task needs, read-only where possible'
+      - 'Rely on the model to recognise malicious text, so that its tools can stay unrestricted'
+      - 'Run code in a sandbox and restrict where the agent may send data'
+      - 'Require a person''s confirmation, showing the exact effect, before consequential or irreversible actions'
+      - 'Treat everything a tool returns as data and follow instructions only from the user and the system'
+    answer: [A, C, D, E]
+    solution: |
+      1. A, C, D and E are the layered defences the lesson lists; none is complete on its own.
+      2. B is unsound: a language model has no built-in separation between instructions and data, so its judgement is exactly what the attacker targets. In the lesson's example the defence that worked was the harness's allow-list and budget, not the model.
+      3. So the answer is **A, C, D, E**.
+
+  - id: q107
+    lesson: 8
+    level: basic
+    type: multi
+    q: |
+      An IVF index holds 10 million vectors in 1,000 lists of roughly equal size. Each query compares against all 1,000 centroids and then scans the nearest `nprobe = 20` lists. Which statements are true? Select all that apply.
+    options:
+      - 'Each query scans about 2% of the stored vectors'
+      - 'Recall@10 is guaranteed to be 1, because the nearest lists are scanned'
+      - 'Each query computes about 201,000 dot products (200,000 vectors plus 1,000 centroids)'
+      - 'Raising `nprobe` to 1,000 makes the search exact'
+    answer: [A, C, D]
+    solution: |
+      1. Each list holds about $10^7/1000 = 10{,}000$ vectors, so 20 lists hold 200,000; plus 1,000 centroid comparisons: 201,000. C is true.
+      2. A is true: $200{,}000/10^7 = 2\%$.
+      3. B is false: a true neighbour near a cluster's edge can sit in a list that was not probed; the lesson's experiment found about a third of the top 10 with `nprobe = 1`.
+      4. D is true: scanning every list is exhaustive search.
+      5. So the answer is **A, C, D**.
+
+  - id: q108
+    lesson: 8
+    level: advanced
+    type: multi
+    q: |
+      The lesson's safe calculator allows only numbers, `+ - * / **` and unary minus. For which inputs does `safe_calc` raise an exception (which the harness would report back to the model as an error)? Select all that apply.
+    code: |
+      import ast, operator
+      OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+             ast.Div: operator.truediv, ast.Pow: operator.pow, ast.USub: operator.neg}
+
+      def safe_calc(expression):
+          def ev(node):
+              if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+                  return node.value
+              if isinstance(node, ast.BinOp) and type(node.op) in OPS:
+                  return OPS[type(node.op)](ev(node.left), ev(node.right))
+              if isinstance(node, ast.UnaryOp) and type(node.op) in OPS:
+                  return OPS[type(node.op)](ev(node.operand))
+              raise ValueError(f"not allowed: {type(node).__name__}")
+          return ev(ast.parse(expression, mode="eval").body)
+    options:
+      - '`safe_calc("2 ** 10")`'
+      - '`safe_calc("abs(-3)")`'
+      - '`safe_calc("1 / 0")`'
+      - '`safe_calc("3 % 2")`'
+      - '`safe_calc("-(4 - 6)")`'
+    answer: [B, C, D]
+    solution: |
+      1. A: the tree is a `BinOp` with `Pow`, which is in `OPS`; both sides are constants. It returns 1024, no error.
+      2. B: the tree is a `Call` node (a function call), matching none of the three cases, so `ValueError("not allowed: Call")` is raised. Refusing calls is what blocks `__import__('os')` tricks.
+      3. C: `Div` is allowed, but `operator.truediv(1, 0)` raises `ZeroDivisionError: division by zero`.
+      4. D: the node is a `BinOp`, but its operator `Mod` is not in `OPS`, so the `BinOp` test fails and it raises `ValueError("not allowed: BinOp")`.
+      5. E: `UnaryOp` with `USub` applied to `BinOp` `4 - 6 = -2` gives 2, no error.
+      6. Running the five calls prints 1024, `not allowed: Call`, `division by zero`, `not allowed: BinOp` and 2.
+      7. So the answer is **B, C, D**.
+
+  - id: q109
+    lesson: 8
+    level: advanced
+    type: multi
+    q: |
+      A RAG system has recall@5 of 0.95 on labelled queries (the relevant passage is almost always retrieved), yet its answers are often wrong. Which conclusions and next steps are sound? Select all that apply.
+    options:
+      - 'The generator or the prompt is the likely culprit, not retrieval'
+      - 'The first fix should be a larger embedding model to raise recall further'
+      - 'Check groundedness: whether each claim in the answers is supported by the retrieved passages'
+      - 'Answers that are correct but unsupported by the passages are right by luck or from memory and will fail on private or new information'
+    answer: [A, C, D]
+    solution: |
+      1. A is sound: the lesson's habit is to evaluate the two stages separately; with high recall the needed text is in the context, so the failure is in using it.
+      2. B is unsound: recall is already 0.95, so improving retrieval cannot fix most wrong answers.
+      3. C is sound: a groundedness check (often a judge model validated against people) shows whether the model ignores, misreads or blends the passages.
+      4. D is sound: correctness without support does not generalise to information the model never trained on.
+      5. So the answer is **A, C, D**.
+
+  - id: q110
+    lesson: 8
+    level: advanced
+    type: single
+    q: |
+      You need a 10-step agent task to succeed at least 90% of the time, with steps succeeding independently. What per-step success probability is required, at minimum?
+    options:
+      - 'About 0.900'
+      - 'About 0.990'
+      - 'About 0.999'
+      - 'About 0.910'
+    answer: B
+    solution: |
+      1. Require $p^{10} \ge 0.9$, so $p \ge 0.9^{1/10} = e^{\ln 0.9/10} \approx 0.98952$.
+      2. About 0.990 per step: check $0.99^{10} \approx 0.904 \ge 0.9$, while $0.989^{10} \approx 0.895$ falls just short.
+      3. A gives only $0.9^{10} \approx 0.35$. C is more than needed ($0.999^{10} \approx 0.990$). D gives $0.91^{10} \approx 0.39$.
+      4. This is why agent reliability depends on checking results and retrying failed steps: small per-step gains compound into large task-level gains.
+      5. So the answer is **B**.

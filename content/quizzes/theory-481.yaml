@@ -1,0 +1,2280 @@
+module: theory-481
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Propositional and first-order logic
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Which formula is **satisfiable but not valid**?
+    options:
+      - '$p \lor \lnot p$'
+      - '$((p \to q) \to p) \to p$'
+      - '$(p \to q) \to (q \to p)$'
+      - '$p \land \lnot p$'
+    answer: C
+    solution: |
+      1. Satisfiable means true under **some** valuation; valid means true under **every** valuation. We need a formula that is true in at least one row of its truth table and false in at least one.
+      2. C: with $p = 1, q = 1$ both implications are true, so the formula is true (satisfiable). With $p = 0, q = 1$, the premise $p \to q$ is true but $q \to p$ is false, so the whole implication is false (not valid). The lesson's `satisfiable` and `valid` functions return `True` and `False` for it.
+      3. A is the law of excluded middle: true in both rows, so it is valid, not merely satisfiable.
+      4. B is Peirce's law, which the lesson's code shows is valid.
+      5. D is false in both rows, so it is unsatisfiable.
+      6. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which formulas are **valid** (tautologies)? Select all that apply.
+    options:
+      - '$(p \to q) \lor (q \to p)$'
+      - '$(p \to (q \to r)) \to ((p \to q) \to (p \to r))$'
+      - '$(p \to q) \to (\lnot p \to \lnot q)$'
+      - '$(p \lor q) \to p$'
+      - '$((p \to q) \land (\lnot p \to q)) \to q$'
+    answer: [A, B, E]
+    solution: |
+      1. A formula is valid when no valuation makes it false. For each option, look for a falsifying row; if none exists it is valid.
+      2. A: to falsify $p \to q$ you need $p = 1, q = 0$, and then $q \to p$ is true. So at least one disjunct is always true: valid.
+      3. B: suppose it were false. Then $p \to (q \to r)$ and $p \to q$ are true and $p \to r$ is false, so $p = 1, r = 0$. Then $p \to q$ forces $q = 1$, and $q \to r$ (from the first premise with $p = 1$) forces $r = 1$, a contradiction. Valid.
+      4. C is wrong: $p = 0, q = 1$ makes $p \to q$ true and $\lnot p \to \lnot q$ (that is $1 \to 0$) false. This is the fallacy of denying the antecedent.
+      5. D is wrong: $p = 0, q = 1$ makes $p \lor q$ true and $p$ false.
+      6. E: if $q = 0$, then $p \to q$ forces $p = 0$ and $\lnot p \to q$ forces $p = 1$, so the premise cannot be true; whenever the premise holds, $q = 1$. Valid (it is proof by cases on $p$).
+      7. Running the lesson's `valid` on each formula gives `True`, `True`, `False`, `False`, `True`.
+      8. So the answer is **A, B and E**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      On the knights-and-knaves island (knights always tell the truth, knaves always lie), $A$ says: "At least one of us two is a knave." $B$ says nothing. Encoding it as in the lesson, with $a$ meaning "$A$ is a knight", what are $A$ and $B$?
+    options:
+      - '$A$ is a knave and $B$ is a knight'
+      - 'Both are knights'
+      - '$A$ is a knight and $B$ is a knave'
+      - 'There is no consistent assignment'
+    answer: C
+    solution: |
+      1. A statement $S$ made by $A$ contributes $a \leftrightarrow S$. Here $S = \lnot a \lor \lnot b$, so the formula is $a \leftrightarrow (\lnot a \lor \lnot b)$.
+      2. Try $a = 0$: the right side $\lnot a \lor \lnot b$ is true (because $\lnot a$ is), but the left side is false, so the biconditional fails. A knave cannot say this, because it would be true.
+      3. So $a = 1$, and the right side must be true: $\lnot a$ is false, so $\lnot b$ must be true, giving $b = 0$.
+      4. Listing the models with the lesson's `models` function gives exactly one: `{'a': True, 'b': False}`.
+      5. A is wrong: a knave $A$ would be saying something true. B is wrong: if both were knights, $A$'s statement would be false. D is wrong: the formula has a model, found above.
+      6. So the answer is **C**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which entailments hold? Select all that apply.
+    options:
+      - '$\{p \to q,\ \lnot q\} \models \lnot p$'
+      - '$\{p \to q,\ q\} \models p$'
+      - '$\{p \lor q,\ \lnot p\} \models q$'
+      - '$\{p \to q\} \models q \to p$'
+      - '$\{p \to q,\ q \to r\} \models \lnot r \to \lnot p$'
+    answer: [A, C, E]
+    solution: |
+      1. $\Gamma \models \varphi$ holds when every valuation satisfying all of $\Gamma$ also satisfies $\varphi$; equivalently, $\Gamma \cup \{\lnot\varphi\}$ is unsatisfiable. A single valuation that satisfies $\Gamma$ and falsifies $\varphi$ refutes it.
+      2. A (modus tollens): if $\lnot q$ holds, $q = 0$, and $p \to q$ then forces $p = 0$. Holds.
+      3. B is wrong (affirming the consequent): $p = 0, q = 1$ satisfies both premises and falsifies $p$. The lesson's code prints `False` for exactly this case.
+      4. C (disjunctive syllogism): $\lnot p$ gives $p = 0$, so $p \lor q$ forces $q = 1$. Holds.
+      5. D is wrong: $p = 0, q = 1$ makes $p \to q$ true and $q \to p$ false. An implication does not entail its converse.
+      6. E: the premises give $p \to r$ by chaining, and $\lnot r \to \lnot p$ is its contrapositive, which is equivalent. Holds.
+      7. The lesson's `entails` returns `True`, `False`, `True`, `False`, `True` for A to E.
+      8. So the answer is **A, C and E**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In the Tseitin transformation, which clauses define the fresh variable $t$ by $t \leftrightarrow (a \lor b)$?
+    options:
+      - '$(\lnot t \lor a \lor b)$, $(t \lor \lnot a)$, $(t \lor \lnot b)$'
+      - '$(\lnot t \lor a)$, $(\lnot t \lor b)$, $(t \lor \lnot a \lor \lnot b)$'
+      - '$(t \lor a \lor b)$, $(\lnot t \lor \lnot a)$, $(\lnot t \lor \lnot b)$'
+      - '$(\lnot t \lor a \lor b)$ alone'
+    answer: A
+    solution: |
+      1. Split the biconditional into two implications. $t \to (a \lor b)$ is the clause $(\lnot t \lor a \lor b)$.
+      2. $(a \lor b) \to t$ is equivalent to $(a \to t) \land (b \to t)$, which gives the clauses $(t \lor \lnot a)$ and $(t \lor \lnot b)$.
+      3. These are exactly the clauses the lesson's `tseitin` emits for `"or"`: `[-t, a, b], [t, -a], [t, -b]`.
+      4. B is wrong: those are the defining clauses for $t \leftrightarrow (a \land b)$.
+      5. C is wrong: those clauses say $t \leftrightarrow \lnot(a \lor b)$ (a NOR gate): for example $(\lnot t \lor \lnot a)$ forbids $t$ and $a$ both being true.
+      6. D is wrong: one direction alone does not pin $t$ down; a model could set $t = 0$ while $a \lor b$ is true, and the proof that models of $T(\varphi)$ give models of $\varphi$ would break.
+      7. So the answer is **A**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Let $T(\varphi)$ be the Tseitin CNF of a propositional formula $\varphi$. Which statements are true? Select all that apply.
+    options:
+      - '$T(\varphi)$ has $O(|\varphi|)$ clauses.'
+      - '$T(\varphi)$ is equivalent to $\varphi$.'
+      - '$T(\varphi)$ is satisfiable if and only if $\varphi$ is.'
+      - 'Every model of $T(\varphi)$, restricted to the original variables, is a model of $\varphi$.'
+      - 'To prove $\varphi$ valid, check that $\lnot T(\varphi)$ is unsatisfiable.'
+    answer: [A, C, D]
+    solution: |
+      1. A: each subformula adds one fresh variable with at most four clauses of at most three literals, plus one unit clause for the root. Linear size. True.
+      2. B is false: $T(\varphi)$ mentions extra variables, and a valuation of the original variables that satisfies $\varphi$ need not satisfy $T(\varphi)$ unless the fresh variables are set correctly. It is only **equisatisfiable**.
+      3. C: this is the main theorem of the section. True.
+      4. D: the "moreover" part of the theorem: in any model $w$ of $T(\varphi)$ the defining clauses force $w(t_\psi) = w(\psi)$, so $w(\varphi) = w(t_\varphi) = 1$. True.
+      5. E is false, and it is one of the lesson's listed mistakes: negating $T(\varphi)$ is not the same as encoding $\lnot\varphi$. To prove $\varphi$ valid, Tseitin-encode $\lnot\varphi$ and check that **that** CNF is unsatisfiable.
+      6. So the answer is **A, C and D**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      What is the resolvent of the clauses $(p \lor \lnot q \lor r)$ and $(q \lor \lnot s)$?
+    options:
+      - '$(p \lor \lnot q \lor r \lor q \lor \lnot s)$'
+      - '$(p \lor r)$'
+      - 'There is none, because $\lnot s$ has no complementary partner'
+      - '$(p \lor r \lor \lnot s)$'
+    answer: D
+    solution: |
+      1. The resolution rule takes $C \lor \ell$ and $D \lor \lnot\ell$ and produces $C \lor D$. The clashing pair here is $\lnot q$ (first clause) and $q$ (second clause).
+      2. Remove them: $C = p \lor r$ and $D = \lnot s$, so the resolvent is $(p \lor r \lor \lnot s)$.
+      3. A just joins the clauses without removing the clashing pair; it is a tautology because it contains both $q$ and $\lnot q$.
+      4. B wrongly drops $\lnot s$, which belongs to the rest of the second clause and must be kept.
+      5. C misreads the rule: only **one** complementary pair is needed; the other literals need no partner.
+      6. So the answer is **D**.
+
+  - id: q008
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      You want to prove that two circuits $C_1$ and $C_2$ compute the same Boolean function on every input. Which question do you hand to a SAT solver (after Tseitin encoding)?
+    options:
+      - 'Is $C_1 \land C_2$ satisfiable?'
+      - 'Is $\lnot(C_1 \leftrightarrow C_2)$ satisfiable? If so, the circuits are equivalent.'
+      - 'Is $C_1 \leftrightarrow C_2$ satisfiable?'
+      - 'Is the miter $\lnot(C_1 \leftrightarrow C_2)$ unsatisfiable?'
+    answer: D
+    solution: |
+      1. Equivalence means $C_1 \leftrightarrow C_2$ is **valid**. By the lesson's theorem, $\varphi$ is valid iff $\lnot\varphi$ is unsatisfiable.
+      2. So you ask whether the miter $\lnot(C_1 \leftrightarrow C_2)$ is unsatisfiable. Any model of the miter is a concrete input on which the circuits disagree.
+      3. A only asks whether some input makes both outputs 1; that says nothing about the other inputs.
+      4. C only asks whether **some** input makes them agree, which is nearly always true even for different circuits.
+      5. B has the logic backwards: a model of the miter is a distinguishing input, so satisfiable means **not** equivalent.
+      6. So the answer is **D**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Which variables occur **free** in $\big(\forall x\, (P(x, y) \to \exists y\, Q(x, y))\big) \land R(x)$?
+    options:
+      - 'Only $y$'
+      - 'Only $x$'
+      - 'Both $x$ and $y$'
+      - 'None: it is a sentence'
+    answer: C
+    solution: |
+      1. An occurrence is bound if it lies inside a quantifier on that variable, and free otherwise. Check each occurrence.
+      2. In $P(x, y)$: $x$ is under $\forall x$ (bound), but $y$ is not under any $\exists y$ or $\forall y$, because the $\exists y$ only covers $Q(x, y)$. So this $y$ is **free**.
+      3. In $Q(x, y)$: $x$ is bound by $\forall x$ and $y$ by $\exists y$.
+      4. In $R(x)$: the scope of $\forall x$ ended at the closing bracket before $\land$, so this $x$ is **free**.
+      5. A misses the free $x$ in $R(x)$; B misses the free $y$ in $P(x, y)$; D is wrong because a sentence has no free occurrences and this formula has two.
+      6. So the answer is **C**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Take the structure with domain $\{0, 1, 2\}$ and $E = \{(0, 1), (1, 1), (2, 1)\}$ (every node points to 1). Which sentences does the lesson's `holds` evaluator report as true? Select all that apply.
+    options:
+      - '$\forall x\, E(x, x)$'
+      - '$\exists y\, \forall x\, E(x, y)$'
+      - '$\forall x\, \forall y\, (E(x, y) \to E(y, x))$'
+      - '$\forall x\, \exists y\, E(x, y)$'
+      - '$\exists x\, \forall y\, \lnot E(y, x)$'
+    answer: [B, D, E]
+    solution: |
+      1. `holds` loops over the domain for each quantifier, so we can check each sentence by hand over $\{0, 1, 2\}$.
+      2. A: $E(0, 0)$ is not in $E$, so "every node has a self-loop" is false.
+      3. B: choose $y = 1$; then $E(0, 1), E(1, 1), E(2, 1)$ all hold. True: one node everybody points to.
+      4. C: $E(0, 1)$ holds but $E(1, 0)$ does not, so the relation is not symmetric. False.
+      5. D: every $x$ has the successor $y = 1$. True. (B implies D, but not the other way round.)
+      6. E: choose $x = 0$: no pair $(y, 0)$ is in $E$, so nobody points to 0. True.
+      7. Running `holds` on the five sentences gives `False, True, False, True, True`.
+      8. So the answer is **B, D and E**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Skolemise the prenex sentence $\forall x\, \exists y\, \forall z\, \exists w\, P(x, y, z, w)$, using fresh function symbols $f$ and $g$.
+    options:
+      - '$\forall x\, \forall z\, P(x, c, z, d)$ with fresh constants $c, d$'
+      - '$\forall x\, \forall z\, P(x, f(x), z, g(z))$'
+      - '$\forall x\, \forall z\, P(x, f(x), z, g(x, z))$'
+      - '$\forall x\, \forall z\, P(x, f(x, z), z, g(x, z))$'
+    answer: C
+    solution: |
+      1. Each $\exists$ variable is replaced by a fresh function of the universally quantified variables **to its left**.
+      2. $y$ has only $x$ to its left: $y \mapsto f(x)$.
+      3. $w$ has $x$ and $z$ to its left: $w \mapsto g(x, z)$.
+      4. Keep the $\forall$s: $\forall x\, \forall z\, P(x, f(x), z, g(x, z))$.
+      5. A turns both witnesses into constants, which is only right when no $\forall$ comes before them; it would claim one $y$ works for every $x$.
+      6. B forgets that $w$ may depend on $x$ as well as $z$.
+      7. D lets $y$ depend on $z$, which is quantified to its **right**; that changes the meaning (a quantifier swap, one of the lesson's listed mistakes).
+      8. So the answer is **C**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What is the most general unifier of $P(f(x), y)$ and $P(z, g(z))$, written with all substitutions fully applied?
+    options:
+      - '$\{z \mapsto f(x)\}$'
+      - 'They do not unify, because of the occurs check'
+      - '$\{f(x) \mapsto z,\ y \mapsto g(z)\}$'
+      - '$\{z \mapsto f(x),\ y \mapsto g(f(x))\}$'
+    answer: D
+    solution: |
+      1. Unify argument by argument. First arguments: $f(x)$ against the variable $z$ gives $z \mapsto f(x)$.
+      2. Second arguments: $y$ against $g(z)$, which is now $g(f(x))$, gives $y \mapsto g(f(x))$.
+      3. Check: both atoms become $P(f(x), g(f(x)))$. The lesson's `unify` returns `{'z': ('f', 'x'), 'y': ('g', 'z')}`, which after `apply` gives the same instance.
+      4. A leaves the second arguments different ($y$ versus $g(f(x))$).
+      5. C is not a substitution at all: a substitution maps **variables** to terms, not the term $f(x)$.
+      6. B is wrong: the occurs check fails only when a variable must equal a term containing itself, such as $x$ and $f(x)$; nothing like that arises here.
+      7. So the answer is **D**.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What does unification give for $P(x, x)$ and $P(f(y), y)$?
+    options:
+      - '$\{x \mapsto f(y)\}$'
+      - '$\{x \mapsto f(y),\ y \mapsto f(y)\}$'
+      - '$\{y \mapsto x,\ x \mapsto f(x)\}$'
+      - 'No unifier: the occurs check fails'
+    answer: D
+    solution: |
+      1. First arguments: $x$ against $f(y)$ gives $x \mapsto f(y)$.
+      2. Second arguments: $x$ against $y$. Under the substitution, $x$ is $f(y)$, so we must unify $f(y)$ with $y$.
+      3. That needs $y \mapsto f(y)$, but $y$ occurs inside $f(y)$: the occurs check fails, since no finite term equals its own image under $f$.
+      4. The lesson's `unify(("P", "x", "x"), ("P", ("f", "y"), "y"), {})` returns `None`.
+      5. A leaves the second arguments as $f(y)$ and $y$, which differ. B and C contain bindings like $y \mapsto f(y)$ or $x \mapsto f(x)$ that build infinite terms; accepting them is exactly the unsoundness the occurs check prevents.
+      6. So the answer is **D**.
+
+  - id: q014
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which formulas are equivalent to $\lnot(p \to (q \land r))$? Select all that apply.
+    options:
+      - '$p \land (\lnot q \lor \lnot r)$'
+      - '$p \land \lnot q \land \lnot r$'
+      - '$(p \land \lnot q) \lor (p \land \lnot r)$'
+      - '$\lnot p \lor \lnot q \lor \lnot r$'
+      - '$\lnot\lnot p \land \lnot(q \land r)$'
+    answer: [A, C, E]
+    solution: |
+      1. Compute the NNF step by step. Eliminate the implication: $\lnot(\lnot p \lor (q \land r))$.
+      2. De Morgan on the outer $\lor$: $\lnot\lnot p \land \lnot(q \land r)$. This is option E, so E is equivalent.
+      3. Cancel the double negation and apply De Morgan again: $p \land (\lnot q \lor \lnot r)$. This is option A.
+      4. Distribute $\land$ over $\lor$: $(p \land \lnot q) \lor (p \land \lnot r)$. This is option C.
+      5. B is too strong: with $p = 1, q = 1, r = 0$ the original is true (the premise holds, $q \land r$ fails) but B is false.
+      6. D is the negation of $p \land q \land r$, not of the implication: with $p = 0$ it is true while the original is false (an implication with a false premise is true).
+      7. Checking $\mathit{target} \leftrightarrow \mathit{option}$ with the lesson's `valid` gives `True, False, True, False, True`.
+      8. So the answer is **A, C and E**.
+
+  - id: q015
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `tseitin` and `brute_sat`, what does this print?
+    code: |
+      f = ("and", "x1", "y1")
+      for i in range(2, 5):
+          f = ("or", f, ("and", f"x{i}", f"y{i}"))
+      cnf, names = tseitin(f)
+      print("Tseitin:", len(cnf), "clauses over", len(names),
+            "variables; satisfiable:", brute_sat(cnf, len(names)))
+    lang: python
+    options:
+      - "`Tseitin: 22 clauses over 15 variables; satisfiable: True`"
+      - "`Tseitin: 16 clauses over 8 variables; satisfiable: True`"
+      - "`Tseitin: 21 clauses over 15 variables; satisfiable: True`"
+      - "`Tseitin: 29 clauses over 15 variables; satisfiable: True`"
+    answer: A
+    solution: |
+      1. The loop builds $(((x_1 \land y_1) \lor (x_2 \land y_2)) \lor (x_3 \land y_3)) \lor (x_4 \land y_4)$: 4 `and` nodes and 3 `or` nodes, 7 connectives in all.
+      2. Variables: 8 original ($x_1..x_4$, $y_1..y_4$) plus one auxiliary per connective, $8 + 7 = 15$. `names` holds both kinds, so `len(names)` is 15.
+      3. Clauses: each `and` and each `or` contributes 3 defining clauses, $7 \times 3 = 21$, plus the unit clause for the root: 22.
+      4. The formula is satisfiable (set $x_1 = y_1 = 1$), so `brute_sat` prints `True`. Running the code prints exactly line A.
+      5. B is the size of naive distribution ($2^4 = 16$ clauses over the 8 original variables), which Tseitin avoids.
+      6. C forgets the root unit clause. D counts 4 clauses per connective, which is only right for `iff`.
+      7. So the answer is **A**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about first-order logic are true? Select all that apply.
+    options:
+      - 'Whether a sentence has a **finite** model is decidable.'
+      - 'Whether a given sentence is true in a given finite structure is decidable.'
+      - 'Validity of first-order sentences is semi-decidable.'
+      - 'Validity over **finite** structures (true in every finite structure) is semi-decidable.'
+      - 'Whether a sentence has a finite model is semi-decidable.'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: Trakhtenbrot's theorem says finite satisfiability is **not** decidable.
+      2. B is true: an evaluator like the lesson's `holds` loops over the finite domain for each quantifier, so it always terminates ($O(|M|^k)$ for $k$ nested quantifiers).
+      3. C is true: Gödel's completeness theorem gives a sound and complete proof system, so enumerating all proofs halts on every valid sentence.
+      4. D is false: Trakhtenbrot's theorem also says validity over finite structures is not even semi-decidable. This is why completeness fails when you restrict to finite structures.
+      5. E is true: enumerate finite structures by size and check each with B's procedure; if a finite model exists, the search finds it.
+      6. So the answer is **B, C and E**.
+
+  - id: q017
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      What is the **smallest** number of resolution steps in a refutation of $\{p \lor q,\ p \lor \lnot q,\ \lnot p \lor q,\ \lnot p \lor \lnot q\}$?
+    options:
+      - '3'
+      - '2'
+      - '4'
+      - '6'
+    answer: A
+    solution: |
+      1. The empty clause can only be the resolvent of two complementary **unit** clauses $(\ell)$ and $(\lnot\ell)$.
+      2. The given set contains no unit clauses, so both units must themselves be derived, each by at least one resolution step. With the final step that gives at least 3.
+      3. Three steps suffice: resolve $p \lor q$ with $p \lor \lnot q$ on $q$ to get $(p)$; resolve $\lnot p \lor q$ with $\lnot p \lor \lnot q$ to get $(\lnot p)$; resolve $(p)$ with $(\lnot p)$ to get $\square$.
+      4. B is impossible by step 2. C and D are valid refutation lengths but not the smallest; for example, saturation without a goal (like the lesson's `refute`) may produce extra resolvents before it stops.
+      5. So the answer is **A**.
+
+  - id: q018
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about Gödel's theorems and proof systems are correct? Select all that apply.
+    options:
+      - 'The completeness theorem: every first-order sentence true in **all** structures is provable.'
+      - 'The incompleteness theorem: no effective set of axioms for arithmetic proves every sentence true in the natural numbers.'
+      - 'The completeness theorem shows that first-order validity is decidable.'
+      - 'The incompleteness theorem shows that first-order logic has no complete proof system.'
+      - 'A sound and complete proof system can exist for a logic whose validity problem is undecidable.'
+    answer: [A, B, E]
+    solution: |
+      1. A is the statement of the completeness theorem (1929). Correct.
+      2. B is the incompleteness theorem (1931), about axioms for **the** natural numbers. Correct.
+      3. C is wrong: completeness gives semi-decidability (enumerate proofs); a non-valid sentence may make that search run for ever. Church and Turing proved validity undecidable.
+      4. D confuses the two theorems, the lesson's listed mistake: first-order **logic** is complete; it is **arithmetic** that is incomplete.
+      5. E is correct: first-order logic itself is the example. Proofs are finite and checkable, so validity is semi-decidable, which is compatible with being undecidable.
+      6. So the answer is **A, B and E**.
+
+  - id: q019
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A student resolves $(p \lor q)$ with $(\lnot p \lor \lnot q)$ by cancelling **both** complementary pairs at once, gets the empty clause, and concludes the two clauses are jointly unsatisfiable. What is the correct diagnosis?
+    options:
+      - 'The student is right: the two clauses contradict each other.'
+      - 'Resolution only applies when one of the clauses is a unit clause.'
+      - 'The rule removes exactly one complementary pair; the two legal resolvents are the tautologies $q \lor \lnot q$ and $p \lor \lnot p$, and the clauses are satisfiable (for example $p = 1, q = 0$).'
+      - 'The empty clause would show the set is valid, not unsatisfiable.'
+    answer: C
+    solution: |
+      1. The rule is $\dfrac{C \lor \ell \quad D \lor \lnot\ell}{C \lor D}$ for **one** literal $\ell$.
+      2. On $\ell = p$: $C = q$, $D = \lnot q$, giving $q \lor \lnot q$. On $\ell = q$: giving $p \lor \lnot p$. Both are tautologies (the lesson's code skips them as useless).
+      3. Cancelling two pairs at once is unsound: $p = 1, q = 0$ satisfies $p \lor q$ (via $p$) and $\lnot p \lor \lnot q$ (via $\lnot q$). So the set has a model and no refutation can exist.
+      4. A is wrong by the model in step 3. B invents a restriction: resolution works on clauses of any length. D is wrong: deriving $\square$ shows unsatisfiability.
+      5. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: SAT solving
+  # ------------------------------------------------------------------
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Starting from the empty assignment, run unit propagation to a fixpoint on the clauses $(\lnot x_1)$, $(x_1 \lor x_2)$, $(\lnot x_2 \lor x_3)$, $(\lnot x_3 \lor \lnot x_4 \lor x_5)$, $(x_4)$. What is the result?
+    options:
+      - '$x_1 = 0, x_2 = 1, x_3 = 1, x_4 = 1$, with $x_5$ unassigned'
+      - 'A conflict'
+      - '$x_1 = 0$ only'
+      - '$x_1 = 0, x_2 = 1, x_3 = 1, x_4 = 1, x_5 = 1$'
+    answer: D
+    solution: |
+      1. $(\lnot x_1)$ and $(x_4)$ are unit clauses: $x_1 = 0$, $x_4 = 1$.
+      2. $(x_1 \lor x_2)$ now has only $x_2$ left: $x_2 = 1$.
+      3. $(\lnot x_2 \lor x_3)$ now has only $x_3$ left: $x_3 = 1$.
+      4. $(\lnot x_3 \lor \lnot x_4 \lor x_5)$: both $\lnot x_3$ and $\lnot x_4$ are false, so $x_5 = 1$.
+      5. Every clause is satisfied, so there is no conflict. The lesson's `unit_propagate` returns `{1: False, 2: True, 3: True, 4: True, 5: True}`.
+      6. A stops before the last clause becomes unit; propagation repeats until nothing changes. B is wrong: no clause ever has all literals false. C stops after the first unit.
+      7. So the answer is **D**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A conflict at decision level 6 yields the first-UIP clause $(\lnot x_3 \lor x_7 \lor \lnot x_9)$, where $x_3$ was assigned at level 6, $x_7$ at level 2 and $x_9$ at level 4. To which level does CDCL backjump?
+    options:
+      - 'Level 5'
+      - 'Level 4'
+      - 'Level 2'
+      - 'Level 0'
+    answer: B
+    solution: |
+      1. CDCL jumps to the **second-highest** decision level among the literals of the learnt clause. The highest is 6 (the UIP literal); the others are at 2 and 4, so the target is 4.
+      2. At level 4, $x_7$ is still false (assigned at level 2) and $\lnot x_9$ is still false (assigned at level 4), while $x_3$ is unassigned. The clause is unit and forces $\lnot x_3$: it is **asserting**.
+      3. A is chronological backtracking (one level), a listed mistake: it keeps irrelevant decisions.
+      4. C jumps too far: at level 2 the literal $\lnot x_9$ would also be unassigned, so the clause would not be unit and nothing would be forced.
+      5. D is only right when the learnt clause has a single literal.
+      6. So the answer is **B**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about the **two watched literals** scheme are true? Select all that apply.
+    options:
+      - 'After every assignment the solver rescans every clause.'
+      - 'When literal $\ell$ becomes false, only the clauses watching $\ell$ are visited.'
+      - 'Backtracking requires no updates to the watch lists.'
+      - 'On a backjump, each clause resets its watches to its first two literals.'
+      - 'If a clause watching a newly false literal has no other non-false literal to watch, it is unit or conflicting.'
+    answer: [B, C, E]
+    solution: |
+      1. A is false: avoiding that rescanning is the whole purpose of the scheme. A clause can only become unit or conflicting when one of its watched literals becomes false.
+      2. B is true: the solver keeps, for each literal, the list of clauses watching it.
+      3. C is true: unassigning variables can only make watched literals non-false again, so the invariant still holds after a backjump.
+      4. D is false: that is unnecessary work, and the lesson lists "updating watches on backtrack" as a mistake.
+      5. E is true: with no replacement, the clause's other watch is its only possibly true literal: if it is unassigned the clause is unit (and forces it); if it is false the clause is conflicting.
+      6. So the answer is **B, C and E**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      How many clauses does the pairwise **exactly-one** encoding (one "at least one" clause plus the pairwise "at most one" clauses) produce for 10 literals?
+    options:
+      - '10'
+      - '45'
+      - '46'
+      - '55'
+    answer: C
+    solution: |
+      1. "At least one" is a single clause $(x_1 \lor \cdots \lor x_{10})$.
+      2. "At most one" pairwise needs $(\lnot x_i \lor \lnot x_j)$ for every $i < j$: $\binom{10}{2} = 45$ clauses.
+      3. Total $1 + 45 = 46$. The lesson's `exactly_one_pairwise(list(range(1, 11)))` returns a list of length 46.
+      4. A counts only the literals. B forgets the "at least one" clause. D is $\binom{11}{2}$, or 45 plus one clause per literal; neither matches the encoding.
+      5. So the answer is **C**.
+
+  - id: q024
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Using the sequential (ladder) **at-most-one** encoding from the lesson's exercise on 10 literals, how many clauses and auxiliary variables are produced?
+    options:
+      - '26 clauses and 9 auxiliary variables'
+      - '45 clauses and no auxiliary variables'
+      - '30 clauses and 10 auxiliary variables'
+      - '27 clauses and 9 auxiliary variables'
+    answer: A
+    solution: |
+      1. The ladder uses $s_1, \dots, s_{n-1}$: for $n = 10$ that is 9 auxiliary variables.
+      2. Clauses: $(\lnot x_1 \lor s_1)$ for the first literal; three clauses $(\lnot x_i \lor s_i)$, $(\lnot s_{i-1} \lor s_i)$, $(\lnot s_{i-1} \lor \lnot x_i)$ for each middle literal $i = 2..9$ (8 literals, 24 clauses); and $(\lnot s_9 \lor \lnot x_{10})$ for the last. Total $1 + 24 + 1 = 26 = 3n - 4$.
+      3. Running `at_most_one_ladder(list(range(1, 11)), 11)` returns 26 clauses and next variable 20, so 9 fresh variables.
+      4. B is the pairwise encoding. C and D miscount the ladder: there are $n - 1$ ladder variables, and the first and last literals need one clause each, not three.
+      5. So the answer is **A**.
+
+  - id: q025
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which of these are techniques that make modern CDCL solvers fast, as described in the lesson? Select all that apply.
+    options:
+      - 'Activity-based decisions (VSIDS): bump variables seen in conflict analysis and decay all scores'
+      - 'Backtracking exactly one level after each conflict'
+      - 'Phase saving: reuse each variable''s last value when deciding it again'
+      - 'Restarts that discard all learnt clauses'
+      - 'Deleting learnt clauses with high literal block distance'
+    answer: [A, C, E]
+    solution: |
+      1. A is VSIDS: the solver focuses on the variables involved in recent conflicts. Correct.
+      2. B is chronological backtracking, which is what CDCL improves on; CDCL backjumps to the second-highest level of the learnt clause.
+      3. C is phase saving, so backjumps and restarts do not throw away good partial solutions. Correct.
+      4. D is wrong: restarts keep learnt clauses and activities; only the trail is reset to level 0.
+      5. E is the Glucose clause-deletion policy: clauses whose literals span many decision levels are less useful. Correct.
+      6. So the answer is **A, C and E**.
+
+  - id: q026
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      In a DRUP proof, how is each clause $C$ checked against the current clause set $F$?
+    options:
+      - 'By checking that $C$ is a resolvent of two clauses already in $F$'
+      - 'By finding a model of $F$ that satisfies $C$'
+      - 'By assuming every literal of $C$ false and running unit propagation on $F$: the check passes if propagation reaches a conflict'
+      - 'By assuming every literal of $C$ true and checking that unit propagation reaches no conflict'
+    answer: C
+    solution: |
+      1. This is **reverse unit propagation** (RUP). Asserting $\lnot\ell$ for every $\ell \in C$ and reaching a conflict shows $F \cup \{\lnot\ell : \ell \in C\}$ is unsatisfiable, so $F \models C$ by lesson 1's theorem.
+      2. Learnt clauses always pass this test, because the conflict analysis that produced them is such a propagation run.
+      3. A is too strict: a learnt clause usually needs a chain of several resolutions, not one.
+      4. B would only show $C$ is consistent with $F$, not implied by it.
+      5. D tests the wrong thing: making $C$ true and finding no conflict says nothing about whether $C$ is implied.
+      6. So the answer is **C**.
+
+  - id: q027
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which properties does a clause learnt by first-UIP conflict analysis at decision level $d$ always have? Select all that apply.
+    options:
+      - 'It is derivable from the current clause set by resolution.'
+      - 'It contains exactly one literal assigned at level $d$.'
+      - 'After backjumping to the second-highest level among its literals, it is unit (asserting).'
+      - 'It consists of the negations of all current decision literals.'
+      - 'It is already in the clause database.'
+    answer: [A, B, C]
+    solution: |
+      1. A: each step resolves the current clause with a reason clause from the database, so the result is a resolution consequence (part 1 of the lesson's theorem).
+      2. B: the procedure stops exactly when one level-$d$ literal remains; its variable is the first UIP.
+      3. C: all other literals are false at levels at most the second-highest level $d'$, so after undoing the levels above $d'$ the clause has one unassigned literal (part 2).
+      4. D describes the decision cut, which is valid but much weaker; the first-UIP clause usually differs (the lesson's example learns $(\lnot x_1 \lor x_5)$, not $(\lnot x_1 \lor x_6)$).
+      5. E is the opposite of part 3 of the theorem: the learnt clause is always **new**, which is what makes CDCL terminate.
+      6. So the answer is **A, B and C**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Clauses: $c_1 = (\lnot x_1 \lor x_2)$, $c_2 = (\lnot x_2 \lor x_3)$, $c_3 = (\lnot x_2 \lor \lnot x_5 \lor x_4)$, $c_4 = (\lnot x_3 \lor \lnot x_4)$. The solver decides $x_5$ at level 1 and $x_1$ at level 2; propagation gives $x_2$ (by $c_1$), $x_3$ (by $c_2$), $x_4$ (by $c_3$), and $c_4$ becomes false. Which clause does first-UIP analysis learn, and where does the solver backjump?
+    options:
+      - '$(\lnot x_2 \lor \lnot x_3 \lor \lnot x_5)$, level 1'
+      - '$(\lnot x_1 \lor \lnot x_5)$, level 1'
+      - '$(\lnot x_2 \lor \lnot x_5)$, level 0'
+      - '$(\lnot x_2 \lor \lnot x_5)$, level 1'
+    answer: D
+    solution: |
+      1. Start from the conflict clause $c_4 = (\lnot x_3 \lor \lnot x_4)$: two literals from level 2.
+      2. Walk the trail backwards. The latest assigned is $x_4$, with reason $c_3$. Resolve on $x_4$: $(\lnot x_3 \lor \lnot x_2 \lor \lnot x_5)$. Level-2 literals: $\lnot x_3, \lnot x_2$ (two).
+      3. Next is $x_3$, reason $c_2$. Resolve on $x_3$: $(\lnot x_2 \lor \lnot x_5)$. Now only $\lnot x_2$ is from level 2, so $x_2$ is the first UIP (it is not the decision $x_1$).
+      4. The other literal $\lnot x_5$ is from level 1, so backjump to level 1, where the clause is unit and forces $\lnot x_2$ (and then $c_1$ forces $\lnot x_1$).
+      5. The lesson's `first_uip` on this trail returns `([-2, -5], 1)`.
+      6. A stopped one step too early: it still has two level-2 literals. B is the decision cut, valid but weaker than the UIP clause. C has the right clause but jumps to level 0, where $\lnot x_5$ is unassigned and the clause is not unit.
+      7. So the answer is **D**.
+
+  - id: q029
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Let $F = \{(x_1 \lor x_2),\ (\lnot x_1 \lor x_2),\ (\lnot x_2 \lor x_3)\}$. Which clauses pass the **reverse unit propagation** (RUP) check against $F$? Select all that apply.
+    options:
+      - '$(x_2)$'
+      - '$(x_3)$'
+      - '$(x_1)$'
+      - '$(\lnot x_1)$'
+      - 'the empty clause'
+    answer: [A, B]
+    solution: |
+      1. For each clause, assume all its literals false, run unit propagation on $F$, and see whether a conflict appears.
+      2. A: assume $\lnot x_2$. Clause 1 forces $x_1$; then clause 2, $(\lnot x_1 \lor x_2)$, has both literals false: conflict. RUP.
+      3. B: assume $\lnot x_3$. Clause 3 forces $\lnot x_2$; clause 1 forces $x_1$; clause 2 is all false: conflict. RUP.
+      4. C: assume $\lnot x_1$. Clause 1 forces $x_2$, clause 3 forces $x_3$, and everything is satisfied: no conflict. Not RUP (indeed $F$ has the model $x_1 = 0, x_2 = x_3 = 1$, so $(x_1)$ is not even implied).
+      5. D: assume $x_1$. Clause 2 forces $x_2$, clause 3 forces $x_3$: no conflict. Not RUP.
+      6. E: no assumptions and no unit clauses, so nothing propagates: not RUP. ($F$ is satisfiable, so no refutation exists.)
+      7. So the answer is **A and B**.
+
+  - id: q030
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      The lesson's Sudoku encoding uses variables $v(r, c, d)$ and the pairwise `exactly_one` on 9 literals for every cell, and for every digit in every row, column and box. How many clauses does it produce **before** the givens are added?
+    options:
+      - '729'
+      - '11,664'
+      - '11,988'
+      - '26,244'
+    answer: C
+    solution: |
+      1. `exactly_one` on 9 literals gives 1 "at least one" clause plus $\binom{9}{2} = 36$ pairwise clauses: 37 clauses.
+      2. Groups: 81 cells, plus 81 (digit, row) pairs, 81 (digit, column) pairs and 81 (digit, box) pairs, so $4 \times 81 = 324$ groups.
+      3. Total $324 \times 37 = 11{,}988$. Running `sudoku_cnf` on an empty grid confirms 11,988 clauses.
+      4. A is the number of variables, $9^3$. B is $324 \times 36$, forgetting the "at least one" clauses. D is $729 \times 36$, which mixes up variables and groups.
+      5. So the answer is **C**.
+
+  - id: q031
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about random 3-SAT and the lesson's experiment are true? Select all that apply.
+    options:
+      - 'Near about 4.26 clauses per variable, satisfiability flips from likely to unlikely and solver work peaks.'
+      - 'At 3 clauses per variable, almost all formulas are satisfiable and easy.'
+      - 'At 6 clauses per variable, almost all formulas are unsatisfiable, and conflicts come quickly.'
+      - 'Industrial formulas with millions of variables are always harder than random formulas with a few hundred.'
+      - 'The difficulty of random 3-SAT does not depend on the clause-to-variable ratio.'
+    answer: [A, B, C]
+    solution: |
+      1. A is the phase transition the lesson's table shows. True.
+      2. B: with few constraints, a model is found with few conflicts. True.
+      3. C: with many constraints, short contradictions appear early, so refutations are found fast. True.
+      4. D is false: the lesson says the opposite. Industrial formulas have structure (circuits, symmetries, small backdoors), which is why solvers handle millions of their variables but struggle with a few hundred random ones near the threshold.
+      5. E contradicts the table, where median conflicts rise and fall with the ratio.
+      6. So the answer is **A, B and C**.
+
+  - id: q032
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Sinz's sequential counter encodes "at most $k$ of $x_1, \dots, x_n$" with auxiliary variables $s_{i,j}$ for $1 \le i < n$ and $1 \le j \le k$. How many auxiliary variables does the lesson's `at_most_k` use for $n = 10$, $k = 3$?
+    options:
+      - '10'
+      - '30'
+      - '120'
+      - '27'
+    answer: D
+    solution: |
+      1. There is a counter row for each of the first $n - 1$ literals, each with $k$ cells: $(n - 1) k = 9 \times 3 = 27$.
+      2. The solution's `at_most_k` returns `next_var + (n - 1) * k`, so starting at 11 it returns 38: 27 fresh variables.
+      3. The last literal needs no counter row of its own: it is only checked against the overflow cell $s_{n-1,k}$.
+      4. A counts the original literals. B uses $n k$, adding a row for the last literal. C is $\binom{10}{3} = 120$, the number of 3-element subsets, which plays no part in this encoding (the naive encoding with no auxiliary variables forbids every set of 4 literals, using $\binom{10}{4} = 210$ clauses).
+      5. So the answer is **D**.
+
+  - id: q033
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      You enumerate solutions with blocking clauses, projecting onto variables `[1, 2, 3]`. The solver returns a model with $x_1 = 1, x_2 = 0, x_3 = 1, x_4 = 1$. Which blocking clause does the lesson's `all_solutions` add?
+    options:
+      - '`[-1, 2, -3]`'
+      - '`[1, -2, 3]`'
+      - '`[-1, -3]`'
+      - '`[-1, 2, -3, -4]`'
+    answer: A
+    solution: |
+      1. The blocking clause says "some projected variable must differ next time": the disjunction of the **negated** projected literals.
+      2. The projected model is $x_1 = 1, x_2 = 0, x_3 = 1$, so the clause is $(\lnot x_1 \lor x_2 \lor \lnot x_3)$, which the code builds as `[-v if b else v for v, b in zip(project, sol)]` = `[-1, 2, -3]`.
+      3. B is the model itself; it is satisfied by the model, so it blocks nothing.
+      4. C ignores $x_2$; it would also block the different projected solution $x_1 = 1, x_2 = 1, x_3 = 1$.
+      5. D mentions the non-projected $x_4$, so it only blocks this full assignment; the same projection with $x_4 = 0$ would be found again and counted twice.
+      6. So the answer is **A**.
+
+  - id: q034
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Why does every CDCL solver take exponential time on the pigeonhole formulas ($n + 1$ pigeons, $n$ holes)?
+    options:
+      - 'Pigeonhole formulas have exponentially many clauses, so even reading them takes exponential time.'
+      - 'VSIDS picks the wrong variables on them; a better decision heuristic would make them easy.'
+      - 'A CDCL run on unsatisfiable input is a resolution refutation, and Haken proved every resolution refutation of these formulas has exponential size.'
+      - 'They are random 3-SAT formulas exactly at the phase-transition ratio.'
+    answer: C
+    solution: |
+      1. Every learnt clause is a resolution derivation from existing clauses, and the final conflict at level 0 derives the empty clause. So the whole run is a resolution refutation.
+      2. Haken (1985) showed every resolution refutation of the pigeonhole formulas has exponential size. A run cannot be shorter than the proof it constructs, whatever the heuristics.
+      3. A is false: the formula has polynomially many clauses ($n + 1$ "each pigeon somewhere" clauses and $O(n^3)$ "no two in one hole" clauses).
+      4. B is false: the lower bound holds for every possible sequence of decisions, so no heuristic escapes it.
+      5. D is false: they are highly structured, not random, and their clauses are not all of length 3.
+      6. So the answer is **C**.
+
+  - id: q035
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which statements about **restarts** in a CDCL solver are true? Select all that apply.
+    options:
+      - 'A restart backjumps to decision level 0.'
+      - 'A restart discards all learnt clauses, so the search starts afresh.'
+      - 'With phase saving, the solver quickly rebuilds a good partial assignment after a restart.'
+      - 'Restarts make heavy-tailed run times far more predictable.'
+      - 'Each restart counts as a conflict and adds a learnt clause.'
+    answer: [A, C, D]
+    solution: |
+      1. A: the lesson's solver calls `backjump(0)` when the conflict count reaches the restart threshold. True.
+      2. B is false: restarts keep learnt clauses and activities; that is what lets the solver use what it has learnt on a different path. (Deleting learnt clauses carelessly can even break termination.)
+      3. C: phase saving remembers each variable's last value, so the solver tends to re-enter the region it was exploring. True.
+      4. D: this is the lesson's stated reason for restarts. True.
+      5. E is false: a restart is not a conflict; it adds no clause. Learning happens only in conflict analysis.
+      6. So the answer is **A, C and D**.
+
+  - id: q036
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      CDCL terminates partly because each first-UIP learnt clause $C$ (learnt at level $d$, with second-highest level $d'$) is **not already** in the clause set. What is the argument?
+    options:
+      - 'The solver keeps a hash table of clauses and refuses duplicates.'
+      - '$C$ always contains a fresh auxiliary variable.'
+      - 'Resolution always produces longer clauses than its premises, so $C$ cannot equal an existing clause.'
+      - 'If $C$ were in the set, it would have become unit at level $d''$ or earlier, and propagation would have set its level-$d$ literal true before the decision at level $d$; but that literal was false at level $d$.'
+    answer: D
+    solution: |
+      1. Every literal of $C$ was false just before the conflict. All but one were false already at levels $\le d'$; the remaining one became false at level $d$.
+      2. If $C$ had been in the set, then after level $d'$ was complete it would have had one unassigned literal and all others false: unit. Unit propagation would have made that literal **true** before the solver made the decision at level $d$.
+      3. That contradicts the literal being assigned **false** at level $d$. So $C$ is new, and since there are finitely many clauses over $n$ variables, only finitely many conflicts can happen.
+      4. A describes an implementation detail that the proof does not rely on (and a duplicate check would not explain why a new clause is always produced).
+      5. C is false: resolution can shorten clauses, and the lesson's example learns a 2-literal clause from 2- and 3-literal ones.
+      6. B is false: conflict analysis introduces no new variables.
+      7. So the answer is **D**.
+
+  - id: q037
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's `cdcl` (decisions pick the most active free variable, ties going to the lowest number, with default phase `False`), what does this print?
+    code: |
+      model, stats = cdcl([[1, 2], [-1, 2], [1, -2], [-1, -2]], 2)
+      print(model, stats["decisions"], stats["conflicts"])
+    lang: python
+    options:
+      - "`None 2 2`"
+      - "`None 1 1`"
+      - "`None 1 2`"
+      - "`None 0 1`"
+    answer: C
+    solution: |
+      1. No input clause is unit, so all four are added with watches, and the first propagation does nothing.
+      2. Decision (decisions = 1): all activities are 0, so `max` picks variable 1; its saved phase defaults to `False`, so $\lnot x_1$ is assigned at level 1.
+      3. Propagating $\lnot x_1$: clause $(x_1 \lor x_2)$ forces $x_2$; then $(x_1 \lor \lnot x_2)$ has both literals false: conflict (conflicts = 1).
+      4. Analysis: the conflict clause has two level-1 literals; resolving on $x_2$ with its reason $(x_1 \lor x_2)$ leaves $(x_1)$. The learnt clause is the unit $(x_1)$, so the solver backjumps to level 0 and asserts $x_1$.
+      5. Propagating $x_1$ at level 0: $(\lnot x_1 \lor x_2)$ forces $x_2$, and $(\lnot x_1 \lor \lnot x_2)$ is then all false: a second conflict (conflicts = 2), at level 0, so `cdcl` returns `None`.
+      6. Running the code prints `None 1 2`. A counts a second decision that never happens (level 0 assignments are propagations). B misses the level-0 conflict. D forgets the decision.
+      7. So the answer is **C**.
+
+  - id: q038
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      In a CNF encoding of graph $k$-colouring, you add the symmetry-breaking unit clause "vertex 1 gets colour 1". Which statements are true? Select all that apply.
+    options:
+      - 'The new formula is satisfiable if and only if the old one is.'
+      - 'The new formula is equivalent to the old one.'
+      - 'The new formula has fewer models than the old one (when the old one is satisfiable).'
+      - 'On an uncolourable graph, it can save the solver from refuting every permutation of the colours separately.'
+      - 'A model of the new formula may fail to be a proper colouring.'
+    answer: [A, C, D]
+    solution: |
+      1. A: colours are interchangeable. Given any proper colouring, rename the colours so that vertex 1's colour becomes colour 1; it stays proper. So a model exists after the change iff one existed before.
+      2. B is false: colourings where vertex 1 has another colour satisfy the old formula but not the new one.
+      3. C is true for the same reason: the added clause removes those models.
+      4. D: without the clause, a failed attempt is rediscovered under each renaming of the colours; picking one representative cuts that work, which the lesson says can turn hours into seconds.
+      5. E is false: adding a clause only removes models; every remaining model still satisfies all the colouring constraints.
+      6. So the answer is **A, C and D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: SMT solving
+  # ------------------------------------------------------------------
+  - id: q039
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      In the theory EUF, what is the **only** property an uninterpreted function symbol $f$ is guaranteed to have?
+    options:
+      - '$f$ is the identity function.'
+      - '$f$ is injective: different inputs give different outputs.'
+      - 'Functional consistency: equal inputs give equal outputs.'
+      - '$f$ has a fixed point.'
+    answer: C
+    solution: |
+      1. EUF's axioms are those of equality plus **congruence**: $s_1 = t_1 \land \cdots \land s_n = t_n \to f(\vec s) = f(\vec t)$. That is functional consistency.
+      2. This is exactly what lets a verifier treat a complicated function (a hash, a library call) abstractly: equal arguments give equal results, nothing more.
+      3. A, B and D are extra facts that EUF does not know; the lesson warns that even naming a function `square` does not tell the solver $f(2) = 4$. Any of them must be added as an explicit axiom if needed.
+      4. So the answer is **C**.
+
+  - id: q040
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which conjunctions are **unsatisfiable** in EUF? Select all that apply.
+    options:
+      - '$a = b \land f(a) = c \land f(b) = d \land c \ne d$'
+      - '$f(a) = b \land f(b) = a \land a \ne b$'
+      - '$f(f(a)) = a \land f(a) \ne a$'
+      - '$a = b \land g(a, b) \ne g(b, a)$'
+      - '$f(a) = a \land f(f(f(a))) \ne a$'
+    answer: [A, D, E]
+    solution: |
+      1. Run congruence closure: merge the equalities, close under "equal arguments give equal results", then look for a violated disequality.
+      2. A: $a = b$ gives $f(a) = f(b)$, so $c = f(a) = f(b) = d$, contradicting $c \ne d$. Unsatisfiable.
+      3. B: a two-element domain where $f$ swaps $a$ and $b$ is a model. Satisfiable.
+      4. C: the same swap model works: $f(a) = b \ne a$ and $f(f(a)) = f(b) = a$. Satisfiable.
+      5. D: $a = b$ makes the argument lists $(a, b)$ and $(b, a)$ pairwise equal, so $g(a, b) = g(b, a)$. Unsatisfiable.
+      6. E: from $f(a) = a$, congruence gives $f(f(a)) = f(a) = a$, and once more $f(f(f(a))) = a$. Unsatisfiable.
+      7. The lesson's `euf_sat` returns `False, True, True, False, False` for A to E.
+      8. So the answer is **A, D and E**.
+
+  - id: q041
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      For the C function `int abs(int x) { return x < 0 ? -x : x; }` with 32-bit two's-complement `int`, for which inputs is the result negative?
+    options:
+      - 'None: the result is always non-negative'
+      - 'Only $x = -2^{31}$'
+      - 'Every negative $x$'
+      - 'Only $x = -1$'
+    answer: B
+    solution: |
+      1. For $x \ge 0$ the function returns $x$, which is non-negative.
+      2. For $x < 0$ it returns $-x$. In 32-bit two's complement, $-x$ is computed modulo $2^{32}$. For $-2^{31} < x < 0$, $-x$ lies in $1..2^{31} - 1$ and is representable, so the result is positive.
+      3. For $x = -2^{31}$, the true value $2^{31}$ does not fit; it wraps back to $-2^{31}$. So the result is negative, the bug the lesson's hook describes.
+      4. A is what a solver over SMT-LIB `Int` (unbounded integers) would conclude, which is why overflow bugs need bit-vectors. C ignores the negation. D is wrong: $-(-1) = 1$ is representable.
+      5. So the answer is **B**.
+
+  - id: q042
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      For which theories can the satisfiability of a **conjunction of literals** be decided in polynomial time, according to the lesson's table? Select all that apply.
+    options:
+      - 'EUF (equality with uninterpreted functions)'
+      - 'Difference logic ($x - y \le c$)'
+      - 'Linear real arithmetic'
+      - 'Linear integer arithmetic'
+      - 'Nonlinear integer arithmetic'
+    answer: [A, B, C]
+    solution: |
+      1. A: congruence closure decides EUF conjunctions in polynomial time (Downey, Sethi and Tarjan give $O(n \log n)$).
+      2. B: a conjunction of difference constraints is unsatisfiable exactly when its graph has a negative cycle, which Bellman-Ford finds in $O(|V| \cdot |E|)$.
+      3. C: linear programming over the reals is polynomial (and simplex works well in practice).
+      4. D is wrong: restricting to integers makes it NP-complete, which is why solvers add branch and bound and cutting planes.
+      5. E is wrong: nonlinear integer arithmetic is undecidable (Hilbert's tenth problem).
+      6. So the answer is **A, B and C**.
+
+  - id: q043
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      In the graph used to decide difference logic, which edge represents the constraint $x - y \le c$?
+    options:
+      - 'An edge $x \to y$ of weight $c$'
+      - 'An edge $y \to x$ of weight $-c$'
+      - 'An edge $y \to x$ of weight $c$'
+      - 'An undirected edge between $x$ and $y$ of weight $|c|$'
+    answer: C
+    solution: |
+      1. The constraint reads $x \le y + c$, which is exactly the shortest-path triangle inequality $\mathrm{dist}(x) \le \mathrm{dist}(y) + c$ for an edge from $y$ to $x$ of weight $c$.
+      2. That is the lesson's convention: "an edge $y \to x$ of weight $c$". With it, distances from a source with 0-weight edges to every node give a solution, and a negative cycle gives a contradiction when its constraints are added up.
+      3. A reverses the direction, which would encode $y - x \le c$. B negates the weight, encoding $x - y \ge c$. D loses the direction and the sign, so it cannot express an inequality.
+      4. So the answer is **C**.
+
+  - id: q044
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What is the first step of the lazy DPLL(T) approach on a formula that mixes Boolean structure with theory atoms?
+    options:
+      - 'Replace each distinct theory atom by a fresh Boolean variable, giving a propositional formula for the SAT solver'
+      - 'Bit-blast every arithmetic atom into a circuit'
+      - 'Eliminate all theory variables by Fourier-Motzkin elimination'
+      - 'Skolemise the formula and run first-order resolution'
+    answer: A
+    solution: |
+      1. DPLL(T) starts with the **Boolean abstraction**: every atom such as $x - y \le 2$ becomes a fresh variable, so the SAT solver sees an ordinary CNF.
+      2. Then the loop runs: the SAT solver proposes a propositional model, the theory solver checks the asserted literals, and an inconsistency returns an explanation whose negation is learnt as a clause.
+      3. B is how bit-vector atoms may be decided, but it is not the general first step and would destroy the theory structure for arithmetic over $\mathbb{Z}$ or $\mathbb{R}$.
+      4. C is one possible theory solver for linear real arithmetic, used on conjunctions inside the loop, not on the whole formula.
+      5. D is for quantified first-order formulas (lesson 1); SMT problems here are quantifier-free.
+      6. So the answer is **A**.
+
+  - id: q045
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Consider the 8-bit pattern `#x80`. Which statements are true? Select all that apply.
+    options:
+      - 'Read as unsigned it is 128.'
+      - 'Read as signed (two''s complement) it is $-128$.'
+      - '`(bvslt #x80 #x00)` is true.'
+      - '`(bvult #x80 #x00)` is true.'
+      - '`(bvneg #x80)` equals `#x80`.'
+    answer: [A, B, C, E]
+    solution: |
+      1. `#x80` is `10000000` in binary. Unsigned, that is $2^7 = 128$: A is true.
+      2. Signed, the top bit has weight $-2^7$, so the value is $-128$: B is true.
+      3. `bvslt` is signed less-than: $-128 < 0$, so C is true.
+      4. `bvult` is unsigned less-than: $128 < 0$ is false, so D is false. This difference is a listed mistake in the lesson.
+      5. `bvneg` computes $2^8 - 128 = 128$, the same pattern `#x80`. So E is true, which is exactly why the lesson's 8-bit `abs` query returns `v = #x80`.
+      6. So the answer is **A, B, C and E**.
+
+  - id: q046
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Which conjunctions of difference constraints are **unsatisfiable** (over the integers)? Select all that apply.
+    options:
+      - '$x - y \le 0,\ y - x \le 0$'
+      - '$x - y \le 3,\ y - z \le -2,\ z - x \le -2$'
+      - '$x - y \le 1,\ y - z \le 2,\ z - w \le -4,\ w - x \le 2$'
+      - '$x - y \le -1,\ y - x \le 0$'
+      - '$a - b \le 2,\ b - c \le 2,\ c - a \le -5,\ b - a \le -1$'
+    answer: [B, D, E]
+    solution: |
+      1. The system is unsatisfiable exactly when some cycle in the constraint graph has negative total weight. Adding the constraints along a cycle makes the left sides telescope to 0.
+      2. A: the only cycle is $x, y$ with weight $0 + 0 = 0$, not negative. Satisfiable ($x = y$).
+      3. B: the cycle $x, y, z$ has weight $3 - 2 - 2 = -1$: $0 \le -1$. Unsatisfiable.
+      4. C: the only cycle has weight $1 + 2 - 4 + 2 = 1 \ge 0$. Satisfiable; Bellman-Ford returns distances such as $x = -1, y = -2, z = -4, w = 0$, which you can check against each constraint.
+      5. D: cycle weight $-1 + 0 = -1$. Unsatisfiable (it says $x < y$ and $y \le x$).
+      6. E: the cycle $a, b, c$ through the first three constraints has weight $2 + 2 - 5 = -1$. Unsatisfiable; the fourth constraint is irrelevant to the conflict, and the explanation is just the three on the cycle.
+      7. The lesson's `theory_check` reports `unsat` for B, D and E and `sat` for A and C.
+      8. So the answer is **B, D and E**.
+
+  - id: q047
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's DPLL(T) scheduler, when the SAT solver sets the atom $x - y \le 3$ to **false**, which difference constraint is passed to the theory solver (variables range over the integers)?
+    options:
+      - '$x - y \le -3$'
+      - '$y - x \le -3$'
+      - '$y - x \le -4$'
+      - '$y - x \le 3$'
+    answer: C
+    solution: |
+      1. $\lnot(x - y \le 3)$ means $x - y > 3$, which over the integers is $x - y \ge 4$.
+      2. Rewrite it in the form "difference $\le$ constant": $y - x \le -4$. The code does exactly this: `(y, x, -c - 1)` with $c = 3$.
+      3. A is not the negation: $x - y = 0$ satisfies both A and the original atom.
+      4. B is $x - y \ge 3$, which still allows $x - y = 3$, where the original atom is **true**. That is the real-number mistake of forgetting strictness (the lesson's listed mistake about negating at the boundary).
+      5. D is an unrelated constraint ($x - y \ge -3$).
+      6. So the answer is **C**.
+
+  - id: q048
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Run Fourier-Motzkin elimination of $x$ on the system $x + y \le 4$, $x - y \le 1$, $-x \le -3$, $-y \le -1$. Which constraints remain, and what do they say?
+    options:
+      - '$-y \le -1$, $y \le 1$, $-y \le -2$: infeasible'
+      - '$-y \le -1$, $y \le 1$: feasible with $y = 1$'
+      - '$-y \le -1$, $y \le 7$, $-y \le -2$: feasible'
+      - '$-y \le -1$ only: feasible'
+    answer: A
+    solution: |
+      1. Classify by the coefficient of $x$: upper bounds $x + y \le 4$ and $x - y \le 1$ (positive), lower bound $-x \le -3$ (negative), and $-y \le -1$ (no $x$, kept as is).
+      2. Combine each upper bound with the lower bound (coefficients already cancel): $(x + y) + (-x) \le 4 - 3$ gives $y \le 1$; $(x - y) + (-x) \le 1 - 3$ gives $-y \le -2$, that is $y \ge 2$.
+      3. Result: $y \ge 1$, $y \le 1$, $y \ge 2$. Eliminating $y$ next combines $y \le 1$ with $y \ge 2$ into $0 \le -1$, so the system is infeasible. The lesson's code prints 3 constraints after eliminating $x$ and then `feasible? False`.
+      4. B forgets the pair formed by $x - y \le 1$ and $x \ge 3$. C adds $x + y \le 4$ and $x \ge 3$ with a sign error ($4 + 3$ instead of $4 - 3$). D drops every constraint mentioning $x$ without combining them, which throws away information and can turn an infeasible system into a feasible one.
+      5. So the answer is **A**.
+
+  - id: q049
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Given the EUF equalities $a = b$, $f(a) = c$, $f(b) = d$, which **single** disequality can be added while keeping the conjunction satisfiable? Select all that apply.
+    options:
+      - '$c \ne d$'
+      - '$f(c) \ne f(d)$'
+      - '$a \ne c$'
+      - '$f(a) \ne f(c)$'
+      - '$b \ne d$'
+    answer: [C, D, E]
+    solution: |
+      1. Congruence closure: merge $a, b$; merge $f(a), c$; merge $f(b), d$. Since $a \sim b$, congruence merges $f(a)$ and $f(b)$, so the classes are $\{a, b\}$ and $\{f(a), f(b), c, d\}$.
+      2. A: $c$ and $d$ are in one class, so $c \ne d$ is violated.
+      3. B: $c \sim d$, so by congruence $f(c) \sim f(d)$; the disequality is violated.
+      4. C: $a$ and $c$ are in different classes, and nothing forces them together. Consistent.
+      5. D: $f(c)$ would be merged with $f(a)$ only if $c \sim a$, which does not hold. Consistent.
+      6. E: $b$ and $d$ are in different classes. Consistent.
+      7. The lesson's `euf_sat` returns `False, False, True, True, True` for A to E.
+      8. So the answer is **C, D and E**.
+
+  - id: q050
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's `smt_dl`, the SAT solver's model asserts atom 2 true, atom 5 false and atom 7 true (among others), and Bellman-Ford finds a negative cycle whose edges carry the tags `2`, `-5` and `7`. Which clause is added?
+    options:
+      - '`[2, -5, 7]`'
+      - '`[-2, 5, -7]`'
+      - '`[-2, -5, -7]`'
+      - 'The negation of every literal in the current model'
+    answer: B
+    solution: |
+      1. The tags name the asserted literals on the cycle: atom 2, the negation of atom 5, atom 7. Together they are $T$-unsatisfiable: that is the **explanation**.
+      2. The theory conflict clause is the negation of that conjunction: $\lnot a_2 \lor a_5 \lor \lnot a_7$, built by the code as `[-t for t in info]` = `[-2, 5, -7]`.
+      3. A restates the conflicting literals as a clause; it is satisfied by the current model and blocks nothing.
+      4. C negates the atom numbers instead of the tagged literals, so it wrongly says "atom 5 is true" is part of the conflict.
+      5. D is valid but weak, a listed mistake: it blocks only this one propositional model, while the small explanation blocks every model containing those three literals.
+      6. So the answer is **B**.
+
+  - id: q051
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Consider the constraints $x + y = 10$ and $x - y = 3$. Which statements are true? Select all that apply.
+    options:
+      - 'Over SMT-LIB `Int`, a solver answers `unsat`.'
+      - 'Over `Real`, a solver answers `sat` with $x = 6.5$, $y = 3.5$.'
+      - 'Over `Int`, a solver answers `unknown`, because integer arithmetic is undecidable.'
+      - 'Over `Int`, a solver answers `sat` with $x = 7$, $y = 3$.'
+      - 'Over 8-bit bit-vectors with wrap-around arithmetic, the constraints become satisfiable.'
+    answer: [A, B]
+    solution: |
+      1. Adding the equations gives $2x = 13$.
+      2. A: no integer satisfies $2x = 13$, and linear integer arithmetic is decidable, so the answer is `unsat`. True.
+      3. B: over the reals $x = 6.5$ and then $y = 3.5$. True.
+      4. C is wrong: **linear** integer arithmetic is decidable (NP-complete); it is nonlinear integer arithmetic that is undecidable.
+      5. D is the answer to the lesson's example with $x - y = 4$; here $7 - 3 = 4 \ne 3$.
+      6. E is wrong: modulo $2^8$ the sum still gives $2x \equiv 13 \pmod{256}$, and $2x$ is always even while 13 is odd, so there is no solution.
+      7. So the answer is **A and B**.
+
+  - id: q052
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's job-shop example (job 0: A for 2 then B for 1; job 1: B for 2 then A for 2; job 2: A for 1 then B for 3), suppose job 2's task on B takes **1** hour instead of 3. What is the smallest makespan $T$ for which `schedule(T)` finds a schedule?
+    options:
+      - '4'
+      - '5'
+      - '6'
+      - '3'
+    answer: B
+    solution: |
+      1. Lower bounds: machine A now has $2 + 2 + 1 = 5$ hours of work and machine B $1 + 2 + 1 = 4$; job 1 alone needs $2 + 2 = 4$. So no schedule finishes before 5.
+      2. A schedule of length 5 exists: on A, job 0 runs 0-2, job 2 runs 2-3, job 1 runs 3-5; on B, job 1 runs 0-2, job 0 runs 2-3, job 2 runs 3-4. Each job's tasks are in order and no machine runs two tasks at once.
+      3. Running the modified program, `schedule(5)` returns exactly such start times and `schedule(4)` is unsatisfiable after accumulating theory conflict clauses.
+      4. A uses machine B's load, but machine A's load of 5 is the binding bound. C was the optimum before the change, when B had 6 hours of work. D is below every bound.
+      5. So the answer is **B**.
+
+  - id: q053
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the **Nelson-Oppen** combination method are true? Select all that apply.
+    options:
+      - 'It first purifies the formula, naming mixed subterms with fresh variables so each literal belongs to one theory.'
+      - 'The theory solvers exchange equalities between shared variables until one finds a contradiction or nothing new arises.'
+      - 'It is complete for theories with disjoint signatures that are stably infinite.'
+      - 'For linear integer arithmetic, exchanging single equalities is enough, because LIA is convex.'
+      - 'It extends SMT to formulas with quantifiers.'
+    answer: [A, B, C]
+    solution: |
+      1. A is the purification step: `a[i + 1] = f(x)` becomes, for example, `k = i + 1`, `a[k] = v`, `f(x) = v`, each literal in one theory. True.
+      2. B is the communication loop of the method. True.
+      3. C states the completeness condition (every satisfiable formula has an infinite model, and signatures do not overlap). True.
+      4. D is wrong: LIA is **non-convex** (for example $1 \le x \le 2$ implies $x = 1 \lor x = 2$ but neither equality alone), so its solver must exchange **disjunctions** of equalities. LRA and EUF are the convex examples.
+      5. E is wrong: Nelson-Oppen combines decision procedures for quantifier-free formulas; quantifiers need instantiation methods such as E-matching.
+      6. So the answer is **A, B and C**.
+
+  - id: q054
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A difference-logic theory solver detects a negative cycle through 3 of the 40 literals the SAT solver has asserted, but returns all 40 literals as its explanation. What is the consequence?
+    options:
+      - 'The solver becomes unsound: it may report `unsat` for satisfiable formulas.'
+      - 'The solver stays correct, but each learnt clause blocks little more than the current propositional model, so many more SAT calls may be needed.'
+      - 'The solver may loop for ever, because the learnt clause can repeat.'
+      - 'Nothing changes: the SAT solver minimises explanations itself.'
+    answer: B
+    solution: |
+      1. The negation of the 40 asserted literals is still a $T$-valid clause (any superset of an inconsistent set is inconsistent), so no $T$-model is removed: soundness is preserved. A is wrong.
+      2. But a 40-literal clause only fires when all 40 literals recur, essentially only this assignment. The 3-literal explanation blocks every assignment that contains those 3 literals, which can be exponentially many.
+      3. C is wrong: each learnt clause still excludes the current propositional model, and there are finitely many, so the loop terminates (the lesson's DPLL(T) theorem).
+      4. D is wrong: the SAT solver has no theory knowledge, so it cannot shrink a theory explanation; that is the theory solver's job.
+      5. So the answer is **B**.
+
+  - id: q055
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about SMT with quantifiers and the answer `unknown` are true? Select all that apply.
+    options:
+      - 'An answer of `unknown` is neither a proof nor a counterexample.'
+      - 'E-matching instantiates $\forall x.\ \varphi(x)$ with ground terms matching a trigger pattern; it is fast but incomplete.'
+      - 'With quantifiers, satisfiability modulo theories is undecidable in general.'
+      - 'If `abs` is defined over SMT-LIB `Int`, a solver can find an input that makes it negative.'
+      - 'Model-based quantifier instantiation builds a candidate model and looks for an instance that refutes it.'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: `unknown` (or a timeout) means the solver gave up; it is a listed mistake to read it as either answer. True.
+      2. B: this is how E-matching works, and why verifiers such as Dafny depend on good triggers. True.
+      3. C: full first-order logic is undecidable (lesson 1), and adding quantifiers to the theories brings that back. True.
+      4. D is false: `Int` is unbounded mathematical integers, so `abs` over `Int` is never negative. Overflow needs bit-vectors.
+      5. E: this is model-based quantifier instantiation as the lesson describes it. True.
+      6. So the answer is **A, B, C and E**.
+
+  - id: q056
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Which conjunction is **satisfiable** in EUF? (Write $f^k(a)$ for $f$ applied $k$ times to $a$.)
+    options:
+      - '$f^4(a) = a \land f^6(a) = a \land f^2(a) \ne a$'
+      - '$f^4(a) = a \land f^6(a) = a \land f(a) \ne a$'
+      - '$f^3(a) = a \land f^5(a) = a \land f(a) \ne a$'
+      - '$f(a) = a \land f^2(a) \ne a$'
+    answer: B
+    solution: |
+      1. As in the lesson's Nelson and Oppen example, $f^m(a) = a$ and $f^n(a) = a$ force $f^{\gcd(m, n)}(a) = a$, by congruence steps that mirror Euclid's algorithm on the exponents.
+      2. A: $\gcd(4, 6) = 2$, so $f^2(a) = a$ is forced (concretely, congruence on $f^4(a) = a$ gives $f^6(a) = f^2(a)$, and $f^6(a) = a$). Unsatisfiable.
+      3. B: only $f^2(a) = a$ is forced, not $f(a) = a$. A two-element domain where $f$ swaps $a$ and another element $e$ satisfies $f^4(a) = f^6(a) = a$ and $f(a) = e \ne a$. Satisfiable.
+      4. C: $\gcd(3, 5) = 1$ forces $f(a) = a$: this is the lesson's worked example, unsatisfiable.
+      5. D: congruence on $f(a) = a$ gives $f^2(a) = f(a) = a$. Unsatisfiable.
+      6. The lesson's `euf_sat` returns `False, True, False, False` for A to D.
+      7. So the answer is **B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Model checking
+  # ------------------------------------------------------------------
+  - id: q057
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A concurrent program has 3 threads, each with 4 program locations, and 2 shared Boolean variables. Using the lesson's bound $m^k 2^v$, at most how many states can it have?
+    options:
+      - '24'
+      - '48'
+      - '256'
+      - '4096'
+    answer: C
+    solution: |
+      1. A state records every thread's program counter and every shared variable: $m^k$ combinations of locations for $k$ threads with $m$ locations each, times $2^v$ for $v$ Booleans.
+      2. Here $m = 4$, $k = 3$, $v = 2$: $4^3 \times 2^2 = 64 \times 4 = 256$.
+      3. A adds instead of multiplying ($3 \times 4 \times 2$). B is $3 \times 4 \times 4$, treating threads additively. D is $4^6$ or similar, raising to the wrong power.
+      4. The exponential dependence on the number of threads is the **state-explosion problem**.
+      5. So the answer is **C**.
+
+  - id: q058
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which of these are **safety** properties? Select all that apply.
+    options:
+      - '"The message queue never holds more than 100 messages."'
+      - '"Every message sent is eventually delivered."'
+      - '"The two traffic lights are never green at the same time."'
+      - '"No grant is issued before a request", written $\lnot g\ \mathbf{W}\ r$'
+      - '"The system is reset infinitely often", $\mathbf{GF}\, \mathit{reset}$'
+    answer: [A, C, D]
+    solution: |
+      1. A safety property says nothing bad happens: every violation has a **finite** bad prefix. A liveness property can only be violated by an infinite run.
+      2. A: the moment the queue holds 101 messages is a finite bad prefix. Safety.
+      3. B: an undelivered message might still be delivered later, so no finite prefix violates it. Liveness.
+      4. C: the first state with both lights green is a finite bad prefix. Safety.
+      5. D: a grant before any request is a finite bad prefix; the weak until $\mathbf{W}$ does not require $r$ ever to happen, so nothing needs to "eventually" occur. Safety (the lesson's table lists it so).
+      6. E: any finite prefix can be extended by more resets. Liveness.
+      7. So the answer is **A, C and D**.
+
+  - id: q059
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Why are the counterexample traces printed by the lesson's `check` function as short as possible?
+    options:
+      - 'Because the protocols are small'
+      - 'Because breadth-first search visits states in order of their distance from the initial state, and parent pointers record a shortest path'
+      - 'Because depth-first search always finds the shallowest bad state first'
+      - 'Because the function minimises each trace after finding it'
+    answer: B
+    solution: |
+      1. `check` uses a queue (`deque` with `popleft`), so it explores all states at distance 1, then all at distance 2, and so on.
+      2. The first bad state it dequeues therefore has minimal distance, and the `parent` map, set when each state is first discovered, follows a shortest path back to the initial state.
+      3. A is irrelevant: BFS gives shortest traces in any finite system. C is false: depth-first search can reach a bad state by a long path first. D is false: there is no minimisation step in the code.
+      4. So the answer is **B**.
+
+  - id: q060
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Each lasso run below is a prefix followed by a loop repeated for ever (letters are sets of true propositions). On which runs does $\mathbf{G}(r \to \mathbf{F}\, g)$ hold? Select all that apply.
+    options:
+      - 'prefix $\{r\}$, loop $(\emptyset)$'
+      - 'prefix empty, loop $(\{r\}, \{g\})$'
+      - 'prefix $\{r, g\}$, loop $(\emptyset)$'
+      - 'prefix $\{g\}$, loop $(\{r\})$'
+      - 'prefix empty, loop $(\emptyset)$'
+    answer: [B, C, E]
+    solution: |
+      1. The property says: at every position where $r$ holds, $g$ holds then or at some later position.
+      2. A: the request at position 0 is followed only by empty letters, so it is never granted. Fails.
+      3. B: every $r$ is immediately followed by $g$ in the loop. Holds.
+      4. C: $\mathbf{F}\, g$ includes the present position, and $g$ holds together with $r$ at position 0; no other $r$ occurs. Holds.
+      5. D: the grant comes **before** the requests, and the loop repeats $r$ for ever with no $g$ after it. Fails.
+      6. E: $r$ never holds, so the implication is vacuously true everywhere. Holds.
+      7. The lesson's `ltl_lasso` returns `False, True, True, False, True` for A to E.
+      8. So the answer is **B, C and E**.
+
+  - id: q061
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      How does fixpoint CTL model checking compute the set of states satisfying $\mathbf{E}[\varphi\ \mathbf{U}\ \psi]$?
+    options:
+      - 'As the least fixpoint of $Z \mapsto [\![\psi]\!] \cup ([\![\varphi]\!] \cap \mathrm{pre}(Z))$, iterating from the empty set'
+      - 'As the greatest fixpoint of $Z \mapsto [\![\psi]\!] \cup ([\![\varphi]\!] \cap \mathrm{pre}(Z))$, iterating from all states'
+      - 'As the greatest fixpoint of $Z \mapsto [\![\varphi]\!] \cap \mathrm{pre}(Z)$'
+      - 'As $[\![\varphi]\!] \cap [\![\psi]\!]$'
+    answer: A
+    solution: |
+      1. A state satisfies $\mathbf{E}[\varphi\, \mathbf{U}\, \psi]$ when some **finite** path through $\varphi$-states reaches a $\psi$-state. Starting from $\emptyset$, iteration $k$ adds the states that reach $\psi$ within $k - 1$ steps; the union is the least fixpoint.
+      2. B would start from all states and keep states that merely loop through $\varphi$ for ever without reaching $\psi$, which until forbids.
+      3. C is the characterisation of $\mathbf{EG}\,\varphi$, not of until.
+      4. D ignores time entirely: a state where $\psi$ already holds satisfies the until even if $\varphi$ does not.
+      5. So the answer is **A**.
+
+  - id: q062
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Which property can be expressed in CTL but **not** in LTL?
+    options:
+      - '$\mathbf{G}\,\lnot(c_0 \land c_1)$: never both in the critical section'
+      - '$\mathbf{AG}\,\mathbf{EF}\,\mathit{reset}$: from every reachable state it is still possible to reset'
+      - '$\mathbf{GF}\, p$: $p$ holds infinitely often'
+      - '$\mathbf{FG}\, p$: eventually $p$ holds for ever'
+    answer: B
+    solution: |
+      1. LTL formulas talk about each run separately; "it is **possible** to reset" talks about the branching tree of futures, which needs the path quantifier $\mathbf{E}$ nested inside $\mathbf{A}$.
+      2. B is the lesson's example of a CTL property that LTL cannot express.
+      3. A and C are expressible in both logics (as $\mathbf{AG}\,\lnot(c_0 \land c_1)$ and $\mathbf{AG}\,\mathbf{AF}\, p$ in CTL).
+      4. D is the opposite case: an LTL property with no CTL equivalent ($\mathbf{AF}\,\mathbf{AG}\, p$ is strictly stronger). The two logics are incomparable.
+      5. So the answer is **B**.
+
+  - id: q063
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What does the lesson's checker report for the **set-then-check** protocol (raise your flag, then wait until the other thread's flag is down)?
+    options:
+      - 'Mutual exclusion violated'
+      - 'Safe and deadlock-free'
+      - 'Deadlock: both threads raise their flags and then wait for each other for ever'
+      - 'A livelock in which both threads keep entering and leaving the critical section'
+    answer: C
+    solution: |
+      1. The BFS finds the state where both threads are in `wait` with both flags raised: each waits for the other's flag to go down, so neither waiting step is enabled.
+      2. That state has no successors, so `check` reports `DEADLOCK` with the 3-state trace idle/idle, wait/idle, wait/wait.
+      3. A is the check-then-set bug; set-then-check prevents it, because a thread raises its flag before looking.
+      4. B is the verdict for Peterson's algorithm (20 reachable states).
+      5. D is not what happens: once both wait, nobody moves at all.
+      6. So the answer is **C**.
+
+  - id: q064
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In the TLA+ specification of Peterson's algorithm, what does `(pc[p] = "wait") ~> (pc[p] = "cs")` mean?
+    options:
+      - 'Whenever $p$ is waiting, it is in the critical section in the next state.'
+      - 'If $p$ is ever waiting, it is in the critical section at some earlier time.'
+      - '$\mathbf{G}(\mathit{wait}_p \to \mathbf{F}\, \mathit{cs}_p)$: whenever $p$ is waiting, it eventually reaches the critical section.'
+      - '$p$ is never waiting and in the critical section at the same time.'
+    answer: C
+    solution: |
+      1. The lesson defines `~>` ("leads to") as $\mathbf{G}(P \to \mathbf{F}\, Q)$. With $P$ = waiting and $Q$ = in the critical section, this is starvation freedom, a liveness property.
+      2. TLC checks it under the weak fairness assumptions `WF_vars(Proc(p))` in `Spec`.
+      3. A describes $\mathbf{G}(P \to \mathbf{X}\, Q)$, which is far too strong (other steps may come first).
+      4. B looks into the past, which `~>` does not.
+      5. D is a state invariant, unrelated to leads-to.
+      6. So the answer is **C**.
+
+  - id: q065
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      On the lasso with prefix $(\{a\})$ and loop $(\{a, b\}, \{b\})$, which LTL formulas hold at position 0? Select all that apply.
+    options:
+      - '$\mathbf{FG}\, b$'
+      - '$\mathbf{G}\, a$'
+      - '$\mathbf{GF}\, a$'
+      - '$a\ \mathbf{U}\ b$'
+      - '$\mathbf{X}\mathbf{X}\, a$'
+    answer: [A, C, D]
+    solution: |
+      1. Unroll the run: position 0 $\{a\}$, 1 $\{a, b\}$, 2 $\{b\}$, 3 $\{a, b\}$, 4 $\{b\}$, and so on.
+      2. A: from position 1 on, every letter contains $b$, so eventually always $b$. Holds.
+      3. B: position 2 lacks $a$. Fails.
+      4. C: $a$ recurs at every odd position, so infinitely often. Holds.
+      5. D: $b$ first holds at position 1, and $a$ holds at position 0 before it. Holds.
+      6. E: $\mathbf{XX}\, a$ asks about position 2, which is $\{b\}$. Fails.
+      7. The lesson's `ltl_lasso` returns `True, False, True, True, False` for A to E.
+      8. So the answer is **A, C and D**.
+
+  - id: q066
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about fairness are true? Select all that apply.
+    options:
+      - 'A run in which thread 0 is enabled infinitely often, but also disabled infinitely often, and never steps, does **not** violate weak fairness.'
+      - 'The same run **does** violate strong fairness.'
+      - 'Weak fairness alone forces thread 0 to step on that run.'
+      - 'A run in which thread 0 is continuously enabled from some point on and never steps violates weak fairness.'
+      - 'Weak fairness implies strong fairness.'
+    answer: [A, B, D]
+    solution: |
+      1. Weak fairness: a thread **continuously** enabled from some point on eventually steps. Strong fairness: a thread enabled **infinitely often** eventually steps.
+      2. A: thread 0 is never continuously enabled (it is disabled again and again), so weak fairness says nothing. True; this is exactly the test-and-set starvation run.
+      3. B: it is enabled infinitely often and never steps, so strong fairness is violated. True.
+      4. C is false, by A.
+      5. D: this is the definition of a weak fairness violation. True.
+      6. E is backwards: continuous enabledness implies being enabled infinitely often, so **strong** fairness implies weak fairness, not the other way round.
+      7. So the answer is **A, B and D**.
+
+  - id: q067
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A Kripke structure has states 0, 1, 2, 3 with transitions $0 \to 1$, $0 \to 2$, $1 \to 1$, $2 \to 3$, $3 \to 0$; the proposition $p$ holds in states 0, 1 and 2 only. Which states satisfy $\mathbf{EG}\, p$?
+    options:
+      - '$\{0, 1, 2\}$'
+      - '$\{0, 1\}$'
+      - '$\{1\}$'
+      - '$\{0, 1, 2, 3\}$'
+    answer: B
+    solution: |
+      1. Greatest fixpoint: start with $Z = \{0, 1, 2, 3\}$ and repeat $Z := [\![p]\!] \cap \mathrm{pre}(Z)$.
+      2. Round 1: $[\![p]\!] = \{0, 1, 2\}$, and all of them have a successor in $Z$, so $Z = \{0, 1, 2\}$.
+      3. Round 2: state 2's only successor is 3, which is no longer in $Z$, so 2 drops out: $Z = \{0, 1\}$ (0 still has successor 1; 1 has itself).
+      4. Round 3: $0 \to 1$ and $1 \to 1$ stay inside, so $Z = \{0, 1\}$ is stable. Indeed $0, 1, 1, 1, \dots$ is a path along which $p$ always holds.
+      5. A stops after one round. C forgets that 0 can move to 1. D includes 3, where $p$ is false. The lesson's `ctl` returns `{0, 1}`.
+      6. So the answer is **B**.
+
+  - id: q068
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      In the same structure (transitions $0 \to 1$, $0 \to 2$, $1 \to 1$, $2 \to 3$, $3 \to 0$; $p$ true in 0, 1, 2), which states satisfy $\mathbf{AF}\,\lnot p$?
+    options:
+      - '$\{0, 2, 3\}$'
+      - '$\{3\}$'
+      - '$\{0, 1, 2, 3\}$'
+      - '$\{2, 3\}$'
+    answer: D
+    solution: |
+      1. The lesson derives $\mathbf{AF}\,\varphi = \lnot\mathbf{EG}\,\lnot\varphi$, so $\mathbf{AF}\,\lnot p$ is the complement of $\mathbf{EG}\, p$.
+      2. From the previous question, $\mathbf{EG}\, p = \{0, 1\}$, so $\mathbf{AF}\,\lnot p = \{2, 3\}$.
+      3. Check directly: from 2 every path goes to 3, where $\lnot p$ holds; 3 satisfies $\lnot p$ itself. From 0, the path $0, 1, 1, \dots$ never leaves $p$, so 0 fails; 1 fails for the same reason.
+      4. A is $\mathbf{EF}\,\lnot p$ (some path reaches $\lnot p$), which includes 0. B misses 2. C would need every path from every state to reach $\lnot p$.
+      5. So the answer is **D**.
+
+  - id: q069
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      The lesson's BFS checker finds a mutual-exclusion violation in the **check-then-set** protocol (idle, then check the other flag, then raise yours, then critical section). How many **transitions** does the printed counterexample contain?
+    options:
+      - '4'
+      - '5'
+      - '6'
+      - '7'
+    answer: C
+    solution: |
+      1. To reach `('cs', 'cs')`, each thread must go idle $\to$ check $\to$ raise $\to$ cs: 3 steps each, 6 in total, and BFS finds a trace of exactly that minimum length.
+      2. The bad interleaving has both threads pass their checks before either raises its flag: (idle, idle) $\to$ (check, idle) $\to$ (raise, idle) $\to$ (raise, check) $\to$ (raise, raise) $\to$ (cs, raise) $\to$ (cs, cs).
+      3. That is 7 states and 6 transitions; running the code prints those 7 states.
+      4. A and B are too short for both threads to cover three steps each. D counts states, not transitions.
+      5. So the answer is **C**.
+
+  - id: q070
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about **bounded model checking** (BMC) are true? Select all that apply.
+    options:
+      - 'It asks a SAT solver about $I(s_0) \land R(s_0, s_1) \land \cdots \land R(s_{k-1}, s_k) \land (\mathit{bad}(s_0) \lor \cdots \lor \mathit{bad}(s_k))$.'
+      - 'A model of that formula is a concrete counterexample trace.'
+      - 'If the formula is unsatisfiable at depth $k$, the system is safe at every depth.'
+      - 'Trying depths $0, 1, 2, \dots$ in turn yields a shortest counterexample.'
+      - 'It requires binary decision diagrams to represent the transition relation.'
+    answer: [A, B, D]
+    solution: |
+      1. A is the unrolled formula from the lesson. True.
+      2. B: the values of $s_0, \dots, s_k$ in a model spell out a run from an initial state to a bad state. True.
+      3. C is false, and a listed mistake: depth 20 says nothing about depth 21 unless you know the diameter or prove an inductive invariant.
+      4. D: the first depth at which the formula becomes satisfiable is the length of a shortest counterexample; the lesson's exercise returns that trace. True.
+      5. E is false: BMC replaces BDDs with a SAT solver, which is why it finds deep bugs that BDD methods cannot.
+      6. So the answer is **A, B and D**.
+
+  - id: q071
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      States 0, 1, 2 with transitions $0 \to 0$, $0 \to 1$, $1 \to 2$, $2 \to 2$; $p$ holds in 0 and 2 but not in 1. State 0 is initial. Which statement is correct?
+    options:
+      - 'Both the LTL formula $\mathbf{FG}\, p$ and the CTL formula $\mathbf{AF}\,\mathbf{AG}\, p$ hold.'
+      - 'Neither holds.'
+      - '$\mathbf{AF}\,\mathbf{AG}\, p$ holds but $\mathbf{FG}\, p$ does not.'
+      - '$\mathbf{FG}\, p$ holds but $\mathbf{AF}\,\mathbf{AG}\, p$ does not.'
+    answer: D
+    solution: |
+      1. Runs from 0: either stay in 0 for ever ($p$ always), or loop in 0 for a while, step to 1, then stay in 2 for ever ($p$ from then on). Every run satisfies $\mathbf{FG}\, p$, so the LTL formula holds.
+      2. $\mathbf{AG}\, p$ holds only at state 2: state 1 lacks $p$ itself, and state 0 can reach state 1.
+      3. $\mathbf{AF}\,\mathbf{AG}\, p$ at 0 needs every path to reach state 2. The path $0, 0, 0, \dots$ never does, so it fails at 0. The lesson's `ctl` gives $\mathbf{AF}\,\mathbf{AG}\, p = \{1, 2\}$.
+      4. This is the classic separating example: on the self-loop path, $p$ does hold for ever, but at each moment it is still **possible** to leave for state 1, which is all $\mathbf{AF}\,\mathbf{AG}$ looks at. A, B and C each get one of the two verdicts wrong.
+      5. So the answer is **D**.
+
+  - id: q072
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      A structure has states 0 and 1, the single transition $0 \to 1$, and state 1 has **no** successors (a deadlock). The proposition $p$ is false everywhere. Using the lesson's `ctl` function, which formulas hold at state 0? Select all that apply.
+    options:
+      - '$\mathbf{AF}\, p$'
+      - '$\mathbf{EF}\, p$'
+      - '$\mathbf{AG}\,\mathbf{EX}\,\top$'
+      - '$\mathbf{AG}\,\lnot p$'
+      - '$\mathbf{EG}\,\lnot p$'
+    answer: [A, D]
+    solution: |
+      1. In `ctl`, $\mathrm{pre}(Z)$ only contains states with a successor in $Z$, so a deadlocked state never belongs to an $\mathbf{EG}$ set.
+      2. E: $\mathbf{EG}\,\lnot p$ starts from $\{0, 1\}$; state 1 has no successor and drops out, then state 0 (whose only successor is 1) drops out: $\emptyset$. False.
+      3. A: $\mathbf{AF}\, p = \lnot\mathbf{EG}\,\lnot p$, the complement of $\emptyset$: every state. So $\mathbf{AF}\, p$ "holds" although $p$ is never true, because there is no infinite path to violate it. This vacuity is the lesson's listed mistake about deadlocks.
+      4. B: no state satisfies $p$, so nothing can reach one. False.
+      5. C: $\mathbf{EX}\,\top = \{0\}$, since state 1 has no successor; $\mathbf{AG}$ needs it in every reachable state, including 1. False. This formula is a standard way to state deadlock freedom, and it correctly detects the problem.
+      6. D: $p$ is false everywhere, so $\lnot p$ holds in every reachable state. True.
+      7. So the answer is **A and D**.
+
+  - id: q073
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      In the automata-theoretic approach to LTL model checking (Vardi and Wolper), when does the system satisfy $\varphi$?
+    options:
+      - 'When the product of the system with a Büchi automaton for $\varphi$ has a reachable accepting cycle'
+      - 'When the product of the system with a Büchi automaton for $\lnot\varphi$ has no reachable accepting cycle'
+      - 'When the product of the system with a Büchi automaton for $\lnot\varphi$ has no reachable accepting state'
+      - 'When every state of the system is labelled with $\varphi$'
+    answer: B
+    solution: |
+      1. The automaton $A_{\lnot\varphi}$ accepts exactly the runs that **violate** $\varphi$; a run is accepted when it visits an accepting state infinitely often.
+      2. In the product, an accepted run corresponds to a reachable lasso through an accepting state (found on the fly by nested depth-first search). Its projection is a counterexample. If there is none, every run satisfies $\varphi$.
+      3. A tests the wrong automaton and the wrong outcome: some run satisfying $\varphi$ says nothing about the others.
+      4. C is too strict: reaching an accepting state once is not acceptance; the run must pass through it infinitely often, which needs a cycle.
+      5. D treats an LTL formula about runs as a state label, which makes no sense for temporal operators.
+      6. So the answer is **B**.
+
+  - id: q074
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about **inductive invariants** for proving a safety property are true? Select all that apply.
+    options:
+      - 'A set $J$ with $I \subseteq J$, $J \cap \mathit{bad} = \emptyset$, and $J$ closed under $R$ proves that no bad state is reachable at any depth.'
+      - 'If the system is safe, the set of reachable states is itself an inductive invariant.'
+      - 'Every set that contains all reachable states and no bad state is inductive.'
+      - 'IC3/PDR uses a SAT solver to construct an inductive invariant.'
+      - 'A set closed under $R$ that excludes all bad states proves safety even if it does not contain the initial states.'
+    answer: [A, B, D]
+    solution: |
+      1. A: by induction on the run length, every reachable state lies in $J$ (initial states are in $J$, and $R$ never leaves $J$), and $J$ has no bad states. True.
+      2. B: the reachable set contains $I$, is closed under $R$ by definition, and is disjoint from $\mathit{bad}$ when the system is safe. True.
+      3. C is false: a superset of the reachable states may contain unreachable states whose successors are bad, so it need not be closed under $R$. This is the "true but not inductive" gap that Hoare-logic loop invariants also face in the next lesson.
+      4. D: Bradley's IC3/PDR builds such a $J$ incrementally with SAT queries. True.
+      5. E is false: without $I \subseteq J$, nothing connects the runs to $J$ (the empty set is closed under $R$ and excludes all bad states).
+      6. So the answer is **A, B and D**.
+
+  - id: q075
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the lesson's **test-and-set** lock are true? Select all that apply.
+    options:
+      - 'It satisfies $\mathbf{AG}\,\lnot(c_0 \land c_1)$.'
+      - 'It violates $\mathbf{AG}(w_0 \to \mathbf{AF}\, c_0)$.'
+      - 'Under weak fairness, thread 0 can still starve.'
+      - 'Under strong fairness, the starving cycle is ruled out.'
+      - 'The starvation counterexample is a finite trace ending in a deadlock.'
+    answer: [A, B, C, D]
+    solution: |
+      1. A: the atomic test-and-set lets only one thread hold the lock, so both are never in the critical section. True.
+      2. B: thread 1 can take the lock, release it and take it again for ever while thread 0 waits, so some path from a waiting state never reaches $c_0$. True; the lesson's CTL check prints `False` for this property.
+      3. C: on that cycle thread 0 is disabled whenever thread 1 holds the lock, so it is never **continuously** enabled and weak fairness does not apply. The SCC search reports a fair starving cycle. True.
+      4. D: thread 0 is enabled infinitely often on the cycle (each time the lock is free), so strong fairness would force it to step. True, as the lesson notes.
+      5. E is false: liveness violations are infinite runs (lassos), and the lock never deadlocks; the system keeps moving.
+      6. So the answer is **A, B, C and D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Hoare logic and program verification
+  # ------------------------------------------------------------------
+  - id: q076
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      What is $\mathrm{wp}(x := x + y,\ x > 0)$?
+    options:
+      - '$x - y > 0$'
+      - '$x > 0$'
+      - '$x + y > 0 \land x = x + y$'
+      - '$x + y > 0$'
+    answer: D
+    solution: |
+      1. The assignment rule works backwards: $\mathrm{wp}(x := e, Q) = Q[e/x]$. Substitute $x + y$ for $x$ in $x > 0$.
+      2. The result is $x + y > 0$; the lesson's `wp(("assign", "x", "x + y"), "x > 0", [])` returns `x + y > 0`.
+      3. A applies the inverse substitution, as if reasoning forwards. B ignores the assignment. C mixes in the unsound forward rule; $x = x + y$ forces $y = 0$, which is not required.
+      4. So the answer is **D**.
+
+  - id: q077
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Is the triple $\{\top\}\ \mathtt{while\ true\ do\ skip}\ \{\bot\}$ valid?
+    options:
+      - 'No: the postcondition $\bot$ can never hold.'
+      - 'It is not a well-formed triple, because $\bot$ is not allowed as a postcondition.'
+      - 'Yes, as both a partial- and a total-correctness triple.'
+      - 'Yes, as a partial-correctness triple, because the loop never terminates; the total-correctness version $[\top]\ \cdots\ [\bot]$ is not valid.'
+    answer: D
+    solution: |
+      1. Partial correctness only constrains runs that **terminate**: if the command starts in a state satisfying $\top$ and terminates, the final state satisfies $\bot$.
+      2. The loop never terminates, so there are no final states to check: the claim is vacuously true.
+      3. Total correctness additionally requires termination from every state satisfying the precondition, which fails here. So $[\top]\ \mathtt{while\ true\ do\ skip}\ [\bot]$ is invalid.
+      4. A forgets the "if it terminates" clause. C ignores the termination requirement of total correctness. B is wrong: any formula may be a postcondition.
+      5. So the answer is **D**.
+
+  - id: q078
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which triples are valid? (Braces mean partial correctness, square brackets total correctness; variables are mathematical integers.) Select all that apply.
+    options:
+      - '$\{x = 5\}\ x := x + 1\ \{x = 6\}$'
+      - '$\{x > 0\}\ \mathtt{while}\ x \ne 0\ \mathtt{do}\ x := x - 2\ \{x = 0\}$'
+      - '$[x > 0]\ \mathtt{while}\ x \ne 0\ \mathtt{do}\ x := x - 2\ [x = 0]$'
+      - '$\{\top\}\ x := x + 1\ \{x = x + 1\}$'
+      - '$\{y > 0\}\ x := y\ \{x > 0\}$'
+    answer: [A, B, E]
+    solution: |
+      1. A: $\mathrm{wp}(x := x + 1, x = 6)$ is $x + 1 = 6$, that is $x = 5$, exactly the precondition. Valid.
+      2. B: from even $x > 0$ the loop reaches 0 and stops with $x = 0$; from odd $x$ it never terminates, which partial correctness allows. Whenever it terminates, the guard is false, so $x = 0$. Valid.
+      3. C: total correctness also demands termination, and $x = 1$ loops for ever ($1, -1, -3, \dots$). Invalid.
+      4. D: the postcondition $x = x + 1$ is false in every state, so no terminating run can satisfy it. Invalid (it is what the unsound forward rule would "derive").
+      5. E: $\mathrm{wp}(x := y, x > 0) = y > 0$, the precondition. Valid.
+      6. So the answer is **A, B and E**.
+
+  - id: q079
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      The While rule has the premise $\{I \land b\}\ C\ \{I\}$. What is its conclusion?
+    options:
+      - '$\{I\}\ \mathtt{while}\ b\ \mathtt{do}\ C\ \{I \land b\}$'
+      - '$\{I \land b\}\ \mathtt{while}\ b\ \mathtt{do}\ C\ \{I\}$'
+      - '$\{I\}\ \mathtt{while}\ b\ \mathtt{do}\ C\ \{I \land \lnot b\}$'
+      - '$\{I\}\ \mathtt{while}\ b\ \mathtt{do}\ C\ \{\lnot b\}$, without $I$'
+    answer: C
+    solution: |
+      1. If $I$ holds before the loop and each iteration (run only when $b$ is true) preserves $I$, then $I$ still holds when the loop exits, and at exit the guard is false.
+      2. So the conclusion is $\{I\}\ \mathtt{while}\ b\ \mathtt{do}\ C\ \{I \land \lnot b\}$. Nothing else is known afterwards: the rule forgets how many iterations ran.
+      3. A has the guard the wrong way round: the loop only stops when $b$ is false.
+      4. B requires $b$ before the loop, which is unnecessary (the loop may run zero times), and throws away $\lnot b$ at exit.
+      5. D drops the invariant, which is the whole point of the rule: correctness proofs combine $I$ and $\lnot b$ to get the postcondition.
+      6. So the answer is **C**.
+
+  - id: q080
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Why is the "forward" assignment rule $\{P\}\ x := e\ \{P \land x = e\}$ unsound?
+    options:
+      - 'When $e$ mentions $x$, the $x$ in $x = e$ refers to the new value on both sides; for example from $\{\top\}$ it would derive $\{x = x + 1\}$ after $x := x + 1$, which is false.'
+      - 'Because Hoare logic forbids reasoning forwards in principle.'
+      - 'Because it is too weak: it cannot prove $\{x = 5\}\ x := 6\ \{x = 6\}$.'
+      - 'It is sound; the backward rule is used only for efficiency.'
+    answer: A
+    solution: |
+      1. After the assignment, $x$ holds the new value. The rule's $x = e$ evaluates $e$ with that **new** $x$, but $e$ was computed with the **old** one. And $P$ may also mention the old $x$.
+      2. With $P = \top$ and $e = x + 1$, the rule would claim $x = x + 1$ afterwards, a contradiction, so it would let you prove anything.
+      3. The correct options are the backward rule $\{Q[e/x]\}\ x := e\ \{Q\}$, or a forward rule that names the old value: $\{P\}\ x := e\ \{\exists x_0.\ P[x_0/x] \land x = e[x_0/x]\}$.
+      4. B is wrong: forward reasoning is fine with a fresh variable for the old value. C is wrong: when $e$ does not mention $x$ and $P$ does not either, the rule would happily give $x = 6$. D is wrong by step 2.
+      5. So the answer is **A**.
+
+  - id: q081
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      To prove that a loop $\mathtt{while}\ b\ \mathtt{do}\ C$ with invariant $I$ terminates, a **variant** $V$ must satisfy which conditions? Select all that apply.
+    options:
+      - '$V$ is an integer-valued expression over the program variables.'
+      - '$V \ge 0$ whenever $I \land b$ holds (that is, whenever the body is about to run).'
+      - 'Each run of the body from a state satisfying $I \land b$ strictly decreases $V$.'
+      - 'Each run of the body strictly increases $V$.'
+      - '$V$ equals the exact number of iterations still to run.'
+    answer: [A, B, C]
+    solution: |
+      1. The argument is that the non-negative integers have no infinite descending chain, so a quantity that stays non-negative and drops on every iteration can only drop finitely often.
+      2. A: the argument needs a well-founded order; the lesson uses integers. True.
+      3. B: this is the premise $I \land b \to V \ge 0$ of the While-total rule. True.
+      4. C: this is the premise $\{I \land b \land V = v_0\}\ C\ \{I \land V < v_0\}$. True.
+      5. D is the opposite; an increasing quantity proves nothing (the lesson's quick check rejects $-x$ and $10 - x$ for this reason).
+      6. E is far stronger than needed: $V$ only has to bound the remaining iterations from above. In the division loop $V = r$ drops by $y$ per iteration, not by 1.
+      7. So the answer is **A, B and C**.
+
+  - id: q082
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      For a loop $\mathtt{while}\ b\ \mathtt{invariant}\ I\ \mathtt{do}\ C$ followed by postcondition $Q$, what is the **exit** verification condition?
+    options:
+      - '$I \land b \to \mathrm{wp}(C, I)$'
+      - '$I \land \lnot b \to Q$'
+      - '$P \to I$'
+      - '$Q \to I \land \lnot b$'
+    answer: B
+    solution: |
+      1. After the loop, only the invariant and the negated guard are known. The exit VC checks that these two facts give the postcondition: $I \land \lnot b \to Q$.
+      2. A is the **preservation** VC, the other side condition the generator emits for each loop.
+      3. C is the shape of the top-level VC when the loop is the whole program (in general it is $P \to \mathrm{wp}(\text{program}, Q)$, where the loop contributes $I$).
+      4. D points the implication the wrong way: we need the loop's exit facts to imply $Q$, not the reverse.
+      5. So the answer is **B**.
+
+  - id: q083
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      What is $\mathrm{wp}(x := x + 1;\ y := 2 \cdot x,\ \ y > 10)$?
+    options:
+      - '$2(x + 1) > 10$, that is $x > 4$'
+      - '$2x > 10$, that is $x > 5$'
+      - '$2x + 1 > 10$'
+      - '$x + 1 > 10$'
+    answer: A
+    solution: |
+      1. For a sequence, $\mathrm{wp}(C_1; C_2, Q) = \mathrm{wp}(C_1, \mathrm{wp}(C_2, Q))$: work from the last command backwards.
+      2. $\mathrm{wp}(y := 2 \cdot x,\ y > 10) = 2x > 10$.
+      3. $\mathrm{wp}(x := x + 1,\ 2x > 10) = 2(x + 1) > 10$, which over the integers is $x > 4$. The lesson's `wp` returns `2 * (x + 1) > 10`.
+      4. B forgets the first assignment. C substitutes in the wrong order, as if computing $2x$ before adding 1. D forgets the doubling.
+      5. So the answer is **A**.
+
+  - id: q084
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's rule for conditionals, which integer values of $x$ satisfy $\mathrm{wp}(\mathtt{if}\ x < 0\ \mathtt{then}\ y := -x\ \mathtt{else}\ y := x,\ \ y = 3)$?
+    options:
+      - 'Only $x = 3$'
+      - '$x = -3$ and $x = 3$'
+      - 'Every $x$, since the program computes $|x|$'
+      - 'No $x$: the precondition is $-x = 3 \land x = 3$'
+    answer: B
+    solution: |
+      1. The rule gives $(b \to \mathrm{wp}(C_1, Q)) \land (\lnot b \to \mathrm{wp}(C_2, Q))$.
+      2. Branches: $\mathrm{wp}(y := -x, y = 3)$ is $-x = 3$, and $\mathrm{wp}(y := x, y = 3)$ is $x = 3$.
+      3. So the weakest precondition is $(x < 0 \to -x = 3) \land (x \ge 0 \to x = 3)$. For negative $x$ it requires $x = -3$; for non-negative $x$ it requires $x = 3$.
+      4. Evaluating the generated formula for $x = -6..6$ is true exactly at $-3$ and $3$.
+      5. A forgets the negative branch. C confuses "the program computes $|x|$" with "the result is 3". D conjoins the branch conditions without their guards, which is unsatisfiable; the guards are what make the conjunction work.
+      6. So the answer is **B**.
+
+  - id: q085
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      For $\{n \ge 0\}\ i := 0;\ p := 1;\ \mathtt{while}\ i < n\ \mathtt{do}\ p := 2p;\ i := i + 1\ \{p = 2^n\}$, which invariants make **all** the verification conditions valid? Select all that apply.
+    options:
+      - '$p = 2^i$'
+      - '$p = 2^i \land i \le n$'
+      - '$i \le n$'
+      - '$p = 2^i \land 0 \le i \le n$'
+      - '$p \ge 1 \land i \le n$'
+    answer: [B, D]
+    solution: |
+      1. Three VCs: initial ($n \ge 0 \to$ the invariant with $i = 0, p = 1$), preservation, and exit ($I \land i \ge n \to p = 2^n$).
+      2. A: initial and preservation hold ($2p = 2^{i+1}$), but exit fails: $i \ge n$ does not give $i = n$. The VC tester finds $i = 0, n = -6, p = 1$.
+      3. B: preservation keeps $i + 1 \le n$ because the guard gives $i < n$; at exit $i \le n$ and $i \ge n$ give $i = n$, so $p = 2^n$. All valid.
+      4. C: says nothing about $p$, so exit fails.
+      5. D: B plus $0 \le i$, which is also preserved. All valid.
+      6. E: too weak about $p$; exit fails.
+      7. Running the lesson's VC generator and tester confirms that only B and D pass all three VCs.
+      8. So the answer is **B and D**.
+
+  - id: q086
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      In the division example ($q := 0;\ r := x;\ \mathtt{while}\ r \ge y\ \mathtt{do}\ r := r - y;\ q := q + 1$, with precondition $x \ge 0 \land y > 0$ and postcondition $x = qy + r \land 0 \le r < y$), you try the invariant $I_1 = (x = qy + r)$. Which statements are true? Select all that apply.
+    options:
+      - 'The initial VC is valid.'
+      - 'The preservation VC is valid.'
+      - 'The exit VC fails, with a counterexample state in which $r < 0$.'
+      - 'The counterexample state is reachable, so the program is wrong.'
+      - 'Strengthening to $x = qy + r \land r \ge 0$ makes all three VCs valid.'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: after $q := 0;\ r := x$, the invariant reads $x = 0 \cdot y + x$. Valid.
+      2. B: one iteration turns $qy + r$ into $(q + 1) y + (r - y)$, the same value. Valid.
+      3. C: at exit we know $x = qy + r$ and $r < y$, but nothing gives $r \ge 0$. The VC tester reports a state like $r = -6$. True.
+      4. D is false: such a state is **unreachable** ($r$ starts at $x \ge 0$ and only decreases while $r \ge y > 0$). The invariant is too weak, not the program wrong; the lesson's listed mistake is to take a failed VC for a bug.
+      5. E: with $r \ge 0$ added, preservation needs $r - y \ge 0$, which the guard $r \ge y$ supplies, and exit now gives $0 \le r < y$. True.
+      6. So the answer is **A, B, C and E**.
+
+  - id: q087
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      For the summation loop $\mathtt{while}\ i < n\ \mathtt{do}\ i := i + 1;\ s := s + i$ with variant $n - i$, the generator computes $\mathrm{wp}(\text{body},\ (n - i) < v_0)$ for the "variant decreases" VC. What is it?
+    options:
+      - '$n - (i + 1) < v_0$'
+      - '$n - i < v_0$'
+      - '$n - (i - 1) < v_0$'
+      - '$n - (i + 1) < v_0 \land s + i < v_0$'
+    answer: A
+    solution: |
+      1. Work backwards through the body. $\mathrm{wp}(s := s + i,\ n - i < v_0)$ is unchanged, because the formula does not mention $s$.
+      2. $\mathrm{wp}(i := i + 1,\ n - i < v_0)$ substitutes $i + 1$ for $i$: $n - (i + 1) < v_0$. The lesson's code prints `n - (i + 1) < v0` inside the VC.
+      3. Combined with the hypothesis $n - i = v_0$, this says the variant drops by 1, so the VC is valid.
+      4. B forgets the assignment to $i$. C substitutes $i - 1$, as if reasoning forwards. D substitutes into $s$ although $s$ does not occur in the formula.
+      5. So the answer is **A**.
+
+  - id: q088
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      For the division loop, you prove **total** correctness with invariant $I_2 = (x = qy + r \land r \ge 0)$ and variant $r$, using the While language (where nothing tells the verifier that $y$ never changes). Which VC fails?
+    options:
+      - 'The initial VC'
+      - 'The exit VC'
+      - 'Variant non-negative: $I_2 \land r \ge y \to r \ge 0$'
+      - 'Variant decreases, with a counterexample where $y = 0$'
+    answer: D
+    solution: |
+      1. The "decreases" VC needs $r - y < r$, that is $y > 0$. But the VC only assumes $I_2 \land r \ge y \land r = v_0$, and $y > 0$ is not in $I_2$; the precondition is not available inside the loop.
+      2. With $y = 0$ the VC fails: the body leaves $r$ unchanged. The lesson's tester reports a state with $y = 0$.
+      3. The fix is to carry the **frame fact**: $I_3 = (x = qy + r \land r \ge 0 \land y > 0)$; then all VCs pass.
+      4. A holds as before. B holds because $I_2$ supplies $r \ge 0$ and the exit gives $r < y$. C holds because $r \ge 0$ is in $I_2$.
+      5. So the answer is **D**.
+
+  - id: q089
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A programmer swaps two variables with $x := y;\ y := x$ and wants $\{x = a \land y = b\}\ \cdots\ \{x = b \land y = a\}$. What is $\mathrm{wp}$ of the program for the postcondition, and is the triple valid?
+    options:
+      - '$y = b \land y = a$; not valid whenever $a \ne b$'
+      - '$y = b \land x = a$; valid'
+      - '$x = b \land y = a$; valid'
+      - '$x = a \land y = b$; valid'
+    answer: A
+    solution: |
+      1. $\mathrm{wp}(y := x,\ x = b \land y = a) = x = b \land x = a$.
+      2. $\mathrm{wp}(x := y,\ x = b \land x = a) = y = b \land y = a$. The lesson's `wp` returns `y == b and y == a`.
+      3. The VC $x = a \land y = b \to (y = b \land y = a)$ needs $b = a$; any state with $a \ne b$ is a counterexample. The first assignment destroys the old $x$.
+      4. B is the weakest precondition of the correct arithmetic swap from the lesson, not of this program. C ignores both assignments. D is the precondition itself, assumed rather than computed.
+      5. So the answer is **A**.
+
+  - id: q090
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the soundness and completeness of Hoare logic are true? Select all that apply.
+    options:
+      - 'Soundness: every derivable triple is valid.'
+      - 'Relative completeness: every valid triple is derivable, provided every valid first-order formula over the integers may be used in the Consequence rule.'
+      - 'Hoare logic for While is complete with no proviso, because each rule mirrors the semantics.'
+      - '$\{\top\}\ \mathtt{skip}\ \{Q\}$ is valid exactly when $Q$ is a valid formula.'
+      - 'The exact weakest precondition of every loop can be computed by a program.'
+    answer: [A, B, D]
+    solution: |
+      1. A is the soundness theorem, proved by induction on the derivation (with the substitution lemma for Assign). True.
+      2. B is Cook's relative completeness theorem. True.
+      3. C is false: by D, a complete Hoare logic would prove every valid arithmetic formula, which Gödel's incompleteness theorem rules out. That is why the proviso is unavoidable.
+      4. D: `skip` changes nothing, so the triple says every state satisfies $Q$. True.
+      5. E is false: the exact wp of a loop would decide termination-like questions (the halting problem), which is why verifiers ask for annotated invariants.
+      6. So the answer is **A, B and D**.
+
+  - id: q091
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Why does separation logic's frame rule use the separating conjunction, $\{P * R\}\ C\ \{Q * R\}$, rather than ordinary conjunction, $\{P \land R\}\ C\ \{Q \land R\}$?
+    options:
+      - 'Because $*$ is just notation for $\land$ in heap logics.'
+      - 'Because the $\land$ version is sound but too weak to be useful.'
+      - 'Because $*$ makes the rule apply only to programs without loops.'
+      - 'Because with $\land$ the frame $R$ could describe the same heap cells that $C$ writes: from $\{p \mapsto 1\}\ {*}p := 5\ \{p \mapsto 5\}$ and $R = (q \mapsto 1)$, the $\land$-rule would wrongly conclude $q \mapsto 1$ afterwards when $p$ and $q$ alias.'
+    answer: D
+    solution: |
+      1. $P * R$ says $P$ and $R$ hold of **disjoint** parts of the heap. Then a command that only touches the cells described by $P$ cannot change the cells of $R$, so $R$ survives.
+      2. With ordinary $\land$, nothing stops $R$ from talking about the very cells $C$ modifies. If $p = q$, the precondition $p \mapsto 1 \land q \mapsto 1$ holds, the write changes that cell to 5, and the claimed $q \mapsto 1$ is false. So the $\land$ version is **unsound** (the lesson's quick check makes the same point).
+      3. A is wrong: the whole point is that $*$ adds disjointness. C is wrong: the frame rule has nothing to do with loops. B is wrong: the $\land$ version is not sound, as step 2 shows.
+      4. So the answer is **D**.
+
+  - id: q092
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Which invariant, with variant $e$, proves total correctness of square-and-multiply exponentiation?
+    code: |
+      [ n >= 0 ]
+      r := 1; b := x; e := n;
+      while e > 0 do
+          if e % 2 == 1 then r := r * b else skip;
+          b := b * b;
+          e := e // 2
+      [ r == x ** n ]
+    lang: text
+    options:
+      - '`n >= 0 and e >= 0 and r * b ** e == x ** n`'
+      - '`n >= 0 and 0 <= e <= n and r == x ** (n - e)`'
+      - '`n >= 0 and e >= 0 and r * b == x ** n`'
+      - '`n >= 0 and 0 <= e <= n and b == x ** (n - e)`'
+    answer: A
+    solution: |
+      1. Think of $r \cdot b^e$ as "result so far times what is still to be multiplied in". Initially $1 \cdot x^n = x^n$.
+      2. Preservation of A: if $e$ is odd, $e = 2k + 1$: the new values give $(r b)(b^2)^k = r b^{2k+1} = r b^e$. If $e$ is even, $e = 2k$: $r (b^2)^k = r b^e$. So $r b^e$ is unchanged, and $e // 2 \ge 0$. At exit $e = 0$ (from $e \ge 0$ and $\lnot(e > 0)$), so $r = x^n$. Variant: $e > 0$ gives $e \ge 0$, and $e // 2 < e$.
+      3. Running the lesson-style total-correctness VC generator on all small integers finds no counterexample for A.
+      4. B is not preserved: for $n = 2$ the first iteration (with $e$ even) leaves $r = 1$ and makes $e = 1$, but $x^{n - e} = x$. Halving $e$ is not subtracting from it.
+      5. C fails initially: $r \cdot b = x$, not $x^n$ (unless $n = 1$).
+      6. D also fails initially: $b = x$, but $x^{n - n} = 1$.
+      7. So the answer is **A**.
+
+  - id: q093
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      For $i := 0;\ \mathtt{while}\ i < 10\ \mathtt{do}\ i := i + 3$ with postcondition $i = 12$, which invariants make **all** VCs valid (initial, preservation using only the invariant and the guard, and exit)? Select all that apply.
+    options:
+      - '`i % 3 == 0 and i <= 12`'
+      - '`i <= 12`'
+      - '`i % 3 == 0 and i <= 10`'
+      - '`0 <= i <= 12 and i % 3 == 0`'
+      - '`i % 3 == 0`'
+    answer: [A, D]
+    solution: |
+      1. Reachable values are $0, 3, 6, 9, 12$. The exit VC needs the invariant and $i \ge 10$ to force $i = 12$.
+      2. A: initially $0$. Preservation: from $i < 10$ and $i$ a multiple of 3, $i + 3$ is a multiple of 3 and at most 12. Exit: a multiple of 3 between 10 and 12 is 12. All valid.
+      3. B is inductive ($i < 10$ gives $i + 3 < 13$) but too weak: at exit $i = 10$ is allowed. The tester reports $i = 10$.
+      4. C is not even true in all reachable states: from $i = 9$ the loop reaches 12. Preservation fails at $i = 9$.
+      5. D: A plus $0 \le i$, which is also preserved. All valid.
+      6. E: inductive, but the exit allows $i = 15$. The tester reports $i = 15$.
+      7. B and E are the lesson's warning in action: an invariant must be strong enough for the exit VC **and** for its own preservation.
+      8. So the answer is **A and D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Proof assistants with Lean
+  # ------------------------------------------------------------------
+  - id: q094
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which pairs are correct under the Curry-Howard correspondence? Select all that apply.
+    options:
+      - 'proposition $A \to B$ : function type `A -> B`'
+      - 'proposition $A \land B$ : pair type `(A, B)`'
+      - 'proposition $A \lor B$ : pair type `(A, B)`'
+      - '$\bot$ (false) : the empty type, with no values'
+      - 'proof checking : running the program'
+    answer: [A, B, D]
+    solution: |
+      1. A: a proof of $A \to B$ turns any proof of $A$ into a proof of $B$: a function. Correct.
+      2. B: a proof of $A \land B$ is a proof of each: a pair. Correct.
+      3. C is wrong: a proof of $A \lor B$ is a proof of **one** side with a tag saying which, a tagged union `Left A | Right B`.
+      4. D: there is no proof of $\bot$, just as the empty type has no values. Correct.
+      5. E is wrong: proof checking corresponds to **type checking**; running the program corresponds to simplifying (normalising) the proof.
+      6. So the answer is **A, B and D**.
+
+  - id: q095
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Why does the law of excluded middle $A \lor \lnot A$ have no proof term in the lesson's (intuitionistic) logic?
+    options:
+      - 'Because it is false under some valuation.'
+      - 'Because a proof of a disjunction must say **which** side holds, and no program can decide an arbitrary proposition.'
+      - 'Because the checker has no rule for negation.'
+      - 'Because $\lnot\lnot(A \lor \lnot A)$ is not provable either.'
+    answer: B
+    solution: |
+      1. In intuitionistic logic a proof of $A \lor B$ is $\mathsf{inl}$ of a proof of $A$ or $\mathsf{inr}$ of a proof of $B$. For $A \lor \lnot A$ with $A$ an unknown atom, a proof term would have to commit to one side without any information.
+      2. A is wrong: excluded middle is a classical tautology, true under every valuation.
+      3. C is wrong: $\lnot A$ is defined as $A \to \bot$ and handled by the rules for implication.
+      4. D is wrong: the lesson's checker accepts a proof of $\lnot\lnot(A \lor \lnot A)$.
+      5. So the answer is **B**.
+
+  - id: q096
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      In Lean tactic mode the goal is `p → q` (with `p q : Prop` in context). What does `intro h` do?
+    options:
+      - 'It closes the goal.'
+      - 'It splits the goal into two goals, `p` and `q`.'
+      - 'It adds `h : q` and leaves the goal `p`.'
+      - 'It adds the hypothesis `h : p` and leaves the goal `q`.'
+    answer: D
+    solution: |
+      1. `intro` is implication introduction: to prove $p \to q$, assume $p$ (naming the assumption `h`) and prove $q$. In proof-term terms it builds `fun h => ...`.
+      2. A is wrong: the goal `q` still has to be proved. C swaps premise and conclusion. B describes `constructor` on a conjunction.
+      3. So the answer is **D**.
+
+  - id: q097
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about `sorry` in Lean are true? Select all that apply.
+    options:
+      - 'It closes any goal, which lets you develop a proof top-down.'
+      - 'A theorem that uses it is not actually proved, and Lean warns about it.'
+      - '`#print axioms` lists `sorryAx` for a theorem that depends on it.'
+      - 'The kernel checks `sorry` like any other term, so the theorem counts as fully proved.'
+      - 'Any file containing `sorry` fails to compile.'
+    answer: [A, B, C]
+    solution: |
+      1. A: `sorry` is a placeholder term of any type, so it closes any goal. True.
+      2. B: the lesson's listed mistake is "using `sorry` and forgetting it"; Lean issues a warning. True.
+      3. C: `sorry` is implemented with the axiom `sorryAx`, which `#print axioms` reveals, the same audit that reveals classical axioms. True.
+      4. D is false: the kernel accepts `sorry` only because it is an axiom, which proves anything; the theorem is unproved.
+      5. E is false: the file compiles with a warning, which is exactly why it is easy to forget.
+      6. So the answer is **A, B and C**.
+
+  - id: q098
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      With `n : Nat`, the goal is `n > 3 → 2 * n > 6`. Which tactic sequences close it? Select all that apply.
+    options:
+      - '`omega`'
+      - '`intro h` then `omega`'
+      - '`rfl`'
+      - '`intro h` then `exact h`'
+      - '`constructor`'
+    answer: [A, B]
+    solution: |
+      1. `omega` decides linear arithmetic over the integers and naturals, including implications between linear facts; the lesson's table uses exactly this goal as its example. A works.
+      2. B: after `intro h` the goal is `2 * n > 6` with `h : n > 3`, still linear, so `omega` closes it.
+      3. C: `rfl` proves equalities that hold by computation; this goal is an implication between inequalities.
+      4. D: `h : n > 3` is not a proof of `2 * n > 6`, so `exact h` fails with a type mismatch.
+      5. E: `constructor` applies a constructor of an inductive goal such as `∧`; an implication is a function type, so it fails.
+      6. So the answer is **A and B**.
+
+  - id: q099
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      With `inductive Ev : Nat → Prop | zero : Ev 0 | step (n : Nat) : Ev n → Ev (n + 2)`, which term proves `Ev 6`?
+    options:
+      - '`Ev.step 6 (Ev.step 4 (Ev.step 2 Ev.zero))`'
+      - '`Ev.step 0 (Ev.step 2 (Ev.step 4 Ev.zero))`'
+      - '`Ev.step 4 (Ev.step 2 (Ev.step 0 Ev.zero))`'
+      - '`Ev.zero (Ev.step 4)`'
+    answer: C
+    solution: |
+      1. `Ev.step n` turns a proof of `Ev n` into a proof of `Ev (n + 2)`. Build from the inside: `Ev.zero : Ev 0`; `Ev.step 0 Ev.zero : Ev 2`; `Ev.step 2 (...) : Ev 4`; `Ev.step 4 (...) : Ev 6`.
+      2. This mirrors the lesson's `Ev.step 2 (Ev.step 0 Ev.zero) : Ev 4`: the term is a derivation tree.
+      3. A gives each `step` the index of its **conclusion** rather than its premise: the innermost `Ev.step 2 Ev.zero` would need `Ev 2` but gets `Ev 0`, a type error (and the outer `Ev.step 6` would conclude `Ev 8`).
+      4. B nests the steps in the wrong order: `Ev.step 4 Ev.zero` needs a proof of `Ev 4`, not `Ev 0`.
+      5. D applies `Ev.zero`, which takes no arguments.
+      6. So the answer is **C**.
+
+  - id: q100
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's proof checker (`infer` and `show`, with `v = lambda x: ("var", x)`), what does this print?
+    code: |
+      t = ("lam", "p", ("conj", "A", "B"),
+           ("pair", ("snd", v("p")), ("fst", v("p"))))
+      print(show(infer({}, t)))
+    lang: python
+    options:
+      - "`((A ∧ B) → (B ∧ A))`"
+      - "`((A ∧ B) → (A ∧ B))`"
+      - "`(B ∧ A)`"
+      - 'A `TypeError`, because `snd` comes before `fst`'
+    answer: A
+    solution: |
+      1. `lam` adds `p : A ∧ B` to the context and infers the body; the result is an implication from `A ∧ B` to the body's type.
+      2. `("snd", v("p"))`: `p` has type `A ∧ B`, so `snd` gives `B`. `("fst", v("p"))` gives `A`.
+      3. `pair` of a `B` proof and an `A` proof has type `B ∧ A`. So the term has type `(A ∧ B) → (B ∧ A)`, which `show` prints as `((A ∧ B) → (B ∧ A))`. Running the code prints exactly that.
+      4. B would need the pair in the original order. C forgets the `lam` (the result of the body, not of the whole term). D is wrong: components can be projected in any order; this is the proof of commutativity of $\land$, like Lean's `fun h => ⟨h.2, h.1⟩`.
+      5. So the answer is **A**.
+
+  - id: q101
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      What happens when the lesson's checker is given the term `("lam", "a", "A", ("app", ("var", "a"), ("var", "a")))`?
+    options:
+      - 'It returns the type `A → A`.'
+      - 'It returns the type `A → B`.'
+      - 'It raises `TypeError: cannot apply a proof of A to a proof of A`.'
+      - 'It loops for ever, because self-application never terminates.'
+    answer: C
+    solution: |
+      1. Inside the `lam`, the context has `a : A`. The body is an application, so `infer` computes the type of the function part, `A`, and of the argument, `A`.
+      2. For an application the function part must have an implication type whose premise matches the argument. `A` is an atom, not an implication, so the checker raises `TypeError` with the message `cannot apply a proof of A to a proof of A`.
+      3. A and B are wrong: no type is returned. D is wrong: the checker does not run the term, it only inspects its structure, and the type error is found immediately. (Self-application is exactly what simple types rule out.)
+      4. So the answer is **C**.
+
+  - id: q102
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      With $\lnot X$ written as $X \to \bot$, for which goals does the lesson's proof search (implication fragment) find a proof term? Select all that apply.
+    options:
+      - '$(A \to B) \to (\lnot B \to \lnot A)$'
+      - '$\lnot\lnot\lnot A \to \lnot A$'
+      - '$\lnot\lnot A \to A$'
+      - '$(\lnot B \to \lnot A) \to (A \to B)$'
+      - '$A \to \lnot\lnot A$'
+    answer: [A, B, E]
+    solution: |
+      1. The search finds a term exactly when the goal is provable in intuitionistic implicational logic.
+      2. A (contraposition): $\lambda f.\ \lambda k.\ \lambda a.\ k\,(f\,a)$. Found.
+      3. B: given $h : \lnot\lnot\lnot A$ and $a : A$, the term $h\,(\lambda k.\ k\,a)$ has type $\bot$, because $\lambda k.\ k\,a$ proves $\lnot\lnot A$. Found.
+      4. C (double-negation elimination) is classical: to conclude the atom $A$ the search needs a hypothesis ending in $A$, and there is none. Not found.
+      5. D is the converse of contraposition, the lesson's example that needs excluded middle. Not found.
+      6. E: $\lambda a.\ \lambda k.\ k\,a$. Found.
+      7. Running `search` returns terms for A, B and E and `None` for C and D.
+      8. So the answer is **A, B and E**.
+
+  - id: q103
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Which Lean term proves `(p → q) → ¬q → ¬p`?
+    options:
+      - '`fun f nq hp => f (nq hp)`'
+      - '`fun f nq hp => nq (f hp)`'
+      - '`fun f nq => nq f`'
+      - '`fun f nq hp => hp (nq f)`'
+    answer: B
+    solution: |
+      1. `¬p` unfolds to `p → False`, so the statement takes three arguments: `f : p → q`, `nq : q → False`, `hp : p`, and must return `False`.
+      2. `f hp : q`, and `nq (f hp) : False`. That is option B, the lesson's one-line `contra` theorem: composition again.
+      3. A applies `nq` to `hp : p`, but `nq` expects a `q`. C applies `nq` to a function `f`, not a proof of `q`. D treats `hp : p` as a function, but `p` is not an implication.
+      4. So the answer is **B**.
+
+  - id: q104
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's proof of `2 * sumTo n = n * (n + 1)`, after `rw [h, ih]` the goal is `k * (k + 1) + 2 * (k + 1) = (k + 1) * (k + 1 + 1)`. Which tactic closes it?
+    options:
+      - '`ring`'
+      - '`rfl`'
+      - '`omega`'
+      - '`cases k`'
+    answer: A
+    solution: |
+      1. The goal is a polynomial identity in the variable `k`: both sides equal $k^2 + 3k + 2$. `ring` (from Mathlib) proves such identities by normalising both sides.
+      2. B fails: with `k` a variable, the two sides are not equal by computation; multiplication cannot unfold on an unknown number.
+      3. C fails: `omega` handles **linear** arithmetic, and the goal multiplies variables by variables. (The lesson uses `omega` only for the linear step `h`, where `sumTo k` is treated as an unknown.)
+      4. D only splits `k` into cases and leaves the same kind of polynomial goal in the successor case.
+      5. So the answer is **A**.
+
+  - id: q105
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Why does the lesson prove `rev_append` (`rev (xs ++ ys) = rev ys ++ rev xs`) before `rev_rev` (`rev (rev xs) = xs`)?
+    options:
+      - 'Lean requires theorems to appear in alphabetical order.'
+      - 'In the `cons` case of `rev_rev`, the goal becomes `rev (rev xs ++ [x]) = x :: xs`; the hypothesis `ih : rev (rev xs) = xs` cannot be used until `rev` of an append is rewritten, which is exactly `rev_append`.'
+      - 'Because `simp` cannot unfold `rev` without it.'
+      - 'Because `rev_rev` is proved by `rfl` once `rev_append` is available.'
+    answer: B
+    solution: |
+      1. Unfolding `rev (x :: xs)` gives `rev xs ++ [x]`, so the left side of the `cons` case is `rev (rev xs ++ [x])`.
+      2. The induction hypothesis talks about `rev (rev xs)`, which does not appear syntactically. `rev_append` rewrites the left side to `rev [x] ++ rev (rev xs)`; then `ih` and one unfolding give `[x] ++ xs`, which is `x :: xs`.
+      3. This is the general pattern the lesson stresses: the theorem you want often needs a helper lemma with its own induction.
+      4. A is false: order only matters because a lemma must be defined before it is used. C is false: `simp [rev]` unfolds `rev` by itself. D is false: the `cons` case still needs `simp` with the lemmas; `rfl` only closes the `nil` case.
+      5. So the answer is **B**.
+
+  - id: q106
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Which statement about Peirce's law $((A \to B) \to A) \to A$ is correct?
+    options:
+      - 'It is classically invalid, which is why the proof search fails on it.'
+      - 'It is provable intuitionistically, but the lesson''s search is too weak to find the proof.'
+      - 'It is a classical tautology with no intuitionistic proof; it is equivalent to excluded middle, so a Lean proof must use a classical axiom, which `#print axioms` reveals.'
+      - 'It can be proved in Lean by induction on $A$.'
+    answer: C
+    solution: |
+      1. Lesson 1's truth-table code shows Peirce's law is valid classically.
+      2. Lesson 6 explains it has no intuitionistic proof: over intuitionistic logic it is equivalent to excluded middle. The search is complete for this fragment (it checks only finitely many subgoals with a loop check), so its failure reflects unprovability, not weakness.
+      3. In Lean, proving it needs `Classical.em` or `Classical.byContradiction`, and `#print axioms` then lists the classical axioms used.
+      4. A contradicts step 1. B contradicts step 2. D is meaningless: $A$ is a proposition, not an element of an inductive type like `Nat`.
+      5. So the answer is **C**.
+
+  - id: q107
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      A sorting function on lists of numbers is specified **only** by "the output is sorted". Which functions satisfy this specification but are **not** correct sorting functions? Select all that apply.
+    options:
+      - '`fun _ => []`'
+      - 'A function that returns its input unchanged'
+      - 'A function that sorts the list and removes duplicates'
+      - 'A correct merge sort'
+      - 'A function that sorts the list and then repeats its first element'
+    answer: [A, C, E]
+    solution: |
+      1. The full specification has two halves: the output is sorted **and** it is a permutation of the input. The question asks for functions that pass the first half and fail the second.
+      2. A: the empty list is sorted, but it is not a permutation of a non-empty input. This is the lesson's own example.
+      3. B does not satisfy the specification at all: an unsorted input comes back unsorted.
+      4. C: the output is sorted, but `[2, 1, 2]` becomes `[1, 2]`, which loses an element.
+      5. D satisfies both halves, so it **is** correct.
+      6. E: `[3, 1, 2]` becomes `[1, 1, 2, 3]`, which is sorted (non-decreasing) but has an extra element.
+      7. The kernel would accept proofs that A, C and E meet the weak specification: it checks proofs, not whether the statement says what you meant.
+      8. So the answer is **A, C and E**.
+
+  - id: q108
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      You define an accumulator reverse, `revAcc : List α → List α → List α` with `revAcc [] acc = acc` and `revAcc (x :: xs) acc = revAcc xs (x :: acc)`, and want to prove `∀ acc, revAcc xs acc = rev xs ++ acc` by induction on `xs`. You start with `intro acc` and then `induction xs`. Why does the `cons` case get stuck, and what is the fix?
+    options:
+      - '`induction` cannot be used on lists; use `cases` instead.'
+      - 'The induction hypothesis is only about the fixed `acc`, but the recursive call uses `x :: acc`; keep `acc` universally quantified (induct before introducing it, or generalise it) so the hypothesis holds for every accumulator.'
+      - 'The theorem is false, because `revAcc` reverses the accumulator as well.'
+      - 'The `cons` case needs `omega`, because list lengths are involved.'
+    answer: B
+    solution: |
+      1. After `intro acc`, the induction hypothesis is `revAcc xs acc = rev xs ++ acc` for that one `acc`.
+      2. In the `cons` case the goal unfolds to `revAcc xs (x :: acc) = rev (x :: xs) ++ acc`; the recursive call uses a **different** accumulator, so the hypothesis does not apply.
+      3. The lesson's listed mistake: "If the statement needs a general induction hypothesis, do not `intro` the other variables first." With `acc` still quantified, the hypothesis is `∀ acc, ...`, usable at `x :: acc`; then `rev xs ++ (x :: acc) = (rev xs ++ [x]) ++ acc` finishes it.
+      4. A is false: `induction` works on any inductive type, lists included. C is false: the theorem holds (try `revAcc [1, 2] [] = [2, 1]`). D is false: the goal is about list equality, not arithmetic.
+      5. So the answer is **B**.
+
+  - id: q109
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      In the proof of `¬ Ev 1`, after `intro h` the tactic `cases h` closes the goal with no cases left. Why?
+    options:
+      - 'Because `cases` tries `omega` on each case automatically.'
+      - 'Because `cases` uses classical reasoning to rule out `h`.'
+      - 'Because `Ev 1` is definitionally equal to `False`.'
+      - 'Because no constructor of `Ev` can conclude `Ev 1`: `zero` concludes `Ev 0`, and `step n` concludes `Ev (n + 2)`, and $n + 2 = 1$ has no solution in `Nat`.'
+    answer: D
+    solution: |
+      1. `cases h` asks: which constructor could have built `h : Ev 1`? It generates one goal per constructor whose conclusion can match `Ev 1`.
+      2. `Ev.zero` concludes `Ev 0`, and $0 \ne 1$. `Ev.step n` concludes `Ev (n + 2)`, and $n + 2 = 1$ is impossible for natural numbers (Lean sees that `1` is not the successor of a successor). No constructor fits, so there are no goals left: this is inversion.
+      3. A is false: `cases` does not call `omega`. C is false: `Ev 1` is an inductive proposition, not a definition reducing to `False`; it simply has no proofs. B is false: inversion is constructive and uses no axioms.
+      4. So the answer is **D**.
+
+  - id: q110
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      The term $(\lambda x{:}A.\ \lambda y{:}B.\ x)\ y$, where $y$ is a free hypothesis of type $A$, has type $B \to A$. What is its normal form, with capture-avoiding substitution?
+    options:
+      - '$\lambda y{:}B.\ y$'
+      - '$\lambda z{:}B.\ y$, with the bound variable renamed'
+      - '$y$'
+      - '$(\lambda y{:}B.\ y)\ y$'
+    answer: B
+    solution: |
+      1. Beta-reduce: $(\lambda x.\ b)\ a \to b[a/x]$, with $b = \lambda y{:}B.\ x$ and $a = y$.
+      2. Substituting $y$ for $x$ under the binder $\lambda y$ would let the binder capture the free $y$. Capture-avoiding substitution first renames the bound variable: $\lambda z{:}B.\ x$, then substitutes: $\lambda z{:}B.\ y$, which still has type $B \to A$.
+      3. A is the result of naive textual substitution: the free $y$ is captured and the term becomes the identity on $B$, with type $B \to B$. The type changed, so the "simplified proof" proves a different proposition; normalisation must preserve types.
+      4. C drops the $\lambda$, changing the type to $A$. D is not a reduct of the original term.
+      5. So the answer is **B**.

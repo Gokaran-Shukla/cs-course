@@ -1,0 +1,2166 @@
+module: pl-490
+questions:
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: "Without SSA, the def-use chains of a function with $n$ instructions can need $O(n^2)$ links. How many links do they need in SSA form, and why?"
+    options:
+      - "$O(n^2)$ as well: SSA only renames variables, it does not change which definitions reach which uses"
+      - "$O(n \\log n)$, because the dominator tree has logarithmic depth"
+      - "$O(n)$: each use points at exactly one definition, so there is one link per operand"
+      - "$O(1)$: in SSA the name is the value, so no links are needed at all"
+    answer: C
+    solution: |
+      1. A def-use chain links a definition to each use it reaches. Without SSA, one use of `x` may be reached by many assignments to `x`, and one assignment may reach many uses, so the number of links can grow like $n^2$.
+      2. In SSA every name has exactly one definition, and phis merge the alternatives at join points. So each operand of each instruction points at exactly one definition: one link per operand, $O(n)$ in total. That is C.
+      3. A is wrong: the phis change the picture. Where several definitions met at one use, there is now one phi, and the use points only at it.
+      4. B is wrong: the size of the chains has nothing to do with the depth of the dominator tree.
+      5. D is wrong: "names are values" means a fact proved about `x3` holds everywhere, but a use still has to point at its definition.
+      6. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which statements about the three SSA variants in the lesson are true? Select all that apply."
+    options:
+      - "Minimal SSA places a phi only where two distinct definitions meet, at the iterated dominance frontier"
+      - "Pruned SSA is minimal SSA minus the phis whose variable is dead at that point"
+      - "Minimal SSA never contains a phi that nobody reads"
+      - "Strict SSA means that every definition dominates every one of its uses"
+      - "Strict SSA requires that every block has at most one phi"
+    answer: [A, B, D]
+    solution: |
+      1. A is true: that is the lesson's definition of minimal SSA, as built by Cytron's algorithm.
+      2. B is true: pruned SSA removes phis for variables that are dead at the join, using liveness (or by creating phis only on demand).
+      3. C is false: the lesson's example `if (c) x = 1; else x = 2; return 0;` gets `x3 = phi(x1, x2)` in minimal SSA although nobody reads `x3`. Such dead phis are exactly what pruning removes.
+      4. D is true: strictness is the dominance property; a phi operand counts as used at the end of the matching predecessor.
+      5. E is false: strictness says nothing about how many phis a block has; a loop header often has several.
+      6. So the answer is **A, B and D**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: "In Braun's SSA construction, what does lowering the assignment `y = x` (a plain copy of another variable) emit?"
+    options:
+      - "A copy instruction `y.1 = x.1`, removed later by copy propagation"
+      - "A phi in the current block, because `y` changes"
+      - "A load and a store through a stack slot for `y`"
+      - "No instruction at all: it records the current value of `x` as `y`'s value in the block"
+    answer: D
+    solution: |
+      1. The lowering of `("set", y, e)` calls `write(y, block, value)`. Only when `e` is a compound expression does it emit an instruction to compute the value.
+      2. For `y = x`, the value is just `read(x, block)`, an existing SSA name, and `write` stores it in `defs[y][block]`. No instruction is created, so copy propagation is "free", as the lesson says. That is D.
+      3. A is wrong: there is never a copy to remove.
+      4. B is wrong: phis are created by reads at join points, not by assignments.
+      5. C is wrong: stack slots plus `mem2reg` is Clang's approach, not Braun's.
+      6. So the answer is **D**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: "Minimal SSA for `if (c) x = 1; else x = 2; return 0;` contains `x3 = phi(x1, x2)` at the join. Which SSA variant would not contain this phi?"
+    options:
+      - "Pruned SSA"
+      - "Strict SSA"
+      - "Conventional SSA"
+      - "Transformed SSA"
+    answer: A
+    solution: |
+      1. After the join, the program returns 0 and never reads `x`, so `x` is dead at the join and the phi is dead.
+      2. Pruned SSA drops phis whose variable is dead at that point, so it has no `x3`: A.
+      3. B is wrong: strict SSA is about definitions dominating uses; the dead phi does not violate it, so it can stay.
+      4. C and D are wrong: conventional and transformed SSA describe whether versions of a variable may be alive at the same time, which matters when leaving SSA, not where phis are placed.
+      5. So the answer is **A**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which statements about **sealed** blocks in Braun's algorithm are true? Select all that apply."
+    options:
+      - "When lowering `while (c) body`, the loop header is sealed before the body is lowered"
+      - "A block must be sealed before any instruction can be emitted into it"
+      - "A block is sealed once all of its predecessors are known"
+      - "Reading a variable in an unsealed block creates an incomplete phi whose operands are filled in when the block is sealed"
+      - "Sealing a loop header before its back edge exists makes the loop see only the initial value of a variable"
+    answer: [C, D, E]
+    solution: |
+      1. C is true: that is the definition. Until then, more predecessors (such as a back edge) may still be added.
+      2. D is true: the predecessors cannot be asked yet, so `read_recursive` creates a placeholder phi, records it in `incomplete[block]`, and `seal` later calls `add_operands` on it.
+      3. A is false: the lowering of `while` jumps to the header, lowers the condition and the body, adds the back edge, and only then calls `seal(h)`.
+      4. E is true: the common-mistakes box warns that sealing too early drops the back-edge operand, so the loop sees the initial value forever.
+      5. B is false: the header of a `while` loop is unsealed while its condition is emitted into it.
+      6. So the answer is **C, D and E**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: "After copy propagation, a loop header holds `a = phi(entry: a0, L: b)` and `b = phi(entry: b0, L: a)`. Out-of-SSA translation places the copies `a = b; b = a` in sequence at the end of `L`. What goes wrong, and what is the problem called?"
+    options:
+      - "The lost-copy problem: the copy runs on the exit edge too"
+      - "The swap problem: the second copy reads the already overwritten `a`, so both end up equal to the old `b`"
+      - "Nothing: copies at the end of a predecessor are always correct"
+      - "The critical-edge problem: the copies must be placed at the start of the header instead"
+    answer: B
+    solution: |
+      1. The phis of a block read their operands **simultaneously** on entry. Together they mean "swap `a` and `b` on the back edge".
+      2. As sequential copies, `a = b` first sets `a` to the old `b`; then `b = a` reads this new `a`, so `b` also gets the old `b`. The old value of `a` is lost. This is the **swap problem**, B.
+      3. A describes the lost-copy problem, which is about a copy placed on a critical edge so that it also runs on the exit path. Here the error happens even on the back edge itself.
+      4. C is wrong: it is correct only for conventional SSA, and copy propagation made this SSA transformed.
+      5. D is wrong: moving the copies does not fix the order; the cure is to treat the copies of one edge as a **parallel copy** and sequentialise it with a temporary.
+      6. So the answer is **B**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "Braun's algorithm lowers `i = 0; while (i < n) i = i + 1; return i;` with `n` a parameter. How many phis are **created** in total, and how many **survive** trivial-phi removal?"
+    options:
+      - "1 created, 1 survives"
+      - "2 created, 2 survive"
+      - "2 created, 1 survives"
+      - "3 created, 1 survives"
+    answer: C
+    solution: |
+      1. The header is unsealed while the condition `i < n` is lowered. `read(i, head)` creates the incomplete phi `i.1`, and `read(n, head)` creates the incomplete phi `n.1`: 2 phis created.
+      2. The body computes `i.2 = i.1 + 1` and jumps back. Sealing the header fills the operands: `i.1 = phi(entry: 0, body: i.2)` has two different operands and survives.
+      3. `n.1 = phi(entry: n, body: read(n, body))`. Reading `n` in the body goes to the header, which already has `n.1`, so `n.1 = phi(n, n.1)`. Ignoring the self-reference, the only operand is `n`: the phi is trivial and is replaced by `n`.
+      4. Running the lesson's `SSABuilder` on this program prints one phi, `i.1 = phi(entry: 0, body2: i.2)`, with `len(ssa.alias) == 1` removed phi.
+      5. A forgets the placeholder for `n`; B forgets that it is trivial; D invents a phi for the `return`, which reads `i` through the single predecessor `head`.
+      6. So the answer is **C**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: "The lesson's `SSABuilder` lowers the program below (`n` is a parameter). Which variables get a phi that **survives** in the loop header? Select all that apply."
+    code: |
+      s = 0; i = 0; odd = 0
+      while (i < n) {
+          s = s + i
+          if (i % 2 == 1) odd = odd + 1
+          i = i + 1
+      }
+      return s * 1000 + odd
+    lang: c
+    options:
+      - "`i`"
+      - "`n`"
+      - "`s`"
+      - "`odd`"
+    answer: [A, C, D]
+    solution: |
+      1. A variable needs a surviving phi in the header exactly when two different values reach it: the value before the loop and a different value from the back edge.
+      2. `i` (A) is 0 on entry and `i.2 = i.1 + 1` on the back edge: phi `i.1` survives.
+      3. `s` (C) is 0 on entry and `s.1 = s.2 + i.1` on the back edge: phi `s.2` survives.
+      4. `odd` (D) is 0 on entry and, on the back edge, the value of another phi `odd.3` at `join5`, which merges the incremented and the unchanged value: phi `odd.2` survives.
+      5. `n` (B) is never assigned. The read of `n` in the unsealed header creates an incomplete phi, but after sealing its operands are `n` and the phi itself, so it is trivial and removed.
+      6. The lesson's output confirms it: the header shows `i.1`, `s.2` and `odd.2`; 8 phis were created and 4 removed as trivial.
+      7. So the answer is **A, C and D**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "Braun's algorithm lowers this nested loop (`n` is a parameter). How many phis survive in the final SSA?"
+    code: |
+      s = 0; i = 0
+      while (i < n) {
+          j = 0
+          while (j < i) { s = s + j; j = j + 1 }
+          i = i + 1
+      }
+      return s
+    lang: c
+    options:
+      - "3"
+      - "4"
+      - "5"
+      - "7"
+    answer: B
+    solution: |
+      1. Outer header: `i` changes (0, then `i + 1`) and `s` changes (0, then the value left by the inner loop), so `i.1` and `s.3` survive; the placeholder for `n` is trivial and removed.
+      2. Inner header: `j` changes (0, then `j + 1`) and `s` changes (`s.3` on entry, `s.1 = s.2 + j.1` from the back edge), so `j.1` and `s.2` survive.
+      3. The inner header also reads `i` in `j < i`, which creates a placeholder; `i` is not changed in the inner loop, so its operands are `i.1` and the phi itself: trivial, removed.
+      4. Running the lesson's `SSABuilder` on this program reports 7 phis created and 4 left: `i.1`, `j.1`, `s.2`, `s.3`. The SSA program returns 10 for `n = 5`, matching $\sum_{i<5}\sum_{j<i} j = 10$.
+      5. A misses one of the two `s` phis (each loop header needs its own); C keeps the trivial `i` phi; D counts the created phis instead of the surviving ones.
+      6. So the answer is **B**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "Run the lesson's `sccp` function on the SSA below, once with `optimistic_edges=False` (every edge executable) and once with `True`. What value does `t.2` get in each run?"
+    code: |
+      entry:  t.1 = 3 < 5;  if t.1 goto then1 else else2
+      then1:  y.1 = 3 + 1;  goto join3
+      else2:  goto join3
+      join3:  y.2 = phi(then1: y.1, else2: 0)
+              t.2 = y.2 * 2;  return t.2
+    lang: text
+    options:
+      - "`BOT` with all edges executable; `8` with SCCP"
+      - "`8` in both runs"
+      - "`BOT` in both runs"
+      - "`TOP` with all edges executable; `8` with SCCP"
+    answer: A
+    solution: |
+      1. In both runs `t.1 = 3 < 5 = 1` and `y.1 = 4`: these do not depend on any phi.
+      2. All edges executable: the phi meets both operands, `meet(4, 0) = BOT`, so `t.2 = BOT * 2 = BOT`.
+      3. SCCP: the branch on the constant 1 marks only `(entry, then1)` executable. The phi meets only the operand from `then1`, so `y.2 = 4` and `t.2 = 8`; `else2` is never executed.
+      4. Running the lesson's code prints `{'t.1': 1, 'y.2': 'BOT', 't.2': 'BOT', 'y.1': 4}` for the pessimistic run and `{'t.1': 1, 'y.1': 4, 'y.2': 4, 't.2': 8}` with `else2` never executed for SCCP. That is A.
+      5. B ignores that the pessimistic run lets the dead operand 0 into the phi. C ignores SCCP's executable-edge rule. D is wrong because `TOP` means "no information yet"; after the fixed point a value reached by two different constants is `BOT`.
+      6. So the answer is **A**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: "In SCCP's three-level lattice (TOP above every constant, every constant above BOT), which of these equations for the meet are correct? Select all that apply."
+    options:
+      - "`meet(7, 8) = TOP`"
+      - "`meet(TOP, 7) = 7`"
+      - "`meet(BOT, 7) = 7`"
+      - "`meet(BOT, TOP) = BOT`"
+      - "`meet(7, 7) = 7`"
+    answer: [B, D, E]
+    solution: |
+      1. The meet is the greatest value below both arguments, and values only move down: TOP, then a constant, then BOT.
+      2. B is correct: TOP means "no information yet", so it is the identity of the meet.
+      3. E is correct: the same constant on both sides stays that constant.
+      4. A is wrong: two different constants mean "not a constant", which is BOT, not TOP. Answering TOP would let values move back up, and the algorithm might not terminate.
+      5. D is correct: TOP is the identity, so the result is the other argument, BOT.
+      6. C is wrong: nothing is below BOT except BOT itself, so `meet(BOT, 7) = BOT`.
+      7. So the answer is **B, D and E**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "The lesson's lost-copy example is `x = 1; do { y = x; x = x + 1; } while (x < 10); return y;` after copy propagation, so the exit returns the phi `x2` directly. What do the three versions return?"
+    options:
+      - "SSA semantics 9, naive copies 9, critical edges split 9"
+      - "SSA semantics 10, naive copies 9, critical edges split 10"
+      - "SSA semantics 9, naive copies 10, critical edges split 9"
+      - "SSA semantics 9, naive copies 10, critical edges split 10"
+    answer: C
+    solution: |
+      1. In the source program, `y` holds the value of `x` at the start of the last iteration. `x` runs 1, 2, ..., 9; in the iteration starting with 9, `x` becomes 10 and the loop exits: the result is 9. The SSA program returns the same.
+      2. Naive destruction puts `x2 = x3` at the end of the `loop` block, before its branch. That copy also runs when the branch exits, so the exit sees the new value 10.
+      3. The edge `loop -> loop` is critical (the source has two successors, the target two predecessors). Splitting it puts the copy in a new block that runs only on the back edge, and the exit sees 9 again.
+      4. The lesson's code prints exactly `9`, `10` and `9`: answer C.
+      5. A ignores the bug; B and D get the correct semantics or the repaired version wrong.
+      6. So the answer is **C**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: multi
+    q: "The phis of a block, on one incoming edge, amount to the parallel copy `(a, b, c) := (b, c, a)` (a rotation). Which sequential copy sequences, using one temporary `t`, implement it correctly? Select all that apply."
+    options:
+      - "`a = b; b = c; c = a`"
+      - "`t = a; a = b; b = c; c = t`"
+      - "`t = c; c = a; a = b; b = t`"
+      - "`t = a; c = t; a = b; b = c`"
+      - "`t = b; a = t; b = c; c = a`"
+    answer: [B, C]
+    solution: |
+      1. Start from `a = 1, b = 2, c = 3`. The parallel copy must give `a = 2, b = 3, c = 1`.
+      2. A: `a = 2`, `b = 3`, then `c = a = 2`. Wrong: the old `a` was overwritten before it was read. Without a temporary, a cycle cannot be sequentialised.
+      3. B: `t = 1`, `a = 2`, `b = 3`, `c = t = 1`. Correct: save the value about to be lost, then emit copies whose destination is no longer needed, and close the cycle from `t`.
+      4. C: `t = 3`, `c = 1`, `a = 2`, `b = t = 3`. Correct: the cycle is broken at a different point, but every copy still reads a value that has not yet been overwritten.
+      5. D: `t = 1`, `c = 1`, `a = 2`, `b = c = 1`. Wrong: `c` was overwritten before `b` read it.
+      6. E: `t = 2`, `a = 2`, `b = 3`, `c = a = 2`. Wrong: the temporary saved the wrong value; the old `a` is lost.
+      7. Simulating each sequence in Python confirms that only B and C produce `{'a': 2, 'b': 3, 'c': 1}`.
+      8. So the answer is **B and C**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: multi
+    q: "Which statements about translating optimised SSA back to ordinary code are true? Select all that apply."
+    options:
+      - "Right after construction, SSA is conventional: versions of one variable joined by a phi are never alive at the same time"
+      - "Copy propagation and value numbering can make SSA transformed, so naive copy insertion becomes wrong"
+      - "Sreedhar and colleagues first make the SSA conventional by inserting parallel copies around every phi; copies whose source and destination do not interfere are then coalesced away"
+      - "Splitting critical edges alone also solves the swap problem"
+      - "LLVM removes phis only at the very end, during assembly emission, so no coalescing is needed"
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the lesson defines conventional SSA (CSSA) as SSA in which each phi's operands are versions of one original variable that are never alive together; that is what construction produces.
+      2. B is true: once names are replaced by other names, two versions can overlap, and placing copies at the end of predecessors can change the result (lost-copy and swap problems).
+      3. C is true: that is the modern recipe (Sreedhar, Ju, Gillies and Santhanam, then Boissinot and colleagues' fast interference test using liveness and dominance).
+      4. D is false: the swap problem happens even on an edge that is not critical. It is solved by treating the copies of one edge as a parallel copy and sequentialising it.
+      5. E is false: LLVM's machine-level `PHIElimination` pass inserts copies and splits critical edges, and the register coalescer then removes most copies.
+      6. So the answer is **A, B and C**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: "During `try_remove_trivial`, a block holds `a.1 = phi(B1: v, B2: b.1)` and `b.1 = phi(B3: a.1, B4: a.1)`, where `v` is some other value. What remains after trivial-phi removal has finished?"
+    options:
+      - "Both phis remain, because each refers to the other"
+      - "Only `a.1` remains, since it has two different operands"
+      - "Only `b.1` remains"
+      - "Neither: `b.1` is replaced by `a.1`, which then becomes `phi(v, a.1)`, trivial, and is replaced by `v`"
+    answer: D
+    solution: |
+      1. `b.1` has the operands `a.1` and `a.1`: all equal, so it is trivial and every use of `b.1` becomes `a.1`.
+      2. `a.1` now reads `phi(B1: v, B2: a.1)`. Ignoring the self-reference, its only operand is `v`, so it is trivial as well and becomes `v`.
+      3. This is why `try_remove_trivial` re-checks the phis that used a removed phi: removing one can make its users trivial in turn. The result is D.
+      4. A is wrong: mutual references are not a reason to keep phis; the cascade resolves them here.
+      5. B is wrong: before the rewrite `a.1` had two different operands, but after `b.1` is replaced by `a.1` one of them is a self-reference.
+      6. C is wrong: `b.1` is the first to go.
+      7. So the answer is **D**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: "In SSA, `i1 = phi(entry: 0, body: i2)` and `i2 = i1 + 1` are used by nothing else, while a `call` and a `ret` must be kept. Which statements about dead-code elimination are true? Select all that apply."
+    options:
+      - "`i1` and `i2` must be kept, because a phi is never dead"
+      - "Deleting instructions with zero uses, repeatedly, never removes `i1` and `i2`, since each is used by the other"
+      - "Marking live instructions from the effectful roots (`call`, `ret`) and following operands removes both `i1` and `i2`"
+      - "The mark-from-roots walk must visit the instructions in dominator-tree order to be correct"
+      - "The mark-from-roots walk takes linear time because each use points at exactly one definition"
+    answer: [B, C, E]
+    solution: |
+      1. B is true: `i1` is used by `i2` and `i2` by `i1`, so neither ever reaches a use count of zero, although nothing observable depends on them: a **dead cycle**.
+      2. C is true: starting from the instructions with effects and marking the definitions of their operands never reaches `i1` or `i2`, so both are unmarked and removed. That is the medium exercise's approach and LLVM's `adce`.
+      3. E is true: each operand leads to one definition, so the worklist touches each operand once.
+      4. A is false: a phi is an ordinary value; if nothing live uses it, it is dead.
+      5. D is false: a worklist in any order reaches the same set of marked instructions.
+      6. So the answer is **B, C and E**.
+
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: "Which of the lesson's lattices has **infinite** height, so that plain Kleene iteration may never stop?"
+    options:
+      - "Reaching definitions: sets of definitions ordered by inclusion"
+      - "Intervals $[l, h]$ ordered by containment"
+      - "Constant propagation for one variable: bottom, each integer, top"
+      - "Signs: bottom, negative, zero, positive, top"
+    answer: B
+    solution: |
+      1. The height of a lattice is the length of its longest strictly increasing chain.
+      2. For intervals, $[0,0] \sqsubset [0,1] \sqsubset [0,2] \sqsubset \cdots$ never ends, so the height is infinite: B.
+      3. A is wrong: for a finite set of $d$ definitions, a chain of subsets can grow at most $d$ times, height $d + 1$.
+      4. C is wrong: although there are infinitely many integers, the order is **flat**: any chain is at most bottom, one constant, top, height 3.
+      5. D is wrong for the same reason: height 3.
+      6. So the answer is **B**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which statements about monotone and distributive frameworks are true? Select all that apply."
+    options:
+      - "A transfer function is monotone if $a \\sqsubseteq b$ implies $f(a) \\sqsubseteq f(b)$"
+      - "For a monotone framework, the maximal fixed point is never less precise than the meet-over-all-paths solution"
+      - "A transfer function is distributive if $f(a \\sqcup b) = f(a) \\sqcup f(b)$"
+      - "Gen/kill analyses such as liveness are monotone but not distributive"
+      - "If every transfer function is distributive, the maximal fixed point equals the meet-over-all-paths solution"
+    answer: [A, C, E]
+    solution: |
+      1. A is true: that is the definition of monotone ("know more going in, know at least as much coming out").
+      2. C is true: that is the definition of distributive in the join convention.
+      3. B is false: it is the other way round. MFP is sound with respect to MOP ($\mathrm{MOP} \sqsubseteq \mathrm{MFP}$), and it may be strictly less precise, as constant propagation shows.
+      4. E is true: Kam and Ullman's theorem.
+      5. D is false: $f(X) = (X \setminus \mathit{kill}) \cup \mathit{gen}$ is distributive, which is why the lesson calls MFP the ideal answer for these analyses.
+      6. So the answer is **A, C and E**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: "In the sign domain (BOT, NEG, ZERO, POS, TOP), what is the abstraction $\\alpha(\\{0, 7\\})$?"
+    options:
+      - "`POS`"
+      - "`ZERO`"
+      - "`TOP`"
+      - "`BOT`"
+    answer: C
+    solution: |
+      1. $\alpha$ returns the most precise sign that describes every element of the set.
+      2. 0 has sign ZERO and 7 has sign POS. No single element below TOP describes both: $\gamma(\mathrm{POS})$ contains only positive integers and $\gamma(\mathrm{ZERO}) = \{0\}$.
+      3. So $\alpha(\{0, 7\}) = \mathrm{TOP}$. The lesson's `alpha` function returns `'TOP'` for this set: C.
+      4. A is the common mistake of treating 0 as positive. B ignores the 7. D is the abstraction of the **empty** set only.
+      5. So the answer is **C**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: "Apply the standard interval widening: old value $[2, 10]$, new value $[1, 12]$. What is $[2,10] \\,\\nabla\\, [1,12]$?"
+    options:
+      - "$[1, 12]$"
+      - "$[-\\infty, 12]$"
+      - "$[2, +\\infty]$"
+      - "$[-\\infty, +\\infty]$"
+    answer: D
+    solution: |
+      1. Widening keeps a bound that did not move outward and replaces a bound that did by infinity: $[a,b] \nabla [c,d] = [c \ge a\,?\,a : -\infty,\; d \le b\,?\,b : +\infty]$.
+      2. Lower bound: $1 < 2$, it moved outward, so it becomes $-\infty$.
+      3. Upper bound: $12 > 10$, it moved outward, so it becomes $+\infty$.
+      4. The result is $[-\infty, +\infty]$: D. The lesson's `widen((2, 10), (1, 12))` returns `(-inf, inf)`.
+      5. A is the join (hull), which does not guarantee termination. B and C widen only one of the two bounds that moved.
+      6. So the answer is **D**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: "The lesson notes two conventions for dataflow lattices. Which statements about them are true? Select all that apply."
+    options:
+      - "The two conventions give different fixed points, so analyses must be re-proved when switching"
+      - "The classical dataflow convention puts \"no information yet\" at the top and uses meet at join points"
+      - "In both conventions, every non-entry point should start at top"
+      - "In the abstract-interpretation convention, bottom means that no value can reach the point (unreachable)"
+      - "In the abstract-interpretation convention, facts grow as more paths are considered and paths are combined with join"
+    answer: [B, D, E]
+    solution: |
+      1. B is true: that is the convention of the classical dataflow books and of pl-390.
+      2. D and E are true: the lesson follows abstract interpretation from that point on, with bottom as "unreachable", facts growing, and join at merges.
+      3. A is false: the two views are mirror images; "nothing of substance changes".
+      4. C is false: every non-entry point starts at the value that means "nothing has arrived yet": top in the meet convention, bottom in the join convention. The common-mistakes box warns about mixing them up.
+      5. So the answer is **B, D and E**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: single
+    q: "Using the lesson's interval arithmetic, what is $[2, 5] - [1, 3]$?"
+    options:
+      - "$[1, 2]$"
+      - "$[-1, 4]$"
+      - "$[1, 4]$"
+      - "$[-1, 2]$"
+    answer: B
+    solution: |
+      1. The rule is $[a, b] - [c, d] = [a - d,\; b - c]$: the smallest result subtracts the largest value from the smallest, and vice versa.
+      2. Lower bound: $2 - 3 = -1$. Upper bound: $5 - 1 = 4$. Result $[-1, 4]$: B. The lesson's `sub((2, 5), (1, 3))` returns `(-1, 4)`.
+      3. A subtracts endpoint by endpoint ($2-1$, $5-3$), the classic mistake; it misses, for example, $2 - 3 = -1$.
+      4. C and D each get one bound right and one wrong.
+      5. So the answer is **B**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "The lesson's reaching-definitions example has the edges below. Which definitions reach point 1 at the fixed point?"
+    code: |
+      0 --x=1 (d1)--> 1 --y=x (d2)--> 2
+      2 --assume--> 3 --x=x+1 (d3)--> 1
+      2 --assume--> 4
+    lang: text
+    options:
+      - "Only `d1`"
+      - "`d1` and `d3`"
+      - "`d1`, `d2` and `d3`"
+      - "`d2` and `d3`"
+    answer: C
+    solution: |
+      1. Point 1 has two incoming edges: from 0 (through `d1`) and from 3 (through `d3`).
+      2. Along the first edge, `d1` arrives.
+      3. Along the back edge, the facts at 3 are those at 2, which contain `d2` (from the edge 1 to 2) and an `x` definition. The edge 3 to 1 kills the `x` definitions and generates `d3`, but `d2` defines `y` and survives.
+      4. So point 1 receives `d1`, `d3` and, around the loop, `d2`. The lesson's output prints `point 1: reaching [('x', 'd1'), ('x', 'd3'), ('y', 'd2')]`: C.
+      5. A ignores the loop entirely; B forgets that `d2` from the previous iteration flows round the back edge; D forgets that `d1` arrives from the entry.
+      6. So the answer is **C**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "Two paths reach a merge: one sets `a = 1; b = 1`, the other `a = 2; b = 2`. After the merge, `x = a - b`. With the lesson's constant-propagation code, what do MFP and MOP say about `x`?"
+    options:
+      - "MFP: `TOP`; MOP: 0"
+      - "Both: 0"
+      - "Both: `TOP`"
+      - "MFP: 0; MOP: `TOP`"
+    answer: A
+    solution: |
+      1. MOP pushes the facts along each path separately: the first path gives `x = 1 - 1 = 0`, the second `x = 2 - 2 = 0`. Joining 0 with 0 gives 0.
+      2. MFP joins at the merge first: `a` is `join(1, 2) = TOP` and `b` is `TOP`, so `x = TOP - TOP = TOP`.
+      3. The lesson's code, with this graph, prints `MFP {'a': 'TOP', 'b': 'TOP', 'x': 'TOP'}` and `MOP {... 'x': 0}`: A.
+      4. The lost fact is a **relation** ($a = b$), which a per-variable domain cannot express; the transfer function for `x = a - b` is not distributive.
+      5. B and C ignore the difference; D is impossible, since MOP is always at least as precise as MFP.
+      6. So the answer is **A**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "Transfer functions on the powerset lattice of a set $D$ (join is union). Which of them are **distributive**? Select all that apply."
+    options:
+      - "$f(X) = (X \\setminus K) \\cup G$ for fixed sets $K$ and $G$"
+      - "$f(X) = \\{d\\}$ if $X$ has at least two elements, otherwise $\\emptyset$"
+      - "$f(X) = X \\cap K$ for a fixed set $K$"
+      - "$f(X) = S$ for a fixed set $S$ (a constant function)"
+    answer: [A, C, D]
+    solution: |
+      1. Distributive means $f(X \cup Y) = f(X) \cup f(Y)$ for all $X, Y$.
+      2. A: set difference and union both distribute over union, so $f(X \cup Y) = (X \setminus K) \cup (Y \setminus K) \cup G = f(X) \cup f(Y)$. Distributive (the gen/kill form).
+      3. C: $(X \cup Y) \cap K = (X \cap K) \cup (Y \cap K)$. Distributive.
+      4. B: take $X = \{a\}$ and $Y = \{b\}$. Then $f(X \cup Y) = \{d\}$ but $f(X) \cup f(Y) = \emptyset$. Not distributive (it is monotone, though): like constant propagation, it depends on a combination of facts that joining creates.
+      5. D: $f(X \cup Y) = S = S \cup S$. Distributive.
+      6. So the answer is **A, C and D**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "The lesson computes the best abstract transformer $\\alpha \\circ f \\circ \\gamma$ for multiplication of signs by brute force. What is the best result for `ZERO * TOP`?"
+    options:
+      - "`TOP`, because one operand is `TOP`"
+      - "`POS`"
+      - "`BOT`"
+      - "`ZERO`"
+    answer: D
+    solution: |
+      1. Concretise: $\gamma(\mathrm{ZERO}) = \{0\}$ and $\gamma(\mathrm{TOP})$ is every integer.
+      2. Run: $0 \cdot y = 0$ for every $y$, so the set of results is $\{0\}$.
+      3. Abstract: $\alpha(\{0\}) = \mathrm{ZERO}$. The lesson's table indeed has `ZERO` in the row `ZERO`, column `TOP`: D.
+      4. A is sound but not the **best** transformer: "anything with TOP gives TOP" throws away the fact that zero absorbs everything.
+      5. B is unsound (0 is not positive); C is the result only when an operand is BOT (no value).
+      6. So the answer is **D**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "Which entries of the best abstract **addition** table for signs (as computed by the lesson) are correct? Select all that apply."
+    options:
+      - "`POS + NEG = ZERO`"
+      - "`POS + NEG = TOP`"
+      - "`NEG + ZERO = NEG`"
+      - "`NEG + NEG = POS`"
+      - "`TOP + ZERO = TOP`"
+    answer: [B, C, E]
+    solution: |
+      1. C is correct: a negative number plus zero is that negative number.
+      2. B is correct: a positive plus a negative can be negative, zero or positive ($1 + (-3)$, $3 + (-3)$, $3 + (-1)$), so the best description is TOP.
+      3. A is wrong: it holds only for $x = 3, y = -3$. The lesson uses exactly that pair to show that the analysis says TOP while the real value is 0: precision is lost but soundness is kept.
+      4. E is correct: adding zero changes nothing, and TOP stays TOP.
+      5. D is wrong: that is the rule for multiplication. Two negatives add to a negative.
+      6. So the answer is **B, C and E**.
+
+  - id: q028
+    lesson: 2
+    level: advanced
+    type: single
+    q: "The lesson's analyser (widening at the head, then one round of narrowing) is run on `i = 0; while (i < 50) i = i + 2;`. What interval does it give for `i` at the loop exit?"
+    options:
+      - "$[50, 50]$"
+      - "$[50, 51]$"
+      - "$[50, +\\infty]$"
+      - "$[0, 51]$"
+    answer: B
+    solution: |
+      1. First visit of the head: $[0, 0]$; the body is $[0, 0]$ and the back edge carries $[2, 2]$.
+      2. Widening: $[0,0] \nabla [0,2] = [0, +\infty]$. Then the body is $[0, +\infty] \sqcap [-\infty, 49] = [0, 49]$ and the back edge carries $[2, 51]$, which is contained: stable.
+      3. Narrowing recomputes the head: $[0, 0] \sqcup [2, 51] = [0, 51]$. The exit is $[0, 51] \sqcap [50, +\infty] = [50, 51]$.
+      4. The lesson's `analyse` on this graph reports head `(0, 51)`, body `(0, 49)`, exit `(50, 51)`: B.
+      5. A is the true value (`i` leaves at 50, since it is always even), but intervals cannot express parity, so the analysis cannot prove it. It is sound but not exact.
+      6. C is the result **without** narrowing. D is the interval at the head, not at the exit.
+      7. So the answer is **B**.
+
+  - id: q029
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "Which statements about widening and narrowing are true? Select all that apply."
+    options:
+      - "Narrowing may shrink any bound of the widened result, including finite ones"
+      - "Widening is monotone, so two correct implementations always return the same intervals"
+      - "Widening is needed only at loop heads: one point on each cycle suffices"
+      - "Widening must over-approximate the join, and must make every increasing chain stabilise after finitely many steps"
+      - "After widening, the result is a post-fixed point, which is sound but possibly too big"
+    answer: [C, D, E]
+    solution: |
+      1. C is true: termination only needs every cycle to be broken; widening everywhere loses precision for nothing.
+      2. D is true: those are the two conditions the lesson lists for a widening operator.
+      3. E is true: widening jumps over the least fixed point, giving a sound over-approximation that narrowing then improves.
+      4. A is false: the lesson's narrowing only refines bounds that widening made infinite: $[a,b] \Delta [c,d] = [a = -\infty\,?\,c : a,\; b = +\infty\,?\,d : b]$.
+      5. B is false: the common-mistakes box says widening is **not** monotone and depends on the iteration order; different orders can give different sound results.
+      6. So the answer is **C, D and E**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: single
+    q: "Replace the standard widening by **widening with thresholds**, where an unstable bound jumps to the next constant of the program (here 100) instead of to infinity. With no narrowing, what does the analysis of `i = 0; while (i < 100) i = i + 1;` give at the head and at the exit?"
+    options:
+      - "Head $[0, +\\infty]$, exit $[100, +\\infty]$"
+      - "Head $[0, 99]$, exit $[100, 100]$"
+      - "Head $[0, 1]$, exit $\\bot$ (unreachable)"
+      - "Head $[0, 100]$, exit $[100, 100]$"
+    answer: D
+    solution: |
+      1. First visit: the head is $[0, 0]$ and the back edge carries $[1, 1]$.
+      2. Second visit: the upper bound moved from 0 to 1. Standard widening would jump to $+\infty$; with thresholds it jumps to the next threshold at or above 1, which is 100: the head becomes $[0, 100]$.
+      3. The body is $[0, 100] \sqcap [-\infty, 99] = [0, 99]$, the back edge carries $[1, 100]$, and $[0, 0] \sqcup [1, 100] = [0, 100]$ is contained: stable.
+      4. The exit is $[0, 100] \sqcap [100, +\infty] = [100, 100]$. Modifying the lesson's `analyse` to use a threshold widening gives exactly head `(0, 100)`, exit `(100, 100)` in 6 steps, with no narrowing phase: D.
+      5. A is the result of the standard widening without narrowing. B confuses the head with the body. C stops before the fixed point; the iteration has not stabilised at $[0, 1]$.
+      6. So the answer is **D**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: multi
+    q: "Which statements about analyses beyond one function, and about soundness in practice, are true? Select all that apply."
+    options:
+      - "The call-string approach distinguishes calls by the last $k$ call sites"
+      - "IFDS reduces distributive interprocedural problems over finite sets to graph reachability and solves them precisely in polynomial time"
+      - "Running a flow-insensitive analysis on SSA names can be as precise as a flow-sensitive analysis of the original variables"
+      - "Compilers may use deliberately unsound analyses to avoid false alarms, as bug finders do"
+      - "A context-insensitive analysis computes a separate result for every caller of a function"
+    answer: [A, B, C]
+    solution: |
+      1. A is true: that is Sharir and Pnueli's call-string approach.
+      2. B is true: Reps, Horwitz and Sagiv's IFDS framework computes the precise context-sensitive solution in polynomial time for that class of problems.
+      3. C is true: each SSA name has one definition, so one fact per name says as much as a fact per point for the original variable. SCCP exploits this.
+      4. D is false: compilers must be sound, because an optimisation may only rely on facts that hold on every execution. Bug finders are the ones that are often deliberately unsound.
+      5. E is false: that describes context **sensitivity**. A context-insensitive analysis joins all callers into one summary.
+      6. So the answer is **A, B and C**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: single
+    q: "For one program point, a monotone (but not distributive) analysis is computed both ways. Which pair of results can **never** occur?"
+    options:
+      - "MOP says `x = 3`, MFP says `x` is TOP"
+      - "MOP and MFP both say `x = 3`"
+      - "MOP says `x` is TOP, MFP says `x = 3`"
+      - "MOP and MFP both say `x` is TOP"
+    answer: C
+    solution: |
+      1. Kildall and Kam-Ullman: for monotone frameworks, MFP is sound with respect to MOP, $\mathrm{MOP}(v) \sqsubseteq \mathrm{MFP}(v)$. MFP may say less than the ideal, never more.
+      2. C has MFP claiming a constant while MOP, which joins over the real paths, says TOP. Then MFP would be strictly more precise than the ideal, which the theorem rules out.
+      3. A is the lesson's typical non-distributive case (joining early loses a relation).
+      4. B and D are cases where the two agree, which can happen even without distributivity.
+      5. So the answer is **C**.
+
+  - id: q033
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Which statements about the canonical loop form described in the lesson are true? Select all that apply."
+    options:
+      - "A preheader is a single block outside the loop that is the only way in, giving hoisted code a place to go"
+      - "LCSSA requires every value defined in the loop and used outside to pass through a phi in the loop header"
+      - "A single latch means the header has exactly two predecessors"
+      - "Canonical form requires the loop to have exactly one exit block"
+      - "Loop rotation turns `while (c) body` into `if (c) { do body while (c); }`"
+    answer: [A, C, E]
+    solution: |
+      1. A is true: that is the purpose of the preheader.
+      2. C is true: with one latch there is one back edge, plus the edge from the preheader.
+      3. E is true: rotation puts the test at the bottom, inside a guard, so the preheader runs only if the body runs at least once.
+      4. B is false: in LCSSA the phi is in the **exit** block, so later loop passes only need to fix those exit phis.
+      5. D is false: canonical form asks for **dedicated** exits (each exit block has predecessors only inside the loop), not a single exit.
+      6. So the answer is **A, C and E**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: single
+    q: "Scalar evolution describes the address as `addr = {base + 8, +, 4}`. What is its value on iteration $k = 5$ (counting from 0)?"
+    options:
+      - "`base + 20`"
+      - "`base + 28`"
+      - "`base + 32`"
+      - "`base + 8`"
+    answer: B
+    solution: |
+      1. An add-recurrence `{start, +, step}` has the value $\text{start} + k \cdot \text{step}$ on iteration $k$.
+      2. Here: $\text{base} + 8 + 5 \cdot 4 = \text{base} + 28$: B.
+      3. A forgets the start offset 8. C uses $k = 6$ (counting from 1). D is the value on iteration 0.
+      4. So the answer is **B**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: single
+    q: "Iteration 3 of a loop reads `A[5]`, and iteration 7 later writes `A[5]`. What kind of dependence is this?"
+    options:
+      - "Flow (true) dependence"
+      - "Output dependence"
+      - "Anti dependence"
+      - "No dependence, because the read comes first"
+    answer: C
+    solution: |
+      1. Two accesses are dependent if they touch the same location and at least one writes it.
+      2. Read first, write later is **write-after-read**: an anti dependence, C. The write must not move before the read, or the read would see the new value.
+      3. A is write-then-read; B is write-then-write.
+      4. D is wrong: the order still matters, even though no value flows from the read to the write.
+      5. So the answer is **C**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Which kinds of dependence can be removed by renaming storage (more variables, SSA for scalars, scalar expansion, array privatisation)? Select all that apply."
+    options:
+      - "Anti dependences"
+      - "Output dependences"
+      - "Flow (true) dependences"
+      - "Dependences carried by the outermost loop, whatever their kind"
+    answer: [A, B]
+    solution: |
+      1. The lesson calls anti and output dependences **name** dependences: they exist only because two computations reuse the same storage. Giving them separate storage removes the constraint, so A and B are correct.
+      2. C is wrong: a flow dependence carries a value from a write to a read; the read really needs that value, so renaming cannot remove it.
+      3. D is wrong: which loop carries a dependence says nothing about its kind.
+      4. So the answer is **A and B**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: single
+    q: "A loop writes `A[2*i]` and reads `A[2*i + 1]`. What does the GCD test conclude?"
+    options:
+      - "There is certainly no dependence, because $\\gcd(2, 2) = 2$ does not divide $1$"
+      - "There is certainly a dependence, because the subscripts use the same coefficient"
+      - "There may be a dependence; a stronger test is needed"
+      - "The test does not apply, because the subscripts have different constants"
+    answer: A
+    solution: |
+      1. Same cell means $2i = 2i' + 1$, that is, $2i - 2i' = 1$.
+      2. A linear Diophantine equation $ai - bi' = c$ has integer solutions only if $\gcd(a, b)$ divides $c$. Here $\gcd(2, 2) = 2$ does not divide 1.
+      3. So there is certainly no dependence (the write touches even cells, the read odd ones): A.
+      4. B is wrong: the GCD test can never prove a dependence, only rule one out.
+      5. C would be the conclusion if the GCD divided the constant difference.
+      6. D is wrong: different constants are exactly the case the test is for.
+      7. So the answer is **A**.
+
+  - id: q038
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "In the loop `for (i = 0; i < n; i++) { t = 5*i + 2; u = t*3 + j; }`, with `j` loop-invariant, what add-recurrence does the lesson's `scev` function compute for `u`?"
+    options:
+      - "`{j + 2, +, 5}`"
+      - "`{j + 6, +, 5}`"
+      - "`{j + 6, +, 15}`"
+      - "`{6, +, 15}`"
+    answer: C
+    solution: |
+      1. `i = {0, +, 1}`.
+      2. `5*i = {0, +, 5}`; adding 2 gives `t = {2, +, 5}`.
+      3. Multiplying by the invariant 3 multiplies both parts: `t*3 = {6, +, 15}`.
+      4. Adding the invariant `j` adds to the start only: `u = {j + 6, +, 15}`. The lesson's function prints `u = {j + 6, +, 15}`: C.
+      5. Check on iteration 2: $t = 12$, $u = 36 + j$; the recurrence gives $j + 6 + 2 \cdot 15 = j + 36$. ✓
+      6. A and B forget to scale part of the recurrence by 3; D forgets the invariant `j`.
+      7. So the answer is **C**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "For the nest `for i: for j: A[i][j] = A[i-2][j+1] + 1`, what is the distance vector, and is interchanging the loops legal?"
+    options:
+      - "$(2, -1)$; interchange is illegal"
+      - "$(2, -1)$; interchange is legal"
+      - "$(-2, 1)$; interchange is legal"
+      - "$(2, 1)$; interchange is legal"
+    answer: A
+    solution: |
+      1. The write at iteration $(i, j)$ and the read at a later iteration $(i', j')$ touch the same cell when $i = i' - 2$ and $j = j' + 1$.
+      2. The distance is sink minus source: $(i', j') - (i, j) = (2, -1)$. It is lexicographically positive, a flow dependence carried by the `i` loop.
+      3. Interchange permutes it to $(-1, 2)$, which is lexicographically negative: the reader would run before the writer. Interchange is illegal: A.
+      4. The lesson's `dependences` function reports `[('flow', (2, -1))]` and `legal(deps, (1, 0))` returns `False`.
+      5. B gets the legality wrong; C has the vector backwards (source minus sink), which is never lexicographically negative for a real dependence; D drops the sign of the second component.
+      6. So the answer is **A**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: "For the stencil `for i in 1..n-1: for j in 1..n-1: A[i][j] = A[i-1][j-1] + 1`, which statements are true? Select all that apply."
+    options:
+      - "The distance vector is $(1, -1)$"
+      - "Interchanging the loops is legal"
+      - "Reversing the `i` loop (schedule $(-i, j)$) is legal"
+      - "Reversing the `j` loop (schedule $(i, -j)$) is legal"
+      - "In the original order, the inner `j` loop carries no dependence and can run in parallel"
+    answer: [B, D, E]
+    solution: |
+      1. The only dependence goes from $(i-1, j-1)$ to $(i, j)$: distance $(1, 1)$, so A is false.
+      2. B: interchange gives $(1, 1)$, still lexicographically positive: legal.
+      3. D: the schedule $(i, -j)$ maps the distance to $(1, -1)$, whose first non-zero component is positive: legal.
+      4. C: $(-i, j)$ maps it to $(-1, 1)$: negative, illegal.
+      5. E: every dependence differs in `i`, so all are carried by the outer loop; for a fixed `i`, the iterations of the inner loop are independent.
+      6. The lesson's brute-force schedule check (with this dependence) reports interchange and `reverse j` legal, `reverse i` illegal, and the outer level carrying every dependence.
+      7. So the answer is **B, D and E**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "In `for (i = 0; i < n; i++) A[i][3] = 0;`, `A` is a row-major array of 50-element rows of 8-byte `double`s. As an add-recurrence, what is the address of `A[i][3]`, and what does strength reduction turn it into?"
+    options:
+      - "`{A + 3, +, 50}`: a pointer that starts at `A + 3` and adds 50 each iteration"
+      - "`{A + 24, +, 8}`: a pointer that starts at `A + 24` and adds 8 each iteration"
+      - "`{A + 12, +, 200}`: a pointer that starts at `A + 12` and adds 200 each iteration"
+      - "`{A + 24, +, 400}`: a pointer that starts at `A + 24` (in the preheader) and adds 400 each iteration"
+    answer: D
+    solution: |
+      1. Row `i` starts $50 \cdot 8 = 400$ bytes after row `i - 1`, and element 3 of a row is $3 \cdot 8 = 24$ bytes into it. So the address is $A + 400i + 24$.
+      2. With `i = {0, +, 1}`, `400*i = {0, +, 400}`, and adding the invariant `A + 24` gives `{A + 24, +, 400}`.
+      3. Strength reduction makes this a new phi: `p0 = A + 24` in the preheader, `p = phi(p0, p + 400)` in the header, and the store goes to `p`. The multiplication disappears: D.
+      4. A counts in elements instead of bytes. B uses the element size as the step, which would walk along a row, not down a column. C uses 4-byte elements.
+      5. So the answer is **D**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "The lesson runs the stencil `A[i][j] = A[i-1][j] + A[i][j-1]` with the wavefront schedule $\\theta(i, j) = (i + j, i)$ for $n = 6$, so $1 \\le i, j < 6$. How many sequential time steps does the outer loop have, and how many independent points does the widest step contain?"
+    options:
+      - "5 steps, at most 5 points"
+      - "9 steps, at most 5 points"
+      - "10 steps, at most 6 points"
+      - "25 steps, 1 point each"
+    answer: B
+    solution: |
+      1. The domain has 25 points, $(i, j)$ with $i, j \in \{1, ..., 5\}$. The outer time is $t = i + j$, which runs from $2$ to $10$: 9 values.
+      2. The number of points with $i + j = t$ is $1, 2, 3, 4, 5, 4, 3, 2, 1$ for $t = 2, ..., 10$. The widest step has 5 points.
+      3. The lesson's output prints exactly `points per wavefront (parallel work per step): [1, 2, 3, 4, 5, 4, 3, 2, 1]`: B.
+      4. A counts only one loop's range; C counts $t$ from 1 to 10 and assumes 6 points; D is the original sequential order, with no parallelism.
+      5. So the answer is **B**.
+
+  - id: q043
+    lesson: 3
+    level: basic
+    type: single
+    q: "In the lesson's cache model (32 lines of 8 elements, $32 \\times 32$ row-major matrices), which untiled loop order of `C[i][j] += A[i][k] * B[k][j]` has the lowest miss rate, and why?"
+    options:
+      - "`ijk`, because the innermost loop reuses `C[i][j]` from a register"
+      - "`jki`, because the innermost loop walks `A` and `C` down their columns"
+      - "`ikj`, because the innermost loop varies `j`, so `B[k][j]` and `C[i][j]` are walked along rows with stride 1"
+      - "All orders miss equally often, since they do the same arithmetic"
+    answer: C
+    solution: |
+      1. In row-major storage, consecutive `j` values are consecutive in memory, so an innermost `j` loop uses every element of each cache line it brings in.
+      2. In `ikj` the innermost loop varies `j`: `B[k][j]` and `C[i][j]` are both walked along rows, and `A[i][k]` is fixed. The lesson's model reports 3.32% misses for `ikj`: C.
+      3. A: `ijk` walks `B[k][j]` down a column (stride $N$), so nearly every access to `B` lands on a new line: 25.20% misses.
+      4. B: `jki` walks two matrices down columns: 50.78% misses, the worst.
+      5. D: the arithmetic is identical, but the memory access order is not; that is the whole point of the lesson.
+      6. So the answer is **C**.
+
+  - id: q044
+    lesson: 3
+    level: advanced
+    type: single
+    q: "A nest has the distance vectors $(1, -2)$ and $(1, 1)$. Skewing $j' = j + f\\,i$ turns a distance $(d_1, d_2)$ into $(d_1, d_2 + f d_1)$. What is the smallest $f \\ge 0$ that makes the loops fully permutable (so they can be tiled)?"
+    options:
+      - "0"
+      - "1"
+      - "2"
+      - "3"
+    answer: C
+    solution: |
+      1. Full permutability (and so tiling) needs every component of every distance vector to be non-negative.
+      2. $f = 0$: $(1, -2)$ has a negative component. Not permutable.
+      3. $f = 1$: $(1, -1)$ and $(1, 2)$. Still a negative component.
+      4. $f = 2$: $(1, 0)$ and $(1, 3)$. All components non-negative: fully permutable. So the smallest is 2: C.
+      5. $f = 3$ also works ($(1, 1)$ and $(1, 4)$), but it is not the smallest, and larger skews make the tiles more slanted.
+      6. So the answer is **C**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: multi
+    q: "The loop `for (i = 0; i < n; i++) a[i + 3] = a[i] * 2;` is to be vectorised. For which vectorisation factors $v$ is that legal? Select all that apply."
+    options:
+      - "$v = 4$"
+      - "$v = 2$"
+      - "$v = 8$"
+      - "$v = 3$"
+    answer: [B, D]
+    solution: |
+      1. Iteration `i` writes `a[i + 3]`, which iteration `i + 3` reads: a flow dependence of distance 3.
+      2. The lesson's rule: vectorising by $v$ is legal when no dependence in that loop has a distance **smaller** than $v$; a distance of $v$ or more is fine, because the value was computed in an earlier vector iteration.
+      3. B, $v = 2$: one vector iteration handles `i` and `i + 1`; their inputs `a[i]` and `a[i+1]` were written 3 iterations earlier, in an earlier vector iteration. Legal.
+      4. D, $v = 3$: the distance equals $v$: still legal.
+      5. A, $v = 4$: iterations `i` and `i + 3` fall in the same vector iteration. The vector load of `a[i .. i+3]` happens before the vector store, so the lane for `i + 3` reads the old `a[i + 3]` instead of the value iteration `i` writes. Illegal.
+      6. C, $v = 8$: illegal for the same reason.
+      7. So the answer is **B and D**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: single
+    q: "The lesson's `dependences` function is run on the reduction `s = s + A[i][j]` (a scalar `s`) over `i, j in range(4)`. Which distance vectors does it report?"
+    options:
+      - "Only $(0, 1)$"
+      - "$(0, 1)$ and $(1, -3)$"
+      - "$(0, 1)$ and $(1, 0)$"
+      - "No vectors: a reduction has no dependences"
+    answer: B
+    solution: |
+      1. The function records, for each access, the distance to the **last** access to the same cell. Every iteration reads and writes the single cell `s`.
+      2. Within a row, iteration $(i, j)$ follows $(i, j - 1)$: distance $(0, 1)$.
+      3. At the start of a row, iteration $(i, 0)$ follows $(i - 1, 3)$, the last iteration of the previous row: distance $(1, -3)$. (With the lesson's $n = 6$ this is $(1, -5)$.)
+      4. Running it gives flow, anti and output dependences, all with the vectors $(0, 1)$ and $(1, -3)$: B. Interchange would turn $(1, -3)$ into $(-3, 1)$, so it is formally illegal; compilers handle reductions specially, reordering integer sums freely and floating-point sums only when reassociation is allowed.
+      5. A misses the row-to-row dependence; C invents a dependence between the same column of consecutive rows; D confuses "can be reordered by a special rule" with "has no dependences".
+      6. So the answer is **B**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: multi
+    q: "Which statements about dependence tests are true? Select all that apply."
+    options:
+      - "If the GCD test fails, the two accesses are certainly independent"
+      - "If the GCD test passes, the two accesses are certainly dependent"
+      - "The Banerjee test checks whether the real-valued solutions of the dependence equation fall within the loop bounds"
+      - "Pugh's Omega test decides dependence exactly with integer programming"
+      - "When a test cannot decide, it may report independence to allow more optimisation"
+    answer: [A, C, D]
+    solution: |
+      1. A is true: if $\gcd(a, b)$ does not divide the constant difference, the dependence equation has no integer solution at all.
+      2. B is false: passing only means an integer solution exists somewhere, possibly outside the loop bounds. The common-mistakes box: the GCD test can only prove independence.
+      3. C is true: that is how the lesson describes the Banerjee test.
+      4. D is true: the Omega test is exact integer programming.
+      5. E is false: every test must err on the side of "dependent"; reporting independence wrongly lets the compiler reorder accesses that conflict.
+      6. So the answer is **A, C and D**.
+
+  - id: q048
+    lesson: 3
+    level: basic
+    type: single
+    q: "A `while` loop computes the loop-invariant `q = x / y` in its body. Why may the compiler not simply move this division to a preheader of the unrotated loop?"
+    options:
+      - "Because a division is never loop-invariant"
+      - "Because the loop may run zero times, and executing the division anyway could trap (for example when `y` is 0)"
+      - "Because preheaders may only contain phis"
+      - "Because hoisting changes the number of multiplications"
+    answer: B
+    solution: |
+      1. Loop-invariant code motion is legal when the value is invariant **and** executing it early cannot trap or have effects.
+      2. A `while` loop may not run at all. Before rotation, the preheader runs even when the body would not, so a division by zero that the original program never executed could now crash it: B.
+      3. Rotation turns the loop into `if (c) { do body while (c); }`, and code hoisted inside the guard runs only if the body runs; alternatively the compiler proves `y != 0`.
+      4. A is wrong: `x / y` with invariant operands is invariant. C is wrong: preheaders hold ordinary hoisted code. D is irrelevant.
+      5. So the answer is **B**.
+
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: "An alias analysis answers **may alias** to every query. Which description fits it?"
+    options:
+      - "It is sound but useless for optimisation"
+      - "It is unsound, because some pairs never alias"
+      - "It is the most precise analysis possible"
+      - "It is unsound, because it never answers must alias"
+    answer: A
+    solution: |
+      1. The lesson: a sound alias analysis may always say "may alias"; it is only wrong to say "no alias" when the accesses can overlap, or "must alias" when they need not.
+      2. Answering "may" everywhere never claims anything false, so it is sound, but it lets no memory optimisation happen: A.
+      3. B and D confuse imprecision with unsoundness: "may" is an allowed answer for any pair.
+      4. C is the opposite of the truth: it is the least precise analysis.
+      5. So the answer is **A**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which optimisations rely on **no-alias** answers (rather than must-alias answers) according to the lesson's table? Select all that apply."
+    options:
+      - "Store-to-load forwarding"
+      - "Redundant load elimination across intervening stores"
+      - "Hoisting a loop-invariant load out of a loop"
+      - "Vectorisation of accesses to two arrays"
+    answer: [B, C, D]
+    solution: |
+      1. B: a second load from `p` is redundant only if no store in between could have written `*p`: each intervening store must be **no alias**.
+      2. C: a load may leave the loop only if no store in the loop touches its location: no alias for every store in the loop.
+      3. D: reordering accesses into vector instructions needs the arrays not to overlap: no alias.
+      4. A is the exception: forwarding a stored value to a load requires that the load reads **exactly** what the store wrote, a must-alias answer.
+      5. So the answer is **B, C and D**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: single
+    q: "In Andersen's analysis, which constraint does the statement `*x = y` generate?"
+    options:
+      - "$y \\in \\mathit{pts}(x)$"
+      - "$\\mathit{pts}(x) \\supseteq \\mathit{pts}(y)$"
+      - "For every $v \\in \\mathit{pts}(x)$: $\\mathit{pts}(v) \\supseteq \\mathit{pts}(y)$"
+      - "For every $v \\in \\mathit{pts}(y)$: $\\mathit{pts}(x) \\supseteq \\mathit{pts}(v)$"
+    answer: C
+    solution: |
+      1. `*x = y` stores the value of `y` into whatever `x` points to. So every possible target $v$ of `x` may now hold whatever `y` points to: C.
+      2. A is the constraint for `x = &y`. B is for the copy `x = y`. D is for the load `x = *y`.
+      3. Loads and stores are the **complex** constraints: they add new copy edges to the constraint graph as points-to sets grow.
+      4. So the answer is **C**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: single
+    q: "In points-to analysis, what is the usual abstract location for objects created by `malloc`?"
+    options:
+      - "One abstract location for the whole heap"
+      - "One abstract location per object created at run time"
+      - "One abstract location per pointer variable that holds the result"
+      - "One abstract location per allocation site: all objects created by the `malloc` on one line are one location"
+    answer: D
+    solution: |
+      1. The lesson: an abstract location is a named variable or, for heap memory, an **allocation site**; every object created by the `malloc` on line 12 is one abstract location: D.
+      2. B is impossible for a static analysis: the number of run-time objects is unbounded.
+      3. A is sound but much less precise than allocation sites.
+      4. C confuses the pointer with what it points to.
+      5. Because one abstract object summarises many concrete ones, only weak updates are sound on it.
+      6. So the answer is **D**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which statements about precision in points-to analysis are true? Select all that apply."
+    options:
+      - "A strong update replaces the old contents of a location, and is possible when the pointer definitely points to exactly one concrete location"
+      - "A flow-insensitive analysis can only perform weak updates"
+      - "A store through a pointer to a summary heap object may be a strong update"
+      - "Field sensitivity treats `s.f` and `s.g` as different locations"
+      - "Context sensitivity means computing a separate points-to set at every program point"
+    answer: [A, B, D]
+    solution: |
+      1. A is true: after `*p = q` where `p` points to one concrete location, that location's old contents are gone.
+      2. B is true: without per-point facts, the analysis cannot say that the old contents are dead, so it can only add (weak update).
+      3. C is false: a summary object stands for many concrete objects, and the store changes only one of them; the others keep their old contents.
+      4. D is true: that is field sensitivity. Without it, `s.f = &a; s.g = &b; x = s.f` gives `x` both `a` and `b`.
+      5. E is false: that is flow sensitivity. Context sensitivity distinguishes calls (call sites or receiver objects).
+      6. So the answer is **A, B and D**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: single
+    q: "In Clang's TBAA metadata, the type tree is rooted in a node named \"omnipotent char\". Why?"
+    options:
+      - "Because `char` is the smallest type, so it is placed at the root for efficiency"
+      - "Because C allows any object to be accessed through a character type, so a `char` access may alias every other access"
+      - "Because `char` accesses never alias anything"
+      - "Because the root must be a signed type"
+    answer: B
+    solution: |
+      1. C's strict aliasing rule allows an object to be accessed through its own type (and a few variants) or through a **character type**.
+      2. So a `char` access may touch any object, and in the TBAA tree `char` is the ancestor of every type: an access with a tag below it may alias it. The lesson's comment: `char may alias everything`. That is B.
+      3. Two accesses whose types are on different branches below the root, such as `int` and `float`, are assumed not to alias.
+      4. A, C and D give reasons that do not appear in the rule; C is the opposite of the truth.
+      5. So the answer is **B**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "Run Andersen's analysis (flow-insensitive) on the program below. What is $\\mathit{pts}(t)$?"
+    code: |
+      p = &a
+      q = &b
+      r = &p
+      s = r
+      *s = q
+      t = *r
+    lang: c
+    options:
+      - "$\\{a\\}$"
+      - "$\\{b\\}$"
+      - "$\\{a, b\\}$"
+      - "$\\{p\\}$"
+    answer: C
+    solution: |
+      1. Address-of: $\mathit{pts}(p) = \{a\}$, $\mathit{pts}(q) = \{b\}$, $\mathit{pts}(r) = \{p\}$.
+      2. `s = r`: $\mathit{pts}(s) \supseteq \mathit{pts}(r) = \{p\}$.
+      3. `*s = q`: `s` points to `p`, so add the edge $q \to p$: $\mathit{pts}(p) = \{a, b\}$.
+      4. `t = *r`: `r` points to `p`, so add the edge $p \to t$: $\mathit{pts}(t) \supseteq \{a, b\}$.
+      5. The lesson's `andersen` function gives `t: {'a', 'b'}`: C. Although the store comes before the load in the text, order does not matter to a flow-insensitive analysis; here the real execution also gives `b`.
+      6. A ignores the store through `s`; B ignores `p`'s original target; D confuses `t` with `r`.
+      7. So the answer is **C**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "Run Steensgaard's unification-based analysis on `x = &a; y = &b; z = x; z = y; w = &c`. What is $\\mathit{pts}(x)$?"
+    options:
+      - "$\\{a\\}$"
+      - "$\\{a, b\\}$"
+      - "$\\{a, b, c\\}$"
+      - "$\\{c\\}$"
+    answer: B
+    solution: |
+      1. `x = &a`: `x`'s target class is `{a}`. `y = &b`: `y`'s target class is `{b}`.
+      2. `z = x`: `z`'s target is unified with `x`'s: both point to the class `{a}`.
+      3. `z = y`: `z`'s target `{a}` is unified with `y`'s `{b}`, giving `{a, b}`. Since `x` shares that class, $\mathit{pts}(x) = \{a, b\}$: B.
+      4. `w = &c` touches no other class, so `c` stays separate; C is wrong.
+      5. A is Andersen's answer: there `z = y` adds to `z`'s set without touching `x`'s. Unification is symmetric, so imprecision spreads.
+      6. The lesson's `Steensgaard().run` gives `x: {'a', 'b'}`.
+      7. So the answer is **B**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: "For the same program `x = &a; y = &b; z = x; z = y; w = &c`, which statements are true? Select all that apply."
+    options:
+      - "Steensgaard's analysis gives $\\mathit{pts}(y) = \\{b\\}$"
+      - "Andersen's analysis gives $\\mathit{pts}(z) = \\{a, b\\}$"
+      - "Steensgaard's analysis must iterate to a fixed point over the statements"
+      - "Andersen's analysis gives $\\mathit{pts}(x) = \\{a\\}$"
+      - "Both analyses give $\\mathit{pts}(w) = \\{c\\}$"
+    answer: [B, D, E]
+    solution: |
+      1. A is false: unifying the targets of `x`, `y` and `z` makes `y` point to `{a, b}` as well.
+      2. B is true: `z` gets both copies, so $\{a, b\}$.
+      3. C is false: Steensgaard's analysis is a single pass with union-find, in almost linear time; no iteration is needed.
+      4. D is true: inclusion constraints only flow from `x` into `z`, never back.
+      5. E is true: `w` is never copied to or from, so both analyses keep it separate.
+      6. Running the lesson's two functions confirms: Andersen `x {a}`, `y {b}`, `z {a, b}`, `w {c}`; Steensgaard `x`, `y`, `z` all `{a, b}`, `w {c}`.
+      7. So the answer is **B, D and E**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "The lesson's `eliminate_loads` runs on the block below with the points-to sets `p: {a}`, `q: {b}`, `r: {a, b}`. How many loads remain?"
+    code: |
+      block = [("load", "v1", "p"), ("load", "v2", "q"), ("store", "r", 5),
+               ("load", "v3", "p"), ("load", "v4", "q"), ("store", "q", 7),
+               ("load", "v5", "q"), ("load", "v6", "p")]
+    options:
+      - "2"
+      - "3"
+      - "4"
+      - "5"
+    answer: C
+    solution: |
+      1. `v1 = *p` and `v2 = *q` are first loads: kept. The table knows `p -> v1`, `q -> v2`.
+      2. `*r = 5`: `r` may point to `a` or `b`, so it may alias both `p` and `q`. Both entries are killed, and `r -> 5` is recorded.
+      3. `v3 = *p` and `v4 = *q`: nothing is known, so both are kept. The table now has `r -> 5`, `p -> v3`, `q -> v4`.
+      4. `*q = 7`: `q` (`{b}`) may alias `r` (`{a, b}`) and itself, but not `p` (`{a}`). So `r` and the old `q` entry are killed, `p -> v3` survives, and `q -> 7` is recorded.
+      5. `v5 = *q` becomes the copy `v5 = 7` (store-to-load forwarding); `v6 = *p` becomes `v6 = v3`.
+      6. Loads left: `v1`, `v2`, `v3`, `v4`: 4, answer C. Running the function prints exactly that.
+      7. A would require the store through `r` to kill nothing; B and D miscount the forwarding steps.
+      8. So the answer is **C**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "Two accesses use the same base pointer with constant offsets. Access $k$ covers the bytes $[o_k, o_k + s_k)$. Which pair, given as (offset, size), **cannot** overlap?"
+    options:
+      - "(4, 8) and (10, 4)"
+      - "(0, 8) and (7, 1)"
+      - "(2, 4) and (0, 4)"
+      - "(0, 4) and (4, 4)"
+    answer: D
+    solution: |
+      1. Two half-open ranges overlap when each starts before the other ends: $o_1 < o_2 + s_2$ and $o_2 < o_1 + s_1$.
+      2. A: $[4, 12)$ and $[10, 14)$ share bytes 10 and 11: overlap (a partial alias).
+      3. B: $[0, 8)$ and $[7, 8)$ share byte 7: overlap.
+      4. C: $[2, 6)$ and $[0, 4)$ share bytes 2 and 3: overlap.
+      5. D: $[0, 4)$ and $[4, 8)$ touch but share no byte, because the ranges are half-open: no alias.
+      6. So the answer is **D**.
+
+  - id: q060
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "A program has `id(p) { return p; }` and the calls `x = id(&a); y = id(&b);`. What does a **context-insensitive** points-to analysis give for `x`, and what does one-call-site sensitivity give?"
+    options:
+      - "Insensitive: $\\{a\\}$; call-site sensitive: $\\{a\\}$"
+      - "Insensitive: $\\{a, b\\}$; call-site sensitive: $\\{a, b\\}$"
+      - "Insensitive: $\\{a, b\\}$; call-site sensitive: $\\{a\\}$"
+      - "Insensitive: $\\{b\\}$; call-site sensitive: $\\{a\\}$"
+    answer: C
+    solution: |
+      1. Context-insensitively, `id` has one parameter `p` for all callers, so $\mathit{pts}(p) = \{a, b\}$, and every caller receives the return value's set: `x` gets $\{a, b\}$.
+      2. With one call site of context, the call at `x = id(&a)` is analysed separately from `y = id(&b)`, so `x` gets only $\{a\}$: C.
+      3. A ignores that the insensitive analysis merges the calls; B ignores what sensitivity buys; D makes no sense for either.
+      4. So the answer is **C**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: single
+    q: "Which statement about the cost of the two classic points-to analyses is correct?"
+    options:
+      - "Andersen's analysis runs in $O(n\\,\\alpha(n))$ time and Steensgaard's in $O(n^3)$"
+      - "Andersen's analysis takes $O(n^3)$ time in the worst case; Steensgaard's runs in almost linear time $O(n\\,\\alpha(n))$, with $\\alpha$ the inverse Ackermann function"
+      - "Both are linear, but Andersen's has a larger constant"
+      - "Both need exponential time in the worst case, because they consider all paths"
+    answer: B
+    solution: |
+      1. Andersen's inclusion-based analysis is $O(n^3)$ in the worst case; cycle elimination, lazy and hybrid cycle detection and compact set representations made it practical for millions of lines.
+      2. Steensgaard's unification runs in one pass with union-find: $O(n\,\alpha(n))$, where $\alpha$ is at most 4 for any realistic input. That is B.
+      3. A swaps the two. C is wrong for Andersen. D is wrong because both are flow-insensitive: they never enumerate paths.
+      4. So the answer is **B**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "Which statements about `restrict` and `noalias` are true? Select all that apply."
+    options:
+      - "The compiler checks every call and reports an error if two `restrict` arguments overlap"
+      - "Clang turns C's `restrict` parameters into LLVM's `noalias` parameter attribute"
+      - "With `int *restrict a, int *restrict b`, the opening example `*a = 1; *b = 2; return *a;` can return 1 without reloading"
+      - "The Rust compiler emits `noalias` for `&mut T` references, because its type system guarantees that they do not alias"
+      - "Rust's heavy use of `noalias` exposed long-standing miscompilations in LLVM, and the annotation had to be switched off for years"
+    answer: [B, C, D, E]
+    solution: |
+      1. A is false: `restrict` is a **promise** by the programmer, not a checked property. Breaking it is undefined behaviour, which the optimiser may assume never happens.
+      2. B is true: that is how the promise reaches the optimiser.
+      3. C is true: an object accessed through `a` is not accessed through `b`, so the store through `b` cannot change `*a`.
+      4. D is true: the borrow rules give the same guarantee for every `&mut T` (and for `&T` to data without interior mutability).
+      5. E is true: the lesson describes exactly this episode.
+      6. So the answer is **B, C, D and E**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: single
+    q: "The lesson shows Memory SSA for `store i32 1, ptr %a` (def 1), `store i32 2, ptr %b` (def 2), `%v = load i32, ptr %a` with `noalias` parameters, where the load is `MemoryUse(1)`. If the parameters were **not** `noalias` and no other analysis can separate `%a` and `%b`, what would the load's clobbering definition be?"
+    options:
+      - "`MemoryUse(1)`, because the load reads `%a` and def 1 stored to `%a`"
+      - "`MemoryUse(liveOnEntry)`"
+      - "`MemoryUse(2)`, because the walker cannot skip a store that may alias the load"
+      - "A `MemoryPhi` of defs 1 and 2"
+    answer: C
+    solution: |
+      1. The Memory SSA walker starts at the load's reaching definition, def 2, and skips a `MemoryDef` only if alias analysis says it **cannot** alias the load.
+      2. Without `noalias` (and with nothing else to separate them), `%b` may equal `%a`, so def 2 may clobber the load and cannot be skipped: `MemoryUse(2)`, C. GVN can then no longer replace `%v` by 1.
+      3. A would require a no-alias answer for def 2. B ignores both stores. D is wrong: phis appear only at control-flow joins, and this is straight-line code.
+      4. So the answer is **C**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "Which of these claims about alias analysis are correct? Select all that apply."
+    options:
+      - "Type punning through pointers is safe whenever TBAA is enabled"
+      - "Forwarding a stored value to a later load requires a must-alias answer for the two accesses"
+      - "An offset computed at run time gives the same precise overlap test as a constant offset"
+      - "A strong update on an abstract object that summarises many heap objects is unsound"
+      - "A call to unknown code may read or write any location whose address has escaped"
+    answer: [B, D, E]
+    solution: |
+      1. A is wrong: TBAA is only as sound as the program is well-defined. Reading a `float`'s bits through an `int *` is undefined behaviour, and programs that do it are miscompiled; `memcpy` is the safe way.
+      2. B is correct: "may alias" only says the store cannot be ignored; forwarding needs the load to read exactly what was stored.
+      3. C is wrong: a run-time offset may reach any element of an array; only constant offsets give BasicAA's precise byte-range test.
+      4. D is correct: the store changes one of the concrete objects, and the others keep their contents.
+      5. E is correct: an escaped address (stored in memory, passed or returned) can be used by the callee; ignoring calls is unsound.
+      6. So the answer is **B, D and E**.
+
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: "What problem does **on-stack replacement** (OSR) solve in a tiered JIT?"
+    options:
+      - "It replaces a function's machine code on every call with a freshly compiled version"
+      - "It lets a long-running loop in a function that is called only once move from the interpreter into compiled code in the middle of the loop"
+      - "It moves objects on the stack into the heap before a garbage collection"
+      - "It replaces the interpreter's operand stack by machine registers in every tier"
+    answer: B
+    solution: |
+      1. Counting calls never triggers compilation of a function that is called once but loops for a long time.
+      2. OSR jumps from the interpreter into compiled code at a loop back edge, transferring the live values of the interpreter frame into the compiled frame: B. Back-edge counters decide when.
+      3. A describes ordinary recompilation, not OSR. C and D describe unrelated mechanisms.
+      4. So the answer is **B**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which pairings of an engine component with its tier are correct, according to the lesson? Select all that apply."
+    options:
+      - "V8's TurboFan: baseline compiler"
+      - "V8's Ignition: interpreter"
+      - "HotSpot's C1: baseline compiler"
+      - "HotSpot's C2: optimising compiler"
+      - "CPython's specialising adaptive interpreter (PEP 659): optimising SSA compiler"
+    answer: [B, C, D]
+    solution: |
+      1. A is wrong: TurboFan (with Maglev) is V8's **optimising** compiler; Sparkplug is its baseline compiler.
+      2. B is correct: Ignition is V8's interpreter.
+      3. C is correct: C1 compiles fast with little optimisation.
+      4. D is correct: C2 speculates, inlines and runs SSA optimisations.
+      5. E is wrong: PEP 659 rewrites bytecode in place with specialised instructions; it is still an interpreter, not an SSA compiler.
+      6. So the answer is **B, C and D**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: single
+    q: "At each guard of optimised code, the compiler records a **frame state**. What does it describe?"
+    options:
+      - "For each value the interpreter would hold at that point (locals, operand stack, bytecode position), where to find it in the optimised frame or how to recompute it"
+      - "The machine registers that the guard itself uses"
+      - "The list of hidden classes seen so far at that site"
+      - "The garbage collector's card table at that moment"
+    answer: A
+    solution: |
+      1. When a guard fails, deoptimisation must continue as if the interpreter had run all along. It rebuilds interpreter frames from a description of the interpreter's state at that point: A.
+      2. Some values live in registers or stack slots; values the optimiser deleted must be **rematerialised**, and objects it never allocated must be allocated now.
+      3. B is far too little. C is the inline cache's data, not the frame state. D concerns write barriers.
+      4. So the answer is **A**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: single
+    q: "An inline cache with a limit of 4 entries has seen objects of 3 different hidden classes at its access site. What is its state?"
+    options:
+      - "Uninitialised"
+      - "Monomorphic"
+      - "Polymorphic"
+      - "Megamorphic"
+    answer: C
+    solution: |
+      1. The lesson's table: 1 hidden class is monomorphic, 2 to about 4 is polymorphic, more is megamorphic.
+      2. Three classes within a limit of 4: polymorphic, compiled as a short chain of compares: C. The lesson's run with 3 shapes reports `polymorphic` with 3 slow lookups out of 1000.
+      3. A means no lookup yet; B means one class; D would need a fifth class.
+      4. So the answer is **C**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which kinds of profile feedback does the lesson list as a basis for speculation in an optimising JIT? Select all that apply."
+    options:
+      - "Type feedback: `a + b` has only seen small integers"
+      - "Branch feedback: this `if` has never been taken, so its body is not compiled"
+      - "Register feedback: which machine registers the interpreter used for each variable"
+      - "Call-target feedback: this call always went to the same method, so it is inlined"
+    answer: [A, B, D]
+    solution: |
+      1. A, B and D are three of the lesson's four kinds (the fourth is shape feedback for property accesses). Each leads to code that is correct only under the assumption, protected by a guard.
+      2. C is wrong: an interpreter for a dynamic language keeps values in its operand stack or register file, and nothing about machine registers is profiled; register allocation is the optimising compiler's own job.
+      3. So the answer is **A, B and D**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: single
+    q: "Why does a compiler for a language with a **generational** garbage collector emit a write barrier after storing a pointer into an object?"
+    options:
+      - "To stop other threads from reading the object until the store completes"
+      - "To flush the stored value to main memory"
+      - "To check that the stored value has the expected hidden class"
+      - "To record the stored-into location (for example in a card table) so that a minor collection can find old-to-young pointers without scanning the whole old generation"
+    answer: D
+    solution: |
+      1. A minor collection scans only the young generation plus roots. An old object that points to a young one would be missed unless the collector knows about that pointer.
+      2. The barrier marks the card (often one byte per 512-byte card) containing the stored-into location; the minor collection scans only marked cards: D.
+      3. A and B describe synchronisation and cache flushing, which are not what this barrier does. C describes a shape guard.
+      4. So the answer is **D**.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "The lesson's `InlineCache` (limit 4) sees objects with hidden classes A, A, B, A, C, D, E, A at one access site. How many accesses take the slow path?"
+    options:
+      - "5"
+      - "6"
+      - "3"
+      - "8"
+    answer: B
+    solution: |
+      1. A: miss, cache {A} (monomorphic). A: hit. B: miss, cache {A, B} (polymorphic). A: hit.
+      2. C: miss, {A, B, C}. D: miss, {A, B, C, D}.
+      3. E: miss; the cache is full, so the site becomes megamorphic and forgets its entries.
+      4. A: miss, because a megamorphic site always does the generic lookup.
+      5. Misses at accesses 1, 3, 5, 6, 7 and 8: 6 slow lookups and 2 hits. Running the class on this sequence gives `hits 2, misses 6`, ending `megamorphic`: B.
+      6. A forgets that the last access misses too; C counts the hits plus one; D counts every access.
+      7. So the answer is **B**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "Starting from an empty root shape, the lesson's `Obj` class builds `Obj(x=1, y=2)`, `Obj(x=1, y=2, z=3)`, `Obj(y=1, x=2)` and `Obj(x=5)`. How many **distinct** final hidden classes do the four objects have, and how many shapes does the transition tree contain below the root?"
+    options:
+      - "2 distinct; 3 in the tree"
+      - "3 distinct; 3 in the tree"
+      - "4 distinct; 4 in the tree"
+      - "4 distinct; 5 in the tree"
+    answer: D
+    solution: |
+      1. Transitions from the root: adding `x` gives shape `(x)`; then `y` gives `(x, y)`; then `z` gives `(x, y, z)`. Adding `y` first gives `(y)`, then `x` gives `(y, x)`.
+      2. Final shapes: `(x, y)`, `(x, y, z)`, `(y, x)` and `(x)`: 4 distinct. `(x, y)` and `(y, x)` differ because the order of addition decides the slots.
+      3. Shapes in the tree: `(x)`, `(x, y)`, `(x, y, z)`, `(y)`, `(y, x)`: 5. `(y)` exists only as an intermediate step; `(x)` is shared by three objects' construction paths.
+      4. Running the lesson's classes from a fresh root prints 4 and 5: D.
+      5. A and B merge `(x, y)` with `(y, x)`; C forgets the intermediate shape `(y)`.
+      6. So the answer is **D**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "In the compiled trace the lesson prints, `sq = i * i` is followed by `s = s + sq`, yet there is no `type(sq)` guard. Why?"
+    options:
+      - "The optimiser knows that `int * int` is an `int`, and `i` has already been checked"
+      - "`sq` is a constant, so it is checked once before the loop"
+      - "Type guards are only emitted for loop counters"
+      - "The trace was recorded with `sq` as a float, which needs no check"
+    answer: A
+    solution: |
+      1. The `optimise` function tracks the known type of each register. After `type(i) is not int` has passed, `mul` of two known `int`s records `sq` as `int`.
+      2. So the recorded guard `guard_type(sq, int)` is redundant and is dropped: A.
+      3. B is wrong: `sq` is written every iteration. The invariant constants (`n`, `c100`, `c99`, `one`) are the ones checked once before the loop.
+      4. C is wrong: `s` is guarded too. D is wrong: the recorded run used integers.
+      5. So the answer is **A**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: "Which statements about the lesson's tracing-JIT run (`n = 30000`, integer constants) are true? Select all that apply."
+    options:
+      - "The rarely taken branch `i % 100 == 99` is compiled into the trace as a second loop body"
+      - "The type guards on `n`, `c100`, `c99` and `one` run once, before the `while True` loop"
+      - "The guard that `i` is an `int` runs on every iteration, because the trace writes `i`"
+      - "The trace takes 300 side exits, one for each time the rare branch is taken"
+      - "Every type guard of the trace sits inside the loop"
+    answer: [B, C, D]
+    solution: |
+      1. A is false: the recorded iteration did not take the rare branch, so it became a guard (`if e: ... return 13, 'branch'`) that exits to the interpreter.
+      2. B is true: `compile_trace` moves guards on registers that the trace never writes before the loop.
+      3. C is true: `i` is written (`i = i + one`), so its guard stays in the loop body.
+      4. D is true: the rare branch is taken for `i = 99, 199, ..., 29999`: $30000 / 100 = 300$ times; the stats show `side_exits: 300`.
+      5. E is false, as B shows.
+      6. The run also reports 925 interpreter dispatches with the JIT against 270,309 without.
+      7. So the answer is **B, C and D**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "According to the lesson's comparison of method JITs and tracing JITs, which is a typical **weakness of tracing JITs**?"
+    options:
+      - "They cannot inline calls"
+      - "Trace explosion on branchy code, and unpredictable performance"
+      - "Very slow loops, because traces have merges and phis"
+      - "They require a full control-flow graph of each function"
+    answer: B
+    solution: |
+      1. A trace is one path; every branch becomes a guard. Code with many branches needs many traces and bridges (trace explosion), and its speed depends on which paths happened to be recorded: B.
+      2. A is wrong: tracing inlines automatically, by following the call.
+      3. C is wrong: traces are linear, without merges, which is why their loops are fast and their optimiser simple.
+      4. D describes method JITs.
+      5. TraceMonkey was retired for this reason, since web JavaScript is branchy and short-running.
+      6. So the answer is **B**.
+
+  - id: q076
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "In the lesson's stack-map demo, the compiled function's frame holds pointers in slots 0, 1 and 3 and an integer in slot 2. What happens with the stack map `[1, 3]`, which forgets slot 0?"
+    options:
+      - "Nothing: the object in slot 0 is still reachable from slot 1, so the slot is updated anyway"
+      - "The collector crashes, because it chases the integer in slot 2"
+      - "Slot 0 keeps its old address, which no longer names an object after the copying collection: the function reads `'DANGLING'`"
+      - "The collector refuses to run until the map is complete"
+    answer: C
+    solution: |
+      1. The copying collector moves every live object to a new address and rewrites only the root slots that the stack map lists.
+      2. The object first stored in slot 0 is still alive (slot 1's object points to it), so it is copied, and slot 1's object is updated to point at the copy. But slot 0 itself is not a listed root, so it keeps the old address.
+      3. The old address names nothing in the new space: `heap.space.get(frame[0], "DANGLING")` returns `'DANGLING'`. The lesson prints `slot 0 missing: ('DANGLING', [1, 2], 1005)`: C.
+      4. A is the trap: reachability saves the object, not the stale slot. B is what happens when slot 2 is wrongly listed. D does not happen; the runtime trusts the map.
+      5. So the answer is **C**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: single
+    q: "After strength reduction, a register holds the derived pointer `base + 8*i`, which points into the middle of an object. What must the stack map record for it at a safepoint?"
+    options:
+      - "Nothing: interior pointers are ignored by moving collectors"
+      - "Its base pointer as well, so that the collector can move the derived pointer by the same distance as the object"
+      - "Only the value of `i`, from which the collector recomputes the address"
+      - "That it is an integer, so the collector does not touch it"
+    answer: B
+    solution: |
+      1. A moving collector relocates the whole object. A pointer into its middle is not the address of any object, so the collector cannot find the object from it alone.
+      2. Recording the base lets the collector move the base and adjust the derived pointer by the same distance: B. LLVM's `gc.statepoint`/`gc.relocate` make such relocations explicit in SSA.
+      3. A would leave a stale interior pointer after the move. C is not how stack maps work. D is the "missed pointer" bug.
+      4. So the answer is **B**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "Which statements about JIT designs mentioned in the lesson are true? Select all that apply."
+    options:
+      - "TraceMonkey is still Firefox's main JavaScript JIT"
+      - "PyPy's meta-tracing JIT traces the Python interpreter (written in RPython) rather than the user's program directly"
+      - "Truffle on GraalVM reaches a similar goal by partial evaluation of an AST interpreter with respect to the program"
+      - "A copy-and-patch JIT builds machine code by copying precompiled templates and patching in constants and addresses"
+      - "CPython 3.11's specialising adaptive interpreter rewrites its own bytecode in place, with a cheap check that falls back if the guess is wrong"
+    answer: [B, C, D, E]
+    solution: |
+      1. A is false: TraceMonkey was retired in favour of method JITs.
+      2. B is true: hints mark the interpreter's dispatch loop, and the JIT generator produces a tracing JIT for Python automatically.
+      3. C is true: the lesson contrasts Truffle's partial evaluation with PyPy's meta-tracing.
+      4. D is true: that is the copy-and-patch approach (PEP 744) — very fast compilation, modest optimisation.
+      5. E is true: for example `BINARY_OP` becomes `BINARY_OP_ADD_INT` after it has seen integers.
+      6. So the answer is **B, C, D and E**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: single
+    q: "A tracing JIT recorded `for x in data: if x > 0: total += x` during an iteration where `x` was the integer 5. What happens when the next element is `2.5`?"
+    options:
+      - "The branch guard fails, because `2.5 > 0` is computed with integer comparison"
+      - "Nothing: `2.5 > 0` is true, so the trace runs to the end"
+      - "The first type guard (that `x` is an `int`) fails, so the trace takes a side exit before the comparison and the interpreter performs a float comparison"
+      - "The trace is immediately thrown away and the program stops"
+    answer: C
+    solution: |
+      1. The trace contains, in order: a guard that the iterator is not exhausted, a type guard that `x` is an `int`, the comparison, a guard that it was true, then a type guard on `total` and an add with an overflow guard.
+      2. For `2.5`, the type guard on `x` fails first, so execution leaves the trace at that point, before any integer comparison runs, and the interpreter continues: C.
+      3. A gets the order wrong: the comparison is never reached. B ignores the type guard: the trace's integer operations are only correct for integers.
+      4. D is wrong: a single side exit just returns to the interpreter; only repeated failures lead to discarding and re-recording.
+      5. So the answer is **C**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "When may a JIT soundly remove the write barrier after storing a value into an object field? Select all that apply."
+    options:
+      - "When the store is inside a hot loop, where the barrier is most expensive"
+      - "When the target object was just allocated, so it is known to be in the young generation"
+      - "When the compiler guesses that the stored value has been alive for a long time"
+      - "When the stored value is known not to be a heap pointer"
+    answer: [B, D]
+    solution: |
+      1. A barrier is needed to catch old-to-young pointers. It can be removed only when such a pointer cannot be created.
+      2. B is sound: a young target cannot be an old object pointing to a young one; the lesson names this case.
+      3. D is sound: storing, say, a small integer creates no heap pointer at all.
+      4. A is a cost argument, not a proof; removing it there is exactly where bugs would hurt most.
+      5. C is the common mistake "removing a write barrier because the value is old": elimination is sound only with proof, not a guess.
+      6. So the answer is **B and D**.
+
+  - id: q081
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which statements about LLVM IR are true? Select all that apply."
+    options:
+      - "Typed pointers such as `i32*` are the current pointer types of LLVM IR"
+      - "`%name` is a local SSA value, defined exactly once"
+      - "Every basic block ends in exactly one terminator, such as `br`, `ret`, `switch` or `unreachable`"
+      - "Every local variable remains an `alloca` even after `mem2reg`"
+      - "`@name` names a global, such as a function or a global variable"
+    answer: [B, C, E]
+    solution: |
+      1. A is false: typed pointers were removed in LLVM 17; there is a single opaque `ptr` type. Older material still shows `i32*`.
+      2. B is true: local values are in SSA form.
+      3. C is true: that is the definition of a basic block in LLVM.
+      4. D is false: only locals whose address is taken stay in memory; `mem2reg` promotes the others to SSA values with phis (lesson 1).
+      5. E is true: `@` marks globals, `%` locals.
+      6. So the answer is **B, C and E**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which statements about the `nsw` and `nuw` flags are true? Select all that apply."
+    options:
+      - "Adding `nsw` to any `add` is always safe, because signed overflow in C is undefined anyway"
+      - "`nsw` promises that the operation does not overflow as a signed operation"
+      - "If the promise is broken, the result is a poison value, which poisons everything computed from it"
+      - "Dropping `nsw` or `nuw` from an instruction is always safe"
+      - "`getelementptr inbounds` reads memory to check that the address is in bounds"
+    answer: [B, C, D]
+    solution: |
+      1. A is false: adding a flag is a new promise and needs a proof. An `add` in IR need not come from a signed C addition (it may be unsigned arithmetic or the result of another transformation).
+      2. B is true: "no signed wrap".
+      3. C is true: that is how the source language's undefined behaviour is represented in the IR.
+      4. D is true: dropping a flag only withdraws a promise, so the IR means at least as much as before. The lesson's reader drops the flags for this reason.
+      5. E is false: `getelementptr` computes an address and never touches memory; `inbounds` is a promise, not a check.
+      6. So the answer is **B, C and D**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: single
+    q: "How expensive is `V->replaceAllUsesWith(W)` in LLVM, and why?"
+    options:
+      - "Proportional to the number of instructions in the function, because it searches the function for uses"
+      - "Proportional to the size of the dominator tree, because the tree must be recomputed"
+      - "Constant time, because it also deletes `V`"
+      - "Proportional to the number of uses of `V`, because every value keeps a use list"
+    answer: D
+    solution: |
+      1. Every LLVM value keeps a **use list**: the instructions that use it. Asking "who uses `V`?" is a list walk, not a search.
+      2. RAUW walks that list and redirects each use to `W`: time proportional to the number of uses, D.
+      3. A is how it would work without use lists. B is wrong: RAUW does not touch the dominator tree (though a pass must not claim to preserve analyses it has invalidated).
+      4. C is wrong: RAUW does not delete `V`; `eraseFromParent` deletes an instruction once it has no uses left.
+      5. So the answer is **D**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: single
+    q: "You generate IR with `clang -O0 -S -emit-llvm` and run `opt -passes='mem2reg'` on it, but nothing changes. What is the most likely reason?"
+    options:
+      - "At `-O0`, Clang marks every function `optnone`, so `opt` skips it; generate the IR with `-Xclang -disable-O0-optnone`"
+      - "`mem2reg` only works on bitcode, not on textual IR"
+      - "`mem2reg` needs `-O2` in the pipeline string"
+      - "`-O0` IR is already in SSA form, so there is nothing to promote"
+    answer: A
+    solution: |
+      1. The lesson explains that `-O0` marks every function `optnone`, which makes `opt` skip it, and gives the `-Xclang -disable-O0-optnone` flag for unoptimised but optimisable IR: A.
+      2. B is wrong: `opt` reads textual IR (`.ll`) as well as bitcode.
+      3. C is wrong: a pipeline of single named passes is fine.
+      4. D is wrong: `-O0` IR keeps every local in an `alloca` with loads and stores, which is exactly what `mem2reg` promotes.
+      5. So the answer is **A**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which statements about MLIR's core concepts are true? Select all that apply."
+    options:
+      - "Functions, modules, loops and additions are all operations"
+      - "Regions are flattened into a control-flow graph as soon as the IR is parsed"
+      - "Blocks have block arguments instead of phis"
+      - "MLIR replaces LLVM IR, so its programs never reach LLVM IR"
+      - "Operations are defined declaratively in ODS (TableGen), which generates C++ classes, verifiers, parsers and printers"
+    answer: [A, C, E]
+    solution: |
+      1. A is true: an operation is the only kind of thing in MLIR, each named in a dialect (`func.func`, `scf.for`, `arith.addi`).
+      2. B is false: regions nest, so a loop operation contains its body directly; structure is kept, not flattened. Flattening happens only when a pass lowers to `cf`.
+      3. C is true: block arguments carry values into blocks, like Cranelift and Swift SIL.
+      4. D is false: progressive lowering ends in the `llvm` dialect, and `mlir-translate --mlir-to-llvmir` produces ordinary LLVM IR.
+      5. E is true.
+      6. So the answer is **A, C and E**.
+
+  - id: q086
+    lesson: 6
+    level: basic
+    type: single
+    q: "Which MLIR mechanism converts every operation of a dialect to other dialects and **fails loudly** if some operation cannot be converted, which makes it the usual way to write lowerings?"
+    options:
+      - "The greedy pattern driver"
+      - "Canonicalisation"
+      - "`mlir-translate`"
+      - "The dialect conversion driver"
+    answer: D
+    solution: |
+      1. The lesson contrasts two drivers. The **dialect conversion** driver converts all operations of a dialect and fails if one cannot be converted: D.
+      2. A and B: the greedy driver applies patterns and folds until nothing changes, removing dead effect-free operations; canonicalisation is built on it. It never fails because a pattern did not match.
+      3. C translates the final `llvm` dialect into LLVM IR; it is not a pattern driver.
+      4. So the answer is **D**.
+
+  - id: q087
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "The lesson's `peephole` pass is run to a fixed point, followed by `dce`, on the function below. What is the resulting body?"
+    code: |
+      define i32 @g(i32 %x) {
+      entry:
+        %k = add i32 3, 5
+        %a = mul i32 %x, %k
+        %b = mul i32 %a, 1
+        %c = add i32 %b, 0
+        %d = mul i32 %c, 6
+        ret i32 %d
+      }
+    lang: llvm
+    options:
+      - "`%a.shl = shl i32 %x, 3`, `%d = mul i32 %a.shl, 6`, `ret i32 %d`"
+      - "`%d = mul i32 %x, 48`, `ret i32 %d`"
+      - "`%a.shl = shl i32 %x, 3`, `%d.shl = shl i32 %a.shl, 6`, `ret i32 %d.shl`"
+      - "`%k = add i32 3, 5`, `%a = mul i32 %x, %k`, `%d = mul i32 %a, 6`, `ret i32 %d`"
+    answer: A
+    solution: |
+      1. `%k = add i32 3, 5`: both operands constant, folded to 8; RAUW makes `%a = mul i32 %x, 8`, and `%k` is erased.
+      2. `%a = mul %x, 8`: 8 is a power of two, so a new `%a.shl = shl i32 %x, 3` is inserted and replaces `%a`.
+      3. `%b = mul %a.shl, 1` is replaced by `%a.shl`; `%c = add %a.shl, 0` is replaced by `%a.shl`.
+      4. `%d = mul %a.shl, 6`: 6 is not a power of two (`6 & 5` is 4, not 0), so it stays.
+      5. Running the lesson's code prints exactly A, and `g(7)` returns 336 both before (6 instructions executed) and after (3).
+      6. B would need a rule that combines two multiplications, which this pass does not have. C wrongly treats 6 as a power of two. D forgets constant folding.
+      7. So the answer is **A**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "For `%x = -5`, compare `sdiv i32 %x, 2`, the wrong rewrite `ashr i32 %x, 1`, and the corrected sequence `%sign = lshr i32 %x, 31; %t = add i32 %x, %sign; %r = ashr i32 %t, 1`. What do the three give?"
+    options:
+      - "`sdiv`: -2; plain `ashr`: -3; corrected sequence: -2"
+      - "All three give -3"
+      - "All three give -2"
+      - "`sdiv`: -3; plain `ashr`: -2; corrected sequence: -3"
+    answer: A
+    solution: |
+      1. `sdiv` rounds towards zero: $-5 / 2 = -2.5 \to -2$.
+      2. `ashr` rounds towards minus infinity: $-5 \gg 1 = -3$. So the plain rewrite is wrong for negative odd values.
+      3. Corrected: `lshr` of the 32-bit pattern of $-5$ by 31 gives the sign bit, 1; `%t = -5 + 1 = -4`; $-4 \gg 1 = -2$. It matches `sdiv`.
+      4. Computing these in Python (`int(-5/2)`, `-5 >> 1`, and the three-step sequence) gives -2, -3 and -2: A.
+      5. B and C ignore the difference in rounding direction; D swaps the two rounding rules.
+      6. So the answer is **A**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "With the lesson's latencies (load 3, mul 3, add 1, store 1), what are the critical-path priorities of `a`, `d` and `f` in this block?"
+    code: |
+      a = load
+      b = load
+      c = add a, b
+      d = load
+      e = mul c, d
+      f = load
+      g = add e, f
+      h = store g
+    lang: text
+    options:
+      - "`a` 9, `d` 5, `f` 5"
+      - "`a` 8, `d` 8, `f` 5"
+      - "`a` 9, `d` 8, `f` 2"
+      - "`a` 9, `d` 8, `f` 5"
+    answer: D
+    solution: |
+      1. The priority of an instruction is its own latency plus the largest priority among its users, computed backwards from the end.
+      2. `h` (store): 1. `g` (add): $1 + 1 = 2$. `f` (load): $3 + 2 = 5$. `e` (mul): $3 + 2 = 5$.
+      3. `d` (load, used by `e`): $3 + 5 = 8$. `c` (add, used by `e`): $1 + 5 = 6$. `a` and `b` (loads, used by `c`): $3 + 6 = 9$.
+      4. The lesson's `critical_path` gives `{'h': 1, 'g': 2, 'f': 5, 'e': 5, 'd': 8, 'c': 6, 'b': 9, 'a': 9}`: D.
+      5. A gives `d` the priority of `f`; B forgets the latency of `a` itself; C forgets `f`'s own latency.
+      6. So the answer is **D**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "For the same block on a single-issue in-order machine, how many cycles does the **source order** take, and how many does the **list-scheduled** order take, according to the lesson's `simulate`?"
+    options:
+      - "Source order 14 cycles; list scheduling 10 cycles (`a b d f c e g h`)"
+      - "Source order 14 cycles; list scheduling 9 cycles"
+      - "Source order 10 cycles; list scheduling 10 cycles"
+      - "Source order 12 cycles; list scheduling 10 cycles"
+    answer: A
+    solution: |
+      1. Source order: `a` at 0, `b` at 1 (ready 4), `c` waits for `b`: issues at 4, ready 5; `d` at 5, ready 8; `e` waits for `d`: at 8, ready 11; `f` at 9, ready 12; `g` waits for `f`: at 12, ready 13; `h` at 13, done 14.
+      2. List scheduling issues the ready instruction with the highest priority each cycle: `a` 0, `b` 1, `d` 2, `f` 3, `c` 4 (ready 5), `e` 5 (ready 8), `g` 8 (ready 9), `h` 9, done 10.
+      3. The loads of `d` and `f` moved into cycles that were stalls. The lesson's functions report 14 and 10 cycles with the order `a b d f c e g h`: A.
+      4. B claims a cycle that is not available (see the next question for why 10 is optimal); C and D miscount the source order's stalls.
+      5. So the answer is **A**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: "Which statements about analyses in LLVM's new pass manager are true? Select all that apply."
+    options:
+      - "A pass that changed nothing may return `PreservedAnalyses::all()`"
+      - "A pass that changed a branch may still preserve the dominator tree"
+      - "When unsure, a pass should return `PreservedAnalyses::none()`"
+      - "`FAM.getResult<DominatorTreeAnalysis>(F)` computes the analysis once and caches it for later passes"
+      - "A wrong `PreservedAnalyses` can only cause bugs inside the pass that returned it"
+    answer: [A, C, D]
+    solution: |
+      1. A is true: the `MulToShift` example does exactly this when `Changed` is false.
+      2. B is false: changing control flow can change dominance, so preserving the dominator tree would leave a stale analysis.
+      3. C is true: that is the lesson's advice; recomputation costs time, stale analyses cost correctness.
+      4. D is true: analyses are requested, not computed by each pass; the analysis manager caches them.
+      5. E is false: stale analyses are trusted by **later** passes, so the miscompilation shows up far from its cause.
+      6. So the answer is **A, C and D**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: single
+    q: "The lesson's greedy driver runs the patterns `redundant_transpose`, `constants_to_rhs`, `fold_binary` and `add_zero` on the function below. What remains?"
+    code: |
+      %c4   = arith.constant {value = 4}
+      %c0   = arith.constant {value = 0}
+      %a    = arith.addi(%c4, %arg0)
+      %b    = arith.addi(%a, %c0)
+      %t    = toy.transpose(%arg1)
+      %u    = toy.transpose(%t)
+      %v    = toy.transpose(%u)
+      %c5   = arith.constant {value = 5}
+      %dead = arith.muli(%c4, %c5)
+      toy.print(%v, %b)
+    lang: text
+    options:
+      - "`toy.print(%arg1, %a)` with `%a = arith.addi(%arg0, %c4)`: all three transposes cancel"
+      - "`%cst20` is created for the dead multiplication and kept, because folding always materialises a constant"
+      - "Only the dead multiplication is removed; nothing else matches"
+      - "`%c4`, `%a = arith.addi(%arg0, %c4)`, `%v = toy.transpose(%arg1)` and `toy.print(%v, %a)`"
+    answer: D
+    solution: |
+      1. `%a = addi(%c4, %arg0)`: the constant is on the left, so `constants_to_rhs` swaps it in place to `addi(%arg0, %c4)`. It cannot be folded, since `%arg0` is not a constant.
+      2. `%b = addi(%a, %c0)`: `add_zero` replaces `%b` by `%a`.
+      3. `%u = transpose(transpose(%arg1))` is replaced by `%arg1`. Then `%v = transpose(%u)` becomes `transpose(%arg1)`, which is not a double transpose and stays. `%t` and `%u` become dead.
+      4. `%dead` has no users and no side effect, so it is erased (whether or not it is folded first, any constant made for it is unused and erased too); `%c0` and `%c5` become dead as well.
+      5. Running the lesson's driver prints `%c4 = arith.constant`, `%a = arith.addi(%arg0, %c4)`, `%v = toy.transpose(%arg1)`, `toy.print(%v, %a)`: D.
+      6. A is wrong: three transposes are one transpose, not none. B forgets that the greedy driver erases unused effect-free operations. C misses three patterns that do apply.
+      7. So the answer is **D**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: multi
+    q: "Which statements about LLVM's back end are true? Select all that apply."
+    options:
+      - "SelectionDAG legalises the DAG for the target, splitting, promoting or expanding types the target lacks, such as `i33`"
+      - "Machine IR before register allocation uses target instructions on virtual registers, still in SSA"
+      - "GlobalISel builds one DAG per basic block, like SelectionDAG, but matches it faster"
+      - "LLVM's default greedy register allocator splits live ranges around high-pressure regions rather than spilling whole ranges"
+      - "The MC layer emits assembly text or object files directly"
+    answer: [A, B, D, E]
+    solution: |
+      1. A is true: legalisation happens before matching against TableGen patterns.
+      2. B is true: that is the lesson's stage 2.
+      3. C is false: GlobalISel works on **whole functions** in a generic machine IR instead of per-block DAGs.
+      4. D is true: live-range splitting is the greedy allocator's main idea; the coalescer then removes copies.
+      5. E is true: the MC layer is the last stage.
+      6. So the answer is **A, B, D and E**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: multi
+    q: "Which statements about instruction scheduling are true? Select all that apply."
+    options:
+      - "On out-of-order processors, static scheduling never matters"
+      - "Scheduling a basic block with resource limits is NP-hard in general, so compilers use heuristics such as list scheduling"
+      - "Issuing all loads early can keep many values alive at once and cause spills on machines with few registers"
+      - "`llvm-mca` uses the same per-processor scheduling models to predict how an instruction sequence will run"
+      - "List scheduling with a critical-path priority always finds an optimal schedule"
+    answer: [B, C, D]
+    solution: |
+      1. A is false: the lesson says scheduling still matters for in-order cores, long latency chains and register pressure, even though out-of-order cores reorder within a window.
+      2. B is true.
+      3. C is true: this is why LLVM's machine scheduler balances latency against register pressure.
+      4. D is true: the models (latencies, functional units) are written in TableGen and shared.
+      5. E is false: list scheduling is a heuristic; since the problem is NP-hard, no such fast algorithm is known to be optimal in general.
+      6. So the answer is **B, C and D**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: single
+    q: "For the block of q089 (`a`, `b` loads; `c = add a, b`; `d` load; `e = mul c, d`; `f` load; `g = add e, f`; store `h`) on a single-issue in-order machine, what is the smallest number of cycles **any** valid schedule can achieve?"
+    options:
+      - "8"
+      - "9"
+      - "10"
+      - "14"
+    answer: C
+    solution: |
+      1. `c` needs both `a` and `b`. With one issue per cycle, the second of the two loads issues at cycle 1 at the earliest, so its value is ready at cycle 4 and `c` issues at 4 at the earliest, ready at 5.
+      2. `e` needs `c` (ready 5 at best) and `d`; `d` can be issued in cycle 2 or 3, ready by 5 or 6. So `e` issues at 5 at the earliest and is ready at 8.
+      3. `g` issues at 8 at the earliest (`f` can be loaded in a free cycle before), ready at 9; `h` issues at 9 and is done at 10.
+      4. So no schedule beats 10 cycles, and the list schedule of the previous question reaches it: C.
+      5. A and B ignore that the two loads cannot both issue in cycle 0 (B is the bare latency sum $3 + 1 + 3 + 1 + 1 = 9$ along the chain). D is the source order.
+      6. So the answer is **C**.
+
+  - id: q096
+    lesson: 7
+    level: basic
+    type: single
+    q: "A kernel computes `y = relu(x)` on a float32 tensor: it reads each element once, does one operation, and writes the result. What is its arithmetic intensity?"
+    options:
+      - "1/8 FLOP per byte"
+      - "1/12 FLOP per byte"
+      - "1/4 FLOP per byte"
+      - "8 FLOP per byte"
+    answer: A
+    solution: |
+      1. Arithmetic intensity is floating-point operations per byte moved to or from main memory.
+      2. Per element: 1 operation, 4 bytes read and 4 bytes written, 8 bytes in total. So $I = 1/8$: A.
+      3. B is the intensity of an elementwise **addition** of two tensors (two reads and one write, 12 bytes).
+      4. C counts only the read; D inverts the ratio.
+      5. At $1/8$ FLOP per byte the kernel is deeply memory-bound on any modern accelerator.
+      6. So the answer is **A**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: single
+    q: "Under NumPy's broadcasting rule, what is the result shape of an elementwise operation on shapes `(3, 1, 5)` and `(4, 5)`?"
+    options:
+      - "An error: the shapes have different lengths"
+      - "`(3, 1, 5)`"
+      - "`(4, 5)`"
+      - "`(3, 4, 5)`"
+    answer: D
+    solution: |
+      1. Align the shapes on the right, padding the shorter one with 1s: `(3, 1, 5)` and `(1, 4, 5)`.
+      2. Pairwise: 3 and 1 give 3; 1 and 4 give 4; 5 and 5 give 5. Each pair is equal or contains a 1, so the operation is legal.
+      3. The result is `(3, 4, 5)`; the lesson's `broadcast` function returns exactly that: D.
+      4. A is wrong: different lengths are allowed. B and C keep one input's shape instead of taking the larger size in each position.
+      5. So the answer is **D**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: multi
+    q: "Which statements about operator fusion are true? Select all that apply."
+    options:
+      - "Fusion merges operators into one kernel so that intermediate tensors stay in registers or on-chip memory"
+      - "Fusing a producer that has several consumers into each of them can mean recomputing it once per consumer"
+      - "Fusion always pays off, whatever the target"
+      - "Epilogue fusion folds a bias, activation or residual into the output loop of a matrix multiplication"
+      - "Fusion reduces the number of floating-point operations of a layer"
+    answer: [A, B, D]
+    solution: |
+      1. A is true: that is the definition, and the source of its benefit: less memory traffic.
+      2. B is true: XLA has explicit heuristics for when duplicating a cheap producer is worth it.
+      3. C is false: recomputation and exceeding registers or on-chip memory (spills) can make fusion unprofitable.
+      4. D is true: it is one of the kinds in the lesson's table.
+      5. E is false: the arithmetic stays the same; only the bytes moved change (the lesson's example does 3 million operations either way).
+      6. So the answer is **A, B and D**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: single
+    q: "What did Halide separate, and what is the benefit of the separation?"
+    options:
+      - "The front end from the back end, so that one compiler supports many targets"
+      - "The algorithm (what each output value is) from the schedule (order, place and time of computation and storage), so the schedule can change without any risk of changing the result"
+      - "The forward pass from the backward pass, so that gradients are computed automatically"
+      - "Integer from floating-point code, so that images can be quantised"
+    answer: B
+    solution: |
+      1. Halide's decisive observation: describe each stage as a pure function of other values (the **algorithm**), and describe separately in what order, where and when values are computed and stored (the **schedule**): B.
+      2. Because the schedule cannot change what is computed, a programmer or a search can try schedules freely; all three schedules of the lesson's blur give the same image.
+      3. A describes the classic compiler structure from pl-390. C describes automatic differentiation. D describes quantisation.
+      4. So the answer is **B**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: multi
+    q: "Which statements about capturing a model as a graph by tracing are true? Select all that apply."
+    options:
+      - "JAX's `jit` runs the Python code on symbolic stand-ins that record each operation"
+      - "Tracing records every branch of a data-dependent Python `if`, so the graph works for any input"
+      - "`torch.compile` captures graphs from the Python bytecode (TorchDynamo) and can fall back to ordinary Python where it cannot trace"
+      - "A Python `if` on a tensor's value is decided at trace time, which is why frameworks offer operators such as `jax.lax.cond` and `torch.cond`"
+      - "Guards that re-trace when an assumption such as an input shape changes play the same role as guards in a tracing JIT"
+    answer: [A, C, D, E]
+    solution: |
+      1. A is true: that is how `jit` builds its graph.
+      2. B is false: like the tracing JIT of lesson 5, tracing records **one** path; the branch taken during tracing is baked into the graph.
+      3. C is true: TorchDynamo works on bytecode and stops at code it cannot trace.
+      4. D is true: special control-flow operators put both branches in the graph.
+      5. E is true: the lesson links these guards to the speculation-and-guard idea of lesson 5.
+      6. So the answer is **A, C, D and E**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: multi
+    q: "Which statements about int8 quantisation of a matrix multiplication are true? Select all that apply."
+    options:
+      - "A tensor is represented as $t \\approx s \\cdot q$ with a float scale $s$ and integers $q$"
+      - "Products of int8 values are accumulated in int8 to save memory"
+      - "The integer result is rescaled once per output by the product of the two scales"
+      - "Per-channel scales (one per output column of the weights) usually reduce the error compared with one scale per tensor"
+      - "Quantising weights from float32 to int8 halves their memory"
+    answer: [A, C, D]
+    solution: |
+      1. A is true: that is the lesson's definition.
+      2. B is false: products summed over a long inner dimension overflow narrow integers quickly. The lesson's example reaches an accumulator of 48,060, which fits in int32 but not in int16, let alone int8.
+      3. C is true: `y = acc * (sx * sw)`.
+      4. D is true: the lesson says per-channel scales reduce the error.
+      5. E is false: 4 bytes become 1, a factor of 4 (32,768 bytes to 8,192 in the lesson's output).
+      6. So the answer is **A, C and D**.
+
+  - id: q102
+    lesson: 7
+    level: basic
+    type: multi
+    q: "Which statements about the roofline model are true? Select all that apply."
+    options:
+      - "A memory-bound kernel is sped up most by reducing its floating-point operations"
+      - "The attainable performance is $\\min(P, \\beta \\cdot I)$ for peak compute $P$, bandwidth $\\beta$ and arithmetic intensity $I$"
+      - "A large matrix multiplication has an intensity that grows with its size, so it tends to be compute-bound"
+      - "An elementwise float32 addition does 1 operation per 12 bytes, so it is memory-bound on current accelerators"
+    answer: [B, C, D]
+    solution: |
+      1. A is false: the common-mistakes box says that if the roofline says a kernel is memory-bound, fewer operations will not help; fewer bytes will.
+      2. B is true: that is the roofline formula.
+      3. C is true: $2mnk$ operations on $O(mk + kn + mn)$ data.
+      4. D is true: two 4-byte reads and one 4-byte write per addition, far below a ridge point in the hundreds.
+      5. So the answer is **B, C and D**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "A float32 tensor of $2 \\times 10^6$ elements goes through a chain of 4 unary elementwise operations. How much memory traffic do 4 separate kernels cause, and how much does one fused kernel cause?"
+    options:
+      - "Unfused 64 MB; fused 16 MB"
+      - "Unfused 32 MB; fused 8 MB"
+      - "Unfused 64 MB; fused 8 MB"
+      - "Unfused 16 MB; fused 16 MB"
+    answer: A
+    solution: |
+      1. One tensor is $2 \times 10^6 \times 4$ bytes $= 8$ MB.
+      2. Unfused: each of the 4 kernels reads one tensor and writes one, 16 MB each: 64 MB in total ($2k$ tensors for $k = 4$).
+      3. Fused: one kernel reads the input and writes the output: 16 MB. The ratio is 4: A.
+      4. B uses 2-byte elements. C counts only the read in the fused version. D ignores fusion's effect.
+      5. So the answer is **A**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "The lesson's blur schedules are rerun with `H, W, TILE = 32, 32, 8`. How many evaluations of the first stage `bx` do the inline, root and tiled schedules perform?"
+    options:
+      - "Inline 1024, root 1024, tiled 1024"
+      - "Inline 3072, root 1024, tiled 1280"
+      - "Inline 3072, root 1088, tiled 1024"
+      - "Inline 3072, root 1088, tiled 1280"
+    answer: D
+    solution: |
+      1. Inline: each of the $32 \times 32 = 1024$ output pixels evaluates `bx` three times: 3072.
+      2. Root: `bx` is computed once for every row it is needed in, including one border row above and below: $(H + 2) \times W = 34 \times 32 = 1088$.
+      3. Tiled: each $8 \times 8$ tile computes $(8 + 2) \times 8 = 80$ values (a halo row above and below), and there are 16 tiles: 1280, that is 25% more than the 1024 of a perfect schedule.
+      4. Running the lesson's code with these sizes prints 3072, 1088 and 1280: D. All three images are identical.
+      5. A ignores recomputation and halos; B and C forget the border rows of root or the halo rows of the tiles.
+      6. So the answer is **D**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: "Which statements about reverse-mode automatic differentiation as a graph transformation are true? Select all that apply."
+    options:
+      - "The backward pass walks the forward graph in reverse order, applying each node's vector-Jacobian product rule"
+      - "For `y = a * a` with incoming gradient `g`, the contribution to `a`'s gradient is `2 * g * a`"
+      - "A value used twice keeps only the gradient from its last use"
+      - "If `b` was broadcast in the forward pass, its gradient must be summed over the broadcast axes"
+      - "The backward pass needs no forward values, so activations can be freed as soon as they are used"
+    answer: [A, B, D]
+    solution: |
+      1. A is true: that is the lesson's description of the transformation.
+      2. B is true: in the lesson's `backward`, `mul` contributes `g * v[1]` to the first operand and `g * v[0]` to the second; both are `a`, and contributions to a value used twice are **summed**: $g a + g a = 2 g a$.
+      3. C is false, for the same reason: the gradients of all uses are added.
+      4. D is true: the `unbroadcast` function sums the gradient back to the operand's shape.
+      5. E is false: rules such as `matmul` and `relu` need forward values (`x`, `W`, `z`), which is why activation memory dominates and rematerialisation exists.
+      6. So the answer is **A, B and D**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "In the forward pass, a bias `b` of shape `(5,)` was broadcast and added to a tensor of shape `(4, 5)`. The incoming gradient for the sum is a `(4, 5)` array of ones. What gradient does the lesson's `unbroadcast` produce for `b`?"
+    options:
+      - "`[4, 4, 4, 4, 4]` (shape `(5,)`)"
+      - "`[1, 1, 1, 1, 1]` (shape `(5,)`)"
+      - "A `(4, 5)` array of ones"
+      - "`[5, 5, 5, 5]` (shape `(4,)`)"
+    answer: A
+    solution: |
+      1. `add` passes the incoming gradient unchanged to both operands: a `(4, 5)` array of ones for `b`.
+      2. Each element of `b` was used in 4 rows, so its gradient is the sum of 4 contributions. `unbroadcast` sums over the leading axis that was added by broadcasting, giving shape `(5,)` with every entry 4.
+      3. Running `unbroadcast(np.ones((4, 5)), (5,))` gives `[4. 4. 4. 4. 4.]`: A.
+      4. B forgets the sum (takes one row). C forgets to un-broadcast at all, giving the wrong shape. D sums over the wrong axis.
+      5. So the answer is **A**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: "The lesson's symmetric per-tensor `quantise` is applied to `[2.54, -1.0, 1.0, 0.013, 0.009, -2.0]`. What are the scale and the int8 values of `1.0`, `0.013` and `0.009`?"
+    options:
+      - "Scale 0.01; values 100, 1, 1"
+      - "Scale 0.02; values 50, 0, 0"
+      - "Scale 2.54; values 0, 0, 0"
+      - "Scale 0.02; values 50, 1, 0"
+    answer: D
+    solution: |
+      1. The scale is the largest absolute value divided by 127: $2.54 / 127 = 0.02$.
+      2. `1.0 / 0.02 = 50`, rounded to 50.
+      3. `0.013 / 0.02 = 0.65`, rounded to 1 (dequantised as 0.02). `0.009 / 0.02 = 0.45`, rounded to 0 (dequantised as 0).
+      4. The lesson's function gives `q = [127, -50, 50, 1, 0, -100]` and `scale = 0.02`: D. Small values lose most of their relative precision, which is one reason per-channel scales help.
+      5. A uses the wrong scale. B truncates instead of rounding. C confuses the scale with the maximum.
+      6. So the answer is **D**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: multi
+    q: "Which statements about searching for schedules are true? Select all that apply."
+    options:
+      - "AutoTVM searches schedule templates written by programmers, while Ansor generates the templates automatically from the computation"
+      - "Learned cost models, trained on measured runs, predict the speed of unmeasured schedules so that only promising ones are measured"
+      - "Real schedule spaces are small enough to search exhaustively on real hardware"
+      - "Triton kernels can declare a list of configurations and benchmark them on first use for each input shape"
+      - "In the lesson's example, random search with 4 trials found the best of 48 tilings"
+    answer: [A, B, D]
+    solution: |
+      1. A is true: that is the lesson's contrast between AutoTVM (2018) and Ansor (2020).
+      2. B is true: Halide's autoscheduler and TVM use such models, from gradient-boosted trees to neural networks.
+      3. C is false: the lesson's toy space has 48 points, but real spaces have billions, and each measurement takes milliseconds to seconds.
+      4. D is true: kernel libraries autotune directly this way.
+      5. E is false: with 4 trials the pick had 1152 misses, 1.80 times the best (640 misses); only the 16-trial run found the best configuration `(32, 16, 16)`.
+      6. So the answer is **A, B and D**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: single
+    q: "An accelerator does $2 \\times 10^{14}$ 16-bit FLOP/s and moves $10^{12}$ bytes/s. A $4096 \\times 4096$ matrix-vector product in 16-bit floats has an intensity of about 1 FLOP per byte. What is the ridge point, and roughly how many vectors $b$ must be batched together for the product to reach it?"
+    options:
+      - "Ridge point 50 FLOP per byte; batch about 50"
+      - "Ridge point 200 FLOP per byte; batch about 200"
+      - "Ridge point 200 FLOP per byte; batching cannot help, because the matrix is read once per vector"
+      - "Ridge point 0.005 FLOP per byte; no batching is needed"
+    answer: B
+    solution: |
+      1. The ridge point is $P / \beta = 2 \times 10^{14} / 10^{12} = 200$ FLOP per byte.
+      2. A matrix-vector product does $2n^2$ FLOP while reading the $2n^2$-byte matrix: about 1 FLOP per byte, so it reaches at most $10^{12}$ FLOP/s, 0.5% of peak.
+      3. Batching $b$ vectors turns it into a matrix-matrix product that reuses each loaded matrix element $b$ times, raising the intensity to about $b$ FLOP per byte. To reach 200, $b \approx 200$: B.
+      4. A uses the numbers of the lesson's own example (whose ridge point is 50) rather than this machine. C ignores reuse, which is exactly why serving systems batch requests. D inverts the ratio.
+      5. So the answer is **B**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: multi
+    q: "Which statements about the stack of IRs in ML compilers are true? Select all that apply."
+    options:
+      - "StableHLO, the portable form of XLA's HLO graph IR, is an MLIR dialect"
+      - "TorchInductor, the back end of `torch.compile`, generates Triton kernels for fused groups of operators"
+      - "Dynamic shapes are easy for ML compilers, because shapes never affect loop bounds"
+      - "IREE lowers StableHLO and other inputs through `linalg` and MLIR to CPUs, GPUs and accelerators"
+      - "Padding to a few bucket sizes and re-compiling behind shape guards are ways to handle dynamic shapes"
+    answer: [A, B, D, E]
+    solution: |
+      1. A is true: XLA works on HLO, and StableHLO is its MLIR dialect.
+      2. B is true.
+      3. C is false: the lesson calls dynamic shapes the main open difficulty; shapes decide memory sizes and loop bounds, and a varying shape defeats specialisation.
+      4. D is true: IREE is the MLIR-based compiler in the lesson.
+      5. E is true: together with symbolic shapes, these are the techniques the lesson lists, the last being the speculation-and-guard idea of lesson 5.
+      6. So the answer is **A, B, D and E**.
