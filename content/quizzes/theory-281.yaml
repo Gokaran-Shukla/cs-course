@@ -1,0 +1,1688 @@
+module: theory-281
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Turing machines
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In the 7-tuple $M = (Q, \Sigma, \Gamma, \delta, q_0, q_{\text{accept}}, q_{\text{reject}})$, which component is required **not** to contain the blank symbol $\sqcup$?
+    options:
+      - '$\Gamma$, the tape alphabet'
+      - '$Q$, the set of states'
+      - '$\Sigma$, the input alphabet'
+      - 'the set of symbols that $\delta$ may write'
+    answer: C
+    solution: |
+      1. The definition says $\Sigma$ does not contain $\sqcup$, while $\sqcup \in \Gamma$ and $\Sigma \subseteq \Gamma$.
+      2. The reason is practical: the input occupies the first $n$ cells and blanks fill the rest, so the first blank the machine meets marks the end of the input. If $\sqcup$ could be an input symbol, the machine could not find that end.
+      3. A is wrong: the tape alphabet **must** contain $\sqcup$, because every cell beyond the input starts blank.
+      4. B is wrong: $Q$ is a set of states, not tape symbols; the definition places no condition about the blank on it.
+      5. D is wrong: $\delta$ maps into $Q \times \Gamma \times \{L, R\}$, so a machine may write any symbol of $\Gamma$, the blank included.
+      6. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A Turing machine is in configuration $1\,q_2\,01$ and $\delta(q_2, 0) = (q_4, 1, R)$. What is the next configuration?
+    options:
+      - '$1\,q_4\,11$'
+      - '$11\,q_4\,1$'
+      - '$11\,q_4\,01$'
+      - '$111\,q_4\,\sqcup$'
+    answer: B
+    solution: |
+      1. In $u\,q\,v$ notation the tape is $uv$ and the head is on the first symbol of $v$. Here the tape is `101` and the head is on cell 1, reading `0`.
+      2. The move writes `1` over that `0`, so the tape becomes `111`.
+      3. It then moves right, so the head is on cell 2 (the last `1`), and the state is $q_4$.
+      4. Two symbols lie left of the head, so the configuration is $11\,q_4\,1$.
+      5. A wrote correctly but left the head on cell 1 (as if the move were $L$ from cell 2, or no move at all). C moved right but forgot to write the `1`, keeping the old `0`. D moved two cells instead of one.
+      6. So the answer is **B**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A Turing machine is in configuration $q_3\,10$ (the head is on cell 0) and $\delta(q_3, 1) = (q_5, 0, L)$. What happens next?
+    options:
+      - 'The next configuration is $q_5\,00$'
+      - 'The next configuration is $q_5\,10$'
+      - 'The machine rejects, because it tried to move off the left end'
+      - 'The next configuration is $0\,q_5\,0$'
+    answer: A
+    solution: |
+      1. The machine writes `0` over the `1` in cell 0, so the tape becomes `00`, and enters $q_5$.
+      2. It tries to move left from cell 0. By the convention of the definition, the tape has a left end and the head simply **stays** on cell 0.
+      3. So the configuration is $q_5\,00$: state $q_5$, head on cell 0, tape `00`.
+      4. B forgets that the write still happens when the move is suppressed. C invents a rule that is not in the model: nothing crashes or rejects. D moves the head right, which the move does not say.
+      5. So the answer is **A**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Let $M$ be a **decider** for the language $L$. Which statements are true? Select all that apply.
+    options:
+      - '$M$ halts on every input.'
+      - 'If $w \notin L$, $M$ may loop on $w$.'
+      - '$M$ also recognises $L$.'
+      - '$L$ is Turing-recognisable.'
+      - 'If $M$ has run for a million steps on $w$ without halting, then $w \notin L$.'
+    answer: [A, C, D]
+    solution: |
+      1. A: a decider is by definition a TM that halts on every input. True.
+      2. B: looping is exactly what a decider never does; that freedom belongs to recognisers. False.
+      3. C: $M$ accepts exactly the strings of $L$, so $L(M) = L$ and $M$ recognises $L$ as well as deciding it. True.
+      4. D: since $M$ recognises $L$, the language is Turing-recognisable (every decidable language is). True.
+      5. E: $M$ will halt eventually, but it may accept at step one million and one. Still running tells you nothing about the answer. False.
+      6. So the answer is **A, C and D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Using the lesson's simulator `run_tm`, which returns `(outcome, steps, tape)` and goes to `reject` without counting a step when no move is listed, what does this print?
+    code: |
+      parity = {"start": "even", "delta": {
+          ("even", "0"): ("even", "0", "R"), ("even", "1"): ("odd", "1", "R"),
+          ("odd", "0"): ("odd", "0", "R"),   ("odd", "1"): ("even", "1", "R"),
+          ("even", "_"): ("accept", "_", "R"),
+      }}
+      print(run_tm(parity, "1011"))
+    lang: python
+    options:
+      - "`('accept', 4, '1011')`"
+      - "`('reject', 5, '1011')`"
+      - "`('reject', 4, '1011')`"
+      - "`('timeout', 10000, '1011')`"
+    answer: C
+    solution: |
+      1. Start: state `even`, head on cell 0.
+      2. Step 1: reads `1`, goes to `odd`. Step 2: reads `0`, stays `odd`. Step 3: reads `1`, goes to `even`. Step 4: reads `1`, goes to `odd`. The head is now on the blank at cell 4.
+      3. There is no move for (`odd`, `_`): the simulator sets the state to `reject` and breaks out of the loop **before** `steps += 1`, so the count stays 4.
+      4. The machine never writes anything new (each move writes back the symbol it read), so the tape is still `1011`.
+      5. A is wrong: `1011` has three 1s, an odd number. B counts the missing move as a step. D is wrong because the machine halts after 4 steps.
+      6. So the answer is **C**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      The simulator `run_tm(tm, w, max_steps=10_000)` returns the outcome `'timeout'`. What can you conclude?
+    options:
+      - 'The machine rejects $w$.'
+      - 'The machine loops forever on $w$.'
+      - 'The machine is not a decider.'
+      - 'Only that the machine had not halted after 10,000 steps; it may halt later, or never.'
+    answer: D
+    solution: |
+      1. `'timeout'` is the simulator giving up after `max_steps`. It is not an answer of the machine; the model itself has only accept, reject and loop.
+      2. A is wrong: treating a timeout as a reject is one of the lesson's listed mistakes.
+      3. B is wrong: the machine might accept at step 10,001.
+      4. C is wrong for the same reason: a decider that is merely slow on $w$ also times out.
+      5. A simulator cannot tell "looping" from "slow", which is exactly the point of lesson 3.
+      6. So the answer is **D**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      The lesson's binary-increment machine `inc` marks the first symbol (`0` as `O`, `1` as `I`), runs right to the blank, then carries leftwards (`1` becomes `0` and the carry continues; `0` becomes `1` and the state becomes `clean`); `clean` runs left to the marked cell, unmarks it and accepts. What does `run_tm(inc, "1011")` return?
+    options:
+      - "`('accept', 9, '1100')`"
+      - "`('accept', 9, 'I100')`"
+      - "`('accept', 8, '1100')`"
+      - "`('accept', 9, '11000')`"
+    answer: A
+    solution: |
+      1. Step 1: `start` reads `1`, writes `I`, moves right into `right`. Tape `I011`.
+      2. Steps 2 to 4: `right` passes over `0`, `1`, `1`. Step 5: it reads the blank and moves left into `carry` (head on cell 3).
+      3. Step 6: `carry` reads `1`, writes `0`, moves left. Step 7: reads `1` (cell 2), writes `0`, moves left. Cells 1, 2 and 3 now all hold `0`: tape `I000`.
+      4. Step 8: `carry` reads the `0` in cell 1, writes `1`, moves left into `clean`. Tape `I100`.
+      5. Step 9: `clean` reads `I` in cell 0, writes `1` and accepts. Tape `1100`, which is $11 + 1 = 12$ in binary.
+      6. B forgets the unmarking in the last step. C misses one of the nine moves (the move off the blank also counts). D appends a `0`, which only happens when the input was all 1s.
+      7. So the answer is **A**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      The lesson's machine for $\{w\#w : w \in \{0,1\}^*\}$ uses states `q1` to `q8`: `q1` crosses off a left symbol, `q2`/`q3` run right to `#`, `q4`/`q5` skip `x`s and cross off a matching symbol, `q6`/`q7` run back, and `q8` checks that only `x`s remain before the blank. What does `run_tm(wsharpw, "0#00")[:2]` return?
+    options:
+      - "`('accept', 8)`"
+      - "`('reject', 3)`"
+      - "`('timeout', 10000)`"
+      - "`('reject', 7)`"
+    answer: D
+    solution: |
+      1. Step 1: `q1` reads `0`, writes `x`, moves right into `q2`. Tape `x#00`.
+      2. Step 2: `q2` reads `#`, moves right into `q4`.
+      3. Step 3: `q4` reads `0` (cell 2), writes `x`, moves left into `q6`. Tape `x#x0`.
+      4. Step 4: `q6` reads `#`, moves left into `q7`. Step 5: `q7` reads `x` (cell 0), moves right into `q1`.
+      5. Step 6: `q1` reads `#`: the left half is used up, so it moves right into `q8`. Step 7: `q8` reads `x`, moves right.
+      6. `q8` now reads the `0` in cell 3. There is no move for (`q8`, `0`), so the machine rejects after 7 counted steps.
+      7. A is the result for `0#0`, where `q8` would reach the blank. B stops at step 3 as though the first match failed. C is wrong: this machine always halts.
+      8. So the answer is **D**.
+
+  - id: q009
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      In the increment machine `inc`, suppose you delete the two `carry` rules for the marked symbols `O` and `I` (all other rules stay, including the marking in `start` and the unmarking in `clean`). For which inputs does the machine still accept with the correct incremented number on the tape? Select all that apply.
+    options:
+      - '`10`'
+      - '`1`'
+      - '`1100`'
+      - '`11`'
+      - '`1011`'
+    answer: [A, C, E]
+    solution: |
+      1. The deleted rules are used only when the carry reaches cell 0, the marked cell. The carry reaches cell 0 exactly when every symbol after the first is `1` (it turns each of them into `0` and keeps going).
+      2. When that happens, `carry` reads `O` or `I` and has no move, so the machine **rejects**.
+      3. A: `10` → the carry meets the `0` in cell 1, turns it into `1` and `clean` unmarks cell 0: `11`. Correct.
+      4. B: `1` → the only symbol is the marked `I`, so `carry` reads `I` at once and rejects. Fails.
+      5. C: `1100` → the last `0` becomes `1` immediately: `1101`. Correct.
+      6. D: `11` → `carry` turns cell 1 into `0`, then reads `I` and rejects (tape `I0`). Fails.
+      7. E: `1011` → the carry turns the two trailing 1s into 0s and stops at the `0` in cell 1: `1100`. Correct.
+      8. So the answer is **A, C and E**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which changes to the basic Turing machine model leave the class of Turing-recognisable languages **unchanged**? Select all that apply.
+    options:
+      - 'Allowing stay-put moves ($D = S$)'
+      - 'Making the tape infinite in both directions'
+      - 'Giving the machine three tapes, each with its own head'
+      - 'Forbidding the head to move left and forbidding it to write'
+      - 'Allowing nondeterministic moves, accepting if some branch accepts'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: a stay-put move is simulated by a move right then a move left through a fresh state. Unchanged.
+      2. B: fold the two-way tape onto a one-way tape with two tracks. Unchanged.
+      3. C: a $k$-tape machine is simulated by one tape holding all $k$ tapes separated by `#`, with dotted symbols for the heads. Unchanged (only time grows, at most quadratically).
+      4. D: a machine that only reads left to right and never writes is a DFA in disguise; it recognises only regular languages, so it cannot recognise, for example, $\{w\#w\}$. This **does** change the class.
+      5. E: breadth-first simulation turns any NTM into a deterministic TM with the same language. Unchanged.
+      6. So the answer is **A, B, C and E**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A 3-tape Turing machine halts within $t(n) = n^2$ steps on inputs of length $n$. By the lesson's simulation theorem, an equivalent single-tape machine halts within how many steps?
+    options:
+      - '$O(n^2)$'
+      - '$O(n^3)$'
+      - '$O(2^{n^2})$'
+      - '$O(n^4)$'
+    answer: D
+    solution: |
+      1. The theorem: a multi-tape machine running in $t(n) \ge n$ steps has a single-tape equivalent running in $O(t(n)^2)$ steps.
+      2. Why: the single tape has length $O(t(n))$, and each simulated step costs a constant number of passes over it plus at most $k$ shifts, each $O(t(n))$.
+      3. With $t(n) = n^2$: $O((n^2)^2) = O(n^4)$.
+      4. A ignores the simulation overhead. B adds only a factor $n$, but each pass is over a tape of length $O(n^2)$, not $O(n)$. C is the kind of blow-up the lesson's NTM simulation can cause, not the multi-tape one.
+      5. So the answer is **D**.
+
+  - id: q012
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      An NTM has at most 3 choices in every entry of $\delta$, and on input $w$ its shallowest accepting configuration is at depth 4 of the computation tree (the root is at depth 0). At most how many tree nodes does a breadth-first simulation examine before it is certain to have met that configuration?
+    options:
+      - '81'
+      - '121'
+      - '12'
+      - '364'
+    answer: B
+    solution: |
+      1. Breadth-first search examines all nodes at depth 0, then all at depth 1, and so on.
+      2. With at most $b = 3$ children per node, depth $i$ has at most $3^i$ nodes.
+      3. Up to and including depth 4: $1 + 3 + 9 + 27 + 81 = 121$, the lesson's bound $1 + b + \cdots + b^d$.
+      4. A counts only depth 4. C multiplies $3 \cdot 4$, as if the tree grew linearly. D also includes depth 5 ($121 + 243 = 364$), one level too many.
+      5. So the answer is **B**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about simulating a nondeterministic TM $N$ by a deterministic TM $D$ are true? Select all that apply.
+    options:
+      - 'If $N$ accepts $w$, breadth-first search reaches an accepting configuration after examining finitely many nodes.'
+      - 'If $N$ is a decider, $D$ can be made a decider too: by König''s lemma the computation tree is finite, so $D$ can reject after exploring all of it.'
+      - 'If $N$ runs in polynomial time, the lesson''s simulation $D$ runs in polynomial time.'
+      - 'If every branch of $N$ on $w$ is finite, depth-first search also gives the right answer on $w$.'
+      - '$N$ accepts $w$ only if every branch of its computation on $w$ accepts.'
+    answer: [A, B, D]
+    solution: |
+      1. A: an accepting configuration at depth $d$ is found after at most $1 + b + \cdots + b^d$ nodes. True.
+      2. B: a finitely branching tree with no infinite path is finite (König's lemma), so $D$ can explore all of it and then reject. True.
+      3. C: the simulation may examine exponentially many nodes in the depth; whether this blow-up is necessary is the P versus NP question. Not true of the lesson's simulation.
+      4. D: depth-first search fails only because it can disappear down an **infinite** branch. If every branch is finite, the tree is finite and depth-first search visits all of it, so it finds any accepting node. True.
+      5. E: an NTM accepts if **some** branch accepts. False.
+      6. So the answer is **A, B and D**.
+
+  - id: q014
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Every move of a Turing machine $M$ moves the head **right** (it may write whatever it likes). Which statements are true? Select all that apply.
+    options:
+      - '$L(M)$ is regular.'
+      - '$M$ may loop forever on some inputs.'
+      - '$M$ can decide $\{0^n1^n : n \ge 0\}$.'
+      - '$M$ always halts within $|w| + 1$ steps.'
+    answer: [A, B]
+    solution: |
+      1. Moving only right, $M$ reads each cell exactly once, so whatever it writes is never read again. Its behaviour is that of a DFA reading the input, followed by moves over blanks.
+      2. A: after the input, $M$ reads only blanks, and with finitely many states it either halts or repeats a state and walks right forever. So acceptance depends only on the state reached at the end of the input, as for a DFA: $L(M)$ is regular. True.
+      3. B: the lesson's `walker` machine moves right forever on every input. True.
+      4. C: $\{0^n1^n\}$ is not regular, so by A no such machine recognises it, let alone decides it. False.
+      5. D: `walker` never halts, so no step bound holds. False.
+      6. So the answer is **A and B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: The Church-Turing thesis
+  # ------------------------------------------------------------------
+  - id: q015
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What would count as a **refutation** of the Church-Turing thesis?
+    options:
+      - 'A procedure that everyone agrees is mechanical, but that no Turing machine can carry out'
+      - 'A problem that no Turing machine can decide, such as the halting problem'
+      - 'A quantum computer that factors integers in polynomial time'
+      - 'A programming language whose programs run faster than Turing machines'
+    answer: A
+    solution: |
+      1. The thesis says every function computable by an algorithm (an intuitively mechanical procedure) is computable by a TM.
+      2. To refute it you would need an algorithm in the intuitive sense that no TM can imitate: **A**.
+      3. B is not a refutation: undecidable problems have **no** algorithm at all, so they are consistent with the thesis (indeed the thesis is what lets us prove they have none).
+      4. C threatens only the **extended** thesis about efficiency; a classical TM can still simulate a quantum computer, exponentially slowly.
+      5. D is about speed, and the thesis is only about what can be computed.
+      6. So the answer is **A**.
+
+  - id: q016
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which are part of the evidence for the Church-Turing thesis given in the lesson? Select all that apply.
+    options:
+      - 'Turing''s analysis of a human clerk who sees a bounded amount of paper and has finitely many states of mind'
+      - 'Every proposed model of computation (lambda calculus, recursive functions, register machines, ...) computes exactly the Turing-computable functions'
+      - 'Natural changes to the Turing machine, such as more tapes or nondeterminism, change nothing'
+      - 'A formal proof of the thesis from the axioms of set theory'
+      - 'Quantum computers are faster than Turing machines'
+    answer: [A, B, C]
+    solution: |
+      1. The lesson lists three kinds of evidence: Turing's analysis (A), convergence of models (B) and robustness of the model (C).
+      2. D is impossible: the thesis relates a precise notion to an informal one ("algorithm"), so it cannot be proved at all.
+      3. E is not evidence for the thesis; speed is irrelevant to it, and quantum computers compute nothing a TM cannot.
+      4. So the answer is **A, B and C**.
+
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Hilbert's tenth problem becomes the language $D = \{\langle p \rangle : p$ is a polynomial with integer coefficients that has an integer root$\}$. What is its status?
+    options:
+      - 'Decidable, by an algorithm found in 1970'
+      - 'Undecidable (Matiyasevich, 1970), but Turing-recognisable'
+      - 'Undecidable and not even Turing-recognisable'
+      - 'Still an open problem'
+    answer: B
+    solution: |
+      1. Building on work of Davis, Putnam and Robinson, Matiyasevich proved in 1970 that no algorithm decides $D$.
+      2. $D$ is still recognisable: try all integer tuples in order of size and accept as soon as one is a root. If a root exists it is found; if not, the search runs forever.
+      3. A has the 1970 result backwards. C is wrong because of the recogniser in step 2. D is wrong because the question was settled.
+      4. So the answer is **B**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      With the lesson's register-machine interpreter `run_rm` (instructions `("inc", r, j)`, `("dec", r, j, k)` and `("halt",)`), what does this print?
+    code: |
+      program = [("dec", 0, 1, 3), ("inc", 1, 2), ("inc", 1, 0), ("halt",)]
+      print(run_rm(program, {0: 4, 1: 1}))
+    lang: python
+    options:
+      - '`{0: 0, 1: 5}`'
+      - '`{0: 4, 1: 9}`'
+      - '`{0: 0, 1: 8}`'
+      - '`{0: 0, 1: 9}`'
+    answer: D
+    solution: |
+      1. Instruction 0: if $r_0 > 0$, decrement it and go to 1; otherwise go to 3 (halt).
+      2. Instructions 1 and 2 each increment $r_1$, then return to 0. So each round moves one unit out of $r_0$ and adds **two** to $r_1$.
+      3. $r_0 = 4$ gives four rounds: $r_1 = 1 + 4 \cdot 2 = 9$, and $r_0 = 0$.
+      4. Then instruction 0 finds $r_0 = 0$, jumps to 3 and halts, returning `{0: 0, 1: 9}`.
+      5. A adds only one per round. B forgets that $r_0$ is used up. C forgets the starting value $r_1 = 1$.
+      6. So the answer is **D**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      With the lesson's Church numerals (`zero`, `succ`, `add`, `mul`, `to_int`, and `one = succ(zero)`, `two = succ(one)`, `three = add(one)(two)`), what does this print?
+    code: |
+      print(to_int(add(two)(mul(two)(three))))
+    lang: python
+    options:
+      - '`8`'
+      - '`10`'
+      - '`12`'
+      - '`7`'
+    answer: A
+    solution: |
+      1. `mul(two)(three)` is the numeral that applies $f$ $2 \cdot 3 = 6$ times: `mul(m)(n)` is $\lambda f.\, m(n(f))$, so it applies "$n$ applications" $m$ times.
+      2. `add(two)(...)` applies $f$ $2 + 6 = 8$ times: `add(m)(n)` is $\lambda f.\lambda x.\, m(f)(n(f)(x))$.
+      3. `to_int` counts the applications by using $f = k \mapsto k + 1$ and $x = 0$, giving `8`.
+      4. B computes $(2 + 3) \cdot 2$, C computes $2 \cdot (2 + 3) + 2$, and D computes $2 + 2 + 3$, each misreading which operation applies to which numeral.
+      5. So the answer is **A**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about the universal Turing machine $U$ are true? Select all that apply.
+    options:
+      - '$U$ is a single machine with a fixed, finite number of states.'
+      - '$U$ accepts $\langle M, w \rangle$ exactly when $M$ accepts $w$.'
+      - '$U$ halts on every input.'
+      - '$U$ can simulate machines with more states and tape symbols than $U$ itself has.'
+      - '$U$ decides $A_{\mathsf{TM}}$.'
+    answer: [A, B, D]
+    solution: |
+      1. A: $U$ is one fixed machine; the program it runs is data on its tape. True.
+      2. B: that is the defining property of $U$. True.
+      3. C: if $M$ loops on $w$, $U$ loops on $\langle M, w \rangle$. False.
+      4. D: $M$'s states and symbols are stored as encoded strings, which $U$ compares symbol by symbol, so their number does not matter. True.
+      5. E: $U$ recognises $A_{\mathsf{TM}}$ but does not decide it, by C (and lesson 3 shows nothing decides it). False.
+      6. So the answer is **A, B and D**.
+
+  - id: q021
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      The lesson's encoding is `encode(tm)`, which joins the rules `q,a,r,b,d` with `;` after **sorting** the items of `tm["delta"]`, and puts the start state and `#` in front. What does this print?
+    code: |
+      tm = {"start": "s", "delta": {
+          ("s", "1"): ("t", "0", "R"),
+          ("s", "0"): ("s", "0", "R"),
+          ("t", "_"): ("accept", "_", "L"),
+      }}
+      print(encode(tm))
+    lang: python
+    options:
+      - '`s#s,0,s,0,R;s,1,t,0,R;t,_,accept,_,L`'
+      - '`s#s,1,t,0,R;s,0,s,0,R;t,_,accept,_,L`'
+      - '`s,0,s,0,R;s,1,t,0,R;t,_,accept,_,L`'
+      - '`s#s,0,s,0,R#s,1,t,0,R#t,_,accept,_,L`'
+    answer: A
+    solution: |
+      1. `sorted(tm["delta"].items())` sorts by the key tuples: `("s", "0") < ("s", "1") < ("t", "_")`, comparing the state first and then the symbol.
+      2. Each item becomes `q,a,r,b,d`: `s,0,s,0,R`, then `s,1,t,0,R`, then `t,_,accept,_,L`.
+      3. They are joined with `;` and prefixed by `s#`: `s#s,0,s,0,R;s,1,t,0,R;t,_,accept,_,L`.
+      4. B keeps the dictionary's insertion order, forgetting the sort. C omits the start state and the `#`. D uses `#` between rules instead of `;`.
+      5. So the answer is **A**.
+
+  - id: q022
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      The machine `flip_then_check` flips every bit while moving right; at the blank it moves left into state `b`, which accepts on `0` and rejects on `1` (it has no move on `_`). For which inputs `w` does the lesson's `universal(encode(flip_then_check) + "|" + w)` return `'accept'`? Select all that apply.
+    options:
+      - '`10`'
+      - '`011`'
+      - 'the empty string `""`'
+      - '`1`'
+      - '`0110`'
+    answer: [B, D]
+    solution: |
+      1. After flipping, the last cell holds the flip of the input's last bit. State `b` reads it: a flipped `0` (original `1`) accepts, a flipped `1` (original `0`) rejects. So non-empty inputs ending in `1` are accepted.
+      2. A: `10` ends in `0`, so `b` reads `1` and rejects.
+      3. B: `011` ends in `1`: accept.
+      4. C: on the empty string, state `a` reads `_` at once, writes `_`, tries to move left and stays on cell 0; `b` then reads `_`, has no rule, and `universal` returns `'reject'`.
+      5. D: `1` ends in `1`: accept.
+      6. E: `0110` ends in `0`: reject.
+      7. So the answer is **B and D**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      In the two-stack view of a tape, symbols are coded `_` = 1, `0` = 2, `1` = 3 and a stack is a base-4 number with the top as the lowest digit. Starting from the empty stack $s = 0$, you push `1`, then `1`, then `0` (so `0` ends on top), using $s \leftarrow 4s + c$. Which statements are true? Select all that apply.
+    options:
+      - '$s = 62$'
+      - 'The top symbol is `0`, because $62 \bmod 4 = 2$.'
+      - 'After one pop, $s = 15$ and the new top symbol is `1`.'
+      - 'Overwriting the top symbol by `1` gives $s = 251$.'
+      - 'The empty stack is the number 1.'
+    answer: [A, B, C]
+    solution: |
+      1. Push `1`: $s = 4 \cdot 0 + 3 = 3$. Push `1`: $s = 4 \cdot 3 + 3 = 15$. Push `0`: $s = 4 \cdot 15 + 2 = 62$. A is true.
+      2. B: the top is the lowest digit, $62 \bmod 4 = 2$, the code of `0`. True.
+      3. C: a pop is $\lfloor 62 / 4 \rfloor = 15$, and $15 \bmod 4 = 3$, the code of `1`. True.
+      4. D: overwriting replaces the lowest digit: $62 - 2 + 3 = 63$. The value $4 \cdot 62 + 3 = 251$ is a **push** of `1`. False.
+      5. E: the empty stack is 0; the codes start at 1 precisely so that digit 0 means "nothing stored". False.
+      6. So the answer is **A, B and C**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      The lesson's multiplication program for register machines is below. It is started with $r_0 = 3$, $r_1 = 2$ (other registers 0). What does `run_rm(mult, {0: 3, 1: 2})` return?
+    code: |
+      mult = [
+          ("dec", 0, 1, 6),     # 0
+          ("dec", 1, 2, 4),     # 1
+          ("inc", 2, 3),        # 2
+          ("inc", 3, 1),        # 3
+          ("dec", 3, 5, 0),     # 4
+          ("inc", 1, 4),        # 5
+          ("halt",),            # 6
+      ]
+    lang: python
+    options:
+      - '`{0: 0, 1: 0, 2: 6, 3: 2}`'
+      - '`{0: 3, 1: 2, 2: 6, 3: 0}`'
+      - '`{0: 0, 1: 2, 2: 6, 3: 0}`'
+      - '`{0: 0, 1: 2, 2: 5, 3: 0}`'
+    answer: C
+    solution: |
+      1. Each round starts at instruction 0, which takes one unit from $r_0$.
+      2. Instructions 1 to 3 then move $r_1$ down to 0 while adding the same amount to both $r_2$ and $r_3$: $r_2$ grows by 2 and $r_3$ becomes 2.
+      3. Instructions 4 and 5 move $r_3$ back into $r_1$, restoring $r_1 = 2$ and $r_3 = 0$, and return to instruction 0.
+      4. Three rounds give $r_2 = 3 \cdot 2 = 6$, $r_0 = 0$, $r_1 = 2$, $r_3 = 0$. Then instruction 0 finds $r_0 = 0$ and halts. The dictionary gained keys 2 and 3 in that order, so it prints `{0: 0, 1: 2, 2: 6, 3: 0}`.
+      5. A forgets the restoring loop at instructions 4 and 5. B forgets that $r_0$ is counted down. D is off by one round's worth of increments.
+      6. So the answer is **C**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the limits of the Church-Turing thesis are correct? Select all that apply.
+    options:
+      - 'The thesis is about what can be computed, not how fast; the extended thesis adds "with at most polynomial slowdown".'
+      - 'Quantum computers challenge the extended thesis but not the ordinary one.'
+      - 'A GPU, being massively parallel, computes some functions that no Turing machine can.'
+      - 'The physical Church-Turing thesis is a claim about physics rather than mathematics.'
+      - 'The thesis implies that every well-defined problem has an algorithm.'
+    answer: [A, B, D]
+    solution: |
+      1. A: the ordinary thesis concerns computability only; the extended thesis is about efficiency. True.
+      2. B: Shor's algorithm suggests quantum computers may be exponentially faster for factoring, a threat to the extended thesis; but a classical TM can simulate them slowly, so the ordinary thesis stands. True.
+      3. C: parallelism, speed and memory size change how fast, never what. False.
+      4. D: "no physical device can compute more than a TM" is an empirical claim about the universe. True.
+      5. E: quite the opposite: a precise notion of algorithm is what lets us prove that some problems (lesson 3) have none. False.
+      6. So the answer is **A, B and D**.
+
+  - id: q026
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Minsky packs three counters $a, b, c$ into one register as $2^a 3^b 5^c$. A register holds 360. What are $(a, b, c)$, and what does the register hold after $b$ is incremented?
+    options:
+      - '$(3, 2, 1)$; then 1080'
+      - '$(3, 2, 1)$; then 361'
+      - '$(2, 3, 1)$; then 1080'
+      - '$(3, 2, 1)$; then 1800'
+    answer: A
+    solution: |
+      1. Factor: $360 = 8 \cdot 45 = 2^3 \cdot 3^2 \cdot 5^1$, so $(a, b, c) = (3, 2, 1)$.
+      2. Incrementing $b$ multiplies by 3 (a short loop of increments and decrements on a helper register): $360 \cdot 3 = 1080 = 2^3 \cdot 3^3 \cdot 5$.
+      3. B adds 1 to the packed number, which destroys the factorisation ($361 = 19^2$). C swaps the exponents of 2 and 3. D multiplies by 5, which increments $c$ instead.
+      4. So the answer is **A**.
+
+  - id: q027
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Given unbounded memory, which of these models compute **exactly** the Turing-computable functions? Select all that apply.
+    options:
+      - 'A register machine with only two registers, using `inc`, `dec` and `halt`'
+      - 'A finite control with two stacks'
+      - 'A finite control with one stack'
+      - 'The lambda calculus'
+      - 'A register machine whose only instructions are `inc` and `halt`'
+    answer: [A, B, D]
+    solution: |
+      1. A: Minsky showed two registers suffice, by packing several counters into one as $2^a 3^b 5^c$. Exactly TM power.
+      2. B: a tape splits at the head into two stacks, so two stacks simulate a tape; conversely a TM simulates two stacks. Exactly TM power.
+      3. C: one stack is a pushdown automaton, which cannot even recognise $\{w\#w\}$. Strictly weaker.
+      4. D: Church's lambda calculus was proved equivalent to Turing machines. Exactly TM power.
+      5. E: without `dec` there is no way to test a register, so the program can never branch: it runs a fixed sequence and halts or loops regardless of the input. Strictly weaker.
+      6. So the answer is **A, B and D**.
+
+  - id: q028
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      With the lesson's Church numerals (`to_int = lambda n: n(lambda k: k + 1)(0)`), what does this print? Note that a numeral is applied directly to another numeral.
+    code: |
+      print(to_int(two(three)))
+    lang: python
+    options:
+      - '`6`'
+      - '`8`'
+      - '`9`'
+      - '`5`'
+    answer: C
+    solution: |
+      1. A numeral $n$ maps a function $f$ to "$f$ applied $n$ times". So `two(three)` is "`three`, applied twice", that is, $\lambda f.\, \texttt{three}(\texttt{three}(f))$.
+      2. `three(f)` applies $f$ 3 times; `three` applied to **that** function repeats it 3 times: $3 \cdot 3 = 9$ applications of $f$.
+      3. `to_int` counts the applications: `9`. In general $n(m)$ is the numeral $m^n$, here $3^2$ (the lesson's exercise on Church exponentiation).
+      4. A multiplies $2 \cdot 3$. B computes $2^3$, the reverse exponent, which is `three(two)`. D adds $2 + 3$.
+      5. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Decidability and the halting problem
+  # ------------------------------------------------------------------
+  - id: q029
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which of these languages are decidable? Select all that apply.
+    options:
+      - '$E_{\mathsf{CFG}}$'
+      - '$EQ_{\mathsf{CFG}}$'
+      - '$A_{\mathsf{DFA}}$'
+      - '$EQ_{\mathsf{TM}}$'
+      - '$EQ_{\mathsf{DFA}}$'
+    answer: [A, C, E]
+    solution: |
+      1. A: mark the variables that can produce terminal strings, until nothing changes; the language is empty exactly when the start variable is unmarked. Decidable.
+      2. B: equivalence of context-free grammars is undecidable (proved with computation histories).
+      3. C: simulate the DFA for $|w|$ steps. Decidable.
+      4. D: undecidable, and in fact neither recognisable nor co-recognisable (lesson 4).
+      5. E: build the symmetric-difference DFA and test it for emptiness. Decidable.
+      6. So the answer is **A, C and E**.
+
+  - id: q030
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about the deciders for automata and grammars are true? Select all that apply.
+    options:
+      - 'A grammar in Chomsky normal form derives a string of length 5 in exactly 9 steps, so trying all derivations of that length decides $A_{\mathsf{CFG}}$ for that string.'
+      - '$E_{\mathsf{DFA}}$ is decided by checking whether some accepting state is reachable from the start state.'
+      - 'The decider for $A_{\mathsf{DFA}}$ on $\langle B, w \rangle$ performs $|w|$ transitions of $B$.'
+      - '$EQ_{\mathsf{DFA}}$ is decided by running both DFAs on every string and comparing.'
+    answer: [A, B, C]
+    solution: |
+      1. A: a Chomsky-normal-form derivation of a string of length $n \ge 1$ takes exactly $2n - 1$ steps; for $n = 5$ that is 9. There are finitely many such derivations, so trying them all always halts. True.
+      2. B: $L(B) \ne \emptyset$ exactly when an accepting state is reachable; marking reachable states takes at most $|Q|$ rounds. True.
+      3. C: one transition per input symbol, so $|w|$ transitions, then check the final state. True.
+      4. D: there are infinitely many strings, so this never halts when the DFAs are equivalent. The lesson's decider instead tests the symmetric-difference DFA for emptiness, visiting at most $|Q_B| \cdot |Q_C|$ state pairs. False.
+      5. So the answer is **A, B and C**.
+
+  - id: q031
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      In the proof that $A_{\mathsf{TM}}$ is undecidable, we suppose $H$ decides $A_{\mathsf{TM}}$ and build $D$. What does $D$ do on input $\langle M \rangle$?
+    options:
+      - 'It runs $M$ on $\langle M \rangle$ and gives the same answer.'
+      - 'It runs $H$ on $\langle M, \langle D \rangle \rangle$ and gives the opposite answer.'
+      - 'It runs $H$ on $\langle M, \langle M \rangle \rangle$ and gives the same answer.'
+      - 'It runs $H$ on $\langle M, \langle M \rangle \rangle$ and gives the opposite answer.'
+    answer: D
+    solution: |
+      1. $D$ asks $H$ whether $M$ accepts its **own** description, the pair $\langle M, \langle M \rangle \rangle$.
+      2. It then does the **opposite**: if $H$ accepts, $D$ rejects; if $H$ rejects, $D$ accepts. Running $D$ on $\langle D \rangle$ then gives the contradiction.
+      3. A runs $M$ directly, which could loop, and doing the same answer gives no contradiction. B asks about $\langle D \rangle$ instead of $M$'s own description. C keeps $H$'s answer, so $D(\langle D \rangle)$ is consistent and nothing goes wrong.
+      4. So the answer is **D**.
+
+  - id: q032
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Into which class does $\overline{\mathit{HALT}_{\mathsf{TM}}}$, the set of pairs $\langle M, w \rangle$ such that $M$ does **not** halt on $w$, fall?
+    options:
+      - 'Decidable'
+      - 'Recognisable but not co-recognisable'
+      - 'Co-recognisable but not recognisable'
+      - 'Neither recognisable nor co-recognisable'
+    answer: C
+    solution: |
+      1. $\mathit{HALT}_{\mathsf{TM}}$ is recognisable: simulate $M$ on $w$ and accept if it halts.
+      2. So its complement $\overline{\mathit{HALT}_{\mathsf{TM}}}$ is co-recognisable.
+      3. If $\overline{\mathit{HALT}_{\mathsf{TM}}}$ were also recognisable, $\mathit{HALT}_{\mathsf{TM}}$ would be both recognisable and co-recognisable, hence decidable, contradicting its undecidability. So it is not recognisable.
+      4. A contradicts the undecidability of halting. B describes $\mathit{HALT}_{\mathsf{TM}}$ itself. D is wrong by step 2.
+      5. So the answer is **C**.
+
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A language $L$ is Turing-recognisable, but $\overline{L}$ is not. Which of these could $L$ be?
+    options:
+      - '$A_{\mathsf{TM}}$'
+      - '$EQ_{\mathsf{TM}}$'
+      - '$E_{\mathsf{DFA}}$'
+      - '$\overline{A_{\mathsf{TM}}}$'
+    answer: A
+    solution: |
+      1. $A_{\mathsf{TM}}$ is recognised by the universal machine, and its complement is not recognisable (otherwise $A_{\mathsf{TM}}$ would be decidable). It fits.
+      2. B: $EQ_{\mathsf{TM}}$ is not recognisable at all.
+      3. C: $E_{\mathsf{DFA}}$ is decidable, so its complement is recognisable too.
+      4. D: $\overline{A_{\mathsf{TM}}}$ is itself not recognisable.
+      5. So the answer is **A**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about $A_{\mathsf{TM}}$ are true? Select all that apply.
+    options:
+      - 'The universal machine $U$ recognises it.'
+      - 'It is undecidable.'
+      - 'Its complement $\overline{A_{\mathsf{TM}}}$ is co-Turing-recognisable.'
+      - '$U$ decides it.'
+      - 'Like every undecidable language, it is not Turing-recognisable.'
+    answer: [A, B, C]
+    solution: |
+      1. A: $U$ simulates $M$ on $w$ and accepts exactly when $M$ does. True.
+      2. B: Turing's diagonal argument. True.
+      3. C: a language is co-recognisable when its complement is recognisable. The complement of $\overline{A_{\mathsf{TM}}}$ is $A_{\mathsf{TM}}$, which is recognisable. True.
+      4. D: $U$ loops when $M$ loops, so it is not a decider. False.
+      5. E: undecidable languages can be recognisable, and $A_{\mathsf{TM}}$ is the standard example. False.
+      6. So the answer is **A, B and C**.
+
+  - id: q035
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      The lesson's `equivalent(B, C)` explores the product of two DFAs breadth-first and returns `(True, None)` or `(False, s)` where `s` is the first string found on which they disagree. Here `mk(m, acc)` builds a DFA over `{0, 1}` that counts the 1s modulo `m` (start state 0) and accepts when the count is in `acc`. What is printed?
+    code: |
+      print(equivalent(mk(3, {1}), mk(6, {1, 4})))
+      print(equivalent(mk(2, {0}), mk(6, {0, 3})))
+    lang: python
+    options:
+      - "`(True, None)` then `(False, '11')`"
+      - "`(True, None)` then `(False, '1')`"
+      - "`(False, '1')` then `(False, '11')`"
+      - "`(True, None)` then `(True, None)`"
+    answer: A
+    solution: |
+      1. First pair: "number of 1s $\equiv 1 \pmod 3$" versus "number of 1s mod 6 is 1 or 4". A count $c$ has $c \bmod 3 = 1$ exactly when $c \bmod 6 \in \{1, 4\}$, so the languages are equal and the search finds no disagreeing pair: `(True, None)`.
+      2. Second pair: "even number of 1s" versus "number of 1s mod 6 is 0 or 3".
+      3. The search starts at $(0, 0)$, where both accept. Reading `1` reaches $(1, 1)$: both reject, so they agree.
+      4. From $(1, 1)$, reading `1` reaches $(0, 2)$ with string `11`: the first machine accepts (2 is even) and the second rejects ($2 \notin \{0, 3\}$). So it returns `(False, '11')`.
+      5. B is wrong because on `1` both reject. C is wrong about the first pair. D misses that 2 ones are even but not in $\{0, 3\}$.
+      6. So the answer is **A**.
+
+  - id: q036
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      The lesson's `make_trouble(h)` returns a function `trouble(x)` that returns `"LOOPS"` (standing for an infinite loop) if `h(trouble, x)` is true, and `"halts"` otherwise. What happens with this candidate halting predictor?
+    code: |
+      h = lambda f, x: len(f.__name__) < 8      # "short names halt"
+      t = make_trouble(h)
+      print(h(t, t), t(t))
+    lang: python
+    options:
+      - '`True LOOPS`: $h$ predicts that `trouble` halts, but it loops, so $h$ is wrong'
+      - '`False halts`: $h$ predicts that `trouble` loops, but it halts, so $h$ is wrong'
+      - '`True halts`: $h$ is right on this program'
+      - 'A `NameError`, because `trouble` refers to itself'
+    answer: A
+    solution: |
+      1. The inner function is called `trouble`, 7 characters, so `h(t, t)` is `len("trouble") < 8`, which is `True`: $h$ predicts that `trouble(t)` halts.
+      2. Inside `trouble(t)`, the same test `h(trouble, t)` is `True`, so it returns `"LOOPS"`: it does the opposite of the prediction.
+      3. The output is `True LOOPS`, and $h$ is wrong, as every candidate must be on its own trouble program.
+      4. B is what a predictor returning `False` would give. C is impossible by construction. D is wrong: a nested function may refer to its own name, which is bound by the time it is called.
+      5. So the answer is **A**.
+
+  - id: q037
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      A dovetailing enumerator runs, in round $i = 1, 2, 3, \ldots$, the recogniser for $i$ steps on each of $s_1, \ldots, s_i$ and prints those that accept. The recogniser accepts $s_3$ after 5 steps, $s_7$ after 2 steps and $s_1$ after 10 steps, and loops on $s_4$. Which statements are true? Select all that apply.
+    options:
+      - '$s_3$ is first printed in round 5.'
+      - '$s_7$ is first printed in round 7.'
+      - '$s_1$ is first printed in round 1.'
+      - '$s_4$ is never printed.'
+      - '$s_7$ is printed before $s_3$.'
+    answer: [A, B, D]
+    solution: |
+      1. String $s_j$, accepted after $t$ steps, is first printed in round $\max(j, t)$: it must be among the strings tried ($i \ge j$) and get enough steps ($i \ge t$).
+      2. A: $\max(3, 5) = 5$. True.
+      3. B: $\max(7, 2) = 7$. True.
+      4. C: $\max(1, 10) = 10$, not 1. False.
+      5. D: the recogniser never accepts $s_4$, so it is never printed, but the loop on $s_4$ does not block the other strings. True.
+      6. E: $s_3$ appears in round 5 and $s_7$ in round 7, so $s_3$ comes first. False.
+      7. So the answer is **A, B and D**.
+
+  - id: q038
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      `rec_even_ones` recognises the strings with an even number of 1s (looping otherwise) and `rec_odd_ones` recognises those with an odd number. The lesson's `decide(rec_L, rec_coL, w)` alternates steps and returns `True` if `rec_L` accepts and `False` if `rec_coL` accepts. What does this print?
+    code: |
+      print(decide(rec_odd_ones, rec_even_ones, "1101"))
+    lang: python
+    options:
+      - '`False`'
+      - '`True`'
+      - 'Nothing: it loops forever'
+      - 'A `StopIteration` error'
+    answer: B
+    solution: |
+      1. The roles are swapped compared with the lesson: here `rec_L` is `rec_odd_ones`, so the combined machine decides "odd number of 1s".
+      2. `"1101"` has three 1s, an odd number. `rec_odd_ones` yields once and then returns `True`; `rec_even_ones` loops.
+      3. On the second round, `next(g1)` raises `StopIteration` with value `True`, so `decide` returns the answer paired with `g1`, which is `True`.
+      4. A would be right for the original order of arguments. C is what running the two recognisers one after the other could do, but alternating never gets stuck. D is wrong because `decide` catches `StopIteration`.
+      5. So the answer is **B**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Let $S(n)$ be the busy beaver function: the largest number of steps taken by any $n$-state, 2-symbol machine that eventually halts when started on a blank tape. Why is $S$ not computable?
+    options:
+      - 'Because $S(n)$ is infinite for $n \ge 6$'
+      - 'Because there are infinitely many $n$-state machines'
+      - 'Because if it were, you could decide whether an $n$-state machine halts on a blank tape by running it for $S(n) + 1$ steps'
+      - 'Because nobody has yet found the value of $S(6)$'
+    answer: C
+    solution: |
+      1. Suppose a program computed $S$. Given an $n$-state machine, compute $S(n)$ and run the machine on a blank tape for $S(n) + 1$ steps.
+      2. If it has halted, answer "halts". If not, it has run longer than any halting $n$-state machine can, so it never halts.
+      3. That would decide the halting problem on blank tapes, which is undecidable. So $S$ is not computable.
+      4. A is false: $S(n)$ is a finite number for each $n$ (a maximum over finitely many halting machines). B is false: there are finitely many $n$-state, 2-symbol machines. D confuses "unknown" with "uncomputable"; $S(5)$ was found in 2024, and finding individual values does not make the function computable.
+      5. So the answer is **C**.
+
+  - id: q040
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the busy beaver function $S$ are true? Select all that apply.
+    options:
+      - 'Since $S(4) = 107$, a 4-state, 2-symbol machine still running after 107 steps from a blank tape will never halt.'
+      - '$S$ grows faster than every computable function.'
+      - '$S(5)$ is still unknown.'
+      - 'Because $S$ is not computable, no individual value $S(n)$ can ever be determined.'
+      - '$S(2) = 6$.'
+    answer: [A, B, E]
+    solution: |
+      1. A: by definition, every halting 4-state machine halts within $S(4) = 107$ steps, so one still running after 107 steps never halts. True.
+      2. B: the lesson states this; if a computable $f$ were an upper bound for $S$, running for $f(n) + 1$ steps would decide blank-tape halting. True.
+      3. C: $S(5) = 47{,}176{,}870$ was established in 2024 by the bbchallenge collaboration, with a proof checked in Coq. False.
+      4. D: uncomputable means no **single algorithm** gives every value; particular values can still be proved, as $S(1)$ to $S(5)$ have been. False.
+      5. E: the lesson's brute-force search over all $12^4 = 20{,}736$ two-state machines finds $S(2) = 6$. True.
+      6. So the answer is **A, B and E**.
+
+  - id: q041
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the classes decidable, recognisable, co-recognisable and "neither" are true? Select all that apply.
+    options:
+      - '$EQ_{\mathsf{TM}}$ is neither Turing-recognisable nor co-Turing-recognisable.'
+      - '$\overline{A_{\mathsf{TM}}}$ is co-Turing-recognisable but not Turing-recognisable.'
+      - 'Every language falls into exactly one of the four classes: decidable, recognisable but not co-recognisable, co-recognisable but not recognisable, or neither.'
+      - 'Only countably many languages are in the "neither" class.'
+      - '$\mathit{HALT}_{\mathsf{TM}}$ is co-Turing-recognisable.'
+    answer: [A, B, C]
+    solution: |
+      1. A: the lesson's table lists $EQ_{\mathsf{TM}}$ in "neither" (lesson 4 proves both halves). True.
+      2. B: its complement $A_{\mathsf{TM}}$ is recognisable, so it is co-recognisable; it is not recognisable, otherwise $A_{\mathsf{TM}}$ would be decidable. True.
+      3. C: a language is either recognisable or not, and either co-recognisable or not; recognisable **and** co-recognisable means decidable. The four combinations are the four classes. True.
+      4. D: there are only countably many TMs, so only countably many recognisable and co-recognisable languages, but uncountably many languages in total. So "neither" has **uncountably** many members. False.
+      5. E: if $\mathit{HALT}_{\mathsf{TM}}$ were also co-recognisable it would be decidable. It is recognisable only. False.
+      6. So the answer is **A, B and C**.
+
+  - id: q042
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A student changes the diagonal proof: given the supposed decider $H$ for $A_{\mathsf{TM}}$, their machine $D'$ runs $H$ on $\langle M, \langle M \rangle \rangle$ and gives the **same** answer as $H$. What happens when $D'$ is run on $\langle D' \rangle$?
+    options:
+      - 'A contradiction, exactly as in the original proof'
+      - 'No contradiction: whichever answer $D''$ gives agrees with $H$''s prediction, so the argument proves nothing'
+      - '$D''$ loops on its own description'
+      - 'The argument proves that $H$ exists'
+    answer: B
+    solution: |
+      1. $D'(\langle D' \rangle)$ accepts exactly when $H$ says that $D'$ accepts $\langle D' \rangle$.
+      2. If $D'$ accepts its description, $H$ says "accepts": consistent. If $D'$ rejects, $H$ says "does not accept": also consistent. Neither case is impossible.
+      3. A is wrong: the contradiction in the real proof comes entirely from doing the **opposite** (the lesson lists this as a common mistake).
+      4. C is wrong: $H$ is assumed to be a decider, so $D'$ always halts.
+      5. D is wrong: failing to reach a contradiction proves nothing about whether $H$ exists; the original proof shows it does not.
+      6. So the answer is **B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Reductions
+  # ------------------------------------------------------------------
+  - id: q043
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      You have proved that $B \le_m A_{\mathsf{TM}}$ for some language $B$. Which conclusions follow? Select all that apply.
+    options:
+      - '$B$ is Turing-recognisable.'
+      - '$\overline{B} \le_m \overline{A_{\mathsf{TM}}}$.'
+      - '$B$ is undecidable.'
+      - '$B$ is decidable.'
+    answer: [A, B]
+    solution: |
+      1. A: if $A \le_m B'$ and $B'$ is recognisable, so is $A$. Here $A_{\mathsf{TM}}$ is recognisable, so $B$ is. True.
+      2. B: the same function $f$ reduces the complements, since $w \notin B \iff f(w) \notin A_{\mathsf{TM}}$. True.
+      3. C: reducing $B$ **to** a hard problem says only that $B$ is no harder than it. For example $E_{\mathsf{DFA}} \le_m A_{\mathsf{TM}}$ (decide the instance, then output a fixed yes- or no-instance), and $E_{\mathsf{DFA}}$ is decidable. Does not follow.
+      4. D: $A_{\mathsf{TM}} \le_m A_{\mathsf{TM}}$ by the identity, and $A_{\mathsf{TM}}$ is undecidable. Does not follow.
+      5. So the answer is **A and B**.
+
+  - id: q044
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      For $f$ to be a mapping reduction from $A$ to $B$, which properties must it have? Select all that apply.
+    options:
+      - '$f$ is computable: some TM halts on every input $w$ with $f(w)$ on its tape.'
+      - 'Every $w \in A$ is mapped to some $f(w) \in B$.'
+      - 'Every $w \notin A$ is mapped to some $f(w) \notin B$.'
+      - '$f$ is one-to-one.'
+      - '$f$ decides whether $w \in A$.'
+    answer: [A, B, C]
+    solution: |
+      1. The definition: $f$ is computable and $w \in A \iff f(w) \in B$ for every $w$.
+      2. A: computability is required (and means $f$ always halts). True.
+      3. B and C are the two directions of the $\iff$; the lesson stresses that both matter. True.
+      4. D: $f$ need not be one-to-one or onto. False.
+      5. E: $f$ only rewrites the question; it never needs to solve it. (If it did, the reduction would be pointless.) False.
+      6. So the answer is **A, B and C**.
+
+  - id: q045
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which of these languages does **Rice's theorem** show to be undecidable? Select all that apply.
+    options:
+      - '$\{\langle M \rangle : 101 \in L(M)\}$'
+      - '$\{\langle M \rangle : M \text{ has a state named } q_7\}$'
+      - '$\{\langle M \rangle : L(M) \text{ is context-free}\}$'
+      - '$\{\langle M \rangle : M \text{ halts within 50 steps when started on a blank tape}\}$'
+      - '$\{\langle M \rangle : L(M) \text{ is infinite}\}$'
+    answer: [A, C, E]
+    solution: |
+      1. Rice applies when membership depends only on $L(M)$ and the property is non-trivial.
+      2. A: depends only on $L(M)$; some machines accept `101` and some do not. Undecidable by Rice.
+      3. B: a property of the table, not the language; decidable by reading the states.
+      4. C: depends only on $L(M)$; some languages are context-free, some are not. Undecidable by Rice.
+      5. D: a bounded question about running the machine; decidable by simulating 50 steps.
+      6. E: depends only on $L(M)$ and is non-trivial. Undecidable by Rice.
+      7. So the answer is **A, C and E**.
+
+  - id: q046
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In the reduction showing $E_{\mathsf{TM}}$ undecidable, $\langle M, w \rangle$ is mapped to $\langle M_w \rangle$, where $M_w$ rejects every $x \ne w$ and on $x = w$ runs $M$ on $w$, accepting if $M$ accepts. If $M$ **accepts** $w$, what is $L(M_w)$?
+    options:
+      - '$\emptyset$'
+      - '$\{w\}$'
+      - '$\Sigma^*$'
+      - '$\Sigma^* \setminus \{w\}$'
+    answer: B
+    solution: |
+      1. On any $x \ne w$, $M_w$ rejects, so no such $x$ is in $L(M_w)$.
+      2. On $x = w$, $M_w$ runs $M$ on $w$, which accepts, so $M_w$ accepts $w$.
+      3. So $L(M_w) = \{w\}$, which is non-empty: $\langle M_w \rangle \in \overline{E_{\mathsf{TM}}}$, as the reduction requires.
+      4. A is the case where $M$ does not accept $w$. C would need $M_w$ to accept every input. D gets the test on $x$ backwards.
+      5. So the answer is **B**.
+
+  - id: q047
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Number Sipser's dominos as $1 = \left[\frac{b}{ca}\right]$, $2 = \left[\frac{a}{ab}\right]$, $3 = \left[\frac{ca}{a}\right]$, $4 = \left[\frac{abc}{c}\right]$. Which sequence is a **match**?
+    options:
+      - '2, 1, 3, 4'
+      - '2, 1, 3, 2, 4'
+      - '1, 2, 3, 4'
+      - '2, 1, 4'
+    answer: B
+    solution: |
+      1. A match needs the concatenated tops to equal the concatenated bottoms.
+      2. B: tops $a \cdot b \cdot ca \cdot a \cdot abc = abcaaabc$; bottoms $ab \cdot ca \cdot a \cdot ab \cdot c = abcaaabc$. Equal: a match.
+      3. A: tops $abcaabc$, bottoms $abcaac$. Different (it skips the second copy of domino 2).
+      4. C: tops $bacaabc$, bottoms $caabac$. They differ at the first symbol.
+      5. D: tops $ababc$, bottoms $abcac$. They differ at the third symbol.
+      6. So the answer is **B**.
+
+  - id: q048
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      To show $\mathit{REGULAR}_{\mathsf{TM}}$ undecidable, the lesson maps $\langle M, w \rangle$ to $\langle R \rangle$, where $R$ on input $x$ accepts if $x$ has the form $0^n1^n$, and otherwise runs $M$ on $w$ and accepts if $M$ accepts. What is $L(R)$?
+    options:
+      - '$\{0^n1^n\}$ if $M$ accepts $w$; $\Sigma^*$ otherwise'
+      - '$\{w\}$ if $M$ accepts $w$; $\emptyset$ otherwise'
+      - '$\Sigma^*$ if $M$ halts on $w$; $\emptyset$ otherwise'
+      - '$\Sigma^*$ if $M$ accepts $w$; $\{0^n1^n\}$ otherwise'
+    answer: D
+    solution: |
+      1. Strings of the form $0^n1^n$ are always accepted, whatever $M$ does.
+      2. Every other string is accepted exactly when $M$ accepts $w$.
+      3. So if $M$ accepts $w$, $R$ accepts everything: $L(R) = \Sigma^*$, which is regular. If not, $R$ accepts only $\{0^n1^n\}$, which is not regular. Hence $\langle M, w \rangle \in A_{\mathsf{TM}} \iff \langle R \rangle \in \mathit{REGULAR}_{\mathsf{TM}}$.
+      4. A swaps the two cases. B describes $M_w$ from the $E_{\mathsf{TM}}$ proof. C ignores the $0^n1^n$ strings (which are always in $L(R)$) and confuses halting with accepting.
+      5. So the answer is **D**.
+
+  - id: q049
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about $E_{\mathsf{TM}} = \{\langle M \rangle : L(M) = \emptyset\}$ are true? Select all that apply.
+    options:
+      - '$E_{\mathsf{TM}}$ is undecidable.'
+      - '$E_{\mathsf{TM}}$ is co-Turing-recognisable.'
+      - '$E_{\mathsf{TM}}$ is Turing-recognisable.'
+      - '$\overline{A_{\mathsf{TM}}} \le_m E_{\mathsf{TM}}$.'
+      - '$E_{\mathsf{TM}} \le_m E_{\mathsf{DFA}}$.'
+    answer: [A, B, D]
+    solution: |
+      1. A: $A_{\mathsf{TM}} \le_m \overline{E_{\mathsf{TM}}}$ via $M_w$, so $\overline{E_{\mathsf{TM}}}$ is undecidable, and so is $E_{\mathsf{TM}}$. True.
+      2. B: $\overline{E_{\mathsf{TM}}}$ ("$M$ accepts something") is recognisable by dovetailing $M$ over all strings and accepting if any run accepts. True.
+      3. D: by part 3 of the reduction theorem, the same map gives $\overline{A_{\mathsf{TM}}} \le_m E_{\mathsf{TM}}$. True.
+      4. C: by D, a recogniser for $E_{\mathsf{TM}}$ would give one for $\overline{A_{\mathsf{TM}}}$, which does not exist. False.
+      5. E: $E_{\mathsf{DFA}}$ is decidable, so this would make $E_{\mathsf{TM}}$ decidable. False.
+      6. So the answer is **A, B and D**.
+
+  - id: q050
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      The lesson's `to_halting(tm, alphabet)` implements $A_{\mathsf{TM}} \le_m \mathit{HALT}_{\mathsf{TM}}$: every move into `reject`, and every missing move, is redirected to a state `loop` that moves right forever. Its `run(tm, w, max_steps)` returns `'accept'`, `'reject'` or `'running'`. What does this print?
+    code: |
+      tm = {"start": "a", "delta": {("a", "0"): ("accept", "0", "R")}}
+      print(run(tm, "1", 500), run(to_halting(tm, "01"), "1", 2000),
+            run(to_halting(tm, "01"), "0", 2000))
+    lang: python
+    options:
+      - '`reject reject accept`'
+      - '`reject running accept`'
+      - '`reject running running`'
+      - '`accept running accept`'
+    answer: B
+    solution: |
+      1. `run(tm, "1", 500)`: in state `a` reading `1` there is no move, so the original machine rejects: `reject`.
+      2. `to_halting` makes that implicit reject explicit and redirects it: (`a`, `1`) now goes to `loop`, which moves right forever. After 2000 steps the machine is still in `loop`, so `run` reports `running`.
+      3. On `0`, the original move into `accept` is kept, so $M'$ accepts after one step: `accept`.
+      4. This is the reduction property: $M$ accepts $w \iff M'$ halts on $w$.
+      5. A forgets that rejection is turned into looping. C wrongly redirects accepting too. D says the original machine accepts `1`, but it has no move there.
+      6. So the answer is **B**.
+
+  - id: q051
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      The lesson's `rice_reduction(M, w, T)` returns a recogniser `S` that first runs `M` on `w` and, only if that accepts, behaves like `T` on its own input. `M_even` accepts strings of even length; `T_has_ab` accepts strings containing `ab`; `run` returns the recogniser's answer, or `None` if it is still running. What does this print?
+    code: |
+      S = rice_reduction(M_even, "0110", T_has_ab)
+      print(run(S, "cab"), run(S, "ba"))
+      S2 = rice_reduction(M_even, "011", T_has_ab)
+      print(run(S2, "ab"))
+    lang: python
+    options:
+      - '`True False` then `True`'
+      - '`False False` then `False`'
+      - '`True True` then `False`'
+      - '`True False` then `False`'
+    answer: D
+    solution: |
+      1. `M_even` accepts `"0110"` (length 4), so `S` behaves exactly like `T_has_ab`: `"cab"` contains `ab` (`True`), `"ba"` does not (`False`).
+      2. `M_even` rejects `"011"` (length 3), so `S2` returns `False` on **every** input without looking at it: `run(S2, "ab")` is `False`. Its language is $\emptyset$.
+      3. So the output is `True False` and then `False`: $L(S) = L(T)$ when $M$ accepts $w$, and $L(S) = \emptyset$ otherwise.
+      4. A forgets that `S2` ignores its own input once $M$ rejects. B treats `S` as empty although $M$ accepted. C claims `"ba"` contains `ab`.
+      5. So the answer is **D**.
+
+  - id: q052
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which of these sets of dominos have a match (dominos may be repeated)? Select all that apply.
+    options:
+      - '$\left[\frac{ab}{a}\right], \left[\frac{b}{bb}\right]$'
+      - '$\left[\frac{a}{ab}\right], \left[\frac{b}{a}\right]$'
+      - '$\left[\frac{aa}{a}\right], \left[\frac{b}{ab}\right]$'
+      - '$\left[\frac{ab}{b}\right], \left[\frac{a}{aab}\right]$'
+    answer: [A, C]
+    solution: |
+      1. A: the first domino then the second gives tops $ab \cdot b = abb$ and bottoms $a \cdot bb = abb$. A match.
+      2. B: the first domino's top is one symbol shorter than its bottom, and the second's are equal in length. So any sequence using the first domino has a shorter top row; a sequence of second dominos alone has tops starting `b` and bottoms starting `a`. No match.
+      3. C: the first then the second gives $aa \cdot b = aab$ and $a \cdot ab = aab$. A match.
+      4. D: a match must start with a domino whose top and bottom agree as far as both go; only $\left[\frac{a}{aab}\right]$ does, leaving the bottom ahead by $ab$. Continuing with either domino keeps the rows consistent at most once more and leaves the bottom ahead by a string starting with `b` (`b` after the first domino, `baab` after the second). No top starts with `b`, so no match exists.
+      5. A breadth-first search like the lesson's `pcp_search` finds the matches for A and C at once and none for B or D, but only the arguments in steps 2 and 4 prove that none exists.
+      6. So the answer is **A and C**.
+
+  - id: q053
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      The main case of the proof of Rice's theorem assumes $\emptyset \notin P$. How does the proof handle a non-trivial property $P$ with $\emptyset \in P$?
+    options:
+      - 'It cannot: Rice''s theorem only covers properties that exclude $\emptyset$.'
+      - 'It applies the same argument to the complementary property $\overline{P}$, which is non-trivial and excludes $\emptyset$, so $L_{\overline{P}}$ is undecidable; $L_P$ is its complement among valid encodings, so it is undecidable too.'
+      - 'It uses a machine $T$ with $L(T) = \emptyset$ in place of a machine whose language has the property.'
+      - 'In that case $L_P$ is decidable, because the empty language is easy to recognise.'
+    answer: B
+    solution: |
+      1. The main case builds $S$ with $L(S) = L(T) \in P$ if $M$ accepts $w$, and $L(S) = \emptyset \notin P$ otherwise. It needs $\emptyset \notin P$ for the second case to land outside $P$.
+      2. If $\emptyset \in P$, look at $\overline{P}$, the recognisable languages not in $P$. It is non-trivial (because $P$ is) and $\emptyset \notin \overline{P}$, so the main case shows $L_{\overline{P}}$ undecidable.
+      3. Among valid encodings, $L_{\overline{P}}$ is exactly the complement of $L_P$, and checking that a string is a valid encoding is decidable, so $L_P$ is undecidable as well.
+      4. A is false: the theorem covers every non-trivial property. C would give $L(S) = \emptyset$ in both cases, so it distinguishes nothing. D contradicts the theorem.
+      5. So the answer is **B**.
+
+  - id: q054
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about $EQ_{\mathsf{TM}} = \{\langle M_1, M_2 \rangle : L(M_1) = L(M_2)\}$ are true? Select all that apply.
+    options:
+      - '$E_{\mathsf{TM}} \le_m EQ_{\mathsf{TM}}$ by $\langle M \rangle \mapsto \langle M, M_\emptyset \rangle$, where $M_\emptyset$ rejects everything.'
+      - '$EQ_{\mathsf{TM}}$ is not Turing-recognisable.'
+      - '$EQ_{\mathsf{TM}}$ is co-Turing-recognisable: search all strings for one on which the two machines disagree.'
+      - '$EQ_{\mathsf{TM}}$ is not co-Turing-recognisable.'
+    answer: [A, B, D]
+    solution: |
+      1. A: $L(M) = \emptyset \iff L(M) = L(M_\emptyset)$, and writing down $M_\emptyset$ is easy. True.
+      2. B: $E_{\mathsf{TM}}$ is not recognisable and A reduces it to $EQ_{\mathsf{TM}}$, so $EQ_{\mathsf{TM}}$ is not recognisable. True.
+      3. C: to confirm a disagreement on $x$ you must see one machine accept $x$ **and** know the other does not, which may mean waiting for a loop to end. The search cannot do that. False.
+      4. D: map $\langle M, w \rangle$ to $\langle M_1, M_2 \rangle$, where $M_1$ accepts everything and $M_2$, on any input, runs $M$ on $w$ and accepts if it accepts. This gives $A_{\mathsf{TM}} \le_m EQ_{\mathsf{TM}}$, so $\overline{A_{\mathsf{TM}}} \le_m \overline{EQ_{\mathsf{TM}}}$, and $\overline{EQ_{\mathsf{TM}}}$ cannot be recognisable. This is why $EQ_{\mathsf{TM}}$ sits in the "neither" class. True.
+      5. So the answer is **A, B and D**.
+
+  - id: q055
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about Turing reductions ($\le_T$, using an oracle) and mapping reductions ($\le_m$) are true? Select all that apply.
+    options:
+      - '$\overline{A_{\mathsf{TM}}} \le_T A_{\mathsf{TM}}$'
+      - '$\overline{A_{\mathsf{TM}}} \le_m A_{\mathsf{TM}}$'
+      - 'Lesson 3''s proof that $\mathit{HALT}_{\mathsf{TM}}$ is undecidable is a Turing reduction from $A_{\mathsf{TM}}$ to $\mathit{HALT}_{\mathsf{TM}}$.'
+      - 'If $A \le_T B$ and $B$ is Turing-recognisable, then $A$ is Turing-recognisable.'
+      - 'Every mapping reduction gives a Turing reduction.'
+    answer: [A, C, E]
+    solution: |
+      1. A: ask the oracle whether $\langle M, w \rangle \in A_{\mathsf{TM}}$ and flip the answer. True.
+      2. B: a mapping reduction would make $\overline{A_{\mathsf{TM}}}$ recognisable, since $A_{\mathsf{TM}}$ is. False.
+      3. C: the decider $S$ for $A_{\mathsf{TM}}$ consulted a decider for $\mathit{HALT}_{\mathsf{TM}}$ and then simulated $M$, using the answer in a way that is not "repeat it". True.
+      4. D: A with B shows the counterexample: $\overline{A_{\mathsf{TM}}} \le_T A_{\mathsf{TM}}$, $A_{\mathsf{TM}}$ is recognisable, but $\overline{A_{\mathsf{TM}}}$ is not. False. (This is why mapping reductions separate recognisable from co-recognisable.)
+      5. E: a mapping reduction asks the oracle one question, about $f(w)$, and repeats the answer. True.
+      6. So the answer is **A, C and E**.
+
+  - id: q056
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Is $\{\langle M, w \rangle : M$ moves its head left at some point when run on $w\}$ decidable?
+    options:
+      - 'No, by Rice''s theorem, because it is a question about running $M$.'
+      - 'Yes: run $M$ on $w$ for $|w| + |Q| + 1$ steps; if it has neither moved left nor halted by then, it is moving right over blanks and has repeated a state, so it never will.'
+      - 'No, because $M$ may loop on $w$, so no simulation can be cut off.'
+      - 'Yes, because every Turing machine moves left within $|w|$ steps.'
+    answer: B
+    solution: |
+      1. Until it first moves left, $M$ only moves right: it reads each input symbol once and then only blanks.
+      2. After at most $|w|$ steps it is on blanks; while moving right over blanks, its next move depends only on its state. After more than $|Q|$ such steps some state has repeated, and from then on it repeats the same moves forever, never moving left.
+      3. So simulating $|w| + |Q| + 1$ steps settles the question, and the language is decidable (the lesson's exercise "Rice or not?").
+      4. A misapplies Rice: membership is about the machine's behaviour, not just its language. C ignores the argument in step 2, which shows the right-moving loop is detectable. D is false: the `walker` machine never moves left.
+      5. So the answer is **B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Time complexity, P and NP
+  # ------------------------------------------------------------------
+  - id: q057
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      You count a Turing machine's steps on its worst inputs and find that each time $n$ doubles, the number of steps is multiplied by about 4. Which growth rate does this suggest?
+    options:
+      - '$\Theta(n)$'
+      - '$\Theta(n^2)$'
+      - '$\Theta(2^n)$'
+      - '$\Theta(n \log n)$'
+    answer: B
+    solution: |
+      1. If $t(n) \approx c n^2$, then $t(2n) \approx c (2n)^2 = 4 c n^2 = 4 t(n)$.
+      2. This is the lesson's signature of $\Theta(n^2)$, seen for the crossing-off machine for $\{0^k1^k\}$.
+      3. A would give a factor of 2. D gives a factor slightly above 2. C would **square** the step count when $n$ doubles ($2^{2n} = (2^n)^2$), far more than a factor of 4.
+      4. So the answer is **B**.
+
+  - id: q058
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A program takes a number $N$ written in binary and runs a loop $N$ times, doing constant work per iteration. As a function of the input length $n \approx \log_2 N$, its running time is:
+    options:
+      - '$\Theta(n)$, linear'
+      - '$\Theta(\log n)$, logarithmic'
+      - '$\Theta(n^2)$, quadratic'
+      - '$\Theta(2^n)$, exponential'
+    answer: D
+    solution: |
+      1. The loop runs $N$ times, and $N \approx 2^n$ for an $n$-bit number.
+      2. So the running time is about $2^n$: exponential in the length of the input.
+      3. A measures in the value $N$ instead of the length $n$, the lesson's common mistake 2. B and C have no basis in the loop count.
+      4. This is why trial division and the $O(nW)$ knapsack algorithm are not polynomial-time.
+      5. So the answer is **D**.
+
+  - id: q059
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which of these problems are **known** to be in P? Select all that apply.
+    options:
+      - '$\mathit{PATH}$'
+      - '$\mathit{HAMPATH}$'
+      - '$\mathit{PRIMES}$'
+      - '$A_{\mathsf{CFG}}$'
+      - '$\mathit{SUBSET\text{-}SUM}$'
+    answer: [A, C, D]
+    solution: |
+      1. A: breadth-first search, $O(n + m)$ high-level steps. In P.
+      2. B: in NP; no polynomial algorithm is known, and it is NP-complete (lesson 7). Not known to be in P.
+      3. C: the AKS algorithm (2002) puts PRIMES in P.
+      4. D: the CYK algorithm runs in $O(n^3)$ for a fixed grammar. In P.
+      5. E: in NP; with numbers in binary no polynomial algorithm is known (the $O(nt)$ dynamic programme is pseudo-polynomial). Not known to be in P.
+      6. So the answer is **A, C and D**.
+
+  - id: q060
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      What does "NP" stand for?
+    options:
+      - 'Not polynomial'
+      - 'Nondeterministic polynomial (time)'
+      - 'Non-polynomial-time decidable'
+      - 'NP-hard problems'
+    answer: B
+    solution: |
+      1. NP was first defined as the languages decided by nondeterministic TMs in polynomial time: $\mathsf{NP} = \bigcup_k \mathsf{NTIME}(n^k)$.
+      2. A and C are the lesson's common mistake 1: every problem in P is also in NP, so NP cannot mean "not polynomial".
+      3. D confuses the class with NP-hardness, a different notion (lesson 6).
+      4. So the answer is **B**.
+
+  - id: q061
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      With the lesson's verifier (it checks that the positions are distinct and valid, then adds the numbers), which call returns `True`?
+    code: |
+      def verify_subset_sum(S, t, cert):
+          return (len(set(cert)) == len(cert) and all(0 <= i < len(S) for i in cert)
+                  and sum(S[i] for i in cert) == t)
+
+      S = [4, 11, 16, 21, 27]
+    lang: python
+    options:
+      - '`verify_subset_sum(S, 32, [2, 2])`'
+      - '`verify_subset_sum(S, 32, [0, 4])`'
+      - '`verify_subset_sum(S, 32, [1, 5])`'
+      - '`verify_subset_sum(S, 32, [3, 1])`'
+    answer: D
+    solution: |
+      1. D: positions 3 and 1 are distinct and valid, and $S[3] + S[1] = 21 + 11 = 32$. `True`.
+      2. A: $16 + 16 = 32$, but position 2 is used twice; `len(set(cert)) == len(cert)` fails, since $S$ has only one 16. `False`.
+      3. B: $4 + 27 = 31 \ne 32$. `False`.
+      4. C: position 5 does not exist (the positions are 0 to 4), so the validity check fails before any indexing. `False`.
+      5. Note that the order of positions in the certificate does not matter.
+      6. So the answer is **D**.
+
+  - id: q062
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which of these questions are still **open**? Select all that apply.
+    options:
+      - 'Is $\mathsf{P} = \mathsf{NP}$?'
+      - 'Is $\mathsf{NP} = \mathsf{coNP}$?'
+      - 'Is $\mathit{PRIMES}$ in P?'
+      - 'Is $\mathsf{P} \subseteq \mathsf{NP}$?'
+    answer: [A, B]
+    solution: |
+      1. A: the P versus NP question is open (with a million-dollar prize).
+      2. B: open too; if $\mathsf{NP} \ne \mathsf{coNP}$ then $\mathsf{P} \ne \mathsf{NP}$.
+      3. C: settled in 2002 by Agrawal, Kayal and Saxena: yes.
+      4. D: known: a polynomial-time decider is a verifier that ignores its certificate.
+      5. So the answer is **A and B**.
+
+  - id: q063
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      The lesson's `euclid_steps(x, y)` replaces `(x, y)` by `(y, x % y)` until `y` is 0, counting iterations, and returns `(x, steps)`. What does `euclid_steps(34, 21)` return?
+    options:
+      - '`(1, 6)`'
+      - '`(1, 7)`'
+      - '`(21, 7)`'
+      - '`(1, 8)`'
+    answer: B
+    solution: |
+      1. $(34, 21) \to (21, 13) \to (13, 8) \to (8, 5) \to (5, 3) \to (3, 2) \to (2, 1) \to (1, 0)$.
+      2. That is 7 iterations, ending with $x = 1 = \gcd(34, 21)$. Consecutive Fibonacci numbers are Lamé's worst case: each step only peels off one Fibonacci number.
+      3. A misses one iteration (the last, from $(2, 1)$ to $(1, 0)$). C returns the wrong first number. D counts one extra iteration.
+      4. So the answer is **B**.
+
+  - id: q064
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      The lesson's crossing-off machine for $\{0^k1^k\}$ takes 5 steps on `01` and 13 steps on `0011`. Each round, `q0` crosses off a `0` (as `X`), `q1` runs right to the first `1` and crosses it off (as `Y`), and `q2` runs back to the `X`. When no `0` is left, `q3` runs over the `Y`s to the blank and accepts. How many steps does it take on `000111`?
+    options:
+      - '19'
+      - '36'
+      - '13'
+      - '25'
+    answer: D
+    solution: |
+      1. Count one round for $0^k1^k$: 1 step crossing the `0`, $k - 1$ steps moving right over the remaining `0`s and the `Y`s, 1 step crossing the `1`, $k - 1$ steps moving left back to the `X`, and 1 step stepping right off it. That is $2k + 1$ steps.
+      2. $k$ rounds take $k(2k + 1)$ steps. The final check takes 1 step onto the `Y` region, $k - 1$ steps over the remaining `Y`s and 1 step at the blank: $k + 1$ steps.
+      3. Total $2k^2 + 2k + 1$: $k = 1$ gives 5 and $k = 2$ gives 13, matching the question. For $k = 3$: $18 + 6 + 1 = 25$.
+      4. A assumes linear growth (adding 6 per extra pair). B is $6^2$, a guess of exactly $n^2$. C is the count for `0011`.
+      5. So the answer is **D**.
+
+  - id: q065
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      With the lesson's `verify_clique(vertices, edges, k, cert)` (it checks that `cert` has exactly `k` distinct vertices of the graph, all pairwise adjacent), which call returns `True`?
+    code: |
+      V = range(5)
+      E = [(0, 1), (0, 2), (1, 2), (2, 3), (3, 4), (1, 3)]
+    lang: python
+    options:
+      - '`verify_clique(V, E, 3, [0, 1, 2, 3])`'
+      - '`verify_clique(V, E, 3, [1, 2, 3])`'
+      - '`verify_clique(V, E, 3, [2, 3, 4])`'
+      - '`verify_clique(V, E, 3, [1, 3, 3])`'
+    answer: B
+    solution: |
+      1. B: three distinct vertices, and the pairs $\{1, 2\}$, $\{1, 3\}$, $\{2, 3\}$ are all edges. `True`.
+      2. A: four vertices, but $k = 3$, so `len(set(cert)) == k` fails. (It is not even a 4-clique: $\{0, 3\}$ is missing.)
+      3. C: $\{2, 4\}$ is not an edge. `False`.
+      4. D: only two distinct vertices; a repeated vertex cannot make up the count. `False`.
+      5. So the answer is **B**.
+
+  - id: q066
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about coNP are true? Select all that apply.
+    options:
+      - '$\mathit{TAUTOLOGY}$ is in coNP.'
+      - '$\overline{\mathit{CLIQUE}}$ is in coNP.'
+      - 'The decision version of factoring ("does $N$ have a factor below $m$?") is in $\mathsf{NP} \cap \mathsf{coNP}$.'
+      - '$\overline{\mathit{HAMPATH}}$ is known to be in NP.'
+      - 'coNP is the class of languages that are not in NP.'
+    answer: [A, B, C]
+    solution: |
+      1. coNP $= \{\overline{A} : A \in \mathsf{NP}\}$: the languages whose **no**-instances have short certificates.
+      2. A: a formula is **not** a tautology exactly when some assignment falsifies it, a short certificate. So TAUTOLOGY $\in$ coNP. True.
+      3. B: its complement CLIQUE is in NP. True.
+      4. C: the prime factorisation certifies both yes and no answers, since primality is checkable in polynomial time. True.
+      5. D: nobody knows a short certificate that a graph has **no** Hamiltonian path. Not known.
+      6. E: coNP is not the complement of the **class** NP; for example P is inside both NP and coNP. False.
+      7. So the answer is **A, B and C**.
+
+  - id: q067
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the two definitions of NP (verifiers and nondeterministic machines) are true? Select all that apply.
+    options:
+      - 'From a verifier running in time $n^k$, an NTM can guess a certificate of length at most $n^k$ and then run the verifier.'
+      - 'From a polynomial-time NTM, a certificate can be the sequence of nondeterministic choices made on an accepting branch.'
+      - 'A certificate may be exponentially long, as long as the verifier runs in polynomial time in $|w|$.'
+      - 'For $w \notin A$, the verifier must accept some certificate proving that $w \notin A$.'
+      - '$\mathsf{P} \subseteq \mathsf{NP}$, because a polynomial-time decider is a verifier that ignores its certificate.'
+    answer: [A, B, E]
+    solution: |
+      1. A: the ($\Rightarrow$) direction of the lesson's theorem. True.
+      2. B: the ($\Leftarrow$) direction: the choices $c_1 c_2 \cdots$ describe an accepting branch, of length $O(n^k)$. True.
+      3. C: a verifier running in time polynomial in $|w|$ can read only polynomially many symbols of the certificate, so only polynomial-length certificates matter. False.
+      4. D: for $w \notin A$ the verifier must **reject every** certificate; it never receives a proof of "no". False.
+      5. E: true, as the lesson notes.
+      6. So the answer is **A, B and E**.
+
+  - id: q068
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A nondeterministic TM has at most 3 choices at every step, and every branch halts within $n^2$ steps on inputs of length $n$. Which deterministic time bound follows from the lesson's simulation?
+    options:
+      - '$\mathsf{TIME}(n^2)$'
+      - '$\mathsf{TIME}(3n^2)$'
+      - '$\mathsf{TIME}\big(2^{O(n^2)}\big)$'
+      - '$\mathsf{TIME}(n^6)$'
+    answer: C
+    solution: |
+      1. The computation tree has depth at most $n^2$ and branching at most 3, so it has at most $3^{n^2}$ branches.
+      2. Simulating all of them, each for $n^2$ steps, takes $3^{n^2} \cdot \mathrm{poly}(n) = 2^{O(n^2)}$ time: $\mathsf{NTIME}(t(n)) \subseteq \mathsf{TIME}(2^{O(t(n))})$.
+      3. A and B would mean nondeterminism costs (almost) nothing, which nobody knows how to achieve; that is the P versus NP question. D raises $n^2$ to the power 3 instead of raising 3 to the power $n^2$.
+      4. So the answer is **C**.
+
+  - id: q069
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about encodings and running time are true? Select all that apply.
+    options:
+      - 'SUBSET-SUM with all numbers written in unary is in P.'
+      - 'The $O(nW)$ dynamic programme for knapsack is a polynomial-time algorithm.'
+      - 'Switching a graph''s encoding between adjacency lists and an adjacency matrix cannot move a problem into or out of P.'
+      - 'An algorithm taking about $\sqrt{N}$ steps on a number $N$ written in binary runs in polynomial time.'
+    answer: [A, C]
+    solution: |
+      1. A: in unary the target $t$ has length $t$, so the $O(nt)$ dynamic programme is polynomial in the input length. True (the lesson on the gallery notes that unary SUBSET-SUM is in P).
+      2. B: $W$ written in binary has about $\log_2 W$ bits, so $O(nW)$ is exponential in the input length: pseudo-polynomial, not polynomial. False.
+      3. C: the two encodings have lengths that are polynomially related, and a polynomial of a polynomial is a polynomial. True.
+      4. D: $\sqrt{N} \approx 2^{n/2}$ for an $n$-bit $N$: exponential. False.
+      5. So the answer is **A and C**.
+
+  - id: q070
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Suppose someone proves that $\mathsf{P} = \mathsf{NP}$. Which of these would then follow? Select all that apply.
+    options:
+      - '$\mathsf{NP} = \mathsf{coNP}$'
+      - 'Every NP-complete problem, such as SAT, is in P.'
+      - 'The decision version of factoring is in P.'
+      - '$\mathsf{P} = \mathsf{PSPACE}$'
+      - 'Every problem in EXPTIME has a polynomial-time algorithm.'
+    answer: [A, B, C]
+    solution: |
+      1. A: P is closed under complement, so $\mathsf{coNP} = \mathsf{coP} = \mathsf{P} = \mathsf{NP}$. Follows.
+      2. B: NP-complete problems are in NP $= \mathsf{P}$. Follows.
+      3. C: factoring's decision version is in NP, hence in P. Follows.
+      4. D: PSPACE may still be larger than NP; $\mathsf{NP} = \mathsf{PSPACE}$ is a separate open question. Does not follow.
+      5. E: the time hierarchy theorem (lesson 8) proves $\mathsf{P} \ne \mathsf{EXPTIME}$ unconditionally, so this is false whatever happens to P versus NP.
+      6. So the answer is **A, B and C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: NP-completeness and the Cook-Levin theorem
+  # ------------------------------------------------------------------
+  - id: q071
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about NP-hardness and NP-completeness are true? Select all that apply.
+    options:
+      - 'Every NP-complete problem is NP-hard.'
+      - '$\mathit{HALT}_{\mathsf{TM}}$ is NP-hard but not in NP.'
+      - 'Every NP-hard problem is in NP.'
+      - 'If some NP-complete problem is in P, then $\mathsf{P} = \mathsf{NP}$.'
+      - 'NP-hard means strictly harder than every problem in NP.'
+    answer: [A, B, D]
+    solution: |
+      1. A: NP-complete means NP-hard **and** in NP. True.
+      2. B: the lesson gives it as an NP-hard problem outside NP (it is not even decidable). True.
+      3. C: false, by B.
+      4. D: every NP problem reduces to it in polynomial time, so all of NP would be in P. True.
+      5. E: NP-hard means **at least** as hard as every problem in NP (every one reduces to it); NP-complete problems are NP-hard and inside NP, so not strictly harder. False.
+      6. So the answer is **A, B and D**.
+
+  - id: q072
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Suppose $A \le_p B$. Which conclusions are valid? Select all that apply.
+    options:
+      - 'If $B \in \mathsf{NP}$, then $A \in \mathsf{NP}$.'
+      - 'If $A \in \mathsf{P}$, then $B \in \mathsf{P}$.'
+      - 'If $A$ is NP-complete and $B \in \mathsf{NP}$, then $B$ is NP-complete.'
+      - 'If $B$ is NP-complete, then $A$ is NP-complete.'
+    answer: [A, C]
+    solution: |
+      1. A: to verify $w \in A$, compute $f(w)$ in polynomial time and run $B$'s verifier on $f(w)$ with the certificate; $f(w)$ has polynomial length, so this is polynomial. Valid.
+      2. B: wrong direction; every problem in P reduces to SAT, which says nothing about SAT.
+      3. C: the lesson's theorem: every NP problem reduces to $A$, and $A \le_p B$, so by transitivity to $B$; with $B \in \mathsf{NP}$, $B$ is NP-complete. Valid.
+      4. D: wrong direction; an easy $A$ (in P) can reduce to the NP-complete $B$ without being NP-complete itself (unless P = NP).
+      5. So the answer is **A and C**.
+
+  - id: q073
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Which formula is in **3CNF**?
+    options:
+      - '$(x \land y \land z) \lor (\lnot x \land y \land \lnot w)$'
+      - '$(x \lor y) \land (x \lor y \lor z)$'
+      - '$\lnot(x \lor y \lor z)$'
+      - '$(x \lor y \lor z) \land (\lnot x \lor y \lor \lnot w)$'
+    answer: D
+    solution: |
+      1. 3CNF means an AND of clauses, each clause an OR of exactly three literals (variables or negated variables).
+      2. D: two clauses joined by $\land$, each with three literals. 3CNF.
+      3. A is an OR of ANDs (disjunctive normal form), the other way round.
+      4. B is in CNF, but its first clause has only two literals.
+      5. C negates a whole clause; a literal may negate only a single variable. (It equals $\lnot x \land \lnot y \land \lnot z$, three one-literal clauses, still not 3CNF.)
+      6. So the answer is **D**.
+
+  - id: q074
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      The lesson's `color_to_sat(n, edges, k)` makes a variable $x_{v,c}$ for each vertex and colour, and clauses saying: every vertex gets a colour; no vertex gets two colours (one clause per pair of colours); and the two ends of each edge differ (one clause per edge and colour). For the 4-cycle with edges $(0,1), (1,2), (2,3), (0,3)$ and $k = 3$, how many variables and clauses does it produce?
+    options:
+      - '12 variables and 24 clauses'
+      - '12 variables and 28 clauses'
+      - '7 variables and 28 clauses'
+      - '12 variables and 16 clauses'
+    answer: B
+    solution: |
+      1. Variables: $n \cdot k = 4 \cdot 3 = 12$.
+      2. "At least one colour": one clause per vertex, 4 clauses.
+      3. "At most one colour": $\binom{3}{2} = 3$ clauses per vertex, 12 clauses.
+      4. "Neighbours differ": one clause per edge and colour, $4 \cdot 3 = 12$ clauses.
+      5. Total $4 + 12 + 12 = 28$ clauses.
+      6. A drops the "at least one" clauses. C adds $n + k$ instead of multiplying. D counts only the first two groups.
+      7. So the answer is **B**.
+
+  - id: q075
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      In the DIMACS convention used in the lesson, which formula does the list `[[1, -2], [2, 3]]` represent?
+    options:
+      - '$(x_1 \land \lnot x_2) \lor (x_2 \land x_3)$'
+      - '$(\lnot x_1 \lor x_2) \land (\lnot x_2 \lor \lnot x_3)$'
+      - '$(x_1 \lor \lnot x_2) \land (x_2 \lor x_3)$'
+      - '$(x_1 \lor \lnot x_2) \lor (x_2 \lor x_3)$'
+    answer: C
+    solution: |
+      1. The outer list is an AND of clauses; each inner list is an OR of literals.
+      2. A positive integer $i$ is the variable $x_i$; a negative one $-i$ is $\lnot x_i$.
+      3. So `[1, -2]` is $(x_1 \lor \lnot x_2)$, `[2, 3]` is $(x_2 \lor x_3)$, and the formula is their conjunction.
+      4. A swaps the roles of AND and OR. B flips every sign. D joins the clauses with OR instead of AND.
+      5. So the answer is **C**.
+
+  - id: q076
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      With the lesson's `dpll` (unit propagation a round at a time, then branching), what does this print?
+    code: |
+      print(dpll([[1, 2], [-1], [-2, 3]]))
+    lang: python
+    options:
+      - '`None`'
+      - '`{1: True, 2: False, 3: False}`'
+      - '`{1: False, 2: True}`'
+      - '`{1: False, 2: True, 3: True}`'
+    answer: D
+    solution: |
+      1. Round 1: the only unit clause is `[-1]`, so $x_1$ = False. Simplifying: `[1, 2]` loses the false literal `1` and becomes `[2]`; `[-1]` is satisfied and dropped; `[-2, 3]` stays.
+      2. Round 2: `[2]` is a unit, so $x_2$ = True. `[-2, 3]` becomes `[3]`.
+      3. Round 3: `[3]` is a unit, so $x_3$ = True. No clauses remain, so `dpll` returns the assignment, built in the order 1, 2, 3: `{1: False, 2: True, 3: True}`.
+      4. A is wrong: the formula is satisfiable. B violates the clause $(\lnot x_1)$. C stops propagating one round too early.
+      5. So the answer is **D**.
+
+  - id: q077
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      The lesson's `dpll` branches on the first literal of the first **shortest** clause, trying it true and then false, and counts each choice tried in `stats["decisions"]`. What does this print?
+    code: |
+      stats = {"decisions": 0}
+      print(dpll([[1, 2, 3], [-1, -2], [-2, -3]], stats=stats), stats["decisions"])
+    lang: python
+    options:
+      - '`{1: True, 2: False, 3: False} 1`'
+      - '`{1: False, 2: True, 3: False} 2`'
+      - '`{1: False, 2: True, 3: False} 1`'
+      - '`None 2`'
+    answer: B
+    solution: |
+      1. There are no unit clauses. The shortest clauses have length 2; the first is `[-1, -2]`, so the branch literal is `-1`. Decision 1: $x_1$ = False.
+      2. Simplifying: `[1, 2, 3]` becomes `[2, 3]`, `[-1, -2]` is satisfied, `[-2, -3]` stays. Still no units.
+      3. The first shortest clause is now `[2, 3]`, so the branch literal is `2`. Decision 2: $x_2$ = True. Simplifying: `[2, 3]` is satisfied and `[-2, -3]` becomes `[-3]`.
+      4. Unit propagation sets $x_3$ = False, and no clauses remain. Result `{1: False, 2: True, 3: False}`, with 2 decisions.
+      5. A branches on $x_1$ = True first, but the literal tried first is `-1`. C forgets the second decision. D is wrong because the formula is satisfiable.
+      6. So the answer is **B**.
+
+  - id: q078
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      The clause $(\ell_1 \lor \ell_2 \lor \ell_3 \lor \ell_4 \lor \ell_5 \lor \ell_6)$ is turned into 3CNF by the lesson's chain $(\ell_1 \lor \ell_2 \lor z_1)(\lnot z_1 \lor \ell_3 \lor z_2)(\lnot z_2 \lor \ell_4 \lor z_3)(\lnot z_3 \lor \ell_5 \lor \ell_6)$. Which statements are true? Select all that apply.
+    options:
+      - 'The chain has 4 clauses and 3 new variables.'
+      - 'If only $\ell_4$ is true, then $z_1 = z_2 = 1$, $z_3 = 0$ satisfies every clause.'
+      - 'If only $\ell_4$ is true, then $z_1 = 1$, $z_2 = z_3 = 0$ satisfies every clause.'
+      - 'If every $\ell_i$ is false, no setting of the $z$''s satisfies the chain.'
+      - 'The chain has 6 clauses, one for each literal.'
+    answer: [A, B, D]
+    solution: |
+      1. A: for $k$ literals the chain has $k - 2 = 4$ clauses and $k - 3 = 3$ new variables. True.
+      2. B: the lesson's rule: if $\ell_i$ is true, set $z_1, \ldots, z_{i-2}$ true and the rest false. With $i = 4$: clause 1 has $z_1$, clause 2 has $z_2$, clause 3 has $\ell_4$, clause 4 has $\lnot z_3$. All satisfied. True.
+      3. C: clause 2, $(\lnot z_1 \lor \ell_3 \lor z_2)$, is then $(0 \lor 0 \lor 0)$: false. False.
+      4. D: the first clause forces $z_1 = 1$, the second then forces $z_2 = 1$, the third $z_3 = 1$, and the last clause $(\lnot z_3 \lor \ell_5 \lor \ell_6)$ is false. True.
+      5. E: the count is $k - 2$, not $k$. False.
+      6. So the answer is **A, B and D**.
+
+  - id: q079
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      In the lesson's Cook-Levin formula $\phi_w$ for an NTM with time bound $T$ (variables $Q_{t,q}$, $H_{t,i}$, $C_{t,i,s}$, $M_{t,j}$), which statements are true? Select all that apply.
+    options:
+      - 'There are $O(T^2)$ variables of the form $C_{t,i,s}$.'
+      - 'The formula has $O(T^3)$ clauses.'
+      - '$\phi_{\text{accept}}$ is the single clause $Q_{T,q_{\text{accept}}}$.'
+      - 'The frame clauses say that the cell under the head never changes.'
+      - 'Cells beyond $T$ are needed, because the head can move several cells in one step.'
+    answer: [A, B, C]
+    solution: |
+      1. A: $t$ and $i$ each range over $T + 1$ values and $s$ over the fixed alphabet: $(T+1)^2 |\Gamma| = O(T^2)$. True.
+      2. B: the largest group is "exactly one head position", with $\binom{T+1}{2}$ clauses for each of the $T + 1$ times: $O(T^3)$. True.
+      3. C: acceptance is required only at the final time $T$; idle moves keep a halted branch in its halting state until then. True.
+      4. D: backwards: the frame clauses $(H_{t,i} \lor \lnot C_{t,i,s} \lor C_{t+1,i,s})$ say that cells **away** from the head do not change; the cell under the head is changed by the move clauses. False.
+      5. E: the head moves at most one cell per step, so in $T$ steps it visits only cells $0, \ldots, T$. False.
+      6. So the answer is **A, B and C**.
+
+  - id: q080
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      The move clauses of the Cook-Levin formula contain implications such as $M_{t,j} \land H_{t,i} \to C_{t,i,s_j}$. Which single clause expresses this implication?
+    options:
+      - '$(\lnot M_{t,j} \lor H_{t,i} \lor C_{t,i,s_j})$'
+      - '$(M_{t,j} \lor H_{t,i} \lor C_{t,i,s_j})$'
+      - '$(\lnot M_{t,j} \lor \lnot H_{t,i} \lor \lnot C_{t,i,s_j})$'
+      - '$(\lnot M_{t,j} \lor \lnot H_{t,i} \lor C_{t,i,s_j})$'
+    answer: D
+    solution: |
+      1. $a \to c$ is equivalent to $\lnot a \lor c$. With $a = M \land H$, De Morgan gives $\lnot M \lor \lnot H \lor C$.
+      2. Check: the clause is false only when $M$ and $H$ are true and $C$ is false, which is exactly when the implication fails.
+      3. A negates only $M$, so it is false when $M$ is true, $H$ false and $C$ false, where the implication holds. B negates nothing. C negates the conclusion, saying the opposite: the move does **not** read $s_j$.
+      4. So the answer is **D**.

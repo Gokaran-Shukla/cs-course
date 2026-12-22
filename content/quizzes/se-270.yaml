@@ -1,0 +1,2510 @@
+module: se-270
+questions:
+  # ---------------- Lesson 1: What makes code good? ----------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: "The lesson lists three qualities of good code, in order of priority. Which list is right?"
+    options:
+      - "Fast, short, clever"
+      - "Clear, correct, commented"
+      - "Correct, clear, changeable"
+      - "Changeable, fast, correct"
+    answer: C
+    solution: |
+      1. The lesson defines good code as **correct** (does what it should for every valid input and fails clearly for the rest), **clear** (a competent reader quickly sees what it does and why) and **changeable** (a likely change needs a small, local edit), in that order.
+      2. That is option **C**.
+      3. A is wrong: speed and brevity are not on the list, and "clever" code usually raises cognitive load.
+      4. B is wrong twice: correctness comes first, and "commented" is not a quality in itself; the lesson wants code that explains itself, with comments for the *why*.
+      5. D is wrong: it puts changeability before correctness and adds speed, which the lesson does not list.
+      6. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: "In Ousterhout's account, which symptom of complexity is it when you cannot tell which code you need to change, or what a change might break?"
+    options:
+      - "Change amplification"
+      - "Unknown unknowns"
+      - "Cognitive load"
+      - "Technical debt"
+    answer: B
+    solution: |
+      1. Ousterhout names three symptoms of complexity: change amplification, cognitive load and unknown unknowns.
+      2. Not knowing *what* you need to change, or what you might break, is **unknown unknowns**: **B**. The lesson's example is `g` quietly returning `None` for a mark of 150, which callers may print on a transcript.
+      3. A is wrong: change amplification is when you *do* know what to change but it is spread over many places.
+      4. C is wrong: cognitive load is how much you must hold in your head to make a change safely.
+      5. D is wrong: technical debt is Ward Cunningham's metaphor for knowingly shipping imperfect code, not one of the three symptoms.
+      6. So the answer is **B**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which of these does Ousterhout name as the two **causes** of complexity? Select all that apply."
+    options:
+      - "Dependencies"
+      - "Change amplification"
+      - "Obscurity"
+      - "Cognitive load"
+    answer: [A, C]
+    solution: |
+      1. The lesson separates the *symptoms* of complexity (what it feels like) from its *causes* (where it comes from).
+      2. A, **dependencies**: code that cannot be understood or changed in isolation. A cause. Correct.
+      3. B, change amplification, is a symptom: a simple change needs edits in many places. Wrong.
+      4. C, **obscurity**: important information that is not obvious, such as a magic number or an unhelpful name. A cause. Correct.
+      5. D, cognitive load, is also a symptom: how much you must hold in your head. Wrong.
+      6. So the answer is **A and C**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: "A function contains `if elapsed > 86400:`. What is `86400` called, and what is the usual cure?"
+    options:
+      - "A loop invariant; assert it at the top of the loop"
+      - "A precondition; check it with `raise ValueError`"
+      - "A flag argument; split the function in two"
+      - "A magic number; replace it with a named constant such as `SECONDS_PER_DAY`"
+    answer: D
+    solution: |
+      1. A **magic number** is a literal whose meaning is not obvious from the code. `86400` is the number of seconds in a day, but the reader has to work that out.
+      2. The cure is a named constant in capitals, `SECONDS_PER_DAY = 24 * 60 * 60`, which both explains the value and keeps it in one place: **D**.
+      3. A is wrong: a loop invariant is a statement that stays true on every iteration of a loop; there is no loop here.
+      4. B is wrong: a precondition is something the caller must make true before a call, not a constant inside a comparison.
+      5. C is wrong: a flag argument is a boolean parameter that switches behaviour, like `report(data, True)`.
+      6. So the answer is **D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which of these names follow the lesson's advice on naming? Select all that apply."
+    options:
+      - "`l` for a list of lengths"
+      - "`users_by_id()` for a function that returns a dictionary of users keyed by id"
+      - "`normalise_email(address)` for a function that cleans up an email address"
+      - "`get_list_of_users_dict()` for the same function"
+      - "`is_overdue` for a boolean"
+    answer: [B, C, E]
+    solution: |
+      1. A good name says what a value *means*, not how it is stored, and lets a reader guess it without reading the definition.
+      2. A: `l` looks like the digit `1` in many fonts and says nothing; the lesson suggests `lengths`. Bad.
+      3. B: describes the meaning (users, looked up by id) rather than the type. Good.
+      4. C: a function name is a verb phrase saying what it does, with a parameter named for what it holds. Good.
+      5. D: describes the *type* ("list of users dict") and is longer and less precise. The lesson gives it as the "instead of" example. Bad.
+      6. E: a boolean named as a yes/no question reads naturally in `if is_overdue:`. Good.
+      7. So the answer is **B, C and E**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: "`isqrt(n)` promises to return `r` with $r^2 \\le n < (r+1)^2$. What is this promise called, and whose obligation is it?"
+    options:
+      - "A postcondition; the function's obligation"
+      - "A precondition; the caller's obligation"
+      - "A class invariant; every method's obligation"
+      - "A loop invariant; the caller's obligation"
+    answer: A
+    solution: |
+      1. In design by contract, a **postcondition** is what the function promises will be true when it returns, provided its precondition held.
+      2. Meeting it is the **function's** job: the caller relies on it. So the answer is **A**.
+      3. B is wrong: the precondition of `isqrt` is that `n` is an int with `n >= 0`; that is the caller's obligation, but it is a different statement.
+      4. C is wrong: a class invariant is a condition on an object's attributes between method calls; `isqrt` is a plain function.
+      5. D is wrong: a loop invariant is a statement about the state inside a loop (in `isqrt`, "the answer lies in `[low, high)`"), and it is the function's own business, not the caller's.
+      6. So the answer is **A**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "This script is saved as `demo.py` and run with `python -O demo.py`. What does it print?"
+    code: |
+      items = [1, 2, 3]
+      assert items.pop() == 3
+      print(len(items))
+    options:
+      - "`2`"
+      - "`3`"
+      - "`AssertionError`"
+      - "`0`"
+    answer: B
+    solution: |
+      1. `items = [1, 2, 3]`: the list has 3 elements.
+      2. The `-O` option tells Python to **remove every `assert` statement** before running. The whole line `assert items.pop() == 3`, including the call to `pop`, is skipped.
+      3. So `items` is still `[1, 2, 3]`, and `print(len(items))` prints `3`: **B**.
+      4. A, `2`, is what you get *without* `-O`: then `pop()` runs, removes `3`, the assertion holds and two items remain. That difference is exactly why the lesson says never to put side effects inside an `assert`.
+      5. C is wrong: with `-O` the assertion is not evaluated at all, and even without `-O` it would hold (`pop()` returns `3`).
+      6. D is wrong: nothing empties the list.
+      7. So the answer is **B**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "Using the lesson's bisection `isqrt`, how many times does the `while` loop body run for `isqrt(10)`, and what is returned?"
+    code: |
+      def isqrt(n):
+          low, high = 0, n + 1             # the answer lies in [low, high)
+          while high - low > 1:
+              mid = (low + high) // 2
+              if mid * mid <= n:
+                  low = mid
+              else:
+                  high = mid
+          return low
+    options:
+      - "3 times; returns 3"
+      - "4 times; returns 4"
+      - "4 times; returns 3"
+      - "11 times; returns 3"
+    answer: C
+    solution: |
+      1. Start: `low = 0`, `high = 11`.
+      2. Iteration 1: `mid = 5`, `25 <= 10` is false, so `high = 5`. Now `[0, 5)`.
+      3. Iteration 2: `mid = 2`, `4 <= 10` is true, so `low = 2`. Now `[2, 5)`.
+      4. Iteration 3: `mid = 3`, `9 <= 10` is true, so `low = 3`. Now `[3, 5)`.
+      5. Iteration 4: `mid = 4`, `16 <= 10` is false, so `high = 4`. Now `[3, 4)`, and `high - low == 1`, so the loop stops.
+      6. The loop ran **4** times and returns `low = 3`, which is right because $3^2 = 9 \le 10 < 16$: **C**.
+      7. A miscounts the iterations. B returns `high` instead of `low`; the invariant says the answer is in `[low, high)`, so it is `low`. D is the count for a linear search from 0 to 10, not bisection.
+      8. So the answer is **C**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: "`largest(xs)` should return the largest element of a non-empty list. Which of these postconditions (on the result `m`) are **too weak**, meaning they would accept some wrong answer? Select all that apply."
+    options:
+      - "`all(m >= x for x in xs)`"
+      - "`m in xs and all(m >= x for x in xs)`"
+      - "`m in xs`"
+      - "`m >= xs[0]`"
+    answer: [A, C, D]
+    solution: |
+      1. Test each postcondition by asking: what wrong answer would it still accept? Use `xs = [3, 9, 2]`, whose correct answer is `9`.
+      2. A, `all(m >= x for x in xs)`: accepts `10**9`, which is at least every element but is not in the list. Too weak; the lesson points out exactly this.
+      3. B: requires `m` to be an element *and* at least every element. Only the true maximum satisfies both. Not too weak.
+      4. C, `m in xs`: accepts `3`, which is in the list but not the largest. Too weak.
+      5. D, `m >= xs[0]`: accepts `3` (or `100`). Too weak.
+      6. So the answer is **A, C and D**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "Using the lesson's `contract` decorator (which asserts `pre(*args)` before the call and `post(result, *args)` after), what does this loop print?"
+    code: |
+      @contract(pre=lambda x: x >= 0,
+                post=lambda r, x: r * r <= x < (r + 1) * (r + 1))
+      def root(x):
+          return round(x ** 0.5)
+
+      for x in [16, 15, -4]:
+          try:
+              print(root(x))
+          except AssertionError as e:
+              print("AssertionError:", e)
+    options:
+      - "`4`, then `3`, then an error about the precondition"
+      - "`4`, then `4`, then an error about the precondition"
+      - "`4`, then an error about the postcondition, then `nan`"
+      - "`4`, then an error about the postcondition, then an error about the precondition"
+    answer: D
+    solution: |
+      1. `x = 16`: the precondition `16 >= 0` holds. `16 ** 0.5 = 4.0`, `round` gives `4`. Postcondition: `16 <= 16 < 25` holds. Prints `4`.
+      2. `x = 15`: precondition holds. `15 ** 0.5` is about `3.873`, and `round` gives `4`. Postcondition: `16 <= 15` is **false**, so the wrapper raises `AssertionError: root: postcondition failed: (15,) -> 4`.
+      3. `x = -4`: the precondition `-4 >= 0` is false, so the wrapper raises before `root` even runs: `AssertionError: root: precondition failed for (-4,)`.
+      4. So the output is `4`, a postcondition error, a precondition error: **D**. The bug is `round`; an integer square root must round *down*.
+      5. A assumes `round(3.873)` is `3`. B forgets that the postcondition is checked after the call. C forgets the precondition check: `root(-4)` is never called.
+      6. So the answer is **D**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: "`TimeRange` has the invariant `0 <= start <= end <= 1440` and a private `_check()` that asserts it. Which methods must call `_check()` before returning? Select all that apply."
+    options:
+      - "`__init__`, which sets `start` and `end`"
+      - "A new method `shift(minutes)` that adds `minutes` to both `start` and `end`"
+      - "`extend(minutes)`, which adds to `end`"
+      - "`length()`, which returns `end - start`"
+    answer: [A, B, C]
+    solution: |
+      1. A class invariant must hold after `__init__` finishes and after every public method returns. A method that does not change the object cannot break it, so only the methods that *change* `start` or `end` need to re-check.
+      2. A: `__init__` creates the state, so it must establish the invariant (for example, reject `TimeRange(600, 500)`). Must check.
+      3. B: `shift` changes both attributes and could move `end` past midnight. Must check; the lesson warns that forgetting this in a method added later is a common mistake.
+      4. C: `extend` changes `end` and could push it past 1440. Must check.
+      5. D: `length` only reads the attributes, so it cannot break the invariant. No check needed.
+      6. So the answer is **A, B and C**.
+
+  - id: q012
+    lesson: 1
+    level: basic
+    type: single
+    q: "A call reads `export(rows, True, False)`. Which code smell do the two booleans most likely show?"
+    options:
+      - "Flag argument"
+      - "Primitive obsession"
+      - "Shotgun surgery"
+      - "Duplicated code"
+    answer: A
+    solution: |
+      1. A boolean parameter that switches the function between behaviours is a **flag argument**. At the call site the reader cannot tell what `True` and `False` mean: **A**.
+      2. The usual cure is separate, well-named functions (or keyword arguments at the very least).
+      3. B is wrong: primitive obsession is using bare strings, floats or tuples for concepts like dates and money.
+      4. C is wrong: shotgun surgery is when one change of rule needs edits in many files.
+      5. D is wrong: nothing here is repeated.
+      6. So the answer is **A**.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: "Which statements about the design principles in the lesson are correct? Select all that apply."
+    options:
+      - "YAGNI says you should build general solutions early, because generality is free"
+      - "DRY is about not repeating *knowledge*; two blocks that look alike but encode different rules need not be merged"
+      - "Functional core, imperative shell keeps calculation in pure functions and input/output in a thin outer layer"
+      - "Least astonishment allows `get_total()` to also email the customer, as long as the docstring mentions it"
+      - "Single responsibility means a function or class should have one reason to change"
+    answer: [B, C, E]
+    solution: |
+      1. A: false. YAGNI (You Aren't Gonna Need It) says the opposite: generality has a cost in complexity today, so pay it only when the need is real.
+      2. B: true. The lesson warns that merging look-alike code that serves different rules couples rules that will change for different reasons.
+      3. C: true; pure functions are then trivial to test and reuse.
+      4. D: false. Least astonishment says code should do what a reader expects from its *name*; a docstring does not stop `get_total` sending email from surprising every caller. Rename it or split it.
+      5. E: true; that is the definition given.
+      6. So the answer is **B, C and E**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: single
+    q: "This `merge_sorted` forgets to append `b[j:]` at the end. Which single hand-picked test catches the bug?"
+    code: |
+      def merge_sorted(a, b):
+          result = []
+          i = j = 0
+          while i < len(a) and j < len(b):
+              if a[i] <= b[j]:
+                  result.append(a[i]); i += 1
+              else:
+                  result.append(b[j]); j += 1
+          return result + a[i:]
+    options:
+      - "`merge_sorted([2, 4], [1, 3]) == [1, 2, 3, 4]`"
+      - "`merge_sorted([1, 2], [3]) == [1, 2, 3]`"
+      - "`merge_sorted([3], [1, 2]) == [1, 2, 3]`"
+      - "`merge_sorted([], []) == []`"
+    answer: B
+    solution: |
+      1. The bug loses items only when `a` runs out first while `b` still has items left.
+      2. A: compare 2 and 1, append 1; 2 and 3, append 2; 4 and 3, append 3; `j` is now 2, the loop stops with `a[i:] = [4]` left over. Result `[1, 2, 3, 4]`: correct, test passes, bug not caught.
+      3. B: compare 1 and 3, append 1; 2 and 3, append 2; `i = 2`, the loop stops with `b` still holding `[3]`. Result `[1, 2] + [] = [1, 2]`, not `[1, 2, 3]`. The test **fails**, so it catches the bug: **B**.
+      4. C: append 1 and 2 from `b`; `b` runs out first, and `a[i:] = [3]` is added. Result `[1, 2, 3]`: passes.
+      5. D: the loop never runs and `[] + [] = []`: passes.
+      6. This is the lesson's point: whether a few chosen examples find a bug is luck; checking the full spec on many inputs is not. So the answer is **B**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: multi
+    q: "`unique(xs)` should return the distinct elements of `xs` in order of first appearance (so `[3, 1, 3, 2]` gives `[3, 1, 2]`). A teammate checks only the postcondition `set(result) == set(xs)`. Which **wrong** implementations would pass this check for every list? Select all that apply."
+    options:
+      - "`return xs[:1]`"
+      - "`return []`"
+      - "`return sorted(set(xs))`"
+      - "`return list(xs)`"
+    answer: [C, D]
+    solution: |
+      1. `set(result) == set(xs)` only says the result has the same *distinct values*. It says nothing about order or repeats.
+      2. A: `xs[:1]` keeps only the first value, so for `[3, 1, 3, 2]` the sets `{3}` and `{1, 2, 3}` differ. Rejected.
+      3. B: `[]` has the empty set, which differs from `set(xs)` for any non-empty list. Rejected.
+      4. C: `sorted(set(xs))` has exactly the distinct values of `xs`, so it always passes, but for `[3, 1, 3, 2]` it gives `[1, 2, 3]`, the wrong order. Passes while wrong.
+      5. D: `list(xs)` has the same set of values, so it always passes, but it keeps the duplicate `3`. Passes while wrong.
+      6. A full postcondition must also say "no repeats" and "in order of first appearance". So the answer is **C and D**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: single
+    q: "A service is deployed with `python -O`. Which of these checks from the lesson **still runs**?"
+    options:
+      - "The `assert` that checks the precondition at the top of `isqrt`"
+      - "The pre- and postcondition checks made by the `contract` decorator"
+      - "The `raise ValueError` in `letter_grade` for a mark outside 0 to 100"
+      - "`TimeRange._check()` after `extend`"
+    answer: C
+    solution: |
+      1. `-O` strips every `assert` statement. Any check written as `assert` disappears; ordinary `if ... raise` code stays.
+      2. A: the precondition in `isqrt` is an `assert`. Gone.
+      3. B: the `contract` decorator's wrapper uses `assert pre(*args)` and `assert post(...)`. Gone, although the wrapper still calls the function.
+      4. C: `letter_grade` uses `if not 0 <= mark <= 100: raise ValueError(...)`. This is normal code, so it still runs: **C**. That is why the lesson uses an exception for bad input from outside (marks typed into spreadsheets).
+      5. D: `_check()` is still *called*, but its body is a single `assert`, which has been removed, so it checks nothing.
+      6. So the answer is **C**.
+
+  # ---------------- Lesson 2: Testing strategies ----------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: "According to the test pyramid, which kind of test should a project have the **most** of?"
+    options:
+      - "Unit tests"
+      - "Integration tests"
+      - "End-to-end tests"
+      - "Manual tests"
+    answer: A
+    solution: |
+      1. Mike Cohn's test pyramid puts many **unit tests** at the base, fewer integration tests in the middle and a few end-to-end tests at the top: **A**.
+      2. Unit tests run in milliseconds and, when they fail, point at a few lines, so a large number of them is affordable and useful.
+      3. B is the middle layer: some, not most.
+      4. C is the narrow top: slow and broad, so only a few.
+      5. D is not part of the pyramid at all.
+      6. So the answer is **A**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: single
+    q: "Which of these is an **integration** test?"
+    options:
+      - "A test that calls `total_by_city([(\"A\", 1), (\"A\", 2)])` and checks the dictionary returned"
+      - "A test that starts the whole web application and clicks through the checkout in a browser"
+      - "A test where the database is replaced by a dictionary and only the pricing function is checked"
+      - "A test that writes a real CSV file to a temporary folder, runs the reader and the calculation together, and checks the report written"
+    answer: D
+    solution: |
+      1. An **integration test** checks that several real pieces work *together*, such as your parser with the real file system.
+      2. D runs the file reading and the calculation together on a real file, exactly the lesson's `make_report` example: **D**. It would catch an encoding bug or a wrong column that a unit test cannot see.
+      3. A checks one function with plain values: a unit test.
+      4. B drives the whole product as a user would: an end-to-end test.
+      5. C replaces the real dependency with a fake and checks one piece: a unit test with a test double.
+      6. So the answer is **D**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which of these describe end-to-end tests? Select all that apply."
+    options:
+      - "They give the most confidence that the product works as a whole"
+      - "When one fails, it points precisely at the few lines that are wrong"
+      - "They need the whole environment to be set up"
+      - "They are slow compared with unit tests"
+    answer: [A, C, D]
+    solution: |
+      1. An end-to-end test drives the whole program the way a user would.
+      2. A: true; it tests the real product, so a pass means the most.
+      3. B: false. The lesson says that when an end-to-end test fails it "does not tell you where"; precise failures are the strength of unit tests.
+      4. C: true; the program, its data and its services must all be in place.
+      5. D: true; it runs everything, so it is slow.
+      6. So the answer is **A, C and D**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: "What does the lesson mean by an **ice-cream cone** test suite?"
+    options:
+      - "A suite with many unit tests and few end-to-end tests"
+      - "A suite made mostly of slow end-to-end tests, with few unit tests"
+      - "A suite where every test uses mocks"
+      - "A suite whose tests can run in any order"
+    answer: B
+    solution: |
+      1. The ice-cream cone is the test pyramid turned upside down: a wide top of slow end-to-end tests and a thin bottom of unit tests: **B**.
+      2. Such a suite takes so long that people run it rarely, which is what the pyramid warns against.
+      3. A is the healthy pyramid itself.
+      4. C describes over-mocking, a different problem.
+      5. D describes independent tests, which is a good property, not a shape of suite.
+      6. So the answer is **B**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which kinds of test double **record how they were called**, so that the test can check the calls? Select all that apply."
+    options:
+      - "Stub"
+      - "Mock"
+      - "Spy"
+      - "Fake"
+    answer: [B, C]
+    solution: |
+      1. The lesson's table, from Meszaros's *xUnit Test Patterns*, describes four doubles.
+      2. A: a **stub** only returns fixed answers (a clock that always says 09:00). It does not record calls. Wrong.
+      3. B: a **mock** is a spy that is also told in advance what calls to expect and checks them (`assert_called_once_with`). It records calls too. Correct.
+      4. C: a **spy** records each call so the test can inspect them afterwards (the `SpyMailer`). Correct.
+      5. D: a **fake** is a working but simplified implementation (a dictionary instead of a database). Its purpose is to behave, not to record. Wrong.
+      6. So the answer is **B and C**.
+
+  - id: q022
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "A shop charges 5 riyals delivery for orders under 50 riyals and nothing for 50 or more; a negative total is an error. Totals are whole riyals. Which inputs are **boundary values** you should test? Select all that apply."
+    options:
+      - "`25`"
+      - "`-1`"
+      - "`49`"
+      - "`50`"
+      - "`0`"
+    answer: [B, C, D, E]
+    solution: |
+      1. The partitions are: invalid (below 0), paid delivery (0 to 49) and free delivery (50 and over).
+      2. Boundary value analysis tests each edge of each partition and the value just outside it.
+      3. A, `25`: a typical value from the middle of the paid partition. Worth one test for equivalence partitioning, but not a boundary.
+      4. B, `-1`: the largest invalid value, just outside the paid partition. Boundary.
+      5. C, `49`: the top edge of the paid partition. Boundary.
+      6. D, `50`: the bottom edge of the free partition, where `<` versus `<=` matters. Boundary.
+      7. E, `0`: the smallest valid total, the lower edge of the paid partition. Boundary.
+      8. So the answer is **B, C, D and E**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "The cinema rule is: under 5 free, 5 to 17 pay 5, 18 to 64 pay 10, 65 and over pay 6. Which test case fails on this implementation?"
+    code: |
+      def ticket_price(age):
+          if age < 0:
+              raise ValueError("age cannot be negative")
+          if age <= 5:
+              return 0
+          if age < 18:
+              return 5
+          if age < 65:
+              return 10
+          return 6
+    options:
+      - "`(4, 0)`"
+      - "`(17, 5)`"
+      - "`(5, 5)`"
+      - "`(65, 6)`"
+    answer: C
+    solution: |
+      1. Work out each case from the code and compare with the rule.
+      2. A, age 4: `4 <= 5` is true, returns 0. Expected 0. Passes.
+      3. B, age 17: `17 <= 5` is false, `17 < 18` is true, returns 5. Expected 5. Passes.
+      4. C, age 5: `5 <= 5` is **true**, returns 0. The rule says 5-year-olds pay 5. **Fails**: **C**.
+      5. D, age 65: not `<= 5`, not `< 18`, not `< 65`, returns 6. Expected 6. Passes.
+      6. The defect is `<=` where the rule ("under 5") needs `<`. Only the boundary value 5 tells the two apart, which is why boundary tests matter. So the answer is **C**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "This version of `remind_overdue` uses `<=` instead of `<`. What does the last line print?"
+    code: |
+      from datetime import date
+
+      class SpyMailer:
+          def __init__(self):
+              self.sent = []
+          def send(self, to, text):
+              self.sent.append((to, text))
+
+      def remind_overdue(loans, today, mailer):
+          count = 0
+          for borrower, due in loans:
+              if due <= today:
+                  mailer.send(borrower, f"{(today - due).days} day(s) overdue")
+                  count += 1
+          return count
+
+      loans = [("ana", date(2026, 12, 14)),
+               ("ben", date(2026, 12, 16)),
+               ("cy", date(2026, 12, 20))]
+      spy = SpyMailer()
+      n = remind_overdue(loans, date(2026, 12, 16), spy)
+      print(n, spy.sent)
+    options:
+      - "`2 [('ana', '2 day(s) overdue'), ('ben', '0 day(s) overdue')]`"
+      - "`1 [('ana', '2 day(s) overdue')]`"
+      - "`3 [('ana', '2 day(s) overdue'), ('ben', '0 day(s) overdue'), ('cy', '-4 day(s) overdue')]`"
+      - "`2 []`"
+    answer: A
+    solution: |
+      1. `today` is 16 December 2026, passed in (dependency injection), so the result does not depend on when the test runs.
+      2. ana: due 14 December. `14 Dec <= 16 Dec` is true; days = 2; the spy records `('ana', '2 day(s) overdue')`; `count = 1`.
+      3. ben: due 16 December. `16 Dec <= 16 Dec` is **true** because of `<=`; days = 0; recorded; `count = 2`.
+      4. cy: due 20 December. `20 Dec <= 16 Dec` is false; skipped.
+      5. Output: `2 [('ana', '2 day(s) overdue'), ('ben', '0 day(s) overdue')]`: **A**. The spy shows the bug at once: ben is told about a book that is due today, "0 days overdue".
+      6. B is the correct behaviour (with `<`), not what this code does. C ignores the condition. D forgets that the spy records each `send`.
+      7. So the answer is **A**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "What does the `try` block print?"
+    code: |
+      from unittest.mock import Mock
+
+      def charge_order(order_total, gateway):
+          if order_total <= 0:
+              raise ValueError("nothing to charge")
+          receipt = gateway.charge(amount_cents=round(order_total * 100))
+          return receipt["id"]
+
+      gateway = Mock()
+      gateway.charge.return_value = {"id": "r1"}
+      charge_order(5.5, gateway)
+      charge_order(5.5, gateway)
+      try:
+          gateway.charge.assert_called_once_with(amount_cents=550)
+          print("check passed")
+      except AssertionError:
+          print("check failed")
+    options:
+      - "`check passed`, because the arguments were right both times"
+      - "Nothing: `charge_order` raises `ValueError` first"
+      - "`check passed`, because a `Mock` accepts any call"
+      - "`check failed`, because `charge` was called twice"
+    answer: D
+    solution: |
+      1. `gateway.charge.return_value = {"id": "r1"}` stubs the answer, so each `charge_order(5.5, gateway)` returns `"r1"` without error (5.5 is positive, so no `ValueError`; that rules out B).
+      2. Each call records `charge(amount_cents=550)`, since `round(5.5 * 100)` is `550`. After two calls, `call_count` is 2.
+      3. `assert_called_once_with` checks two things: the arguments *and* that there was exactly **one** call. Two calls make it raise `AssertionError` ("Expected 'charge' to be called once. Called 2 times.").
+      4. So the `except` branch prints `check failed`: **D**.
+      5. A forgets the "once" part. C confuses the mock *accepting* calls (it does) with its *checks* passing (they are strict).
+      6. So the answer is **D**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "Which statements about coverage and mutation testing are correct? Select all that apply."
+    options:
+      - "A surviving mutant always proves that the original code has a bug"
+      - "Branch coverage is stricter than line coverage: every `if` must be seen going both ways"
+      - "A test that calls every function but asserts nothing can still reach 100% line coverage"
+      - "Any equivalent mutant can be killed by writing a better test"
+      - "The mutation score is the fraction of mutants that the suite kills"
+    answer: [B, C, E]
+    solution: |
+      1. A: false. A survivor shows a change your suite cannot *see*. The original may be right and the suite weak, or the mutant may be equivalent.
+      2. B: true; that is the definition given.
+      3. C: true. Coverage records which lines *ran*, not what was *checked*; that is why the lesson calls high coverage necessary but not sufficient.
+      4. D: false. An **equivalent** mutant changes the code without changing its behaviour, so no test can ever kill it.
+      5. E: true. A mutant is killed when some test fails on it; the score is killed divided by total.
+      6. So the answer is **B, C and E**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "The suite runs only `shipping(10, member=True)` and `shipping(60, member=False)`. Which line does a coverage tool report as **never run**?"
+    code: |
+      def shipping(total, member):      # line 1
+          if member:                    # line 2
+              return 0                  # line 3
+          if total >= 50:               # line 4
+              return 0                  # line 5
+          return 5                      # line 6
+    lang: python
+    options:
+      - "Line 5"
+      - "Line 6"
+      - "Line 4"
+      - "None: coverage is 100%"
+    answer: B
+    solution: |
+      1. `shipping(10, member=True)`: runs line 2 (`member` is true), then line 3, and returns. Lines run: 2, 3.
+      2. `shipping(60, member=False)`: line 2 (false), line 4 (`60 >= 50` is true), line 5, return. Lines run: 2, 4, 5.
+      3. Together the tests run lines 2, 3, 4 and 5 (line 1, the `def`, ran when the module was loaded). Running the lesson's `sys.settrace` tracer confirms `[2, 3, 4, 5]`.
+      4. Line 6, `return 5`, the charge for a non-member's small order, never runs: **B**.
+      5. A and C did run, in the second test. D is wrong because line 6 is missed: the suite never checks the one case that actually charges money.
+      6. So the answer is **B**.
+
+  - id: q028
+    lesson: 2
+    level: advanced
+    type: single
+    q: "Run the lesson's mutation tester on `is_leap` (9 mutants) with this suite. How many mutants survive?"
+    code: |
+      def is_leap(year):
+          if year % 400 == 0:
+              return True
+          if year % 100 == 0:
+              return False
+          return year % 4 == 0
+
+      def suite(is_leap):
+          assert is_leap(2024) is True
+          assert is_leap(2023) is False
+          assert is_leap(1900) is False
+    options:
+      - "0"
+      - "4, on lines 2 and 4"
+      - "2, both on line 2"
+      - "2, both on line 4"
+    answer: C
+    solution: |
+      1. The tester makes 9 mutants: on each of lines 2, 4 and 6 it swaps `==` for `!=` and adds 1 to each of the two numbers (for example `400 -> 401`, `0 -> 1`).
+      2. With only 2024 and 2023, the lesson showed 4 survivors: the number changes on lines 2 and 4, because no test year is a century.
+      3. 1900 kills the line-4 survivors. With `100 -> 101`, 1900 is not caught by line 4, falls to line 6, and `1900 % 4 == 0` returns `True`: the test fails. With `0 -> 1`, `1900 % 100 == 1` is false and again line 6 returns `True`: killed.
+      4. Line 2's survivors live on. `400 -> 401` and `0 -> 1` on line 2 only change the answer for years like 2000; for 2024, 2023 and 1900 line 2's test is false either way. No test year is divisible by 400.
+      5. Running it confirms survivors `['line 2: 400 -> 401', 'line 2: 0 -> 1']`: 2, both on line 2: **C**.
+      6. A needs a year divisible by 400 such as 2000. B is the count *without* 1900. D gets the lines the wrong way round.
+      7. So the answer is **C**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: multi
+    q: "A test fails about once a week. It calls `date.today()` to decide what is overdue and uses `random.random()` to build its data. Which changes make it deterministic? Select all that apply."
+    options:
+      - "Pass the date into the code under test as a parameter and use a fixed date in the test"
+      - "Pass a `random.Random(7)` object into the code and draw the data from it"
+      - "Rerun the test up to three times and count it as passed if any run passes"
+      - "Add `time.sleep(0.1)` before the assertions"
+    answer: [A, B]
+    solution: |
+      1. The test has two hidden inputs: the clock and an unseeded random generator. Each must be controlled.
+      2. A: injecting the date (dependency injection) removes the dependence on the day the test runs. Correct.
+      3. B: a seeded `random.Random(7)` produces the same "random" data on every run. Correct.
+      4. C: retrying hides the flakiness instead of removing it, and would also hide a real intermittent bug. Wrong.
+      5. D: sleeping does nothing about the date or the random numbers; sleep-and-hope is itself a listed cause of flakiness. Wrong.
+      6. So the answer is **A and B**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: single
+    q: "Your unit tests mock the payment gateway and check `charge(amount_cents=1999)`. In production the real gateway expects `amount` in riyals and every payment fails. Which test would have caught this?"
+    options:
+      - "At least one integration test against the real gateway (or its official test environment)"
+      - "A second mock that checks the same call in a different test file"
+      - "Raising line coverage of `charge_order` to 100%"
+      - "Mutation testing of `charge_order`"
+    answer: A
+    solution: |
+      1. A mock encodes *your belief* about how the real dependency behaves. Here the belief (cents, keyword `amount_cents`) is wrong, so every unit test agrees with the wrong belief and passes.
+      2. Only running the code against the **real** gateway can reveal that the belief is wrong. That is why the lesson says to back each double with at least one integration test against the real thing: **A**.
+      3. B repeats the same wrong belief in another place.
+      4. C measures which lines ran; they all ran, against the mock.
+      5. D checks whether the tests notice changes to `charge_order`, not whether `charge_order` matches the real gateway.
+      6. So the answer is **A**.
+
+  - id: q031
+    lesson: 2
+    level: basic
+    type: single
+    q: "What is **dependency injection**?"
+    options:
+      - "Adding a third-party library to `requirements.txt`"
+      - "Replacing every function call with a mock"
+      - "Importing a module inside a function instead of at the top of the file"
+      - "Code receiving its dependencies (a clock, a mailer, a random generator) as parameters instead of creating or reaching for them itself"
+    answer: D
+    solution: |
+      1. The lesson defines **dependency injection** as the code *receiving* a dependency rather than reaching out for it: `remind_overdue(loans, today, mailer)` instead of calling `date.today()` and creating a mailer inside: **D**.
+      2. That is what lets a test swap in a fixed date or a spy.
+      3. A is about installing packages, which is unrelated.
+      4. B is over-mocking; injection makes doubles *possible*, it does not require them everywhere.
+      5. C changes *when* a module is imported but still reaches for the dependency directly.
+      6. So the answer is **D**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: multi
+    q: "Here are four mutants of `clamp_low`, which may be called with any int or float. Which are **equivalent** mutants, so that no test could ever kill them? Select all that apply."
+    code: |
+      def clamp_low(x):
+          if x < 0:
+              return 0
+          return x
+    options:
+      - "`return x` becomes `return abs(x)`"
+      - "`return 0` becomes `return 1`"
+      - "`if x < 0:` becomes `if x < -1:`"
+      - "`if x < 0:` becomes `if x <= 0:`"
+    answer: [A, D]
+    solution: |
+      1. A mutant is equivalent if it gives the same result as the original for every input.
+      2. A: the last line runs only when `x >= 0`, and for those values `abs(x) == x`. Same result for every input: equivalent.
+      3. B: for `x = -3` the original returns `0` and the mutant `1`. A test with any negative number kills it.
+      4. C: for `x = -0.5` the original returns `0` but the mutant skips the `if` and returns `-0.5`. Killable.
+      5. D: the two versions differ only when `x == 0`. Then the original returns `x`, which is `0`, and the mutant returns `0`. Same result for every input: equivalent.
+      6. A quick check on 10,000 random floats plus the values `0`, `-0.0`, `-1` and `-0.5` found no difference for A and D and many for B and C. Survivors like A and D are why the lesson says to read each survivor as a question, not an order. So the answer is **A and D**.
+
+  # ---------------- Lesson 3: Property-based testing ----------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: "What is the difference between an example-based test and a **property**?"
+    options:
+      - "An example-based test uses `assert`; a property uses `print`"
+      - "An example-based test checks one input against one expected output; a property is a statement that should hold for every valid input"
+      - "A property checks only that the code does not crash"
+      - "There is no difference; the words mean the same"
+    answer: B
+    solution: |
+      1. The lesson's example-based test is `assert encode("aaabcc") == "3a1b2c"`: one input, one answer you worked out.
+      2. A property such as `decode(encode(s)) == s` claims something for *every* valid `s`, and property-based testing checks it on many generated inputs: **B**.
+      3. A is wrong: both styles use assertions.
+      4. C is wrong: "does not crash" is one *kind* of property, but most properties say much more (round trips, invariants, oracles).
+      5. D is wrong: the lesson treats them as two complementary styles.
+      6. So the answer is **B**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: single
+    q: "Property-based testing comes from which library, and what is the standard Python tool for it?"
+    options:
+      - "QuickCheck (Haskell, by Claessen and Hughes); Hypothesis"
+      - "JUnit (Java); pytest"
+      - "AFL (a fuzzer); unittest.mock"
+      - "Hypothesis (Haskell); QuickCheck"
+    answer: A
+    solution: |
+      1. The lesson says the idea comes from **QuickCheck**, a Haskell library by Koen Claessen and John Hughes (2000), and that in Python the standard tool is **Hypothesis**, by David MacIver: **A**.
+      2. B names example-based test frameworks.
+      3. C names a fuzzer (a related idea for finding crashes) and the mocking library.
+      4. D swaps the two names: Hypothesis is the Python library.
+      5. So the answer is **A**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: single
+    q: "What does **shrinking** do in property-based testing?"
+    options:
+      - "Makes the generator produce smaller inputs on every run"
+      - "Compresses the test suite so it runs faster"
+      - "Turns a failing input into a minimal one, where every simpler candidate tried makes the property pass"
+      - "Removes properties that are too weak"
+    answer: C
+    solution: |
+      1. Random counterexamples are big and noisy. **Shrinking** takes the failing value and repeatedly moves to a simpler candidate that still fails, stopping when no one-step simplification fails: **C**.
+      2. In the lesson this turned a long messy string into `'bbbbbbbbbb'`, which shows the run-length bug at once.
+      3. A is wrong: shrinking happens after a failure, on that failing value; the generator is not changed.
+      4. B and D are unrelated to what shrinking does.
+      5. So the answer is **C**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Which of these are **round-trip** properties? Select all that apply."
+    options:
+      - "`decode(encode(s)) == s`"
+      - "`sorted(sorted(xs)) == sorted(xs)`"
+      - "`sum(shuffled(xs)) == sum(xs)`"
+      - "`json.loads(json.dumps(d)) == d`"
+    answer: [A, D]
+    solution: |
+      1. A round trip does something and then *undoes* it with a second operation, and checks you get the input back.
+      2. A: `encode` then `decode`. Round trip.
+      3. B: applying the *same* operation twice equals applying it once: **idempotence**, not a round trip.
+      4. C: a known change to the input (shuffling) gives a known change to the output (none): a **metamorphic** relation.
+      5. D: `dumps` turns data into text and `loads` turns it back. Round trip.
+      6. So the answer is **A and D**.
+
+  - id: q037
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "With the lesson's buggy run-length code, what happens when you evaluate `decode(encode('a' * 10))`?"
+    code: |
+      def encode(s):
+          out, i = [], 0
+          while i < len(s):
+              j = i
+              while j < len(s) and s[j] == s[i]:
+                  j += 1
+              out.append(f"{j - i}{s[i]}")
+              i = j
+          return "".join(out)
+
+      def decode(code):
+          return "".join(code[i + 1] * int(code[i]) for i in range(0, len(code), 2))
+    options:
+      - "It returns `'aaaaaaaaaa'`"
+      - "It returns `'0'`"
+      - "It raises `ValueError`"
+      - "It raises `IndexError`"
+    answer: D
+    solution: |
+      1. `encode('a' * 10)`: the inner loop counts 10 equal characters, so it appends `"10a"`. The code is the 3-character string `'10a'`.
+      2. `decode('10a')` walks `i = 0, 2` (steps of 2 over length 3).
+      3. `i = 0`: `code[1] * int(code[0])` is `'0' * 1`, which is `'0'`.
+      4. `i = 2`: `code[3]` does not exist (indices are 0 to 2), so Python raises `IndexError: string index out of range`: **D**.
+      5. A would be the right answer; the bug is that `decode` assumes every count is one digit.
+      6. B is what the first step produces, but the generator never finishes because the second step fails.
+      7. C, `ValueError`, happens for other inputs, such as `'a' * 10 + 'b'` (code `'10a1b'`), where `int('a')` is attempted. Running both confirms this.
+      8. So the answer is **D**.
+
+  - id: q038
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "What does the first `print` show?"
+    code: |
+      import random
+
+      def integers(lo, hi):
+          return lambda rng: rng.randint(lo, hi)
+
+      def lists(element, max_size):
+          return lambda rng: [element(rng) for _ in range(rng.randint(0, max_size))]
+
+      gen = lists(integers(0, 9), 5)
+      a = gen(random.Random(3))
+      b = gen(random.Random(3))
+      c = gen(random.Random(4))
+      print(a == b, all(0 <= x <= 9 for x in c), len(a) <= 5)
+    options:
+      - "`True True True`"
+      - "`False True True`"
+      - "`True False True`"
+      - "It cannot be known without the random output"
+    answer: A
+    solution: |
+      1. `lists(integers(0, 9), 5)` is a generator built from smaller generators: it draws a length from 0 to 5, then that many integers from 0 to 9.
+      2. `a == b`: both use a fresh `random.Random(3)`, and the same seed always gives the same sequence of draws, so the lists are equal. `True`.
+      3. `all(0 <= x <= 9 for x in c)`: whatever seed 4 produces, every element comes from `randint(0, 9)`, which is inclusive of both ends. `True`.
+      4. `len(a) <= 5`: the length comes from `randint(0, 5)`. `True`.
+      5. So it prints `True True True`: **A**. (In one run, `a` and `b` were both `[9]`.)
+      6. B forgets that a seed makes the draws reproducible. C forgets that `randint` includes 9. D is wrong because all three facts are guaranteed by the generators' design, not by the particular values.
+      7. So the answer is **A**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: "Which of these are true properties of Python's `sorted(xs)` for **every** list of integers `xs` (or every non-empty one, where stated)? Select all that apply."
+    options:
+      - "For every non-empty `xs`, `sorted(xs)[0] == min(xs)`"
+      - "`Counter(sorted(xs)) == Counter(xs)`"
+      - "`sorted(xs) != xs`"
+      - "`len(sorted(xs)) == len(xs)`"
+    answer: [A, B, D]
+    solution: |
+      1. A property must hold for *every* input in its stated range.
+      2. A: after sorting in ascending order, the first item is the smallest. The precondition "non-empty" matters, since `[][0]` would raise `IndexError`. True.
+      3. B: stronger than the length check in D; the same items with the same counts (the invariant pattern). True.
+      4. C: false for any list that is already sorted, such as `[]` or `[1, 2]`, where `sorted(xs) == xs`.
+      5. D: sorting rearranges and never adds or drops items. True.
+      6. So the answer is **A, B and D**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "The lesson's integer shrinker tries `0`, then `int(x / 2)`, then one step towards 0, and moves to the first candidate that still fails. The property is `x < 7`, and the first failing input was `40`. Where does shrinking stop?"
+    options:
+      - "`0`"
+      - "`7`"
+      - "`20`"
+      - "`8`"
+    answer: B
+    solution: |
+      1. A candidate "still fails" if `x < 7` is false, that is, if `x >= 7`.
+      2. From 40: try 0 (passes), then 20 (fails). Move to 20.
+      3. From 20: 0 passes, 10 fails. Move to 10.
+      4. From 10: 0 passes, 5 passes, 9 fails. Move to 9.
+      5. From 9: 0 passes, `int(4.5) = 4` passes, 8 fails. Move to 8.
+      6. From 8: 0 and 4 pass, 7 fails. Move to 7.
+      7. From 7: 0, 3 and 6 all pass. No candidate fails, so shrinking stops at **7** after 5 steps: **B**. Running the shrinker confirms the path 40, 20, 10, 9, 8, 7.
+      8. A passes the property, so it can never be a counterexample. C and D are points on the path, not where it stops.
+      9. So the answer is **B**.
+
+  - id: q041
+    lesson: 3
+    level: basic
+    type: single
+    q: "Why should a good generator produce **small** values often?"
+    options:
+      - "Because large values cannot be shrunk"
+      - "Because Python is slow with big integers"
+      - "Because a seed only works for small values"
+      - "Because most bugs show up on small inputs, and small inputs are fast to run"
+    answer: D
+    solution: |
+      1. The lesson says a good generator produces **small values often** (most bugs show up on small inputs, and small inputs are fast), covers the edge cases, and only occasionally produces big or unusual values: **D**.
+      2. A is wrong: shrinking exists precisely to cut large failing values down.
+      3. B is wrong: speed is a side benefit, not the reason, and Python handles big integers correctly.
+      4. C is wrong: a seed fixes the whole sequence of draws whatever their size.
+      5. So the answer is **D**.
+
+  - id: q042
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Which of these does the lesson say Hypothesis does? Select all that apply."
+    options:
+      - "Shrinks the random choices the generator made, then regenerates the value, so every shrunk value is one the generator could produce"
+      - "Guarantees that a property which passes has no counterexample"
+      - "Weights its strategies towards boundary values such as 0, -1 and the empty string"
+      - "Remembers past failures in a small database and tries them first next time"
+    answer: [A, C, D]
+    solution: |
+      1. A: true. That is how it avoids shrinking to values outside the generator's range (the `integers(1, 100)` shrinking to 0 problem of the hand-made shrinker).
+      2. B: false. Property-based testing checks many inputs, not all of them; a pass is evidence, not proof.
+      3. C: true. The lesson says Hypothesis deliberately weights strategies towards boundaries.
+      4. D: true; this makes a failure you saw once come back reliably.
+      5. So the answer is **A, C and D**.
+
+  - id: q043
+    lesson: 3
+    level: basic
+    type: single
+    q: "What is **fuzzing**?"
+    options:
+      - "Comparing a fast function with a slow, obviously correct one"
+      - "Rounding floats before comparing them in a test"
+      - "Feeding a program random or mutated input to look for crashes, the security world's version of the 'does not crash' property"
+      - "Removing flaky tests from a suite"
+    answer: C
+    solution: |
+      1. The lesson describes **fuzzing** as feeding programs random or mutated input looking for crashes; tools such as AFL and libFuzzer have found thousands of security holes this way: **C**.
+      2. A describes an **oracle** property.
+      3. B is about float tolerance in tests.
+      4. D is unrelated (and the cure for flaky tests is to fix their hidden inputs, not delete them).
+      5. So the answer is **C**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "Using the lesson's `fast_median` and `median_oracle`, what do the two return for `[1, 1, 2, 5]`?"
+    code: |
+      def median_oracle(xs):
+          s = sorted(xs)
+          mid = len(s) // 2
+          return s[mid] if len(s) % 2 else (s[mid - 1] + s[mid]) / 2
+
+      def fast_median(xs):
+          xs = list(xs)
+          while len(xs) > 2:
+              low, high = min(xs), max(xs)
+              xs = [x for x in xs if x != low and x != high]
+          return xs[0] if len(xs) == 1 else (xs[0] + xs[1]) / 2
+    options:
+      - "Both return `1.5`"
+      - "`fast_median` returns `2`; the oracle returns `1.5`"
+      - "`fast_median` raises `IndexError`; the oracle returns `1.5`"
+      - "`fast_median` returns `1.5`; the oracle returns `2`"
+    answer: B
+    solution: |
+      1. Oracle: `sorted` gives `[1, 1, 2, 5]`, length 4, `mid = 2`; even length, so `(s[1] + s[2]) / 2 = (1 + 2) / 2 = 1.5`.
+      2. `fast_median`: the list has 4 items, more than 2. `low = 1`, `high = 5`. The comprehension keeps items that are neither 1 nor 5, so **both** 1s and the 5 go: `xs = [2]`.
+      3. Now `len(xs) == 1`, so it returns `xs[0] = 2`.
+      4. So `fast_median` gives `2` and the oracle `1.5`: **B**. Running both confirms `2 1.5`.
+      5. A assumes the stripping removes one item from each end. C is what happens for `[0, 0, 0]`, where every item is stripped. D swaps the two.
+      6. So the answer is **B**.
+
+  - id: q045
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: "Which of these are **metamorphic** relations? Select all that apply."
+    options:
+      - "`decode(encode(s)) == s`"
+      - "For `m = max(xs)`, `max(xs + [m + 1]) == m + 1`"
+      - "`normalise(normalise(s)) == normalise(s)`"
+      - "Shuffling a list of integers does not change its `sum`"
+      - "Doubling every price in a basket doubles the basket's total"
+    answer: [B, D, E]
+    solution: |
+      1. A metamorphic relation says that a known change to the input causes a known change to the output, so you can test without knowing either exact output.
+      2. A: doing then undoing is a **round trip**.
+      3. B: adding a value bigger than the maximum makes it the new maximum. Metamorphic (it is in the lesson's table).
+      4. C: doing it twice equals doing it once is **idempotence**.
+      5. D: reordering the input leaves the output unchanged, a known (zero) change. Metamorphic.
+      6. E: scaling the input scales the output. Metamorphic.
+      7. So the answer is **B, D and E**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: single
+    q: "The lesson's buggy `RingBuffer(3)` never wraps `start` round. A model-based test runs `push 1, pop, push 2, pop, push 3, pop, push 4, pop`. What is the first operation whose outcome differs from the list model?"
+    code: |
+      def pop(self):
+          if self.size == 0:
+              raise IndexError("buffer empty")
+          x = self.items[self.start]
+          self.start += 1          # bug: should wrap with % len(self.items)
+          self.size -= 1
+          return x
+    options:
+      - "The fourth `pop`, which raises `IndexError` while the model returns 4"
+      - "The fourth `push`, which raises `OverflowError`"
+      - "The first `pop`, which returns `None`"
+      - "None: all outcomes agree, because the buffer never holds more than one item"
+    answer: A
+    solution: |
+      1. Track `start`: it begins at 0 and goes up by 1 on every pop.
+      2. push 1 goes to slot `(0 + 0) % 3 = 0`; pop returns `items[0] = 1`; `start = 1`. Model also returns 1.
+      3. push 2 to slot 1; pop returns 2; `start = 2`. push 3 to slot 2; pop returns 3; `start = 3`. All agree.
+      4. push 4: `size` is 0, so no overflow; it goes to slot `(3 + 0) % 3 = 0`. So far so good (the push uses `%`).
+      5. pop: `self.items[3]` is past the end of a 3-slot list, so Python raises `IndexError: list index out of range`. The model returns 4. This is the first disagreement: **A**.
+      6. B is wrong: the buffer holds only one item at a time, so it is never full. C is wrong: the first pop returns 1. D is wrong: the bug needs only more pops in total than the capacity, not a full buffer, which is why single small unit tests miss it.
+      7. So the answer is **A**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: multi
+    q: "In the ring-buffer example, operations are encoded as integers (`0` means pop, any other number means push that number). Why does this encoding suit the simple shrinker? Select all that apply."
+    options:
+      - "Shrinking a number towards 0 turns a push into a pop, which is still a valid operation"
+      - "Removing an element of the list removes one operation, leaving a valid sequence"
+      - "Every shrunk candidate is still a valid operation sequence, so the shrinker needs no special knowledge of operations"
+      - "It makes the ring buffer run faster"
+    answer: [A, B, C]
+    solution: |
+      1. The shrinker only knows how to drop list elements and move numbers towards 0. The encoding is chosen so that both moves keep the input meaningful.
+      2. A: true. `push 5` can shrink to `push 2` or to `0`, a pop: both valid.
+      3. B: true. Dropping an element is dropping an operation; any shorter list is still a sequence of operations.
+      4. C: true; this is the point of the trick, as the lesson says.
+      5. D: false. The encoding is about the *test input*, not the buffer's speed.
+      6. So the answer is **A, B and C**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: single
+    q: "To test `fast_median`, a teammate writes an oracle that also strips the smallest and largest values with a list comprehension. The property passes 10,000 runs. What is wrong?"
+    options:
+      - "Nothing: 10,000 passing runs prove the function correct"
+      - "The generator should use a larger range of integers"
+      - "The property should be checked on fewer runs so that shrinking is faster"
+      - "The oracle re-implements the code under test, so it shares the bug; an oracle must be simpler and different, such as sorting"
+    answer: D
+    solution: |
+      1. An oracle is useful only if it is *obviously* correct and computes the answer *differently*.
+      2. Here the oracle repeats the stripping comprehension, so on `[1, 1, 2, 5]` both return `2` and the property holds, even though the true median is 1.5. They share the bug: **D**.
+      3. A is wrong: agreement between two copies of the same mistake proves nothing.
+      4. B is wrong and makes things worse: a larger range makes the repeated values that trigger the bug *rarer*.
+      5. C is irrelevant: the problem is the oracle, not the number of runs.
+      6. So the answer is **D**.
+
+  # ---------------- Lesson 4: Debugging large programs ----------------
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: "In Andreas Zeller's terms, which order describes how a bug shows itself?"
+    options:
+      - "Failure, then infection, then defect"
+      - "Infection, then defect, then failure"
+      - "Defect, then infection, then failure"
+      - "Defect, then failure, then infection"
+    answer: C
+    solution: |
+      1. A **defect** is wrong code. When it runs it may create an **infection**, a wrong value in the program's state. The infection spreads until it causes a **failure**, a wrong result someone can see.
+      2. So the chain runs defect, infection, failure: **C**.
+      3. A is the order in which you *debug* (backwards from the failure), not the order in which the bug happens.
+      4. B and D put the steps in impossible orders: wrong state needs wrong code to create it, and a visible failure comes from infected state.
+      5. So the answer is **C**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which of these messages belong at the `WARNING` level? Select all that apply."
+    options:
+      - "\"database unreachable; shutting down\""
+      - "\"download timed out; retrying (attempt 2 of 3)\""
+      - "\"unknown currency ' EUR'; amount counted as 0\""
+      - "\"loaded 3,412 orders\""
+    answer: [B, C]
+    solution: |
+      1. The lesson defines `WARNING` as something unexpected that the program **handled**.
+      2. A: the program cannot continue. That is `CRITICAL`.
+      3. B: a timeout is unexpected, and the program handles it by retrying. `WARNING`.
+      4. C: an unexpected currency that the program dealt with (badly, but it carried on). `WARNING`, as in the lesson's example.
+      5. D: a normal milestone. That is `INFO`.
+      6. So the answer is **B and C**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which are advantages of the `logging` module over `print` in a large program? Select all that apply."
+    options:
+      - "Handlers can send messages to the screen, a file or a central service"
+      - "Logged programs run faster than programs that print nothing"
+      - "Detailed messages can stay in the code and be switched on or off by level, without editing it"
+      - "Each message can be labelled with the module it came from"
+    answer: [A, C, D]
+    solution: |
+      1. A: true. Handlers (`StreamHandler`, `FileHandler`, `TimedRotatingFileHandler`, ...) decide where messages go.
+      2. B: false. Logging costs a little; the lesson only says that `DEBUG` messages cost *almost nothing* when switched off, not that they speed anything up.
+      3. C: true. `print` statements are added for one bug and deleted; logging is permanent, switchable instrumentation.
+      4. D: true. With `getLogger(__name__)` every message carries its module's name, and you can turn up detail for one module only.
+      5. So the answer is **A, C and D**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: single
+    q: "Delta debugging (ddmin) ends with a **1-minimal** failing input. What does that mean?"
+    options:
+      - "Removing any single element makes the failure go away"
+      - "No smaller failing input exists anywhere"
+      - "The input has exactly one element"
+      - "The failure happens on the first run"
+    answer: A
+    solution: |
+      1. The lesson defines a 1-minimal input as one where **removing any single element** makes the failure go away: **A**.
+      2. B is a stronger claim (global minimality), which ddmin does not promise: there may be a smaller failing input that is not reachable by removing elements one at a time from this one.
+      3. C is wrong: the lesson's example ends with two elements, 13 and 87, because the failure needs both.
+      4. D is unrelated.
+      5. So the answer is **A**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: single
+    q: "There are 5,000 commits between a known good version and a broken one, and you have a reliable test. At most how many test runs does `git bisect` need?"
+    options:
+      - "About 7"
+      - "About 13"
+      - "About 71"
+      - "About 2,500"
+    answer: B
+    solution: |
+      1. Each test halves the range of candidate commits, so you need about $\lceil \log_2 5000 \rceil$ tests.
+      2. $2^{12} = 4096 < 5000 \le 8192 = 2^{13}$, so **13** tests: **B**.
+      3. A is too few: 7 halvings cover only 128 commits.
+      4. C is about $\sqrt{5000}$, which plays no part in binary search.
+      5. D is the average for a linear search, testing commits one by one.
+      6. So the answer is **B**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: multi
+    q: "You have been stuck on a bug for a long time. Which techniques does the lesson recommend? Select all that apply."
+    options:
+      - "Time-box each hypothesis; after an hour, step back and question an assumption you have not tested"
+      - "Change several things at once so that the bug disappears sooner"
+      - "Keep a debugging log of each hypothesis, experiment and result"
+      - "Explain the code, line by line, to someone or to a rubber duck"
+    answer: [A, C, D]
+    solution: |
+      1. A: **time-boxing**, followed by re-reading your log and questioning an untested assumption ("the input file is the one I think it is"). Recommended.
+      2. B: one of the common mistakes. If three changes make the bug disappear, you do not know which fixed it, or whether one only hid it.
+      3. C: the lesson's tip for any bug that takes more than half an hour; it stops you repeating experiments and going in circles. Recommended.
+      4. D: **rubber-duck debugging**, from *The Pragmatic Programmer*. Saying "and here the list contains only valid trips, because..." is often when you notice it does not. Recommended.
+      5. So the answer is **A, C and D**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "Which lines does this program print?"
+    code: |
+      import logging, sys
+      logging.basicConfig(stream=sys.stdout, level=logging.DEBUG, force=True,
+                          format="%(levelname)s %(name)s: %(message)s")
+      logging.getLogger("shop").setLevel(logging.WARNING)
+
+      logging.getLogger("shop.cart").info("a")
+      logging.getLogger("shop.cart").warning("b")
+      logging.getLogger("billing").debug("c")
+      logging.getLogger("shop").error("d")
+    options:
+      - "All four: `a`, `b`, `c` and `d`"
+      - "Only `b` and `d`"
+      - "Only `c`"
+      - "`b`, `c` and `d`"
+    answer: D
+    solution: |
+      1. `basicConfig(level=logging.DEBUG)` sets the root logger to show everything from `DEBUG` up.
+      2. `setLevel(WARNING)` on `"shop"` affects `"shop"` and its children such as `"shop.cart"`, because logger names form a hierarchy and a child with no level of its own uses its parent's.
+      3. `shop.cart` INFO `a`: below `WARNING`, so dropped.
+      4. `shop.cart` WARNING `b`: shown, as `WARNING shop.cart: b`.
+      5. `billing` DEBUG `c`: `billing` is not under `shop`, so it uses the root level `DEBUG`. Shown, as `DEBUG billing: c`.
+      6. `shop` ERROR `d`: above `WARNING`. Shown, as `ERROR shop: d`.
+      7. So `b`, `c` and `d` are printed: **D**. Running the code prints exactly these three lines.
+      8. A ignores the `setLevel`. B wrongly applies the `shop` level to `billing`. C forgets that `WARNING` and `ERROR` pass a `WARNING` threshold.
+      9. So the answer is **D**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "What does this program print?"
+    code: |
+      class AppError(Exception):
+          pass
+
+      def f():
+          try:
+              int("x")
+          except ValueError as e:
+              raise AppError("bad") from e
+
+      def g():
+          try:
+              int("x")
+          except ValueError:
+              raise AppError("bad")
+
+      for fn in (f, g):
+          try:
+              fn()
+          except AppError as err:
+              print(type(err.__cause__).__name__, type(err.__context__).__name__)
+    options:
+      - "`ValueError NoneType`, then `NoneType NoneType`"
+      - "`ValueError ValueError`, then `ValueError ValueError`"
+      - "`ValueError ValueError`, then `NoneType ValueError`"
+      - "`NoneType ValueError`, then `ValueError ValueError`"
+    answer: C
+    solution: |
+      1. In both functions, `int("x")` raises `ValueError`, which is caught, and a new `AppError` is raised inside the `except` block.
+      2. Any exception raised while handling another records the one being handled in `__context__`. So `__context__` is the `ValueError` in **both** cases.
+      3. `raise ... from e` (in `f`) also sets `__cause__` to `e`, the explicit "direct cause". So `f` prints `ValueError ValueError`.
+      4. `g` has no `from`, so `__cause__` stays `None`, and `type(None).__name__` is `NoneType`. `g` prints `NoneType ValueError`.
+      5. Output: `ValueError ValueError`, then `NoneType ValueError`: **C**. Running it confirms this.
+      6. Python still prints the context for `g` ("During handling of the above exception, another exception occurred"), but `from` states that the translation is deliberate and gives the clearer "direct cause" message; the lesson recommends it.
+      7. A forgets `__context__`; B thinks `__cause__` is set without `from`; D swaps the two functions. So the answer is **C**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "Using the lesson's `first_bad` with `good = 0`, `bad = 16`, and version 6 being the first bad one, which versions are tested, in order?"
+    code: |
+      def first_bad(good, bad, is_bad):
+          """Invariant: version `good` works and version `bad` is broken."""
+          while bad - good > 1:
+              mid = (good + bad) // 2
+              if is_bad(mid):
+                  bad = mid
+              else:
+                  good = mid
+          return bad
+    options:
+      - "8, 4, 6, 5"
+      - "8, 4, 6"
+      - "1, 2, 3, 4, 5, 6"
+      - "8, 4, 2, 6, 5"
+    answer: A
+    solution: |
+      1. Start `good = 0`, `bad = 16`; "bad" means version >= 6.
+      2. `mid = 8`: 8 is bad, so `bad = 8`. Interval (0, 8].
+      3. `mid = 4`: 4 is good, so `good = 4`. Interval (4, 8].
+      4. `mid = 6`: 6 is bad, so `bad = 6`. Interval (4, 6].
+      5. `mid = 5`: 5 is good, so `good = 5`. Now `bad - good == 1`, the loop stops and returns 6.
+      6. Tested versions: 8, 4, 6, 5: **A**. Running it confirms `[8, 4, 6, 5]`.
+      7. B stops too early: after testing 6 the search still does not know whether 5 is bad. C is a linear search. D tests 2, which is outside the interval once 4 is known to be good.
+      8. So the answer is **A**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: "A program fails whenever its input contains both 3 and 7. You start from `list(range(10))`. Which statements are true? Select all that apply."
+    options:
+      - "The result of `ddmin` is 1-minimal: removing either element makes the failure go away"
+      - "Plain halving gets stuck at once: neither `[0..4]` nor `[5..9]` fails on its own"
+      - "`ddmin` always finds the smallest failing input that exists"
+      - "The lesson's `ddmin` shrinks the input to `[3, 7]`"
+    answer: [A, B, D]
+    solution: |
+      1. A: true. Without 3 or without 7 the input no longer fails.
+      2. B: true. `[0, 1, 2, 3, 4]` has 3 but not 7, and `[5, 6, 7, 8, 9]` has 7 but not 3; both pass, so halving has nowhere to go.
+      3. C: false. ddmin guarantees only 1-minimality. For example, if a program fails on (0 and 1 together) or on 5 alone, ddmin from `list(range(6))` returns `[0, 1]`, which is 1-minimal, although `[5]` is smaller.
+      4. D: true. ddmin also tries "everything except one chunk" and then finer chunks, so it can drop the irrelevant elements around both needed ones. Running it gives `[3, 7]`.
+      5. So the answer is **A, B and D**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: "Which pairs of hidden input and how to control it match the lesson's advice? Select all that apply."
+    options:
+      - "Versions of Python and libraries: pin them, and log them at startup"
+      - "Concurrency and timing: add `sleep` calls until the bug goes away"
+      - "Randomness: seed it, and log the seed"
+      - "The order of a `set` or of files in a folder: sort explicitly"
+    answer: [A, C, D]
+    solution: |
+      1. The lesson's cure for a bug that will not hold still is to find the **hidden input** and control it.
+      2. A: matches: pin versions (exact versions in `requirements.txt`) and log them.
+      3. B: does not match. For concurrency the lesson says to reduce to one thread to confirm, and to log with thread names. Sleeping until the bug hides is the "sleep and hope" anti-pattern; the bug is still there.
+      4. C: matches the table: seed it and log the seed, so the run can be repeated.
+      5. D: matches: folder listings and set order are not fixed, so sort them.
+      6. So the answer is **A, C and D**.
+
+  - id: q060
+    lesson: 4
+    level: advanced
+    type: single
+    q: "A pipeline has 8 stages and the final report is wrong. You add tripwire assertions about the data between stages. The one after stage 4 holds; the one after stage 6 fails. What do you now know, and what is the next step?"
+    options:
+      - "The defect is in stage 6; fix it"
+      - "The infection first appears in stage 5 or 6; add an assertion after stage 5 to tell which"
+      - "The defect is in stages 1 to 4, since the error must start early"
+      - "The assertions are unreliable, since they disagree; remove them"
+    answer: B
+    solution: |
+      1. A tripwire tells you whether the state is still correct at that point.
+      2. After stage 4 the state is still correct, so stages 1 to 4 did not infect it (at least not in the way the assertion checks). After stage 6 it is wrong.
+      3. So the infection appears in stage 5 or stage 6. One more assertion in the middle, after stage 5, halves the remaining range: **B**. This is bisection over the program's execution.
+      4. A jumps to a conclusion: stage 5 could have produced the bad value that stage 6 merely passed on.
+      5. C contradicts the passing assertion after stage 4.
+      6. D is wrong: the assertions do not disagree; they describe different points in time.
+      7. So the answer is **B**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "You find that `rates.get(currency, 0)` silently converted orders with a misspelt currency to 0. Which are good next steps? Select all that apply."
+    options:
+      - "Make an unknown currency fail loudly (raise an error, or at least log a warning) instead of becoming 0"
+      - "Clamp the monthly total to the previous month's value if it drops by more than 20%"
+      - "Search the code base for other silent defaults like it, and fix each with a test"
+      - "Change the currency parsing, the report format and the rounding in one commit to be safe"
+      - "Add a regression test using the minimal failing input"
+    answer: [A, C, E]
+    solution: |
+      1. A: fixes the **defect**, not the symptom. A loud, local failure is much easier to trace than a quiet infection that surfaces far away.
+      2. B: fixes the symptom. The report would look plausible while the wrong values stay inside.
+      3. C: the lesson's final question, "where else does this defect exist?". A silent default probably has siblings.
+      4. D: changing several things at once means you cannot tell which change mattered, and mixes unrelated changes in one commit.
+      5. E: the minimal input becomes a regression test, so the bug cannot return unnoticed.
+      6. So the answer is **A, C and E**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: single
+    q: "You run `git bisect` with a test that fails about one time in five even on good commits. What is the most likely result?"
+    options:
+      - "Bisect detects the flakiness and stops with an error"
+      - "Bisect needs about five times as many steps but still finds the right commit"
+      - "Bisect ignores tests that fail randomly"
+      - "One wrong 'bad' answer sends the search into the wrong half, and it confidently reports the wrong commit"
+    answer: D
+    solution: |
+      1. Bisection trusts every answer: each test throws away half of the remaining commits.
+      2. If a good commit is reported as bad (a flaky failure), the true first bad commit is in the half that was thrown away. The search never sees it again and ends at some other commit, reported as "the first bad commit": **D**.
+      3. A is wrong: Git has no way to tell a flaky answer from a real one.
+      4. B is wrong: the number of steps is the same; the answer is wrong.
+      5. C is wrong for the same reason as A.
+      6. This is why the lesson says to make the test reliable before bisecting. So the answer is **D**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: single
+    q: "Debug messages are switched off. What does this program print?"
+    code: |
+      import logging
+      calls = 0
+
+      def expensive():
+          global calls
+          calls += 1
+          return "x"
+
+      logging.basicConfig(level=logging.WARNING, force=True)
+      log = logging.getLogger("demo")
+      for _ in range(3):
+          log.debug(f"state {expensive()}")
+          log.debug("state %s", "y")
+          if log.isEnabledFor(logging.DEBUG):
+              log.debug("state %s", expensive())
+      print(calls)
+    options:
+      - "`0`"
+      - "`6`"
+      - "`3`"
+      - "`9`"
+    answer: C
+    solution: |
+      1. The level is `WARNING`, so no `debug` message is shown. The question is how often `expensive()` still runs.
+      2. Line 1 of the loop: an f-string is built *before* `log.debug` is called, so `expensive()` runs every time, even though the message is then thrown away. 3 calls over the loop.
+      3. Line 2: passes `"y"` as an argument; nothing expensive happens.
+      4. Line 3: `log.isEnabledFor(logging.DEBUG)` is `False`, so the guarded `expensive()` call never runs.
+      5. Total: `calls = 3`: **C**. Running it prints `3`.
+      6. A forgets that f-strings are built eagerly; that is the lesson's common mistake 6. B and D assume the guarded call also runs.
+      7. So the answer is **C**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "Which of these keep the evidence of the original error, so that someone debugging later can see where it started? Select all that apply."
+    options:
+      - "`except Exception: return None`"
+      - "`except ValueError as e: raise ConfigError(\"line 3: bad port\") from e`"
+      - "`except ValueError: log.exception(\"bad config\")` followed by `raise`"
+      - "`except: pass`"
+      - "A bare `raise` inside an `except` block, after doing some clean-up"
+    answer: [B, C, E]
+    solution: |
+      1. A: swallows the exception and turns it into a quiet `None`, an infection that will surface far away. Evidence lost.
+      2. B: `from e` stores the original as `__cause__`, and the traceback shows both, joined by "The above exception was the direct cause of the following exception". Keeps the evidence.
+      3. C: `log.exception` writes the message *and* the traceback to the log, and the `raise` passes the error on. Keeps it.
+      4. D: silently ignores every exception, even `KeyboardInterrupt`. Evidence lost.
+      5. E: a bare `raise` re-raises the same exception with its traceback. Keeps it.
+      6. So the answer is **B, C and E**.
+
+  # ---------------- Lesson 5: Refactoring ----------------
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: "Which definition of **refactoring** matches the lesson (after Martin Fowler)?"
+    options:
+      - "A change to the internal structure of code that makes it easier to understand and cheaper to modify, without changing its observable behaviour"
+      - "Rewriting a program from scratch in a better style"
+      - "Any change that makes code faster"
+      - "Fixing small bugs while tidying the code"
+    answer: A
+    solution: |
+      1. Fowler's definition is **A**: a structural change, for understanding and cheaper modification, **without changing observable behaviour**, made in small, verified steps.
+      2. B is a rewrite, which the lesson says is usually a mistake; refactoring is incremental.
+      3. C: a speed-up may or may not preserve behaviour, and making code faster is not the purpose of refactoring.
+      4. D: fixing a bug *changes* behaviour, so it is not refactoring and belongs in its own step.
+      5. So the answer is **A**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which of these changes are refactorings? Select all that apply."
+    options:
+      - "Adding an optional `currency` parameter that changes the output format"
+      - "Changing `range(1, n)` to `range(1, n + 1)` because the last item was being skipped"
+      - "Replacing `0.15` with a named constant `STANDARD_VAT = 0.15`"
+      - "Renaming the local variable `s` to `subtotal` everywhere in one function"
+      - "Moving a block that computes the mean into a function `mean_of_present`, called from the same place"
+    answer: [C, D, E]
+    solution: |
+      1. A refactoring keeps every output, error and effect the same.
+      2. A: a new feature (the *adding features* hat).
+      3. B: a bug fix. Correct, but it changes the output, so it is a behaviour change to make separately.
+      4. C: **replace magic number with named constant**; the value is unchanged. Refactoring.
+      5. D: a consistent rename of a local variable is invisible to callers. Refactoring.
+      6. E: **extract function**; the same code now runs through a call. Refactoring.
+      7. So the answer is **C, D and E**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: single
+    q: "What does Kent Beck mean by the **two hats**?"
+    options:
+      - "Writing tests first and code second"
+      - "While adding features you do not change structure, and while refactoring you do not change behaviour; you always know which you are doing"
+      - "Having one person write code and another review it"
+      - "Keeping a development branch and a release branch"
+    answer: B
+    solution: |
+      1. The two hats are *adding features* and *refactoring*. With the first on, you change behaviour but not structure; with the second, structure but not behaviour. You may swap often, but never wear both: **B**.
+      2. Separate commits follow naturally ("Extract VAT calculation" is not the same commit as "Add VAT rate for medicine").
+      3. A describes test-first development. C describes code review. D describes a branching strategy. None is the two-hats idea.
+      4. So the answer is **B**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Michael Feathers defines **legacy code** as code without tests. Which are names for the technique of recording what such code currently outputs for many inputs and checking later versions against the recording? Select all that apply."
+    options:
+      - "Golden master testing"
+      - "Approval testing"
+      - "Snapshot testing"
+      - "Mutation testing"
+    answer: [A, B, C]
+    solution: |
+      1. The lesson says a **golden master** is "also called **approval** or **snapshot** testing": run the old code on a large, varied, reproducible set of inputs, save the outputs, and check that each refactored version gives exactly the same.
+      2. A, B and C are therefore all names for it. Each is a quick way to write many **characterisation tests**, which record what the code *does now*, not what it *should* do.
+      3. D, mutation testing, deliberately changes the *code* to see whether the *tests* notice. It measures a suite; it does not record outputs.
+      4. So the answer is **A, B and C**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: single
+    q: "What is a **guard clause**?"
+    options:
+      - "A comment warning readers not to change a line"
+      - "An `assert` at the end of a function that checks its postcondition"
+      - "A `try`/`except` around the whole body of a function"
+      - "A check at the top of a function that handles a special case and returns at once, so the rest of the function is the normal case without nesting"
+    answer: D
+    solution: |
+      1. The lesson replaces deep nesting with **guard clauses**: special cases are handled at the top with an early `return`, leaving the main path at one level of indentation: **D**. In `pay_amount`, `if employee["is_separated"] or employee["is_retired"]: return 0` is a guard clause.
+      2. A describes a warning comment (lesson 7).
+      3. B describes a postcondition check (lesson 1).
+      4. C describes exception handling, which does not flatten the logic.
+      5. So the answer is **D**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which are good moments to refactor, according to the lesson? Select all that apply."
+    options:
+      - "In code that works and will not need to change"
+      - "Just before adding a feature, to make the change easy"
+      - "In code that is about to be deleted"
+      - "The third time you write similar code"
+      - "While reading code to understand it, renaming what you have just worked out"
+    answer: [B, D, E]
+    solution: |
+      1. A: also on the "leave it" list. Code that works and will not change is not worth the risk.
+      2. B: **preparatory** refactoring: "make the change easy, then make the easy change". Good moment.
+      3. C: the lesson lists code about to be deleted as a time to leave it; the effort is wasted.
+      4. D: the **rule of three**: twice may be coincidence, three times is a pattern. Good moment.
+      5. E: **comprehension** refactoring: the next reader need not work it out again. Good moment.
+      6. So the answer is **B, D and E**.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "A chain of `if`/`elif` is replaced by a table. What does the last line print?"
+    code: |
+      def golden_master(func, cases):
+          results = []
+          for args in cases:
+              try:
+                  results.append(("ok", func(*args)))
+              except Exception as e:
+                  results.append(("error", type(e).__name__))
+          return results
+
+      def old_cost(method):
+          if method == "standard":
+              return 5.0
+          elif method == "pickup":
+              return 0.0
+          raise ValueError(method)
+
+      COSTS = {"standard": 5.0, "pickup": 0.0}
+      def new_cost(method):
+          return COSTS[method]
+
+      cases = [("standard",), ("pickup",), ("drone",), ("standard",)]
+      golden = golden_master(old_cost, cases)
+      now = golden_master(new_cost, cases)
+      print([(c, w, g) for c, w, g in zip(cases, golden, now) if w != g])
+    options:
+      - "`[]`"
+      - "`[(('drone',), ('error', 'ValueError'), ('ok', 0.0))]`"
+      - "`[(('drone',), ('error', 'ValueError'), ('error', 'KeyError'))]`"
+      - "An uncaught `KeyError` traceback"
+    answer: C
+    solution: |
+      1. `golden_master` calls the function on each case and records either `("ok", value)` or `("error", exception type name)`. It catches every exception, so nothing escapes (D is wrong).
+      2. Old: `"standard"` gives `("ok", 5.0)`, `"pickup"` gives `("ok", 0.0)`, `"drone"` gives `("error", "ValueError")`, `"standard"` gives `("ok", 5.0)`.
+      3. New: the same for the known methods, but `COSTS["drone"]` raises `KeyError`, recorded as `("error", "KeyError")`.
+      4. The only differing case is `drone`: `[(('drone',), ('error', 'ValueError'), ('error', 'KeyError'))]`: **C**.
+      5. A would be true only if the golden master ignored exception types. B assumes a missing key returns a default, which plain indexing does not.
+      6. This is the hidden behaviour change the lesson points out; keep the old exception or change it deliberately in a separate step. So the answer is **C**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "A refactoring regroups an addition. What does `print((0.1 + 0.2) + 0.3 == 0.1 + (0.2 + 0.3))` show?"
+    options:
+      - "`False`"
+      - "`True`"
+      - "`0.6`"
+      - "A `TypeError`"
+    answer: A
+    solution: |
+      1. Floating-point addition is not associative: each addition rounds to the nearest representable binary number.
+      2. `0.1 + 0.2` is `0.30000000000000004`; adding `0.3` gives `0.6000000000000001`.
+      3. `0.2 + 0.3` is exactly `0.5` in binary floating point; adding `0.1` gives `0.6`.
+      4. The two results differ in the last bit, so `==` gives `False`: **A**. Running it confirms `0.6000000000000001` and `0.6`.
+      5. B assumes school arithmetic. C confuses the comparison with one of the sums. D is wrong: comparing floats is fine.
+      6. This is why the lesson says that rearranging float arithmetic is not automatically "the same behaviour", and why the invoice refactoring keeps the additions in the same order. So the answer is **A**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: "Which of the four rewrites behave exactly like `fine` for all 8 combinations of the three booleans? Select all that apply."
+    code: |
+      def fine(member, late, damaged):
+          if damaged:
+              result = 20
+          else:
+              if member:
+                  result = 0
+              else:
+                  if late:
+                      result = 5
+                  else:
+                      result = 0
+          return result
+
+      def fine_a(member, late, damaged):
+          if damaged:
+              return 20
+          if member:
+              return 0
+          if late:
+              return 5
+          return 0
+
+      def fine_b(member, late, damaged):
+          if damaged:
+              return 20
+          if late and not member:
+              return 5
+          return 0
+
+      def fine_c(member, late, damaged):
+          if member:
+              return 0
+          if damaged:
+              return 20
+          if late:
+              return 5
+          return 0
+
+      def fine_d(member, late, damaged):
+          if late and not member:
+              return 5
+          if damaged:
+              return 20
+          return 0
+    options:
+      - "`fine_c`"
+      - "`fine_a`"
+      - "`fine_b`"
+      - "`fine_d`"
+    answer: [B, C]
+    solution: |
+      1. Read the original as rules: damaged gives 20 whatever else is true; otherwise a non-member who is late pays 5; everyone else pays 0.
+      2. A: checks `member` first, so a damaging member pays 0 instead of 20. It differs for `(True, False, True)` and `(True, True, True)`.
+      3. B: the same checks in the same order, flattened into guard clauses. Equal.
+      4. C: damaged first gives 20; then "late and not member" gives 5; else 0. That is the rule exactly. Equal.
+      5. D: checks lateness first, so a late non-member who damaged the item pays 5 instead of 20. It differs for `(False, True, True)`.
+      6. Comparing each rewrite with `fine` over `itertools.product([False, True], repeat=3)` confirms this. With a finite input space, check them all. So the answer is **B and C**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "Which refactoring fits this function best?"
+    code: |
+      def order_total(text, prices):
+          total = 0
+          for line in text.splitlines():
+              product, qty = line.split(":")
+              total += prices[product.strip()] * int(qty)
+          return total
+    options:
+      - "Inline function"
+      - "Split phase: first parse the text into a list of `(product, quantity)` pairs, then compute the total from that list"
+      - "Introduce parameter object"
+      - "Replace conditional with polymorphism"
+    answer: B
+    solution: |
+      1. The loop does two different jobs at once: it **parses** text (splitting lines, stripping, converting to `int`) and it **calculates** (looking up prices and summing).
+      2. **Split phase** separates them with a simple data structure in between, `parse_order` then `price_order`, so each phase can be read, tested and changed alone: **B**. This is the lesson's own example.
+      3. A removes a function; there is nothing to inline.
+      4. C groups values that travel together through many functions; here there are only two parameters.
+      5. D removes a type switch; there is no conditional at all.
+      6. So the answer is **B**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: "Your library renames `calc` to `discounted_price` and keeps `calc` as a wrapper that calls `warnings.warn(..., DeprecationWarning, stacklevel=2)`. Which statements are true? Select all that apply."
+    options:
+      - "Every end user of an application that imports the library sees the warning on screen by default"
+      - "The wrapper should call `discounted_price` rather than keep its own copy of the body"
+      - "pytest shows `DeprecationWarning`s in its summary, so developers see them while testing"
+      - "`stacklevel=2` makes the warning point at the caller's line, the one that needs changing"
+    answer: [B, C, D]
+    solution: |
+      1. A: false. Python hides `DeprecationWarning` by default except in code run directly as `__main__` and in test runs, so end users of an application are not bothered by it.
+      2. B: true. One copy of the logic (DRY); a copied body could drift away from the new function.
+      3. C: true; that is exactly where the warning helps.
+      4. D: true. Level 1 would point inside `calc` itself; level 2 points one frame up, at the caller.
+      5. So the answer is **B, C and D**.
+
+  - id: q076
+    lesson: 5
+    level: advanced
+    type: single
+    q: "A ten-year-old billing module is badly structured. Which approach does the lesson recommend instead of a rewrite from scratch?"
+    options:
+      - "Freeze it and never touch it again"
+      - "Rewrite it in a weekend and switch everything over on Monday"
+      - "Delete the old tests, since they test bad code"
+      - "The strangler fig pattern: build the new structure alongside the old, move callers over one at a time, and remove the old code when nothing uses it"
+    answer: D
+    solution: |
+      1. The lesson warns that rewrites are usually a mistake: old code holds years of bug fixes and special cases nobody wrote down, and a rewrite must rediscover them all.
+      2. The safer path is the **strangler fig** pattern, named by Fowler after a vine that grows round a tree: new structure grows alongside the old, callers move one at a time, with tests and golden masters checking each step: **D**.
+      3. A avoids the problem but leaves every future change expensive.
+      4. B is a big-bang rewrite, the riskiest option.
+      5. C throws away the safety net that makes change possible.
+      6. So the answer is **D**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "Halfway through a golden-master refactoring you notice that the old code rounds VAT wrongly. Which are the right things to do? Select all that apply."
+    options:
+      - "When the refactoring is finished, fix the bug as a separate change with its own test"
+      - "Fix the rounding now and regenerate the golden master from the half-refactored code"
+      - "Write the bug down and carry on refactoring with the golden master still passing"
+      - "Update the golden master deliberately, as part of that bug-fix change"
+    answer: [A, C, D]
+    solution: |
+      1. Characterisation tests freeze bugs as well as features. Mixing a fix into the refactoring would make the master fail and hide whether the refactoring broke anything.
+      2. A: the fix is a behaviour change, so it gets its own step and its own test. Right.
+      3. B: mixes two hats, and regenerating the master from half-refactored code throws away the evidence that the refactoring preserved behaviour.
+      4. C: keep wearing the refactoring hat; note the bug for later. Right.
+      5. D: the master now records the wrong rounding, so it must be updated on purpose when the fix lands. Right.
+      6. So the answer is **A, C and D**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: single
+    q: "`total(prices)` adds up the positive numbers in a list of ints. Which proposed rewrite is **not** behaviour-preserving?"
+    code: |
+      def total(prices):
+          t = 0
+          for p in prices:
+              if p > 0:
+                  t += p
+          return t
+
+      v1 = lambda prices: sum(p for p in prices if p >= 0)
+      v2 = lambda prices: sum(max(p, 0) for p in prices)
+      v3 = lambda prices: sum(filter(None, prices))
+      v4 = lambda prices: sum(p for p in prices if p > 0)
+    options:
+      - "`v1`"
+      - "`v2`"
+      - "`v3`"
+      - "`v4`"
+    answer: C
+    solution: |
+      1. Check each against the rule "sum of the positive values" for any list of ints.
+      2. `v1` also adds zeros, but adding 0 changes nothing. Same result.
+      3. `v2` turns negatives into 0 and adds everything; again only the positives contribute. Same result.
+      4. `v3`: `filter(None, ...)` drops only *falsy* values, which for ints means only 0. Negative numbers are kept. For `[-4, -1, -4, 2, 2, 2]` it gives `-3` instead of `6`. **Not** preserved: **C**.
+      5. `v4` is the loop written as a generator expression. Same result.
+      6. A golden master over 2,000 random lists of ints from -5 to 5 found no difference for `v1`, `v2` and `v4` and 1,391 differences for `v3`. So the answer is **C**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: single
+    q: "After **introduce parameter object**, stays are `Stay(start, end)` objects. What does the `print` show?"
+    code: |
+      from dataclasses import dataclass
+      from datetime import date
+
+      @dataclass(frozen=True)
+      class Stay:
+          start: date
+          end: date
+          def nights(self):
+              return (self.end - self.start).days
+          def overlaps(self, other):
+              return self.start < other.end and other.start < self.end
+
+      a = Stay(date(2026, 12, 1), date(2026, 12, 5))
+      b = Stay(date(2026, 12, 5), date(2026, 12, 8))
+      c = Stay(date(2026, 12, 4), date(2026, 12, 6))
+      print(a.nights(), a.overlaps(b), a.overlaps(c), b.overlaps(c))
+    options:
+      - "`4 False True True`"
+      - "`5 True True True`"
+      - "`4 True True False`"
+      - "`5 False True False`"
+    answer: A
+    solution: |
+      1. `a.nights()`: 5 December minus 1 December is 4 days: `4` (nights, not days, so not 5).
+      2. `a.overlaps(b)`: `a.start < b.end` is `1 Dec < 8 Dec`, true; `b.start < a.end` is `5 Dec < 5 Dec`, **false**. So `False`: one guest leaves on the morning another arrives.
+      3. `a.overlaps(c)`: `1 Dec < 6 Dec` true and `4 Dec < 5 Dec` true. `True`.
+      4. `b.overlaps(c)`: `5 Dec < 6 Dec` true and `4 Dec < 8 Dec` true. `True`.
+      5. Output `4 False True True`: **A**. Running it confirms this.
+      6. B and D count days inclusively; B and C treat touching stays as overlapping; C and D miss the overlap of `b` and `c`.
+      7. Note how the parameter object gave these rules one natural home, instead of a nine-argument `overlaps` function. So the answer is **A**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "You rename the variable `total` to `grand_total` in this function with a plain text search-and-replace of `total`. Which changes does it make **beyond** renaming the variable? Select all that apply."
+    code: |
+      def report(items):
+          subtotal = sum(i.price for i in items)
+          total = subtotal * 1.15          # total with VAT
+          print("total:", total)
+          return total
+    options:
+      - "`subtotal` becomes `subgrand_total`"
+      - "The printed label `\"total:\"` becomes `\"grand_total:\"`, changing the program's output"
+      - "`return total` becomes `return grand_total`"
+      - "The comment becomes `# grand_total with VAT`"
+    answer: [A, B, D]
+    solution: |
+      1. Plain text replacement changes every occurrence of the letters `total`, whatever they belong to.
+      2. A: `subtotal` contains `total`, so the other variable is renamed too (on both lines it appears). Beyond the intended rename.
+      3. B: the string literal changes, so the printed output changes: this is no longer even a refactoring. Beyond.
+      4. C: this *is* the variable, so changing it is part of the intended rename.
+      5. D: the comment is changed too, which happens to read badly. Beyond the variable rename.
+      6. An editor's rename refactoring understands scopes and leaves strings, comments and other names alone. So the answer is **A, B and D**.
+
+  # ---------------- Lesson 6: Modularity and information hiding ----------------
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: "In Parnas's 1972 paper, which way of splitting a program into modules made later changes cheaper?"
+    options:
+      - "One module per design decision that is likely to change, such as how lines are stored"
+      - "One module per step of the processing, as a flowchart would draw it"
+      - "One module per programmer on the team"
+      - "One module per hundred lines of code"
+    answer: A
+    solution: |
+      1. Parnas compared two designs for the same index program. The first had one module per processing **step** (read, shift, sort, print); the second had one module per **design decision likely to change** (how lines are stored, how shifted versions are represented, how sorting is done).
+      2. A change such as storing lines differently touched every module of the first design but only one module of the second. So the answer is **A**.
+      3. B is the first design, the one that spread knowledge of the format over every step (what the lesson calls temporal decomposition).
+      4. C and D split by things that have nothing to do with what changes together.
+      5. So the answer is **A**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: single
+    q: "Why does Ousterhout call Python's `open(path)` a **deep** module?"
+    options:
+      - "Because it is implemented in C, deep inside the interpreter"
+      - "Because it has many parameters, each controlling one detail"
+      - "Because a very simple interface hides a lot of functionality: buffering, encodings, newline translation, file handles and error codes"
+      - "Because it is called from deep inside many programs"
+    answer: C
+    solution: |
+      1. Ousterhout pictures a module as a rectangle: the top edge is the interface (the cost to learn it) and the area is the functionality (the benefit).
+      2. A **deep** module has a small interface and a lot inside. `open(path)` is one call that hides buffering, encodings, newline translation, operating-system handles and error codes: **C**.
+      3. A confuses depth with implementation language.
+      4. B describes a *large* interface, the opposite of deep.
+      5. D confuses depth with how often or where it is called.
+      6. So the answer is **C**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which of these make good **secrets** for a module to hide? Select all that apply."
+    options:
+      - "Whether data lives in files or in a database"
+      - "The algorithm used to sort search results"
+      - "The names and meanings of the module's public functions"
+      - "The file format used to store bookings"
+    answer: [A, B, D]
+    solution: |
+      1. A good secret is a design decision that is **likely to change** or **complicated**, which other modules do not need to know.
+      2. A: a storage location. Good; the lesson's bookings example keeps storage behind an interface.
+      3. B: an algorithm. Good; callers need the result, not how it was found.
+      4. C: the public functions *are* the interface, which other modules must rely on. Hiding them would make the module unusable.
+      5. D: a data format. A classic secret (the forty-file date-format story). Good.
+      6. So the answer is **A, B and D**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which of these describe a well-modularised program? Select all that apply."
+    options:
+      - "Dependencies point towards stable modules, such as core data types"
+      - "A `utils.py` that every module imports, holding every helper anyone wrote"
+      - "High cohesion: each module is about one thing"
+      - "Low coupling: modules are connected by few, simple, explicit interfaces"
+    answer: [A, C, D]
+    solution: |
+      1. The goal stated in the lesson is **high cohesion and low coupling**, with dependencies pointing **towards stability**.
+      2. A: volatile code (user interface, reports) should depend on stable code, never the other way round. Good.
+      3. B: a `utils.py` dumping ground has only logical or coincidental cohesion, grows for ever, and ties the whole program together. A common mistake.
+      4. C: high cohesion. Good.
+      5. D: low coupling. Good.
+      6. So the answer is **A, C and D**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which statements about Python modules and packages are correct? Select all that apply."
+    options:
+      - "A package's `__init__.py` can import its public pieces, so users never need to know which inner file holds them"
+      - "A package is a folder of modules containing an `__init__.py` file"
+      - "`__all__` lists a module's public names, and `from module import *` imports only those"
+      - "The interpreter refuses to import a name that starts with an underscore from another module"
+    answer: [A, B, C]
+    solution: |
+      1. A: true. In the lesson's `money` package, users write `from money import Money` while parsing lives in a private `_parsing.py`; the file layout is the package's secret.
+      2. B: true; that is the lesson's definition.
+      3. C: true; that is what `__all__` does, and editors and documentation tools treat it as the interface.
+      4. D: false. The leading underscore is a **convention**; nothing enforces it. Every Python programmer reads it as "internal", but the import works.
+      5. So the answer is **A, B and C**.
+
+  - id: q086
+    lesson: 6
+    level: basic
+    type: single
+    q: "Which statement is the **dependency inversion principle**?"
+    options:
+      - "Low-level modules should import the high-level modules that use them"
+      - "High-level policy should not depend on low-level detail; both should depend on an abstraction, which belongs to the high-level side"
+      - "Every function call should go through an interface"
+      - "Modules should be imported in reverse alphabetical order"
+    answer: B
+    solution: |
+      1. Robert Martin's principle, as the lesson states it, is **B**: high-level policy (the booking rules) should not depend on low-level detail (files, SQL); both depend on an abstraction (the `BookingStore` protocol), owned by the high-level side.
+      2. A misreads "inversion" as simply reversing imports; the point is the abstraction in between.
+      3. C goes too far; the lesson's tip says not to invert everything (a module calling `math.sqrt` needs no protocol).
+      4. D is nonsense about import order.
+      5. So the answer is **B**.
+
+  - id: q087
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "`app` imports `ui` and `core`; `ui` imports `core` and `util`; `core` imports `util`; `util` imports nothing. What is the instability $I = C_e / (C_a + C_e)$ of `ui`?"
+    options:
+      - "`0`"
+      - "`1/3`"
+      - "`1`"
+      - "`2/3`"
+    answer: D
+    solution: |
+      1. $C_e$ (efferent, fan-out) counts the modules `ui` depends on: `core` and `util`, so $C_e = 2$.
+      2. $C_a$ (afferent, fan-in) counts the modules that depend on `ui`: only `app`, so $C_a = 1$.
+      3. $I = 2 / (1 + 2) = 2/3 \approx 0.67$: **D**. The lesson's `networkx` code gives `0.667`.
+      4. A is `util`'s value (nothing out, two in). B is `core`'s ($C_a = 2$, $C_e = 1$). C is `app`'s (nothing depends on it).
+      5. So the answer is **D**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: "Which of these are examples of **common** (global) or **content** coupling, the two tightest kinds? Select all that apply."
+    options:
+      - "One module sets the global `settings.DEBUG = True` and another changes its behaviour when it reads it"
+      - "`report(data, as_html=True)` uses the flag to choose its output"
+      - "Code outside `Account` writes `account._balance -= 10`"
+      - "`vat(amount, rate)` receives exactly the two values it needs"
+      - "Two modules both read and write `config.CURRENT_USER`"
+    answer: [A, C, E]
+    solution: |
+      1. **Common** coupling shares global mutable state; **content** coupling reaches into another module's internals.
+      2. A: again global mutable state that one module writes and another reads. Common coupling.
+      3. B: a flag that steers the other's logic. Control coupling: tighter than data, but looser than common or content.
+      4. C: reaches into a private attribute from outside the class. Content coupling, the tightest.
+      5. D: passes only the values needed. Data coupling, the loosest.
+      6. E: shared global mutable state. Common coupling.
+      7. So the answer is **A, C and E**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "A module `nightly.py` rotates the log files, emails a sales summary and cleans the database, only because all three run at 2 a.m. Which kind of cohesion does it have?"
+    options:
+      - "Functional"
+      - "Sequential"
+      - "Temporal"
+      - "Coincidental"
+    answer: C
+    solution: |
+      1. The three jobs are unrelated except that they **happen at the same time**. That is **temporal** cohesion, like the lesson's `startup.py`: **C**.
+      2. A, functional, would need everything to serve one task.
+      3. B, sequential, would need each part's output to feed the next; here they are independent.
+      4. D, coincidental, means *no* relation at all. These do share one, their timing, which makes them slightly better than coincidental but still weak.
+      5. So the answer is **C**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "What does this print, and what does it show?"
+    code: |
+      class Roster:
+          def __init__(self):
+              self._names = []
+          def add(self, name):
+              self._names.append(name)
+          def names(self):
+              return self._names
+
+      r = Roster()
+      r.add("Ali")
+      r.names().append("Bo")
+      print(len(r.names()))
+    options:
+      - "`2`: `names()` leaks the internal list, so a caller changed the object without going through `add`"
+      - "`1`: `names()` returns a copy, so the outside `append` has no effect"
+      - "`1`: the leading underscore stops outside code changing `_names`"
+      - "An `AttributeError`, because `_names` is private"
+    answer: A
+    solution: |
+      1. `r.add("Ali")` puts `"Ali"` into `r._names`.
+      2. `r.names()` returns `self._names` itself, not a copy. `.append("Bo")` therefore changes the Roster's own list.
+      3. `len(r.names())` is `2`: **A**. Running it shows `['Ali', 'Bo']`.
+      4. This is **information leakage** through exposed internals: callers now depend on (and can corrupt) the representation, bypassing any checks `add` might have. Returning a copy, a tuple or an iterator fixes it.
+      5. B describes the fixed version, not this one. C and D are wrong because the underscore is only a convention; Python does not enforce it.
+      6. So the answer is **A**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: "`bookings` imports `storage` and `storage` imports `bookings`, giving a \"partially initialized module\" error. Which changes **cure** the cycle rather than hide it? Select all that apply."
+    options:
+      - "Move the shared knowledge (for example, converting a row to a `Booking`) into the module that owns it, so one import is no longer needed"
+      - "Invert the dependency: `bookings` accepts any object with a `save` method, and `storage` implements it"
+      - "Move the `import storage` line inside the function that uses it"
+      - "Make the volatile module (`storage`) depend on the stable one (`bookings`), and never the other way round"
+    answer: [A, B, D]
+    solution: |
+      1. A cure removes one direction of the dependency, so the graph has no cycle.
+      2. A: moving the shared piece removes the reason for one import. Cure.
+      3. B: `bookings` no longer imports the concrete `storage` module; the interface belongs to `bookings`. Cure.
+      4. C: a local import delays the import until call time, which avoids the error but leaves the two modules depending on each other. The lesson says this hides the symptom.
+      5. D: the guiding rule behind A and B: dependencies should point towards stability (business rules), so the cycle is broken in the right direction. Cure.
+      6. So the answer is **A, B and D**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: single
+    q: "`api` imports `service`; `service` (the business rules) imports `repo` and `models`; `repo` (the database code) imports `models` and `service`. Which single import should you remove, replacing it with an interface owned by `service`, to break the cycle in the direction the lesson recommends?"
+    options:
+      - "`api` imports `service`"
+      - "`service` imports `models`"
+      - "`service` imports `repo`"
+      - "`repo` imports `models`"
+    answer: C
+    solution: |
+      1. The cycle is `service -> repo -> service` (`networkx.find_cycle` reports exactly these two edges). Only removing one of those two edges can break it, which rules out A, B and D: removing any of them leaves the cycle in place.
+      2. Of the two cycle edges, which should go? The business rules are the stable core; the database code is a detail that may change. So `service` should not depend on `repo`.
+      3. Remove `service -> repo` and let `service` accept any object with the methods it needs (a `Protocol` it owns); `repo` implements it, keeping its import of `service`. This is the lesson's bookings/storage fix: **C**.
+      4. The graph is then acyclic, with build order `models`, `service`, `repo`, `api`.
+      5. Removing `repo -> service` instead would also break the cycle, but it would leave the core depending on the database detail, the wrong direction; it is not offered here.
+      6. So the answer is **C**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: multi
+    q: "In the lesson's `make_booking(guest, nights, store)` with a `BookingStore` `Protocol`, which statements are true? Select all that apply."
+    options:
+      - "Any class with matching `save` and `count_for` methods satisfies the protocol, without inheriting from it"
+      - "To be consistent, every call such as `math.sqrt` should also go through a protocol"
+      - "The two-bookings rule can be tested in microseconds with an in-memory fake store"
+      - "The protocol is owned by the bookings module, and storage implementations adapt to it"
+    answer: [A, C, D]
+    solution: |
+      1. A: true. A `Protocol` describes the methods needed; `MemoryStore` satisfies it without inheriting (structural typing).
+      2. B: false. The lesson's tip says not to invert everything: add an interface when the detail is likely to change, when you need a test double, or when it creates a cycle.
+      3. C: true. `make_booking` knows nothing about files or SQL, so a list-backed fake is enough.
+      4. D: true. The abstraction belongs to the high-level side; this is the dependency inversion principle (and the "ports and adapters" arrangement).
+      5. So the answer is **A, C and D**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: single
+    q: "You are designing the text class of a simple editor. Which interface follows Ousterhout's advice to be **somewhat general-purpose**?"
+    options:
+      - "`handle_backspace_key()`, `handle_delete_key()` and `handle_paste_shortcut()`"
+      - "`insert(position, string)` and `delete(start, end)`"
+      - "`get_chars()` returning the internal list, plus `set_chars(list)`"
+      - "One method per menu item in today's user interface"
+    answer: B
+    solution: |
+      1. A somewhat general-purpose interface is designed for today's needs but in general terms, so it serves related needs too. Such interfaces tend to be simpler and deeper.
+      2. `insert` and `delete` on positions can implement backspace, delete, paste, undo and search-and-replace, and they hide how the text is stored: **B**. The lesson uses `text.insert(position, string)` as its example.
+      3. A mirrors special cases of the user interface; each new key needs a new method in the text class.
+      4. C leaks the representation (exposed internals) and is shallow: one-line getters and setters.
+      5. D ties the text class to the menus, the same mistake as A.
+      6. So the answer is **B**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: multi
+    q: "`TextDay` and `OrdinalDay` pass the same interface tests. A team switches from `TextDay` to `OrdinalDay`. Which pieces of their code break? Select all that apply."
+    options:
+      - "`year = int(d._text[6:10])`"
+      - "`if d1 < d2:`"
+      - "`if isinstance(d, TextDay):`"
+      - "`print(str(d + 3))`"
+      - "`year = d.year`"
+    answer: [A, C]
+    solution: |
+      1. Code that uses only the interface (`from_text`, `year`, `month`, `day`, `+`, `<`, `==`, `str`) works with either class. Code that relies on anything else depends on the secret.
+      2. A: reads the private `_text` attribute, which `OrdinalDay` does not have (it stores `_n`). Breaks with `AttributeError`.
+      3. B: comparison is part of the interface. Works.
+      4. C: checks for the concrete class, so it is now false for every day and the branch silently stops running. Breaks.
+      5. D: `+` and `str` are part of the interface, and both classes print `DD/MM/YYYY`. Works.
+      6. E: `year` is part of the interface. Works.
+      7. So the answer is **A and C**.
+
+  # ---------------- Lesson 7: Documentation and code review ----------------
+  - id: q096
+    lesson: 7
+    level: basic
+    type: single
+    q: "In the Diátaxis framework, what kind of document is \"How to add a new currency\"?"
+    options:
+      - "Tutorial"
+      - "Reference"
+      - "Explanation"
+      - "How-to guide"
+    answer: D
+    solution: |
+      1. Diátaxis divides documentation by the reader's need: tutorial ("teach me"), how-to guide ("help me do X"), reference ("tell me exactly") and explanation ("help me understand").
+      2. Adding a new currency is a specific task for someone who already knows the basics: a **how-to guide**: **D**. It is the lesson's own example.
+      3. A is for a beginner learning by doing. B lists every function and parameter precisely. C gives background and reasons, such as "why we store money in whole cents".
+      4. So the answer is **D**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: multi
+    q: "Which of these docstring first lines follow PEP 257? Select all that apply."
+    options:
+      - "`\"\"\"Compute the shipping cost for an order.\"\"\"`"
+      - "`\"\"\"Return the median of a non-empty sequence of numbers.\"\"\"`"
+      - "`\"\"\"This function loops over the list and keeps a running total.\"\"\"`"
+      - "`\"\"\"Returns the median.\"\"\"`"
+    answer: [A, B]
+    solution: |
+      1. PEP 257 asks for a one-line summary in the **imperative** mood: "Return the median", not "Returns" or "This function returns".
+      2. A: imperative and about what the function does. Follows it.
+      3. B: imperative, says what the function does. Follows it.
+      4. C: not imperative, and it describes the *implementation* (looping, a running total) instead of the contract, a common mistake.
+      5. D: "Returns" is descriptive, not imperative. Does not follow it.
+      6. So the answer is **A and B**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: multi
+    q: "Which comments earn their place? Select all that apply."
+    options:
+      - "`# The bank's API rejects amounts with more than 2 decimal places, so round here.`"
+      - "`MAX_RETRIES = 5  # try three times`"
+      - "`# TODO(sam): handle leap seconds, see issue 214`"
+      - "`# Must run before load_plugins(): plugins read the locale at import time.`"
+      - "`i += 1  # add one to i`"
+    answer: [A, C, D]
+    solution: |
+      1. A comment should tell the reader something they cannot get quickly from the code: intent, reasons, warnings.
+      2. A: a reason rooted outside the code. Earns its place.
+      3. B: stale; the value was changed but the comment was not. A wrong comment is worse than none, because readers believe it.
+      4. C: unfinished work marked with an owner and a reference, so someone can act on it. Earns its place.
+      5. D: a warning about a non-obvious ordering dependency. Earns its place.
+      6. E: repeats the code. Delete it.
+      7. So the answer is **A, C and D**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: single
+    q: "Your team accepted ADR 7, \"Store money as integer cents\". A year later you decide to use `decimal.Decimal` instead. What should happen to the records?"
+    options:
+      - "Write a new ADR recording the new decision, marked as superseding ADR 7, and leave ADR 7 unchanged"
+      - "Edit ADR 7 so that it describes the new decision"
+      - "Delete ADR 7, since it is out of date"
+      - "Record the change only in the changelog"
+    answer: A
+    solution: |
+      1. Architecture decision records (Michael Nygard's format) are numbered and **never edited once accepted**; a later decision that changes course gets a new record that **supersedes** the old one: **A**.
+      2. That keeps the history: why cents were chosen, and why the team later moved away.
+      3. B and C destroy exactly that history.
+      4. D is wrong: the changelog is for *users* and says what changed between versions, not why the design is the way it is.
+      5. So the answer is **A**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: multi
+    q: "Which are purposes of code review that the lesson names? Select all that apply."
+    options:
+      - "Consistency of style and approach across the code base"
+      - "Catching defects before the change is merged"
+      - "Making sure the change is exactly the one the reviewer would have written"
+      - "Knowledge sharing: at least two people understand every part of the code"
+    answer: [A, B, D]
+    solution: |
+      1. A: consistency is listed explicitly, alongside design and readability.
+      2. B: review does catch defects, though the lesson stresses this is not its only, or often its main, purpose.
+      3. C: false. Google's reviewer guide says to approve a change once it *definitely improves the overall health of the code*, even if it is not perfect; review is not a search for the change the reviewer would have written.
+      4. D: knowledge sharing; newer team members also learn the conventions by reading and being read.
+      5. So the answer is **A, B and D**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: single
+    q: "A library at version 1.7.3 releases a bug fix that changes nothing else. Under semantic versioning, what is the new version?"
+    options:
+      - "2.0.0"
+      - "1.7.4"
+      - "1.8.0"
+      - "1.7.3.1"
+    answer: B
+    solution: |
+      1. Semantic versioning uses `MAJOR.MINOR.PATCH`: MAJOR for changes that break existing users, MINOR for new backward-compatible features, PATCH for bug fixes.
+      2. A bug fix increases PATCH: 1.7.3 becomes **1.7.4**: **B**.
+      3. A signals a breaking change. C signals a new feature. D is not a semantic version at all (it has four parts).
+      4. So the answer is **B**.
+
+  - id: q102
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "doctest runs the examples in this docstring. Which example does it report as failing?"
+    code: |
+      def initials(name):
+          """Return the initials of a name, in capitals.
+
+          >>> initials("ada lovelace")
+          'AL'
+          >>> initials("grace")
+          'G'
+          >>> initials("")
+          ''
+          >>> initials("jean-paul sartre")
+          'JPS'
+          """
+          return "".join(part[0].upper() for part in name.split())
+    options:
+      - "`initials(\"ada lovelace\")`"
+      - "`initials(\"grace\")`"
+      - "`initials(\"\")`, which raises `IndexError`"
+      - "`initials(\"jean-paul sartre\")`, which gives `'JS'`"
+    answer: D
+    solution: |
+      1. `name.split()` splits on whitespace only, then the code takes the first letter of each part.
+      2. `"ada lovelace"` gives parts `ada`, `lovelace`, so `'AL'`. Matches.
+      3. `"grace"` gives `grace`, so `'G'`. Matches.
+      4. `""` gives no parts at all, so the generator is empty and `"".join` returns `''`. No `part[0]` is evaluated, so no `IndexError`. Matches.
+      5. `"jean-paul sartre"` gives parts `jean-paul` and `sartre`; the hyphen does not split, so the result is `'JS'`, not `'JPS'`. **Fails**: **D**. Running doctest reports `1 failure` out of 4, with `Expected: 'JPS'`, `Got: 'JS'`.
+      6. Now someone must decide whether the code or the documentation is wrong; doctest only reports that they disagree. So the answer is **D**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "Why does doctest report this example as failing, although the function clearly returns the greeting?"
+    code: |
+      def greet(name):
+          """Return a greeting.
+
+          >>> greet("Sam")
+          Hello, Sam
+          """
+          return f"Hello, {name}"
+    options:
+      - "doctest cannot run functions that use f-strings"
+      - "The docstring has a blank line after the summary"
+      - "The expected output must be the value's `repr`, as the interactive prompt shows it: `'Hello, Sam'`, with quotes"
+      - "doctest needs a `print` call in every example"
+    answer: C
+    solution: |
+      1. doctest compares the expected text with what the interactive prompt would show. For an expression that evaluates to a string, the prompt shows its `repr`, with quotes.
+      2. So the actual output is `'Hello, Sam'`, while the docstring expects `Hello, Sam`. They differ, and doctest reports `Expected: Hello, Sam` / `Got: 'Hello, Sam'`: **C**.
+      3. A is wrong: f-strings are ordinary Python.
+      4. B is wrong: a blank line after the summary is what PEP 257 asks for.
+      5. D is wrong: the expression's value is shown automatically; `print` would show it *without* quotes, which is another way to fix the example.
+      6. So the answer is **C**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: "Which review comments follow the lesson's advice? Select all that apply."
+    options:
+      - "\"nit: `tmp` could be `pending_orders`; it took me a moment to see what it holds.\""
+      - "\"blocking: `retries` is never reset, so after one failure every later call gives up at once. Could we reset it at the top of `fetch`? A test with two calls would show it.\""
+      - "\"question: would a dict from status to colour remove the `elif` chain? Happy either way if there's a reason not to.\""
+      - "\"LGTM\" on a change you did not understand"
+      - "\"This is messy.\""
+    answer: [A, B, C]
+    solution: |
+      1. A good review comment is specific, explains why, suggests a fix, is kind, and says how important it is.
+      2. A: a minor, optional point, marked `nit:`, with the reason. Good.
+      3. B: specific, gives the reason and a fix, and is marked blocking. Good.
+      4. C: an open question, marked as such, that leaves room for the author's reasons. Good.
+      5. D: rubber-stamping; it makes you a co-author of bugs you did not see. Ask the question instead.
+      6. E: vague and about feelings, not the code; the author cannot act on it. Bad.
+      7. So the answer is **A, B and C**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "How many problems does the lesson's `lint` function (public names without docstrings, more than 4 parameters, bare `except:`) report for this source?"
+    code: |
+      def parse(text):
+          """Split text into fields."""
+          return text.split(",")
+
+      def export(rows, path, sep, header, quoting):
+          try:
+              write(rows, path)
+          except:
+              pass
+
+      def _clean(value):
+          return value.strip()
+
+      class Table:
+          """A table of rows."""
+          def show(self):
+              return "..."
+    options:
+      - "3"
+      - "4"
+      - "2"
+      - "5"
+    answer: B
+    solution: |
+      1. `lint` walks every node of the tree with `ast.walk`, including methods inside classes.
+      2. `parse`: public, has a docstring, 1 parameter. No problems.
+      3. `export`: public with no docstring (1); 5 parameters, more than 4 (2); its `except:` has no type (3).
+      4. `_clean`: starts with `_`, so the docstring rule skips it. No problems.
+      5. `Table`: has a docstring. But its method `show` is public and has none (4).
+      6. Total **4**: **B**. Running `lint` lists exactly these four.
+      7. A misses `show` (forgetting that `ast.walk` visits methods). C counts only `export`'s docstring and bare `except`. D also counts `_clean`, which the rule deliberately skips.
+      8. So the answer is **B**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "Version 2.9.3 of a library removes `calc()`, which has been deprecated since 2.4. Which changelog heading and which next version are right?"
+    options:
+      - "\"Removed\"; 3.0.0"
+      - "\"Fixed\"; 2.9.4"
+      - "\"Changed\"; 2.10.0"
+      - "\"Deprecated\"; 2.9.4"
+    answer: A
+    solution: |
+      1. The Keep a Changelog headings are Added, Changed, Deprecated, Removed and Fixed. Taking a function away goes under **Removed**.
+      2. Removing a public function breaks every caller that still uses it, so under semantic versioning the MAJOR number goes up: **3.0.0**.
+      3. So the answer is **A**. This is the last step of the deprecation path from lesson 5: warn, announce, then remove in a major release.
+      4. B treats a breaking removal as a bug fix. C uses a minor release, which promises backward compatibility. D uses the heading for the *earlier* step, when the warning was added.
+      5. So the answer is **A**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: "Using the pull request's `paginate`, what does the last line print?"
+    code: |
+      def paginate(items, page, per_page=10, seen=[]):
+          """Return the items on page `page` (pages count from 1)."""
+          seen.append(page)
+          start = page * per_page
+          end = start + per_page
+          if page < 0:
+              raise IndexError("bad page")
+          return items[start:end]
+
+      items = list(range(1, 26))
+      for p in (1, 2, 3):
+          result = paginate(items, p)
+      print(result, paginate.__defaults__[1])
+    options:
+      - "`[21, 22, 23, 24, 25] []`"
+      - "`[21, 22, 23, 24, 25] [3]`"
+      - "`[] [3]`"
+      - "`[] [1, 2, 3]`"
+    answer: D
+    solution: |
+      1. `items` is 1 to 25. The loop ends with `p = 3`, so `result` is the last call's value.
+      2. `start = 3 * 10 = 30`, `end = 40`; `items[30:40]` is past the end of a 25-item list, so the slice is `[]`. (The docstring says pages count from 1, so page 3 should be items 21 to 25; the code counts from 0.)
+      3. The default list `seen=[]` was created **once**, when `def` ran. Each call appended to the same list: `[1]`, then `[1, 2]`, then `[1, 2, 3]`. `paginate.__defaults__[1]` is that list.
+      4. Output: `[] [1, 2, 3]`: **D**. Running it confirms this.
+      5. A and B assume pages are counted from 1 as documented. B and C assume a fresh list on every call. These are two of the three blocking comments in the lesson's review.
+      6. So the answer is **D**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: multi
+    q: "Your team runs Black and Ruff on every pull request. As a reviewer, which of these deserve your attention? Select all that apply."
+    options:
+      - "Whether the change fits the design, or leaks a module's secret"
+      - "Whether strings use single or double quotes"
+      - "Whether input from users is validated before it is used"
+      - "Whether it handles empty inputs and boundaries, and whether its tests could actually fail"
+      - "An unused import"
+    answer: [A, C, D]
+    solution: |
+      1. The lesson says to read in order of importance (design, correctness, readability, safety) and not to spend attention on what a tool can check.
+      2. A: design comes first. Deserves attention.
+      3. B: quote style is settled by the formatter (Black). Leave it to the tool.
+      4. C: safety. Deserves attention; a linter cannot know which data comes from users.
+      5. D: correctness, edge cases and meaningful tests. Deserves attention.
+      6. E: unused imports are exactly what a linter (Ruff) reports. Leave it to the tool.
+      7. So the answer is **A, C and D**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: single
+    q: "You try to write the docstring for `process(data, mode, flags, k=None)`, and it takes three paragraphs to explain what each `mode` does. What does Ousterhout suggest this tells you?"
+    options:
+      - "The docstring should be moved into a separate design document"
+      - "The interface is probably too complicated; a better design (for example, separate, well-named functions) would be easier to describe"
+      - "The function needs more comments inside its body"
+      - "Docstrings should be short, so leave the modes undocumented"
+    answer: B
+    solution: |
+      1. Ousterhout treats documentation as part of design: if you cannot write a short, simple comment describing what a function does, its interface is probably too complicated. He suggests writing the interface comment **first**, as a cheap design check.
+      2. Several modes behind one name is the flag-argument shape of the lesson's `adjust` example, which became three functions (`scale`, `divide_by_reference`, `min_max_normalise`), each with a short docstring: **B**.
+      3. A moves the complexity elsewhere without reducing it.
+      4. C explains the implementation, not the contract that callers need.
+      5. D leaves callers guessing, which is how `adjust` cost its next reader two hours.
+      6. So the answer is **B**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: multi
+    q: "You extend the lesson's `ast`-based linter. Which statements are correct? Select all that apply."
+    options:
+      - "`ast.walk(tree)` also visits methods inside classes and functions nested inside functions"
+      - "`ast.get_docstring(node) is None` tells you a function or class has no docstring"
+      - "`isinstance(node, ast.ExceptHandler) and node.type is None` detects a bare `except:`"
+      - "`len(node.args.args)` counts every parameter, including `*args` and keyword-only parameters"
+    answer: [A, B, C]
+    solution: |
+      1. A: true. `ast.walk` visits every node in the tree; for a class `C` with a method `m` that defines `inner`, it yields `C`, `m` and `inner`.
+      2. B: true. `ast.get_docstring` returns the docstring of a `FunctionDef`, `ClassDef` or module node, or `None` if there is none.
+      3. C: true. An `except` clause with no exception type has `type` set to `None`.
+      4. D: false. `args.args` holds only the ordinary positional parameters. For `def f(a, b, *args, c, d=1, **kw)`, `len(f.args.args)` is 2; `*args` is in `args.vararg`, `c` and `d` in `args.kwonlyargs`, and `**kw` in `args.kwarg`. A thorough parameter-count rule must add these.
+      5. So the answer is **A, B and C**.

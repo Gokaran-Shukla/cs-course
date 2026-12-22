@@ -1,0 +1,2449 @@
+module: data-360
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Storage and buffer management
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Why does a database engine move data between storage and memory in fixed-size **pages** of 4 to 16 KB, rather than one row at a time?
+    options:
+      - 'Because the CPU can only address memory in 4 KB units'
+      - 'Because each trip to storage is so expensive that bringing back a whole block costs little more than bringing back a few bytes, and large sequential transfers are cheapest per byte'
+      - 'Because SQL requires every table to be split into pages'
+      - 'Because storing rows in pages makes each row take fewer bytes on disk'
+    answer: B
+    solution: |
+      1. The latency table in the lesson shows that one random read from an SSD costs 200 to 1,000 times a memory read, and from a spinning disk far more.
+      2. Once that trip is paid for, fetching 4 KB instead of 8 bytes is nearly free, and reading neighbouring blocks in order is far cheaper per byte than random reads.
+      3. So the engine always transfers whole pages and counts cost in page I/Os. That is option B.
+      4. A is wrong: the page size of a database is a storage decision, not a limit of CPU addressing (memory is addressed byte by byte).
+      5. C is wrong: SQL says nothing about storage; pages are an internal choice of the engine.
+      6. D is wrong: pages do not shrink rows; a page even adds a header and slot entries.
+      7. So the answer is **B**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A table file uses 8 KB (8,192-byte) pages, numbered from 0. At which byte offset in the file does page number 5 begin?
+    options:
+      - '8,197'
+      - '49,152'
+      - '40,000'
+      - '40,960'
+    answer: D
+    solution: |
+      1. The lesson says a page's position in its file is `page_number * page_size`.
+      2. Page 5: `5 * 8192 = 40960`, so it begins at byte 40,960 (option D).
+      3. A is wrong: it adds the page number to the page size instead of multiplying.
+      4. B is wrong: `6 * 8192 = 49152` counts pages from 1 instead of 0; that is where page 6 begins.
+      5. C is wrong: it uses 8,000 instead of 8,192 bytes per page.
+      6. So the answer is **D**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements describe the **slotted page** layout from the lesson? Select all that apply.
+    options:
+      - 'The slot array grows forward from the header'
+      - 'Records are written from the end of the page backwards'
+      - 'Each slot holds the offset and the length of its record'
+      - 'Records are kept physically sorted by key, so a binary search can run over the record bytes'
+      - 'Deleting a record immediately slides the later records over to close the hole'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: after the header comes the slot array (line pointer array), which grows towards the end of the page.
+      2. B is true: records are placed from the end of the page backwards, and the page is full when the two areas meet.
+      3. C is true: slot `i` stores the offset and length of record `i`; that indirection is what keeps record identifiers stable.
+      4. D is false: records sit wherever there was room. (In a B+ tree node the *slot array* is kept in key order, but the record bytes are not.)
+      5. E is false: a delete only marks the slot empty and leaves a hole; the page is compacted later, when an insert needs contiguous space.
+      6. So the answer is **A, B, C**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In a heap file, what is a row's **record identifier** (RID)?
+    options:
+      - 'The pair (page id, byte offset of the record inside the page)'
+      - 'The pair (table name, primary key)'
+      - 'The pair (page id, slot number)'
+      - 'The row number counted from the start of the file'
+    answer: C
+    solution: |
+      1. The lesson defines a RID (PostgreSQL's `ctid`) as **(page id, slot number)**; indexes store RIDs to find rows.
+      2. A is wrong: byte offsets change whenever the page is compacted, so they cannot be a stable identifier. The slot adds a level of indirection that survives compaction.
+      3. B is wrong: that is what a secondary index stores in a clustered (index-organised) table such as SQLite or InnoDB, not a RID in a heap file.
+      4. D is wrong: rows are not numbered across the file; a row is found through its page and slot.
+      5. So the answer is **C**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about frames in a buffer pool are true? Select all that apply.
+    options:
+      - 'Pin counts are flags (0 or 1), because only one query may use a page at a time'
+      - 'A frame whose pin count is above zero must never be chosen as a victim'
+      - 'A dirty frame can never be evicted'
+      - 'A dirty page must be written back to disk before its frame is reused'
+      - 'A frame can be dirty and unpinned at the same time'
+    answer: [B, D, E]
+    solution: |
+      1. A is false: pin counts are *counts*, because several queries can use the same page at once; each `fetch` adds one and each `unpin` removes one.
+      2. B is true: a pinned page is in use (perhaps a query is halfway through its rows), so evicting it would pull memory from under that query.
+      3. C is false: dirty only means memory differs from disk. A dirty page can be evicted; it just costs a write first.
+      4. D is true: otherwise the changes held only in memory would be lost.
+      5. E is true: the lesson's common mistakes say a page can be dirty, pinned, both or neither. A page changed and then released is dirty and unpinned, the usual eviction-with-write case.
+      6. So the answer is **B, D, E**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      A large sequential table scan keeps evicting hot index pages from a buffer pool that uses LRU (**sequential flooding**). Which techniques from the lesson fight this? Select all that apply.
+    options:
+      - 'Map the whole file with `mmap` so that the operating system chooses the victims'
+      - 'Use LRU-K with K = 2, which evicts pages that have been seen only once first'
+      - 'Give the scan a small private ring of frames that it recycles, as PostgreSQL does'
+      - 'Let the query executor hint that scanned pages belong at the cold end of the list'
+    answer: [B, C, D]
+    solution: |
+      1. A is wrong: the OS sees only memory touches and cannot tell a scan page from an index root, which is one of the lesson's reasons for avoiding `mmap`.
+      2. B is right: under LRU-2 a scanned page has only one access, so its second-most-recent access counts as infinitely old and it is evicted before any page used twice.
+      3. C is right: PostgreSQL gives large sequential scans a 256 KB ring, so they reuse their own frames instead of flushing everyone else's.
+      4. D is right: the executor knows it is scanning and can tell the buffer manager to put those pages at the cold end.
+      5. So the answer is **B, C, D**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A heap file uses 4,096-byte slotted pages with a 24-byte page header and a 4-byte slot entry per record. Every row is 60 bytes. How many pages does a table of 1,000,000 rows need?
+    options:
+      - '14,926'
+      - '15,625'
+      - '15,874'
+      - '16,667'
+    answer: C
+    solution: |
+      1. Usable space per page: `4096 - 24 = 4072` bytes.
+      2. Each row costs its own bytes plus its slot: `60 + 4 = 64` bytes.
+      3. Rows per page: `4072 // 64 = 63` (63 × 64 = 4,032 fits; 64 × 64 = 4,096 does not).
+      4. Pages: the ceiling of `1,000,000 / 63` is 15,874 (15,873 pages hold only 999,999 rows).
+      5. A is wrong: 14,926 forgets the slot entry (`4072 // 60 = 67` rows per page), the mistake the lesson warns about.
+      6. B is wrong: 15,625 ignores the header (`4096 // 64 = 64` rows per page).
+      7. D is wrong: 16,667 is `1,000,000 / 60`, which treats each page as holding 60 rows; it confuses the row size with the rows per page.
+      8. So the answer is **C**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `SlottedPage` class (4-byte header, 4-byte slots, records written from the end), what does this code print?
+    code: |
+      page = SlottedPage(size=64)
+      a = page.insert(b"kim:50")               # 6 bytes
+      b = page.insert(b"luis:62")              # 7 bytes
+      c = page.insert(b"mo:71")                # 5 bytes
+      page.delete(a)
+      d = page.insert(b"nadia-ostrowska:99")   # 18 bytes
+      print(d, page._slot(d)[0], page._slot(c)[0], page.contiguous_free())
+    options:
+      - '`0 34 52 18`'
+      - '`3 28 46 8`'
+      - '`1 28 46 12`'
+      - '`0 28 46 12`'
+    answer: D
+    solution: |
+      1. `kim:50` (6 bytes) goes to slot 0 at offset 64 − 6 = 58; `luis:62` (7 bytes) to slot 1 at 58 − 7 = 51; `mo:71` (5 bytes) to slot 2 at 51 − 5 = 46. The header says 3 slots, free space ends at 46.
+      2. The slot array ends at 4 + 3 × 4 = 16, so contiguous free space is 46 − 16 = 30 bytes.
+      3. `delete(a)` sets slot 0 to (0, 0). The 6 bytes at 58 become a hole: total free is 64 − 4 − 12 − (7 + 5) = 36, contiguous is still 30.
+      4. Inserting 18 bytes: slot 0 is empty, so it is reused and no new slot is needed (`need = 18`). 18 ≤ 36 (fits) and 18 ≤ 30 (fits contiguously), so **no compaction** happens.
+      5. The record goes at 46 − 18 = 28, slot 0 = (28, 18), free space now ends at 28. `c` (slot 2) still sits at offset 46. Contiguous free: 28 − 16 = 12.
+      6. It prints `0 28 46 12`: option D.
+      7. A is what you get if you assume a compaction ran (live records slid to 57 and 52, new record at 34), but compaction only runs when the contiguous gap is too small.
+      8. B appends a new slot 3 instead of reusing the empty slot 0, which also shrinks the gap by 4 bytes.
+      9. C reuses the wrong slot: the empty one is slot 0, not slot 1.
+      10. So the answer is **D**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      The lesson's `encode` packs a row `(id, balance, name, city)` as a 1-byte null bitmap, a 4-byte `id`, an 8-byte `balance`, two 2-byte end offsets, then the UTF-8 bytes of `name` and `city`. For `encode((7, -30, "Søren", None))`, which statements are true? Select all that apply.
+    options:
+      - 'The record is 23 bytes long'
+      - 'The first byte (the null bitmap) has the value 2'
+      - 'The name takes 5 bytes, one per character'
+      - '`read_balance` can read the balance at byte offset 5 without decoding either string'
+      - 'The NULL city is stored as 4 zero bytes'
+    answer: [A, B, D]
+    solution: |
+      1. Fixed part: 1 + 4 + 8 = 13 bytes; offsets: 2 + 2 = 4 bytes; so 17 bytes before the strings.
+      2. `"Søren"` is 5 characters but `ø` takes 2 bytes in UTF-8, so the name is 6 bytes. The city is `None`, which adds 0 bytes. Total 17 + 6 = 23: A is true, and C is false.
+      3. The bitmap is `(name is None) << 0 | (city is None) << 1` = 0 | 1 << 1 = 2: B is true.
+      4. The balance follows the 1-byte bitmap and the 4-byte id, so it starts at offset 5, and `read_balance` unpacks it there without touching the variable part: D is true.
+      5. E is false: a NULL column takes no space at all; only its bit in the bitmap is set.
+      6. Running the lesson's code confirms: 23 bytes, first byte 2.
+      7. So the answer is **A, B, D**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A buffer pool has 3 empty frames and uses **clock** replacement (hand starts at frame 0, a newly loaded or hit page has its reference bit set, nothing stays pinned). Trace the reference string `A B C D A B E A`. How many accesses hit, and which pages does the pool hold at the end?
+    options:
+      - '2 hits; the pool holds D, A, B'
+      - '0 hits; the pool holds A, B, E'
+      - '1 hit; the pool holds E, A, B'
+      - '1 hit; the pool holds D, A, E'
+    answer: C
+    solution: |
+      1. `A B C`: misses into frames 0, 1, 2, all bits 1; the hand wraps to 0.
+      2. `D`: miss. The sweep clears A, B, C, comes back to frame 0 (A, bit 0) and evicts A. Frames `D¹ B⁰ C⁰`, hand at 1.
+      3. `A`: miss (A was just evicted). Frame 1 (B, bit 0) is the victim. Frames `D¹ A¹ C⁰`, hand at 2.
+      4. `B`: miss. Frame 2 (C, bit 0) is the victim. Frames `D¹ A¹ B¹`, hand at 0.
+      5. `E`: miss. All bits are 1, so the sweep clears them and evicts frame 0 (D). Frames `E¹ A⁰ B⁰`, hand at 1.
+      6. `A`: **hit**. Final pool E, A, B with 1 hit (the last access). The lesson's `clock_evictions(3, list("ABCDABEA"))` returns `['A', 'B', 'C', 'D']`, matching this trace.
+      7. A is wrong: the `A` and `B` after `D` are misses, because clock evicted exactly those pages just before they were needed.
+      8. B is wrong: the final `A` finds A still in frame 1, so it hits.
+      9. D is wrong: `E` evicts D (frame 0), not B.
+      10. So the answer is **C**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `Disk` and clock-based `BufferPool` classes, what does this print?
+    code: |
+      disk = Disk()
+      pool = BufferPool(disk, n_frames=2)
+      for pid, change in [(1, True), (2, False), (1, True), (3, False), (2, False)]:
+          pool.fetch(pid)
+          pool.unpin(pid, dirty=change)
+      print(disk.reads, disk.writes, pool.hits)
+    options:
+      - '`3 1 2`'
+      - '`3 0 2`'
+      - '`4 0 1`'
+      - '`3 2 2`'
+    answer: A
+    solution: |
+      1. `fetch(1)`: miss, empty frame 0, reads = 1; unpinned and marked dirty.
+      2. `fetch(2)`: miss, empty frame 1, reads = 2; clean. The hand is back at frame 0.
+      3. `fetch(1)`: hit (hits = 1); its bit is set, it stays dirty.
+      4. `fetch(3)`: miss. Frame 0 (page 1) has bit 1: clear it. Frame 1 (page 2) has bit 1: clear it. Frame 0 again, bit 0: victim. Page 1 is dirty, so it is written first (writes = 1), then page 3 is read (reads = 3). The hand moves to frame 1.
+      5. `fetch(2)`: page 2 is still in frame 1: hit (hits = 2).
+      6. Output: `3 1 2`, option A.
+      7. B forgets that evicting the dirty page 1 costs a write.
+      8. C is what *exact LRU* would do: page 2 was least recently used, so LRU would evict it (clean, no write) and then miss on the last `fetch(2)`. Clock gave page 1's set bit no protection because every bit was set.
+      9. D counts two writes, but page 3 and page 2 are never changed, and page 1 is written only once.
+      10. So the answer is **A**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      The lesson traced clock with 3 frames on `A B C A D B E` and got 2 hits, ending with D, B, E. What does **exact LRU** give on the same string with 3 frames?
+    options:
+      - '1 hit; the pool holds D, B, E'
+      - '2 hits; the pool holds D, B, E'
+      - '1 hit; the pool holds A, D, E'
+      - '0 hits; the pool holds D, B, E'
+    answer: A
+    solution: |
+      1. `A B C`: three misses. Order from least to most recently used: A, B, C.
+      2. `A`: hit (1 hit). Order: B, C, A.
+      3. `D`: miss; evict the least recently used, **B**. Order: C, A, D.
+      4. `B`: miss; evict C. Order: A, D, B.
+      5. `E`: miss; evict A. Order: D, B, E.
+      6. Result: 1 hit, pool D, B, E. The lesson's `lru_k_hits(3, list("ABCADBE"), 1)` also returns 1.
+      7. Option A matches. B is clock's result: clock evicted A (not B) when D arrived, so the later `B` hit. Here the approximation happened to do better than LRU.
+      8. C keeps A, but A was the least recently used page when E arrived.
+      9. D forgets the hit on the second `A`.
+      10. So the answer is **A**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A buffer pool with 3 frames uses **LRU-2** as in the lesson's exercise (time = position in the string; a page with fewer than 2 recorded accesses counts as infinitely old; ties broken by the oldest most recent access). The reference string is `A B A C B D`. When `D` arrives at time 5, which page is evicted?
+    options:
+      - 'A, because its most recent access (time 2) is the oldest'
+      - 'B, because its second-most-recent access (time 1) is the oldest'
+      - 'C, because it has only one recorded access, so its second-most-recent access counts as infinitely old'
+      - 'None: LRU-2 does not admit D until D has been accessed twice'
+    answer: C
+    solution: |
+      1. Histories at time 5: A was used at times 0 and 2; B at 1 and 4; C only at 3.
+      2. The eviction key is the 2nd most recent access: A → 0, B → 1, C → none (treated as older than any real time).
+      3. The page with the oldest key is C, so C is evicted. Running the lesson's LRU-K logic with `k = 2` evicts C at time 5.
+      4. A is the plain LRU answer (`k = 1`): A's last use (time 2) is the oldest, and LRU would evict it even though A has been used twice.
+      5. B is wrong: B's key is time 1 and A's is time 0, both real times, so among the pages used twice A would go before B; but C, with only one access, has an infinitely old key and goes before both.
+      6. D is wrong: LRU-K always admits the missing page; history only affects which resident page leaves.
+      7. This is the point of LRU-K: one access is chance, two is evidence, so a page seen once (like a scanned page) is the first to go.
+      8. So the answer is **C**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which are reasons, given in the lesson, why most serious engines manage their own buffer pool instead of relying on `mmap` and the operating system's page cache? Select all that apply.
+    options:
+      - 'The kernel may write a dirty page back before the log record describing the change is on disk'
+      - '`mmap` cannot map a file larger than physical memory'
+      - 'A page fault blocks the thread invisibly, and an I/O error arrives as a signal rather than an error code'
+      - 'The operating system page cache never evicts pages, so memory eventually runs out'
+      - 'The kernel cannot tell a scan page from an index root or from a page pinned by a running query'
+    answer: [A, C, E]
+    solution: |
+      1. A is a reason: lesson 7's write-ahead rule requires the log record to reach disk before the page, and with `mmap` the engine cannot stop the kernel's writeback.
+      2. B is not a reason: `mmap` maps files much larger than memory and pages them in and out on demand; that is exactly what makes it tempting.
+      3. C is a reason: a fault stalls the thread mid-operation, and an I/O error becomes a signal (`SIGBUS`).
+      4. D is false: the OS page cache evicts pages all the time; the problem is that it chooses victims without the database's knowledge.
+      5. E is a reason: the buffer manager knows access patterns and pins; the OS sees only memory touches.
+      6. So the answer is **A, C, E**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A heap table has 12,000,000 rows of 100 bytes in 8,192-byte slotted pages (24-byte header, 4-byte slot per row). Estimate a full scan's time if the pages are read **sequentially** at 1 GB/s (10⁹ bytes per second), and if the same pages are instead read **randomly** at 100 µs per page.
+    options:
+      - 'About 1.3 s for both, because the number of pages is the same'
+      - 'About 1.3 s sequentially and 15 s randomly'
+      - 'About 15 s sequentially and 1.3 s randomly'
+      - 'About 0.13 s sequentially and 1.5 s randomly'
+    answer: B
+    solution: |
+      1. Rows per page: `(8192 - 24) // (100 + 4) = 8168 // 104 = 78`.
+      2. Pages: the ceiling of 12,000,000 / 78 is 153,847.
+      3. Sequential: 153,847 × 8,192 bytes ≈ 1.26 × 10⁹ bytes, about **1.3 s** at 10⁹ bytes per second.
+      4. Random: 153,847 × 100 µs ≈ 15.4 s, about **15 s**.
+      5. A is wrong: the page count is the same, but the cost per page is not; the lesson's whole point is that the order of reads matters as much as their number.
+      6. C swaps the two: random access is the slow one.
+      7. D is off by a factor of ten in both (for example, dividing by 10 GB/s).
+      8. So the answer is **B**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      With the lesson's clock `BufferPool` (which raises `RuntimeError` when every frame is pinned), what happens when this code runs?
+    code: |
+      pool = BufferPool(Disk(), n_frames=3)
+      for pid in range(1, 8):
+          pool.fetch(pid)
+          if pid % 2 == 0:
+              continue              # bug: even pages are never unpinned
+          pool.unpin(pid)
+    options:
+      - '`RuntimeError` at `fetch(4)`, because the pool already holds three pages'
+      - '`RuntimeError` at `fetch(5)`, because page 4 is pinned'
+      - 'No error: clock always finds a victim within two sweeps'
+      - '`RuntimeError` at `fetch(7)`, because pages 2, 4 and 6 are all pinned'
+    answer: D
+    solution: |
+      1. Pages 1, 2, 3 fill frames 0, 1, 2. Pages 1 and 3 are unpinned; page 2 stays pinned (pin count 1).
+      2. `fetch(4)`: the sweep clears page 1's bit, skips pinned page 2, clears page 3's bit, then takes frame 0 (page 1, bit 0). Page 4 is now pinned in frame 0.
+      3. `fetch(5)`: hand at frame 1: page 2 is pinned, skip; frame 2 (page 3, bit 0) is the victim. Page 5 is loaded and then unpinned.
+      4. `fetch(6)`: frames 0 and 1 are pinned; page 5's bit is cleared on the first sweep and it is evicted on the second. Page 6 stays pinned.
+      5. `fetch(7)`: all three frames (pages 4, 2, 6) are pinned, so two sweeps find no victim and `_victim` raises `RuntimeError`. Running the code confirms the error at `fetch(7)`.
+      6. A is wrong: a full pool is normal; only a pool where every frame is *pinned* fails.
+      7. B is wrong: at `fetch(5)` page 3 is still unpinned and can be evicted.
+      8. C is wrong: two sweeps are always enough only when at least one frame is unpinned.
+      9. This is the lesson's "forgetting to unpin" mistake: each leaked pin makes a frame unevictable forever.
+      10. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: B+ trees
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What distinguishes a **B+ tree** from the original **B-tree**?
+    options:
+      - 'In a B+ tree, every data entry lives in a leaf, and internal nodes hold only separators that guide the search'
+      - 'A B+ tree is a binary tree, while a B-tree has many children per node'
+      - 'A B+ tree allows leaves at different depths'
+      - 'A B+ tree stores each key twice: once in a leaf and once in the root'
+    answer: A
+    solution: |
+      1. The lesson says: every data entry lives in a leaf; that is what distinguishes a B+ tree from the original B-tree, where internal nodes also hold data.
+      2. So A is correct. The leaves are also linked, which makes range scans walk sideways.
+      3. B is wrong: both have fan-outs in the hundreds; neither is binary.
+      4. C is wrong: the balance invariant keeps all leaves at the same depth in both.
+      5. D is wrong: a key appears in an internal node only if it became a separator, and not necessarily in the root.
+      6. So the answer is **A**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which of these are invariants of a B+ tree as defined in the lesson? Select all that apply.
+    options:
+      - 'The keys inside every node are in increasing order'
+      - 'All leaves are at the same depth'
+      - 'The root must be at least half full'
+      - 'Each leaf points to the next leaf in key order'
+      - 'Internal nodes hold a copy of each row they guide to'
+    answer: [A, B, D]
+    solution: |
+      1. A is invariant 1 (sorted keys). True.
+      2. B is invariant 3 (balance). True.
+      3. C is false: invariant 4 exempts the root, which may hold as little as one key (or zero when the tree is empty).
+      4. D is invariant 5 (linked leaves). True.
+      5. E is false: internal keys are separators, guides for the search, not data.
+      6. So the answer is **A, B, D**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A B+ tree has capacity c = 6 (at most 6 keys per node). By the occupancy invariant, what is the fewest keys a **non-root leaf** may hold, and the fewest **children** a non-root internal node may have?
+    options:
+      - '3 keys; 3 children'
+      - '6 keys; 7 children'
+      - '2 keys; 3 children'
+      - '3 keys; 4 children'
+    answer: D
+    solution: |
+      1. A non-root leaf holds at least ⌈c/2⌉ = ⌈6/2⌉ = 3 keys.
+      2. A non-root internal node has at least ⌈(c+1)/2⌉ = ⌈7/2⌉ = 4 children.
+      3. So 3 keys and 4 children: option D.
+      4. A applies the leaf rule to children; internal nodes are measured by fan-out, whose maximum is c + 1 = 7.
+      5. B gives the maximums, not the minimums.
+      6. C rounds down instead of up.
+      7. So the answer is **D**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      When an overflowing **leaf** splits, what happens to the first key of the new right leaf?
+    options:
+      - 'It is copied up into the parent as the separator, and also stays in the right leaf'
+      - 'It is pushed up into the parent and removed from the leaf'
+      - 'It stays in the leaf, and the parent receives the last key of the left leaf instead'
+      - 'It is deleted, because separators must not be real keys'
+    answer: A
+    solution: |
+      1. A leaf split **copies up**: the separator goes into the parent, and the key, which is real data, stays in the right leaf.
+      2. So A is correct.
+      3. B describes an internal split (push up); doing that at a leaf would lose the key's data.
+      4. C is not the rule: with keys equal to a separator going right, the separator is the right leaf's first key.
+      5. D is wrong: separators may or may not be real keys; nothing is deleted.
+      6. So the answer is **A**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Which event is the **only** way a B+ tree grows taller?
+    options:
+      - 'A leaf split'
+      - 'An internal (non-root) split'
+      - 'A root split, which creates a new root above the old one'
+      - 'Borrowing a key from a sibling'
+    answer: C
+    solution: |
+      1. Leaf and internal splits create a new sibling at the same depth, so no root-to-leaf path gets longer (A, B are wrong).
+      2. When the root itself splits, a new root with one separator and two children is placed above it, so every path gains one node at the same moment.
+      3. That is why all leaves stay at the same depth: C.
+      4. D is a deletion repair; it never changes the height.
+      5. So the answer is **C**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements describe how production B+ trees are engineered, according to the lesson? Select all that apply.
+    options:
+      - 'Every node splits at exactly c keys, even when keys have different lengths'
+      - 'Nodes are laid out as slotted pages, so inserting in the middle shifts small slot entries rather than the keys themselves'
+      - 'Suffix truncation lets a short separator such as `"Petr"` stand between `"Peterson"` and `"Petrov"`'
+      - 'Duplicate keys are made unique by appending the RID or primary key'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: real nodes split when they run out of *bytes*, so the number of keys per node varies with key length.
+      2. B is true: sorted order lives in the slot array, and a binary search over slots finds a key in O(log c) comparisons.
+      3. C is true: a separator only needs to lie between the last key on the left and the first on the right; shorter separators raise fan-out.
+      4. D is true: `('London', page 17, slot 3)` sorts in a definite place and can be found and deleted exactly.
+      5. So the answer is **B, C, D**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `BPlusTree` with capacity 3 (split when a node holds 4 keys, at `mid = len(keys) // 2`), insert `40 10 30 20 50 35 25` into an empty tree. What does `levels()` show at the end (root first, `||` between levels)?
+    options:
+      - '`[25 40] || [10 20] [25 30 35] [40 50]`'
+      - '`[30 40] || [10 20] [25 30 35] [40 50]`'
+      - '`[20 35] || [10] [20 25 30] [35 40 50]`'
+      - '`[30 40] || [10 20 25] [30 35] [40 50]`'
+    answer: D
+    solution: |
+      1. `40 10 30` fill the root leaf: `[10 30 40]`.
+      2. `20` makes `[10 20 30 40]`, which overflows. `mid = 2`: leaves `[10 20]` and `[30 40]`; `30` is copied up into a new root `[30]`.
+      3. `50` joins `[30 40 50]`. `35` makes `[30 35 40 50]`, which splits into `[30 35]` and `[40 50]`, copying `40` up: root `[30 40]`.
+      4. `25`: the descent uses `bisect_right([30, 40], 25) = 0`, the left child, giving `[10 20 25]` (3 keys, no split).
+      5. Final: `[30 40] || [10 20 25] [30 35] [40 50]`, option D, which is what the code prints.
+      6. B puts 25 in the middle leaf, but 25 < 30 belongs left of the separator 30.
+      7. A and C invent separators (25, or 20 and 35) that no split ever produced in this sequence; C also has an under-full leaf `[10]`.
+      8. So the answer is **D**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A full leaf of capacity 3 holds `[20 30 40]` and receives key 35. Using the lesson's split (`mid = len(keys) // 2`), what are the two leaves and the separator sent to the parent?
+    options:
+      - 'Leaves `[20 30]` and `[35 40]`; 35 is copied up'
+      - 'Leaves `[20 30]` and `[40]`; 35 is pushed up'
+      - 'Leaves `[20]` and `[30 35 40]`; 30 is copied up'
+      - 'Leaves `[20 30 35]` and `[40]`; 40 is copied up'
+    answer: A
+    solution: |
+      1. After inserting, the leaf holds `[20 30 35 40]`: 4 keys, one more than capacity, so it splits.
+      2. `mid = 4 // 2 = 2`: left `[20 30]`, right `[35 40]`.
+      3. A leaf split copies the right leaf's first key, 35, into the parent; 35 also stays in the leaf. This matches `split_leaf([20, 30, 35, 40])`, which returns `([20, 30], 35, [35, 40])`.
+      4. B pushes up from a leaf, which would lose the data for key 35.
+      5. C splits at `mid = 1`, which leaves an under-full left leaf.
+      6. D splits at `mid = 3` (the right-most split's idea), but this leaf has not been said to be the right-most, and the lesson's rule is half and half.
+      7. So the answer is **A**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      An **internal** node of capacity 3 overflows with keys `[10 20 30 40]` (and 5 children). Using `mid = len(keys) // 2`, how does it split?
+    options:
+      - 'Left `[10 20]`, 30 copied up, right `[30 40]`'
+      - 'Left `[10 20]`, 30 pushed up and kept in neither half, right `[40]`'
+      - 'Left `[10]`, 20 pushed up, right `[30 40]`'
+      - 'Left `[10 20 30]`, 40 pushed up, right `[]`'
+    answer: B
+    solution: |
+      1. `mid = 4 // 2 = 2`, so `keys[mid] = 30` goes up.
+      2. An internal split **pushes up**: 30 is kept in neither half, because separators are only guides and each half's children already respect the boundary.
+      3. Left keeps `[10 20]` with 3 children; right gets `[40]` with 2 children. This is `split_internal([10, 20, 30, 40]) == ([10, 20], 30, [40])`.
+      4. A copies up as if this were a leaf, duplicating the separator 30.
+      5. C splits at the wrong position.
+      6. D leaves the right node with no keys and only one child, which breaks the occupancy invariant.
+      7. So the answer is **B**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      A two-level tree of capacity 4 (a leaf must keep at least 2 keys) has root `[30 60]` and leaves `[10 20] [30 40 50] [60 70]`. Using the lesson's deletion rules (try borrowing from the left sibling, then the right, otherwise merge into the left sibling), you delete **60** and then **40**. Which statements are true? Select all that apply.
+    options:
+      - 'Deleting 60 borrows 50 from the left sibling, and the separator 60 becomes 50'
+      - 'Deleting 60 merges `[70]` with its left sibling'
+      - 'Deleting 40 merges the leaf into its left sibling, giving `[10 20 30]`, and removes the separator 30'
+      - 'After both deletes, the root is `[50]` with two children'
+      - 'After both deletes, the tree has shrunk to a single leaf'
+    answer: [A, C, D]
+    solution: |
+      1. Delete 60: the leaf becomes `[70]`, below the minimum 2. Its left sibling `[30 40 50]` has 3 > 2 keys, so it **borrows**: 50 moves across, giving `[50 70]`, and the separator between them becomes the leaf's new first key, 50. Root `[30 50]`. A is true, B is false.
+      2. Delete 40: the leaf `[30 40]` becomes `[30]`. Left sibling `[10 20]` has exactly 2 (no spare); right sibling `[50 70]` has exactly 2 (no spare). So it **merges** into the left sibling: `[10 20 30]`, and the separator 30 is removed. C is true.
+      3. The root is now `[50]` with children `[10 20 30]` and `[50 70]`. D is true.
+      4. E is false: the root still has two children; it would collapse only if left with one child.
+      5. Running the lesson's `delete` gives `([30, 50], ...)` and then `([50], [[10, 20, 30], [50, 70]])`.
+      6. So the answer is **A, C, D**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Each leaf holds at most 200 keys and each internal node has at most 250 children. What is the smallest height (counting the leaf level, so a single leaf has height 1) of a B+ tree that can hold 100,000,000 keys?
+    options:
+      - '3'
+      - '5'
+      - '8'
+      - '4'
+    answer: D
+    solution: |
+      1. Height 1 holds 200 keys. Each extra level multiplies capacity by the fan-out, 250.
+      2. Height 2: 200 × 250 = 50,000. Height 3: 50,000 × 250 = 12,500,000. Still below 10⁸.
+      3. Height 4: 12,500,000 × 250 = 3,125,000,000 ≥ 10⁸. So the minimum height is 4, which is what the lesson's `min_height(10**8, 200, 250)` returns.
+      4. A is wrong: a height-3 tree holds only 12.5 million keys.
+      5. B would be needed only with much smaller nodes.
+      6. C is roughly log₁₀ of the key count, as if each node had ten children; real fan-outs are in the hundreds.
+      7. So the answer is **D**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      The lesson's range-scan exercise builds a tree over the keys 0, 2, 4, …, 98 with 4 keys per leaf (`[0 2 4 6] [8 10 12 14] [16 18 20 22] …`), descends with `bisect_right(keys, lo)` and counts each leaf it starts examining. How many leaves does `range_scan(root, 15, 15)` read?
+    options:
+      - '0, because 15 is not a key, so the scan stops at once'
+      - '1, the leaf `[16 18 20 22]`'
+      - '2: it lands in `[8 10 12 14]`, finds no match, and must open the next leaf to see that 16 > 15'
+      - '13, because it scans every leaf'
+    answer: C
+    solution: |
+      1. The separator between the second and third leaves is 16. `bisect_right` on 15 picks the child to the left of 16, so the descent lands in `[8 10 12 14]` (leaf 1 read).
+      2. In that leaf no key is above 15, so the loop never returns early; it follows `next`.
+      3. In `[16 18 20 22]` (leaf 2 read) the first key, 16, exceeds `hi = 15`, so the scan returns an empty result.
+      4. So 2 leaves are read; the exercise's solution returns `([], 2)`.
+      5. A is wrong: the scan cannot know 15 is absent without looking.
+      6. B is wrong: the descent for 15 lands one leaf to the left, because 15 < 16.
+      7. D is wrong: the scan stops at the first key above `hi`.
+      8. So the answer is **C**.
+
+  - id: q029
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      An internal node has separators `[30, 60]` and the convention is that keys equal to a separator go to the right. Which statements are true? Select all that apply.
+    options:
+      - '`bisect_right([30, 60], 30)` is 1, so a search for 30 descends into the middle child, where 30 lives'
+      - '`bisect_left([30, 60], 30)` is 0, so using it would send a search for 30 into the left child, where it is never found'
+      - 'Keys equal to a separator are stored in the child to its left'
+      - 'For key 59, `bisect_left` and `bisect_right` both return 1'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: `bisect_right` puts 30 after the equal element, index 1, the child holding keys 30 ≤ x < 60.
+      2. B is true: `bisect_left` returns 0 for an equal key, which is the lesson's common mistake: the search goes to the left child and misses.
+      3. C is false: the separator invariant says `s_i ≤ x < s_(i+1)`, so equal keys go right.
+      4. D is true: 59 is not equal to either separator, so both functions return 1.
+      5. So the answer is **A, B, D**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      The lesson inserts 100,000 keys into its naive `BPlusTree` (capacity 64). Random order leaves the leaves about 70% full; ascending order leaves them exactly 50% full and the tree one level taller. Why exactly 50% for ascending keys?
+    options:
+      - 'Each split leaves a half-full left leaf that will never receive another key, since every later key is larger'
+      - 'Ascending keys all fall into the same hash bucket'
+      - "Yao's ln 2 result predicts 50% occupancy for sorted input"
+      - 'Ascending inserts trigger a merge after every split'
+    answer: A
+    solution: |
+      1. With ascending keys every insert goes to the right-most leaf.
+      2. When it overflows, the half-and-half split keeps half the keys in the left leaf and moves half to the new right leaf.
+      3. All future keys are larger than anything in the left leaf, so it stays half full forever. Every leaf except the last ends exactly half full: 50%.
+      4. That is why engines use the **right-most split** (SQLite's quick balance): keep the full leaf full and start a new leaf with only the new key.
+      5. B is wrong: a B+ tree does not hash keys.
+      6. C is wrong: Yao's ln 2 ≈ 69% is for *random* insertions.
+      7. D is wrong: inserts never merge nodes; merges come from deletions.
+      8. So the answer is **A**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which statements about letting many threads use one B+ tree are true? Select all that apply.
+    options:
+      - 'Latches are short-term reader-writer locks held by threads for microseconds, different from transaction locks'
+      - 'In latch crabbing, a writer may release its ancestors'' latches once it reaches a node that cannot split on this insert'
+      - 'In a B-link tree, a reader that arrives at a node just after it split can follow the right-link when its key exceeds the node''s high key'
+      - 'Latch crabbing holds every latch from root to leaf until the transaction commits'
+      - 'Optimistic descent takes read latches down the tree and a write latch only on the leaf, restarting if a split turns out to be needed'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: latches protect in-memory structures for a critical section; locks protect logical data until commit (lesson 6).
+      2. B is true: a split can climb only through full nodes, so above a node that is not full ("safe"), nothing can change.
+      3. C is true: that is the point of Lehman and Yao's right-links and high keys; splits never need to hold parent and child at once.
+      4. D is false: holding latches until commit confuses latches with transaction locks; crabbing releases parents as soon as it is safe.
+      5. E is true: it assumes splits are rare and restarts in the rare case that one is needed.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      An index on a 1,000,000,000-row table is bulk loaded with fill factor 100% into 4,096-byte pages. A leaf entry takes 16 bytes and an internal entry 12 bytes (ignore page headers). How tall is the tree, and roughly how many leaves does it have?
+    options:
+      - 'Height 3, with about 3.9 million leaves'
+      - 'Height 4, with about 3.9 million leaves'
+      - 'Height 4, with about 2.9 million leaves'
+      - 'Height 5, with about 3.9 million leaves'
+    answer: B
+    solution: |
+      1. A leaf holds 4096 // 16 = 256 entries; an internal node holds 4096 // 12 = 341 entries (children).
+      2. Leaves: the ceiling of 10⁹ / 256 is 3,906,250, about 3.9 million.
+      3. Level above: ⌈3,906,250 / 341⌉ = 11,456 nodes. Next: ⌈11,456 / 341⌉ = 34. Next: 1, the root.
+      4. Levels: root, 34, 11,456, 3,906,250 leaves: height 4. The lesson's `min_height(10**9, 256, 341)` also returns 4.
+      5. A is wrong: a 3-level tree holds at most 256 × 341 × 341 ≈ 29.8 million keys, far fewer than a billion.
+      6. C uses the 70% figure from the lesson's example (318 per leaf gives about 3.1 million), not this question's numbers, and the leaf count here follows from full pages.
+      7. D adds a level that is not needed: one node of 341 children covers the 34 nodes below it.
+      8. So the answer is **B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: LSM trees
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      How does the lesson define **write amplification**?
+    options:
+      - 'The number of storage reads per lookup divided by the minimum, one'
+      - 'Bytes written to storage divided by bytes of data the application wrote'
+      - 'Bytes on storage divided by bytes of live data'
+      - 'The number of writes per second the device can sustain'
+    answer: B
+    solution: |
+      1. Write amplification = bytes written to storage ÷ bytes the application wrote; 1 is ideal.
+      2. For example, changing a 40-byte entry in a B+ tree leaf may force an 8,192-byte page write: about 200.
+      3. A is the definition of **read** amplification.
+      4. C is the definition of **space** amplification.
+      5. D is a device throughput figure, not a ratio describing a data structure.
+      6. So the answer is **B**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      What happens when an application calls `put(key, value)` on an LSM tree (before any flush or compaction)? Select all that apply.
+    options:
+      - 'The entry is appended to a write-ahead log on disk'
+      - 'The entry is inserted into the sorted in-memory memtable'
+      - 'The SSTable that holds the key''s old version is updated in place'
+      - 'The page that holds the key is read from disk so it can be modified'
+    answer: [A, B]
+    solution: |
+      1. A is true: the log append makes the write durable, sequentially.
+      2. B is true: the memtable (usually a skip list or balanced tree) holds recent writes in sorted order.
+      3. C is false: SSTables are immutable; the old version stays where it is until compaction drops it.
+      4. D is false: an LSM write never reads a page to modify it; that read-modify-write is what B+ trees do.
+      5. The lesson summarises the whole cost of a write as one sequential append and one memory insert.
+      6. So the answer is **A, B**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      In an LSM tree, what is a **tombstone**?
+    options:
+      - 'A special entry written by a delete, meaning "this key is deleted as of now", which hides older versions'
+      - 'An SSTable that has been fully compacted and can be deleted'
+      - 'A Bloom filter bit that has been cleared'
+      - 'A key whose value is the empty string'
+    answer: A
+    solution: |
+      1. Because nothing is updated in place, a delete is also a write: it stores a marker, the tombstone.
+      2. A read that finds the tombstone first reports the key as absent, hiding older versions in older SSTables.
+      3. So A is correct.
+      4. B is wrong: obsolete SSTables are simply removed after compaction; they are not called tombstones.
+      5. C is wrong: Bloom filter bits are never cleared one key at a time (other keys may share them).
+      6. D is wrong: the empty string is an ordinary value, not a deletion.
+      7. So the answer is **A**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      In what order does an LSM tree search for a key on a read?
+    options:
+      - 'The oldest SSTable first, then newer ones, then the memtable; the last version found wins'
+      - 'All SSTables in parallel, then the version with the largest value wins'
+      - 'The write-ahead log from the start, replaying every write'
+      - 'The memtable first, then the SSTables from newest to oldest, stopping at the first version found'
+    answer: D
+    solution: |
+      1. The memtable holds the newest data, and newer SSTables hold newer versions than older ones.
+      2. So a read checks the memtable, then SSTables newest first, and stops at the first version it finds, which is the current one (if it is a tombstone, the key is absent). That is option D.
+      3. A gives the right answer only by reading everything, which is the lesson's "searching oldest first" mistake.
+      4. B is wrong: versions are ordered by age, not by value.
+      5. C is wrong: the log is for crash recovery, not for reads.
+      6. So the answer is **D**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about a Bloom filter are true? Select all that apply.
+    options:
+      - 'If any of a key''s k bits is 0, the key was definitely never added'
+      - 'If all of a key''s k bits are 1, the key was definitely added'
+      - 'It cannot help a range query such as "all keys between `user:40` and `user:50`"'
+      - 'Its memory cost per key grows with the length of the keys'
+      - 'With the optimal number of hash functions, about 10 bits per key give roughly a 1% false-positive rate'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: adding a key sets all its k bits, so a 0 bit proves it was never added: no false negatives.
+      2. B is false: other keys may have set those bits; "all ones" means *probably* added (a false positive is possible).
+      3. C is true: the filter answers membership of one exact key, not whether anything lies in a range.
+      4. D is false: each key is hashed to k positions; the size depends on the number of keys and the target rate, not on key length.
+      5. E is true: about 1.44 log₂(1/p) bits per key; for p = 1% that is about 9.6 bits.
+      6. So the answer is **A, C, E**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which of these systems store their data in LSM trees, according to the lesson? Select all that apply.
+    options:
+      - 'SQLite'
+      - 'RocksDB'
+      - 'Apache Cassandra'
+      - 'PostgreSQL'
+      - 'LevelDB'
+    answer: [B, C, E]
+    solution: |
+      1. The lesson's comparison table lists RocksDB, LevelDB, Cassandra, HBase, ScyllaDB and CockroachDB's storage under LSM trees.
+      2. B (RocksDB), C (Cassandra) and E (LevelDB) are LSM-based.
+      3. A (SQLite) and D (PostgreSQL) are listed under B+ trees: SQLite stores tables in B+ trees, and PostgreSQL uses heap files with B-tree indexes.
+      4. So the answer is **B, C, E**.
+
+  - id: q039
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      An SSTable is **immutable**. What does that mean in practice?
+    options:
+      - 'Once written it is never changed: updates and deletes are written as new entries elsewhere, and compaction later writes new SSTables'
+      - 'It can never be deleted from disk'
+      - 'Its keys cannot be read once the memtable has been flushed'
+      - 'It is stored in read-only memory'
+    answer: A
+    solution: |
+      1. An SSTable is written once, in key order, when the memtable is flushed or during compaction, and never modified afterwards.
+      2. A newer version or tombstone goes into the memtable and later a newer SSTable; compaction merges old SSTables into new ones and then deletes the old files.
+      3. So A is correct.
+      4. B is wrong: old SSTables are deleted after compaction replaces them.
+      5. C is wrong: SSTables are exactly where flushed keys are read from.
+      6. D is wrong: SSTables are files on storage.
+      7. So the answer is **A**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      The lesson's `LSMTree` flushes its memtable when it holds 2 keys. Starting empty, apply `put(x,1) put(y,2) delete(x) put(z,3) put(x,4) delete(z) put(w,9)`. What do `get("z")` and `get("y")` return, and how many SSTables does each search?
+    options:
+      - '`z` → 3 (2 SSTables searched); `y` → 2 (3 SSTables searched)'
+      - '`z` → not found (3 SSTables searched); `y` → 2 (1 SSTable searched)'
+      - '`z` → 3 (3 SSTables searched); `y` → not found (3 SSTables searched)'
+      - '`z` → not found (1 SSTable searched); `y` → 2 (3 SSTables searched)'
+    answer: D
+    solution: |
+      1. `put(x,1) put(y,2)`: memtable full, flush S1 = `[x:1, y:2]`.
+      2. `delete(x) put(z,3)`: flush S2 = `[x:†, z:3]` (`†` = tombstone).
+      3. `put(x,4) delete(z)`: flush S3 = `[x:4, z:†]`.
+      4. `put(w,9)`: memtable `{w:9}`. SSTables newest first: S3, S2, S1.
+      5. `get("z")`: not in the memtable; S3 has `z:†`, a tombstone, so the answer is "not found" after searching **1** SSTable.
+      6. `get("y")`: not in the memtable, S3 or S2; S1 has `y:2`. Answer 2 after searching **3** SSTables.
+      7. Running the lesson's class gives `(None, 1)` and `(2, 3)`: option D.
+      8. A and C treat the tombstone as "keep looking" and resurrect the older `z:3`.
+      9. B searches oldest first: that finds y at once but would get z wrong (and the order is backwards).
+      10. So the answer is **D**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A Bloom filter has m = 8n bits for its n keys. Using the optimal number of hash functions, rounded to the nearest whole number (k = round(8 ln 2) = 6), what false-positive rate does the formula p ≈ (1 − e^(−kn/m))^k predict?
+    options:
+      - 'About 11.8%'
+      - 'About 0.8%'
+      - 'About 2.2%'
+      - 'About 0.01%'
+    answer: C
+    solution: |
+      1. k n / m = 6 / 8 = 0.75, and e^(−0.75) ≈ 0.4724.
+      2. 1 − 0.4724 = 0.5276.
+      3. 0.5276⁶ ≈ 0.0216, about **2.2%** (option C). Computing `(1 - math.exp(-6/8))**6` in Python gives 0.02158.
+      4. A is what a single hash function gives: 1 − e^(−1/8) ≈ 0.1175.
+      5. B is roughly the rate for 10 bits per key, not 8.
+      6. D would need about 19 bits per key (−ln(10⁻⁴) / (ln 2)² ≈ 19.2).
+      7. So the answer is **C**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about LSM compaction are true? Select all that apply.
+    options:
+      - 'A compaction keeps only the newest version of each key among its inputs'
+      - 'A tombstone can be dropped as soon as its memtable has been flushed'
+      - 'A tombstone may be dropped only when the merge includes every older SSTable that could still hold a version of its key'
+      - 'Because the inputs are sorted, a compaction is one sequential pass that reads each input once and writes the output once'
+      - 'Compaction is free: it costs no extra writes beyond the original `put`'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: the k-way merge emits the newest version of each key and skips older ones (the lesson's `compact` tags entries by age for this).
+      2. B is false: right after the flush, older SSTables may still hold the key; dropping the tombstone would bring that value back to life.
+      3. C is true: that is the rule; in practice tombstones are dropped when compacting into the last level.
+      4. D is true: merging sorted runs streams through them in order.
+      5. E is false: compaction rewrites data, which is exactly where an LSM tree's write amplification comes from (the "counting only foreground writes" mistake).
+      6. So the answer is **A, C, D**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      The lesson's `tiered(n_flushes, T)` model writes one unit per flush and, whenever a tier holds T runs, merges them into one run in the next tier (writing their total size). With T = 2 and 8 flushes, what write amplification (units written ÷ units flushed) does it report?
+    options:
+      - '4.0'
+      - '1.0'
+      - '3.0'
+      - '8.0'
+    answer: A
+    solution: |
+      1. The 8 flushes write 8 units.
+      2. Tier 0 receives pairs of 1-unit runs: 4 merges of 2 units each, 8 units written.
+      3. Tier 1 receives the four 2-unit runs: 2 merges of 4 units, 8 units written.
+      4. Tier 2 receives two 4-unit runs: 1 merge of 8 units, 8 units written.
+      5. Total 32 units written for 8 units of data: write amplification 4.0. Each entry is written once at flush and once per tier it passes through (1 + log₂ 8 = 4); `tiered(8, 2)` returns `(4.0, 3)`.
+      6. B counts only the flushes, ignoring compaction.
+      7. C counts only the merges (24 / 8 = 3), forgetting the flush write.
+      8. D would be one full rewrite per flush.
+      9. So the answer is **A**.
+
+  - id: q044
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's rough rules (size-tiered rewrites each entry about once per tier; leveled rewrites each entry about T times per level), estimate the write amplification of each policy for a store with size ratio T = 10 and 4 tiers or levels.
+    options:
+      - 'Tiered about 40, leveled about 4'
+      - 'Both about 4'
+      - 'Both about 1, since writes are sequential'
+      - 'Tiered about 4, leveled about 40'
+    answer: D
+    solution: |
+      1. Size-tiered: each entry is rewritten once per tier, so about 4 rewrites: O(log_T N).
+      2. Leveled: merging into a level T times bigger rewrites up to T times as much data, so about T = 10 rewrites per level, about 40 over 4 levels: O(T log_T N). The lesson notes 10 to 30 is common in practice.
+      3. So tiered ≈ 4 and leveled ≈ 40: option D.
+      4. A swaps them: leveled is the policy with higher write amplification and lower read and space amplification.
+      5. B ignores the extra rewriting leveled needs to keep one sorted run per level.
+      6. C confuses sequential with "written once": sequential writes are cheap, but compaction writes each entry several times.
+      7. So the answer is **D**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which of these choices or claims follow the lesson's guidance on B+ trees versus LSM trees? Select all that apply.
+    options:
+      - 'For 100,000 sensor readings per second with keys arriving in no useful order, choose an LSM tree'
+      - 'For a latency-sensitive workload of point reads and range scans that needs steady response times, choose a B+ tree'
+      - 'Bloom filters make an LSM tree as good as a B+ tree for range scans'
+      - 'On flash storage, an LSM tree''s sequential writes help because writes wear out the device'
+      - 'An LSM tree frees the space of a deleted key immediately'
+    answer: [A, B, D]
+    solution: |
+      1. A follows: write-heavy ingestion with random keys is the LSM tree's best case (one sequential append per write).
+      2. B follows: B+ trees give predictable one-path reads and walk linked leaves for ranges, without background compaction stalls.
+      3. C is false: Bloom filters answer only exact-key membership; a range scan must merge every overlapping run.
+      4. D follows: the lesson lists flash storage among the reasons to prefer LSM trees.
+      5. E is false: a delete writes a tombstone, and the space is reclaimed only when compaction drops it and the older versions.
+      6. So the answer is **A, B, D**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      An LSM tree has three SSTables, newest first: S3 = `[a:†, c:7]`, S2 = `[a:5, b:2]`, S1 = `[a:1, d:4]` (`†` is a tombstone). A **partial** compaction merges only S3 and S2 into one new run; S1 stays as it is. What must the new run contain?
+    options:
+      - '`[b:2, c:7]`'
+      - '`[a:†, b:2, c:7]`'
+      - '`[a:5, b:2, c:7]`'
+      - '`[a:1, b:2, c:7, d:4]`'
+    answer: B
+    solution: |
+      1. Merging S3 and S2 keeps the newest version of each key: `a:†` (from S3, newer than `a:5`), `b:2`, `c:7`.
+      2. Can `a:†` be dropped? Only if the merge includes every older SSTable that could hold `a`. S1, which is older and not in the merge, holds `a:1`.
+      3. So the tombstone must be kept: the new run is `[a:†, b:2, c:7]` (option B). A later read of `a` then stops at the tombstone.
+      4. A drops the tombstone too early: `get("a")` would then fall through to S1 and return the deleted value 1, the bug the lesson says has appeared in real systems.
+      5. C keeps the older version 5 and ignores the deletion.
+      6. D pulls in data from S1, which was not part of this compaction, and keeps a deleted value.
+      7. So the answer is **B**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A store holds 500 million keys and wants a 1% false-positive rate in its Bloom filters. Using bits per key = −ln p / (ln 2)² and k = (bits per key) × ln 2, about how much memory do the filters need, and how many hash functions?
+    options:
+      - 'About 600 MB, with 7 hash functions'
+      - 'About 4.8 GB, with 7 hash functions'
+      - 'About 600 MB, with 10 hash functions'
+      - 'About 75 MB, with 1 hash function'
+    answer: A
+    solution: |
+      1. Bits per key: −ln(0.01) / (ln 2)² = 4.605 / 0.4805 ≈ 9.59.
+      2. Total bits: 5 × 10⁸ × 9.59 ≈ 4.79 × 10⁹ bits. Dividing by 8: about 6.0 × 10⁸ bytes, roughly **600 MB**.
+      3. Hash functions: k = 9.59 × 0.693 ≈ 6.6, so **7**.
+      4. A matches both.
+      5. B treats the bit count as bytes (it forgets to divide by 8).
+      6. C uses the 0.1% example's k = 10 from the lesson; at 1% the optimum is about 7.
+      7. D uses about 1.2 bits per key, which gives a false-positive rate far above 1%.
+      8. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Query execution
+  # ------------------------------------------------------------------
+  - id: q048
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In which order does a SQL query pass through the stages described in the lesson?
+    options:
+      - 'Executor, optimiser, parser, binder'
+      - 'Optimiser, parser, binder, executor'
+      - 'Parser, optimiser, binder, executor'
+      - 'Parser, binder, logical plan, optimiser (physical plan), executor'
+    answer: D
+    solution: |
+      1. The parser checks the grammar and builds a syntax tree.
+      2. The binder resolves names, types and permissions.
+      3. The query becomes a logical plan of relational-algebra operators.
+      4. The optimiser rewrites it and chooses a physical plan, and the executor runs it.
+      5. That is option D.
+      6. A is backwards: nothing can run before it is parsed.
+      7. B optimises before parsing, which is impossible: there is no plan yet.
+      8. C optimises before binding, but the optimiser needs to know which tables and types the names refer to.
+      9. So the answer is **D**.
+
+  - id: q049
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which operators are **blocking** (pipeline breakers) that must consume their whole input, or one whole input, before producing output? Select all that apply.
+    options:
+      - 'Filter'
+      - 'Sort'
+      - 'Hash aggregation (`GROUP BY` with a hash table)'
+      - 'Limit'
+      - 'The build phase of a hash join'
+    answer: [B, C, E]
+    solution: |
+      1. A is not blocking: a filter passes each qualifying row on immediately.
+      2. B is blocking: the smallest row might be the last one read.
+      3. C is blocking: the last row might belong to any group, so no group is final until the input ends.
+      4. D is not blocking: limit passes rows on and stops pulling after n of them.
+      5. E is blocking for that side: the lesson calls hash joins half-blocking, blocking on the build side and pipelining the probe side.
+      6. So the answer is **B, C, E**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In the iterator (Volcano) model, how do the operators of a plan exchange rows?
+    options:
+      - 'Each operator writes its whole output to a temporary table, which the next operator reads'
+      - 'Every operator offers `open()`, `next()` and `close()`; the parent calls its children''s `next()`, so rows are pulled up the tree one at a time'
+      - 'The scan pushes batches of 1,000 values into compiled loops'
+      - 'Operators communicate by sending messages over the network'
+    answer: B
+    solution: |
+      1. In the Volcano model every operator has the same three methods, and the root is called repeatedly by the client, pulling rows up the tree.
+      2. Because the interface is uniform, any operator can sit on any other: option B.
+      3. A describes full materialisation, which the iterator model avoids except at blocking operators.
+      4. C mixes two modern alternatives: batches are vectorised execution, and pushing from the scan is query compilation.
+      5. D has nothing to do with a single-machine plan.
+      6. So the answer is **B**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about **vectorised** execution and **query compilation** are true? Select all that apply.
+    options:
+      - 'Both were invented mainly to reduce the number of disk reads'
+      - 'In vectorised execution, `next()` returns a batch of about 1,000 values per column instead of one row'
+      - 'Query compilation turns each pipeline into one tight loop of machine code with no calls between operators'
+      - 'In compiled engines such as HyPer, data is pushed up from the scan rather than pulled from the top'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: both attack the CPU overhead of several function calls per row, which dominates when data is in memory, not disk I/O.
+      2. B is true: MonetDB/X100, DuckDB, Snowflake and ClickHouse work on batches, like numpy.
+      3. C is true: that is the HyPer/Umbra/Spark whole-stage approach.
+      4. D is true: the lesson contrasts it with the Volcano model's pull.
+      5. So the answer is **B, C, D**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which join algorithms can be used **only** for equality conditions such as `R.a = S.b`? Select all that apply.
+    options:
+      - 'Hash join'
+      - 'Block nested-loop join'
+      - 'Grace hash join'
+      - 'Nested-loop join'
+    answer: [A, C]
+    solution: |
+      1. A: a hash join groups rows with *equal* keys into the same bucket; it cannot find pairs where `R.a < S.b`. Equality only.
+      2. B: block nested loop tests the condition on every pair, so it handles any predicate.
+      3. C: Grace hash join partitions both sides with the same hash function, so it also relies on equal keys hashing alike. Equality only.
+      4. D: plain nested loop handles any condition; the lesson calls it the only choice for arbitrary conditions.
+      5. So the answer is **A, C**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      SQLite's `EXPLAIN QUERY PLAN` for a grouped query prints `USE TEMP B-TREE FOR GROUP BY`. What does that mean?
+    options:
+      - 'SQLite builds a permanent index on the grouping column'
+      - 'SQLite uses a hash table for the groups'
+      - 'SQLite sorts the rows by the grouping key into a temporary B-tree, so that each group''s rows are adjacent'
+      - 'SQLite reads the table twice'
+    answer: C
+    solution: |
+      1. The lesson explains this line: SQLite sorts the rows by city into a temporary B-tree so that each group's rows are adjacent, then aggregates group by group.
+      2. That is option C.
+      3. A is wrong: the B-tree is temporary and disappears after the query; no index is created.
+      4. B is wrong: the line names a B-tree, not a hash table.
+      5. D is wrong: nothing in the line says the table is scanned twice.
+      6. So the answer is **C**.
+
+  - id: q054
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      What does this generator-based plan print?
+    code: |
+      pulled = []
+
+      def scan(rows):
+          for r in rows:
+              pulled.append(r)
+              yield r
+
+      def filter_(child, pred):
+          for r in child:
+              if pred(r):
+                  yield r
+
+      def limit(child, n):
+          for i, r in enumerate(child, 1):
+              yield r
+              if i == n:
+                  return
+
+      plan = limit(filter_(scan([4, 9, 2, 7, 8, 3, 6]), lambda x: x > 5), 2)
+      print(list(plan), len(pulled))
+    options:
+      - '`[9, 7] 4`'
+      - '`[9, 7] 7`'
+      - '`[9, 7, 8, 6] 7`'
+      - '`[9, 7] 2`'
+    answer: A
+    solution: |
+      1. `list(plan)` asks `limit` for rows; `limit` asks `filter_`, which asks `scan`.
+      2. `scan` yields 4 (pulled = [4]); 4 > 5 is false, so `filter_` asks again.
+      3. `scan` yields 9 (pulled has 2 items); 9 > 5, so `filter_` yields 9 and `limit` yields it (i = 1).
+      4. `scan` yields 2 (3 items pulled), rejected; then 7 (4 items pulled), accepted. `limit` yields 7 with i = 2 = n and returns.
+      5. Nothing below runs any more, so only 4 rows were pulled. Output: `[9, 7] 4`, option A.
+      6. B assumes the whole input is read, as if the plan were materialised.
+      7. C ignores the limit.
+      8. D counts only the rows that passed the filter, but the scan also produced the rejected rows 4 and 2.
+      9. So the answer is **A**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      An external merge sort must sort N = 5,000 pages with B = 6 buffer pages. How many passes does it need, and how many page I/Os does it cost?
+    options:
+      - '5 passes, 50,000 page I/Os'
+      - '2 passes, 20,000 page I/Os'
+      - '6 passes, 30,000 page I/Os'
+      - '6 passes, 60,000 page I/Os'
+    answer: D
+    solution: |
+      1. Pass 0 makes ⌈5000 / 6⌉ = 834 sorted runs.
+      2. Each merge pass merges B − 1 = 5 runs at a time: 834 → 167 → 34 → 7 → 2 → 1. That is 5 merge passes.
+      3. Total passes: 1 + 5 = 6. The lesson's `passes_needed(5000, 6)` returns 6.
+      4. Each pass reads and writes every page: 2 × 5,000 × 6 = 60,000 page I/Os. Option D.
+      5. A merges 6 runs at a time, forgetting that one buffer is the output buffer.
+      6. B would need B(B − 1) ≥ N, that is about 71 buffers, not 6.
+      7. C counts each pass as N I/Os, forgetting that every page is both read and written.
+      8. So the answer is **D**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Join R (M = 200 pages, 100 rows per page) with S (N = 1,000 pages) using **block nested-loop join** with R as the outer and B = 42 buffer pages. Using the lesson's formula M + ⌈M/(B − 2)⌉ · N, how many page I/Os does it cost?
+    options:
+      - '20,000,200'
+      - '200,200'
+      - '5,200'
+      - '1,200'
+    answer: C
+    solution: |
+      1. B − 2 = 40 buffers hold a block of R (one is for the inner page, one for output).
+      2. R is read in ⌈200 / 40⌉ = 5 blocks, and S is scanned once per block.
+      3. Cost: 200 + 5 × 1,000 = 5,200. Option C.
+      4. A is the row-at-a-time nested loop: 200 + 100 × 200 × 1,000.
+      5. B is the page-at-a-time nested loop: 200 + 200 × 1,000.
+      6. D is M + N, which needs the whole of R to fit in memory at once.
+      7. So the answer is **C**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      A sort-merge join joins R with join keys `[1, 2, 2, 3]` and S with join keys `[2, 2, 2, 4]` on equality. Which statements are true? Select all that apply.
+    options:
+      - 'The join outputs 6 rows'
+      - 'A buggy merge that advances both cursors by one on every match would output only 2 rows'
+      - 'The S row with key 4 is output paired with a NULL'
+      - 'A hash join on the same inputs also outputs 6 rows'
+    answer: [A, B, D]
+    solution: |
+      1. Only key 2 appears on both sides: 2 rows in R and 3 in S, so every pairing gives 2 × 3 = 6 rows. A is true; the lesson's `sort_merge_join` outputs 6.
+      2. B: a merge that advances both cursors on a match pairs R's first 2 with S's first 2, then R's second 2 with S's second 2, then sees 3 > 2 and moves S on, and then 3 < 4 ends R: 2 rows. This is the lesson's "forgetting duplicate keys" mistake. True.
+      3. C is false: this is an inner join; unmatched rows (1, 3 in R and 4 in S) produce nothing.
+      4. D is true: every correct join algorithm produces the same result; the lesson's `hash_join` also returns 6 rows here.
+      5. So the answer is **A, B, D**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A Grace hash join uses R (M = 400 pages) as the build side and S (N = 2,000 pages) as the probe side, with B = 50 buffer pages. R does not fit in memory, but one partitioning pass is enough. How many page I/Os does it cost?
+    options:
+      - '2,400'
+      - '7,200'
+      - '4,800'
+      - '800,400'
+    answer: B
+    solution: |
+      1. One partitioning pass is enough when each build partition fits in memory, roughly B > √M: √400 = 20 < 50.
+      2. Partitioning reads and writes both inputs: 2(400 + 2,000) = 4,800.
+      3. Joining reads each partition pair once: 400 + 2,000 = 2,400.
+      4. Total: 3(M + N) = 7,200. Option B.
+      5. A is the cost when the build side fits in memory (no partitioning).
+      6. C counts only the partitioning pass.
+      7. D is the page-at-a-time nested loop, 400 + 400 × 2,000.
+      8. So the answer is **B**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      What is the **smallest** number of buffer pages B for which an external merge sort of N = 250,000 pages finishes in two passes (pass 0 plus one merge pass that merges B − 1 runs)?
+    options:
+      - '250'
+      - '16'
+      - '500'
+      - '501'
+    answer: D
+    solution: |
+      1. Two passes need the runs from pass 0, ⌈N / B⌉, to be at most B − 1, so they can all be merged at once.
+      2. B = 500: ⌈250,000 / 500⌉ = 500 runs, but only 499 can be merged together, so a third pass is needed. `passes_needed(250000, 500)` returns 3.
+      3. B = 501: ⌈250,000 / 501⌉ = 499 runs ≤ 500, so one merge pass finishes. `passes_needed(250000, 501)` returns 2. Option D.
+      4. C is the square-root estimate √250,000 = 500, which misses by one because one buffer is the output buffer.
+      5. A is half the square root, far too small (it gives 1,000 runs and only 249 inputs per merge).
+      6. B is absurdly small: 16 buffers would need many passes.
+      7. So the answer is **D**.
+
+  - id: q060
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Join `orders` (M = 600 pages) with `customers` (N = 150 pages) on the customer id with B = 52 buffer pages. Neither table is sorted on the key, and there is no index. Using the lesson's cost formulas, which algorithm is cheapest?
+    options:
+      - 'Grace hash join, 2,250 page I/Os'
+      - 'Block nested-loop join with `customers` as the outer, 1,950 page I/Os'
+      - 'Sort-merge join, 3,750 page I/Os'
+      - 'Block nested-loop join with `orders` as the outer, 2,400 page I/Os'
+    answer: B
+    solution: |
+      1. Block nested loop, `customers` outer: blocks of B − 2 = 50 pages, ⌈150 / 50⌉ = 3 scans of `orders`: 150 + 3 × 600 = 1,950.
+      2. Block nested loop, `orders` outer: ⌈600 / 50⌉ = 12 scans of `customers`: 600 + 12 × 150 = 2,400 (option D, more expensive).
+      3. Grace hash join: √150 ≈ 12 < 52, so one partitioning pass: 3 × (600 + 150) = 2,250 (option A).
+      4. Sort-merge: `orders` makes ⌈600/52⌉ = 12 runs and `customers` 3 runs, so each sort takes 2 passes: 4 × 600 + 4 × 150 = 3,000, plus 750 to merge: 3,750 (option C).
+      5. The cheapest is block nested loop with the smaller table outside: 1,950, option B. With `customers` almost fitting in memory, scanning `orders` three times beats writing and re-reading both tables, as in the lesson's example.
+      6. So the answer is **B**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      After `CREATE INDEX idx_cust ON orders(cust)`, SQLite prints this plan for `SELECT c.name, o.amount FROM customers c JOIN orders o ON o.cust = c.id WHERE c.city = 'Turaif'` (there is no index on `city`). Which statements are true? Select all that apply.
+    code: |
+      SCAN c
+      SEARCH o USING INDEX idx_cust (cust=?)
+    lang: text
+    options:
+      - 'It is an index nested-loop join with `customers` as the outer relation'
+      - 'For each customer that passes the city filter, SQLite probes `idx_cust` for that customer''s orders'
+      - 'SQLite builds a hash table on `orders`'
+      - 'The plan contains a blocking operator that must read all of `orders` before producing any row'
+      - 'SQLite reads every row of `customers`, testing the city condition on each'
+    answer: [A, B, E]
+    solution: |
+      1. `SCAN c` is the outer loop over `customers`; `SEARCH o USING INDEX idx_cust (cust=?)` is a lookup in the index for each outer row. That is an index nested-loop join: A is true.
+      2. B is true: the probe value `cust=?` is the current customer's id, and only customers that pass `city = 'Turaif'` need probing.
+      3. C is false: no hash table appears; the index plays that role.
+      4. D is false: the plan has no temp B-tree or hash build; rows stream out as soon as a customer and its orders are found.
+      5. E is true: `SCAN` (not `SEARCH`) means a full pass over `customers`, since no index on `city` exists.
+      6. Running this in SQLite 3.45 prints exactly these two lines.
+      7. So the answer is **A, B, E**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      With `scan`, `filter_` and `limit` defined as in the previous plan (a fresh `pulled = []` list), and this blocking `sort`, what does the code print?
+    code: |
+      def sort(child):
+          rows = list(child)
+          rows.sort()
+          yield from rows
+
+      data = [4, 9, 2, 7, 8, 3, 6]
+      plan = limit(sort(filter_(scan(data), lambda x: x % 2 == 0)), 1)
+      print(len(pulled), end=" ")
+      first = next(plan)
+      print(first, len(pulled))
+    options:
+      - '`7 2 7`'
+      - '`0 4 1`'
+      - '`0 2 7`'
+      - '`0 2 1`'
+    answer: C
+    solution: |
+      1. Building `plan` only creates generator objects; no code inside them runs yet, so `len(pulled)` is 0 at the first print.
+      2. `next(plan)` makes `limit` ask `sort` for a row. `sort` calls `list(child)`, which drains `filter_`, which drains `scan`: all 7 rows are pulled.
+      3. The even rows are `[4, 2, 8, 6]`; sorted: `[2, 4, 6, 8]`. `sort` yields 2, and `limit` yields it.
+      4. Output: `0 2 7`, option C.
+      5. A forgets that generators are lazy: nothing is pulled when the plan is built.
+      6. B returns the first even number in input order, ignoring the sort.
+      7. D treats `sort` as if it could pipeline; a blocking operator must see every row before emitting the smallest, even under `LIMIT 1`.
+      8. So the answer is **C**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about memory in sorting and hash joins are true? Select all that apply.
+    options:
+      - 'A Grace hash join needs roughly B > √M buffer pages for one partitioning pass, where M is the size of the build side'
+      - 'With B buffer pages, a two-pass external sort can handle up to about B(B − 1) pages'
+      - 'Doubling the memory always halves the cost of an external sort'
+      - 'A very common join key can make one partition too large for memory, so engines partition it again or change strategy'
+      - 'The build side of a hash join should be the larger input'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: with B − 1 partitions, each build partition holds about M / (B − 1) pages and must fit in B pages.
+      2. B is true: pass 0 makes runs of B pages and one merge pass combines B − 1 of them.
+      3. C is false: cost falls in steps, only when a pass disappears; a sort that needs two passes with 13 MB still needs two with 60 MB.
+      4. D is true: that is the skew problem from the common mistakes.
+      5. E is false: build on the smaller input (after filtering) and stream the larger one through.
+      6. So the answer is **A, B, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Query optimisation
+  # ------------------------------------------------------------------
+  - id: q064
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      What is **predicate push-down**, and why does it help?
+    options:
+      - 'Moving a selection below a join, so that the join only sees rows that can survive the filter'
+      - 'Moving a selection above a join, so that the filter runs on fewer columns'
+      - 'Replacing a join with a cross product'
+      - 'Computing constant expressions such as `10 * 12` before running the query'
+    answer: A
+    solution: |
+      1. Push-down applies a condition as early as possible, for example `c.city = 'Turaif'` on the `customers` scan instead of after the join.
+      2. The join then processes far fewer rows, which is why the lesson calls it the single most valuable rewrite. Option A.
+      3. B moves the filter the wrong way: the join would process every row first.
+      4. C changes the result and creates huge intermediate results.
+      5. D describes constant folding, a different rewrite.
+      6. So the answer is **A**.
+
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A table has 2,000,000 rows and its `status` column has 40 distinct values. Under the uniform assumption, how many rows does the optimiser estimate for `status = 'shipped'`?
+    options:
+      - '40'
+      - '80,000,000'
+      - '1,000,000'
+      - '50,000'
+    answer: D
+    solution: |
+      1. The selectivity of an equality under uniformity is 1 / NDV = 1 / 40.
+      2. Estimated rows: 2,000,000 / 40 = 50,000. Option D.
+      3. A confuses the number of distinct values with the answer.
+      4. B multiplies instead of dividing.
+      5. C assumes half the rows match, which has no basis.
+      6. So the answer is **D**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statistics does the lesson say a command such as `ANALYZE` collects in advance for the optimiser? Select all that apply.
+    options:
+      - 'The exact results of the queries users ran most recently'
+      - 'Each table''s row count and page count'
+      - 'Each column''s number of distinct values, minimum and maximum'
+      - 'Histograms and lists of most common values'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: the optimiser predicts results from statistics; it does not store query results.
+      2. B is true: row and page counts per table.
+      3. C is true: NDV, min, max (and the fraction of NULLs) per column.
+      4. D is true: histograms and most-common-value lists describe skew.
+      5. So the answer is **B, C, D**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      How is an **equi-depth** (equi-height) histogram built?
+    options:
+      - 'All buckets have the same width of values'
+      - 'Bucket boundaries are chosen so that each bucket holds the same number of rows'
+      - 'There is one bucket per distinct value'
+      - 'Only the minimum and maximum are stored'
+    answer: B
+    solution: |
+      1. An equi-depth histogram places its boundaries so every bucket holds the same number of rows, which puts more, narrower buckets where data is dense. Option B.
+      2. A describes an equi-width histogram, which put almost all rows of the lesson's skewed data into its first bucket.
+      3. C is an exact frequency table, far too big for most columns (an MCV list stores only the most common values).
+      4. D is the uniform assumption, which was off by a factor of thousands in the lesson's experiment.
+      5. So the answer is **B**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      R has 10,000 rows and S has 500 rows. NDV(R.a) = 200 and NDV(S.b) = 500. Using the lesson's join rule, how many rows does `R JOIN S ON R.a = S.b` produce?
+    options:
+      - '25,000'
+      - '5,000,000'
+      - '10,000'
+      - '500'
+    answer: C
+    solution: |
+      1. The rule is |R ⋈ S| ≈ |R| · |S| / max(NDV(R.a), NDV(S.b)).
+      2. max(200, 500) = 500, so 10,000 × 500 / 500 = 10,000. Option C.
+      3. A divides by the smaller NDV (200), which overestimates.
+      4. B is the cross product, ignoring the join condition.
+      5. D is just the size of S.
+      6. So the answer is **C**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which of these are always-safe rewrites that the lesson lists as standard heuristics? Select all that apply.
+    options:
+      - 'Constant folding: `WHERE price > 10 * 12` becomes `WHERE price > 120`'
+      - 'Moving a `WHERE` condition on S below `R LEFT JOIN S`, unchanged'
+      - 'Deriving `a = 5` from `a = b AND b = 5`, which might let an index on `a` be used'
+      - 'Unnesting a correlated `IN (SELECT ...)` subquery into a join'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: the value is computed once, before execution.
+      2. B is false: for a left outer join, the condition on S in `WHERE` removes unmatched R rows; pushing it onto S unchanged would keep them. The lesson lists this among the common mistakes.
+      3. C is true: deriving new conditions is a standard rewrite.
+      4. D is true: subquery unnesting turns a once-per-row subquery into a join that can use any join algorithm.
+      5. So the answer is **A, C, D**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      For a query joining 6 tables, how many left-deep join orders are there, and about how many (subset, last-table) pairs does dynamic programming over subsets consider (n · 2^(n−1))?
+    options:
+      - '720 orders; 192 pairs'
+      - '36 orders; 64 pairs'
+      - '720 orders; 720 pairs'
+      - '64 orders; 720 pairs'
+    answer: A
+    solution: |
+      1. A left-deep plan is just an order of the tables: 6! = 720 orders.
+      2. Dynamic programming considers about n · 2^(n−1) = 6 × 32 = 192 pairs.
+      3. So A.
+      4. B uses 6² and 2⁶, neither of which counts the plans.
+      5. C assumes dynamic programming still looks at every order; its point is to reuse each subset's best plan.
+      6. D swaps the two counts.
+      7. So the answer is **A**.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A table has 500,000 rows. Predicate p has selectivity 0.2 and predicate q has selectivity 0.1. Using the lesson's rules (independence), how many rows does the optimiser estimate for `p OR q`?
+    options:
+      - '150,000'
+      - '140,000'
+      - '10,000'
+      - '360,000'
+    answer: B
+    solution: |
+      1. sel(p OR q) = sel(p) + sel(q) − sel(p) · sel(q) = 0.2 + 0.1 − 0.02 = 0.28.
+      2. Rows: 500,000 × 0.28 = 140,000. Option B.
+      3. A adds the selectivities without subtracting the overlap, counting rows that satisfy both twice.
+      4. C is the estimate for `p AND q` (0.02).
+      5. D is the estimate for `NOT (p OR q)` (1 − 0.28 = 0.72).
+      6. So the answer is **B**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      `orders` has 1,000,000 rows. `amount` ranges from 0 to 2,000 and `year` has 5 distinct values. Using the uniform and independence assumptions, how many rows does the optimiser estimate for `amount > 1500 AND year = 2026`?
+    options:
+      - '250,000'
+      - '200,000'
+      - '450,000'
+      - '50,000'
+    answer: D
+    solution: |
+      1. `amount > 1500`: (max − v) / (max − min) = (2000 − 1500) / 2000 = 0.25.
+      2. `year = 2026`: 1 / 5 = 0.2.
+      3. AND under independence: 0.25 × 0.2 = 0.05, so 1,000,000 × 0.05 = 50,000. Option D.
+      4. A applies only the amount predicate.
+      5. B applies only the year predicate.
+      6. C adds the selectivities (0.45), which is how neither AND nor OR is estimated.
+      7. So the answer is **D**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      A `people` table has 1,000,000 rows, 100 distinct cities and 10 distinct countries, and everyone in Jeddah lives in Saudi Arabia. Assume Jeddah has its average share of rows. Which statements are true? Select all that apply.
+    options:
+      - 'A histogram on `city` alone would fix the estimate for `city = ''Jeddah'' AND country = ''Saudi Arabia''`'
+      - 'Under independence, `city = ''Jeddah'' AND country = ''Saudi Arabia''` is estimated at 1,000 rows'
+      - 'The true count of `city = ''Jeddah'' AND country = ''Saudi Arabia''` is about 10,000'
+      - '`city = ''Jeddah'' AND country = ''Germany''` is also estimated at 1,000 rows, though the truth is 0'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: a single-column histogram improves `city = 'Jeddah'` alone, but the product still assumes the columns are independent. The lesson's fix for correlation is multi-column statistics such as PostgreSQL's `CREATE STATISTICS`.
+      2. B is true: 1,000,000 × (1/100) × (1/10) = 1,000.
+      3. C is true: everyone in Jeddah is in Saudi Arabia, so the condition is just `city = 'Jeddah'`: about 1,000,000 / 100 = 10,000 rows. The estimate is 10 times too low.
+      4. D is true: independence gives the same 1/1,000 for a contradictory pair.
+      5. So the answer is **B, C, D**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Tables A (100 rows), B (1,000 rows) and C (20 rows) have join predicates A–B with selectivity 0.001 and B–C with selectivity 0.01 (no A–C predicate). Using C_out (the sum of the sizes of all intermediate and final join results), which left-deep order is best, and what does it cost?
+    options:
+      - 'A ⋈ B ⋈ C, cost 120'
+      - 'B ⋈ C ⋈ A, cost 220'
+      - 'A ⋈ C ⋈ B, cost 2,020'
+      - 'A ⋈ B ⋈ C, cost 100'
+    answer: A
+    solution: |
+      1. Sizes: |AB| = 100 × 1,000 × 0.001 = 100; |BC| = 1,000 × 20 × 0.01 = 200; |AC| = 100 × 20 = 2,000 (a cross product).
+      2. |ABC| = 100 × 1,000 × 20 × 0.001 × 0.01 = 20, the same for every order.
+      3. Costs: starting with AB: 100 + 20 = 120; starting with BC: 200 + 20 = 220; starting with AC: 2,000 + 20 = 2,020.
+      4. Best: A ⋈ B ⋈ C (or B ⋈ A ⋈ C) at 120, option A. Enumerating all six orders in Python confirms 120 as the minimum.
+      5. B is a valid order but costs more, because BC is larger than AB.
+      6. C starts with the cross product.
+      7. D forgets that C_out includes the final result.
+      8. So the answer is **A**.
+
+  - id: q075
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      In the lesson's star schema, `sales` has 10,000,000 rows, `date` 30 (one month), `store` 100, `product` 50,000 and `customer` 1,000,000, with join selectivities sales–date 1/3650, sales–store 1/100, sales–product 1/50,000 and sales–customer 1/1,000,000. What is the C_out cost of the order `date ⋈ sales ⋈ store ⋈ customer ⋈ product`, the best order that avoids cross products?
+    options:
+      - 'About 249,575'
+      - 'About 82,192'
+      - 'About 328,767'
+      - 'About 30,082,192'
+    answer: C
+    solution: |
+      1. date ⋈ sales: 30 × 10,000,000 / 3,650 ≈ 82,192 rows.
+      2. ⋈ store: × 100 × (1/100) = × 1, still 82,192 (all 100 stores remain, so the join neither grows nor shrinks the result).
+      3. ⋈ customer: × 1,000,000 × (1/1,000,000), still 82,192. ⋈ product: the same, 82,192.
+      4. C_out = 4 × 82,192 ≈ 328,767, option C. The lesson's `cost` function gives 328,767.
+      5. A is the best plan overall, which *does* use a cross product: date × store (3,000 rows) and then one join with `sales` replaces one 82,192-row result with 3,000.
+      6. B counts only one intermediate result.
+      7. D is the cost of the order as written in the query's `FROM` clause, which starts with `sales ⋈ customer` (10 million rows).
+      8. So the answer is **C**.
+
+  - id: q076
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about rewriting plans are true? Select all that apply.
+    options:
+      - 'Pushing a filter that mentions only R below an inner join `R JOIN S` can change which rows the query returns'
+      - 'For `R LEFT JOIN S ... WHERE S.y = 3`, moving `S.y = 3` onto the scan of S unchanged can change the result'
+      - 'For an inner join, a condition that mentions only R can be applied to R before the join'
+      - 'Join commutativity lets the optimiser choose which input is the build side of a hash join'
+    answer: [B, C, D]
+    solution: |
+      1. A is false: for an inner join σ_p(R ⋈ S) = σ_p(R) ⋈ S when p mentions only R, so the result is unchanged.
+      2. B is true: in the original query the `WHERE` removes R rows whose S partner is missing (S.y is NULL); after pushing, those R rows survive with NULLs. Push-down rules have side conditions.
+      3. C is true: it is the selection push-down law.
+      4. D is true: R ⋈ S = S ⋈ R, so either side may be built or used as the outer.
+      5. So the answer is **B, C, D**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      In the lesson's SQLite experiment, `people` has 20,000 rows: 19,800 in `'SA'` and 200 in `'NZ'`. After `ANALYZE`, `sqlite_stat1` holds `('idx_country', '20000 10000')` and `('idx_age', '20000 400')`, and SQLite uses `idx_age` for both `country = 'SA' AND age > 60` and `country = 'NZ' AND age > 60`. Why does it make the same choice for `'NZ'`, where `idx_country` would be better?
+    options:
+      - 'Because `ANALYZE` has not been run yet'
+      - 'Because SQLite cannot use an index for an equality condition'
+      - 'Because a range on `age` is always cheaper than an equality'
+      - 'Because `sqlite_stat1` stores only an average of 10,000 rows per country, which hides the skew between `SA` and `NZ`'
+    answer: D
+    solution: |
+      1. `'20000 10000'` means 20,000 rows in the index and, on average, 10,000 rows per distinct value of `country` (there are only two values).
+      2. With that average, the planner thinks `country = ?` matches 10,000 rows whatever the value, so it prefers the `age` index for both queries.
+      3. In reality `'NZ'` matches only 200 rows, so `idx_country` would be better for it: averages hide skew. Option D. (SQLite builds with STAT4 store sample rows, playing the role of an MCV list.)
+      4. A is wrong: the plan changed precisely because `ANALYZE` was run.
+      5. B is wrong: before `ANALYZE`, SQLite used `idx_country` for the equality.
+      6. C is wrong: which path is cheaper depends on how many rows match, which is the whole point of statistics.
+      7. So the answer is **D**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      `orders` has 5,000,000 rows; `status` has 5 distinct values; `amount` ranges from 0 to 500; `cust` has 200,000 distinct values. `customers` has 200,000 rows (its `id` is a key) and `country` has 20 distinct values. Estimate the rows of:
+    code: |
+      SELECT * FROM orders o JOIN customers c ON o.cust = c.id
+      WHERE o.status = 'shipped' AND o.amount < 50 AND c.country = 'NZ';
+    lang: sql
+    options:
+      - '100,000'
+      - '5,000'
+      - '50,000'
+      - '1,000,000,000'
+    answer: B
+    solution: |
+      1. Push the selections down. Orders: `status = 'shipped'` is 1/5 and `amount < 50` is (50 − 0)/500 = 0.1, so 5,000,000 × 0.2 × 0.1 = 100,000 orders.
+      2. Customers: 200,000 / 20 = 10,000.
+      3. Join: NDV of `c.id` among the filtered customers is 10,000; the filtered orders still refer to up to 200,000 customers. Selectivity 1 / max(200,000, 10,000), so 100,000 × 10,000 / 200,000 = 5,000. Option B.
+      4. Check another way: each order's customer is in NZ with probability 10,000 / 200,000 = 1/20, and 100,000 / 20 = 5,000.
+      5. A is the filtered orders before the join, forgetting the country filter.
+      6. C divides the 100,000 orders by 2 instead of by 20, so it misjudges the country filter.
+      7. D is the cross product of the filtered inputs, 100,000 × 10,000.
+      8. So the answer is **B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Concurrency control
+  # ------------------------------------------------------------------
+  - id: q079
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about **latches** and **locks** are true? Select all that apply.
+    options:
+      - 'A latch protects an in-memory data structure, such as a buffer frame or a B+ tree node, for microseconds'
+      - 'A lock is held by a transaction until it commits or aborts'
+      - 'Deadlocks among latches are detected by the lock manager''s waits-for graph'
+      - 'Users see locks as waits, timeouts and deadlock errors'
+      - 'A latch may safely be held while waiting for a user to reply'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: latches are the mutexes and reader-writer locks of sys-241.
+      2. B is true: locks protect logical objects (rows, ranges, tables) for the whole transaction.
+      3. C is false: latch deadlocks are avoided by coding discipline (a fixed latching order); the waits-for graph is for locks.
+      4. D is true: latches are invisible to users, locks are not.
+      5. E is false: the lesson calls holding a latch across a disk read or a user wait a serious bug.
+      6. So the answer is **A, B, D**.
+
+  - id: q080
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Using the lesson's lock manager (FIFO wait queues): T1 holds `S` on row 7 and nobody is waiting. Then T2 requests `S(row 7)`, T3 requests `X(row 7)`, and T4 requests `S(row 7)`. What happens?
+    options:
+      - 'T2 is granted; T3 waits; T4 is granted at once, because S is compatible with S'
+      - 'T2 is granted; T3 waits; T4 waits behind T3'
+      - 'T2 waits for T1; T3 waits; T4 waits'
+      - 'All three are granted'
+    answer: B
+    solution: |
+      1. T2's `S` is compatible with T1's `S` and the queue is empty: granted.
+      2. T3's `X` conflicts with the two `S` locks: it joins the queue.
+      3. T4's `S` is compatible with the held locks, but a request is granted only if nobody is queued ahead of it. T3 is queued, so T4 waits behind T3. Option B.
+      4. A ignores the FIFO rule; granting T4 would let a stream of readers starve the writer T3 forever.
+      5. C is wrong: S is compatible with S.
+      6. D is wrong: X is compatible with nothing.
+      7. So the answer is **B**.
+
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Under **wound-wait**, transaction T9 (timestamp 9) requests a lock that conflicts with one held by T5 (timestamp 5; smaller means older). What happens?
+    options:
+      - 'T9 dies: it aborts and restarts later'
+      - 'T9 wounds T5: T5 aborts and T9 gets the lock'
+      - 'T9 waits for T5'
+      - 'Both transactions abort'
+    answer: C
+    solution: |
+      1. Compare timestamps: 9 > 5, so the requester T9 is **younger** than the holder T5.
+      2. Wound-wait's rule: an older requester wounds the holder; a younger requester waits.
+      3. T9 is younger, so it **waits**. Option C.
+      4. A is what wait-die does to a younger requester.
+      5. B is what wound-wait does when the requester is *older* than the holder.
+      6. D is no rule of either scheme: each scheme aborts at most one of the two.
+      7. So the answer is **C**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      T1 holds an `IS` lock on a table. Which table-level requests by T2 are granted immediately (nobody is queued)? Select all that apply.
+    options:
+      - '`IS`'
+      - '`IX`'
+      - '`S`'
+      - '`SIX`'
+      - '`X`'
+    answer: [A, B, C, D]
+    solution: |
+      1. Read the `IS` row of the lesson's compatibility table: IS ✓, IX ✓, S ✓, SIX ✓, X ✗.
+      2. A is granted: two transactions may both intend to read below.
+      3. B is granted: T1 only intends to read some rows, and T2 intends to write some rows; any real conflict will be caught on the rows themselves.
+      4. C is granted: reading the whole table does not conflict with T1's reads below.
+      5. D is granted: `SIX` reads everything and writes some rows below, and T1's row-level `S` locks will catch any clash with those writes.
+      6. E is refused: `X` on the whole table would change rows that T1 may be reading.
+      7. So the answer is **A, B, C, D**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      In the lesson's `MVCCStore`, key `x` has the version chain `[(5, 1, 4), (8, 4, 6), (2, 6, inf)]`, each entry `(value, begin_ts, end_ts)`. A transaction whose snapshot timestamp is 4 reads `x` (it has not written `x` itself). What does it read?
+    options:
+      - '`5`'
+      - '`8`'
+      - '`2`'
+      - '`None`'
+    answer: B
+    solution: |
+      1. `read` returns the version with `begin <= ts < end`, where ts = 4.
+      2. `(5, 1, 4)`: 1 ≤ 4 is true, but 4 < 4 is false, so it is not visible: it ended exactly at timestamp 4.
+      3. `(8, 4, 6)`: 4 ≤ 4 < 6, visible. The read returns `8`. Option B. (Running the store confirms `8`.)
+      4. A is wrong: the version with value 5 was replaced by the commit at timestamp 4, which the snapshot includes.
+      5. C is wrong: value 2 was committed at timestamp 6, after the snapshot.
+      6. D is wrong: `None` is returned only when no version is alive at the snapshot.
+      7. So the answer is **B**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about **optimistic concurrency control** (OCC) as described in the lesson are true? Select all that apply.
+    options:
+      - 'During the read phase, writes go to a private workspace, not to the database'
+      - 'OCC transactions take `S` locks during the read phase so that validation is cheap'
+      - 'OCC never waits and never deadlocks'
+      - 'Under heavy contention OCC wastes work, because transactions run to the end and then abort'
+      - 'Backward validation checks transactions that committed before T started'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: the read phase records read and write sets and buffers writes privately; they are installed only in the write phase.
+      2. B is false: OCC takes no locks at all; that is what makes it optimistic.
+      3. C is true: with no locks there is nothing to wait for, so no waits-for cycle can form.
+      4. D is true: conflicts are found only at commit, so a doomed transaction has already done all its work.
+      5. E is false: backward validation checks transactions that committed *while* T ran (after T started); T already saw the writes of those that committed before it started.
+      6. So the answer is **A, C, D**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      T1 runs `SELECT COUNT(*) FROM seats WHERE row = 'K'` twice in one transaction, and T2 tries to insert a new seat in row `K` between the two counts. Which mechanisms stop T2's insert from becoming a **phantom** in T1's second count? Select all that apply.
+    options:
+      - 'Next-key locking on an index over `row`, as InnoDB does at `REPEATABLE READ`'
+      - 'A predicate lock on the condition `row = ''K''`'
+      - 'Taking `X` locks (instead of `S` locks) on the 12 rows that T1 found'
+      - 'T1 holding an `S` lock on the whole `seats` table (for example after lock escalation)'
+    answer: [A, B, D]
+    solution: |
+      1. The new row does not exist when T1 locks, so locking existing rows cannot stop it: T1 must lock the *condition* or something that covers it.
+      2. A works: next-key locking locks the index entries the scan touched and the gaps around them, so an insert into row `K`'s range must wait.
+      3. B works: a predicate lock covers every row satisfying `row = 'K'`, including future ones (the lesson notes that general predicate locks are expensive, which is why engines use key ranges).
+      4. C does not work: a stronger lock on the 12 existing rows still says nothing about a 13th row that is inserted.
+      5. D works: T2's insert needs `IX` on the table, which conflicts with T1's table-level `S`, so T2 waits until T1 commits.
+      6. So the answer is **A, B, D**.
+
+  - id: q086
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      The lesson's round-robin strict-2PL scheduler `run` is given these scripts. What is the final value of `db`?
+    code: |
+      db = {"A": 1, "B": 2}
+      log = run({"T1": [("R", "A"), ("W", "B", 5), ("C",)],
+                 "T2": [("R", "B"), ("W", "A", 7), ("C",)]}, db)
+      print(db)
+    options:
+      - '`{''A'': 7, ''B'': 5}`: both transactions commit'
+      - '`{''A'': 7, ''B'': 2}`: T1 is aborted as the deadlock victim'
+      - '`{''A'': 1, ''B'': 2}`: both transactions are aborted'
+      - '`{''A'': 1, ''B'': 5}`: T2 is aborted as the deadlock victim'
+    answer: D
+    solution: |
+      1. Round 1: T1 reads A (gets `S(A)`), T2 reads B (gets `S(B)`).
+      2. Round 2: T1 wants `X(B)`, blocked by T2's `S(B)`: it waits. T2 wants `X(A)`, blocked by T1's `S(A)`: it waits.
+      3. Nobody progressed, so the scheduler builds the waits-for graph: T1 → T2 and T2 → T1, a cycle.
+      4. The victim is `max(cycle)`, the youngest: T2. It wrote nothing, so there is nothing to undo; its locks are released.
+      5. T1 now gets `X(B)`, writes B = 5 and commits. Final `{'A': 1, 'B': 5}`. Running the code prints `DEADLOCK T1 -> T2 -> T1: abort T2, undo its writes` and this dictionary. Option D.
+      6. A is wrong: both cannot commit, because each waits for the other.
+      7. B picks the wrong victim and keeps a write that T2 never made.
+      8. C is wrong: deadlock resolution aborts only one transaction, and the other then proceeds.
+      9. So the answer is **D**.
+
+  - id: q087
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      T3 (timestamp 3, older) holds `X(A)` and T7 (timestamp 7) holds `X(B)`. Then T7 requests `A`, and after that T3 requests `B`. Which statements are true? Select all that apply.
+    options:
+      - 'Under wait-die, T7 aborts when it requests `A`'
+      - 'Under wound-wait, T7 waits when it requests `A`'
+      - 'Under wound-wait, T3 waits for T7 when it requests `B`'
+      - 'Under both schemes, T7 is the transaction that aborts and T3 goes on'
+      - 'Under wait-die, T3 dies when it requests `B`'
+    answer: [A, B, D]
+    solution: |
+      1. Wait-die, T7 requests A (held by older T3): the requester is younger, so T7 **dies**, releasing `X(B)`. A is true.
+      2. Wait-die, T3 then requests B: B is free, so T3 gets it. Even if T7 still held B, T3 is older and would wait, never die. E is false.
+      3. Wound-wait, T7 requests A: the requester is younger, so T7 **waits**. B is true.
+      4. Wound-wait, T3 requests B (held by younger T7): the requester is older, so it **wounds** T7, which aborts and releases B. C is false.
+      5. In both schemes T7 aborts and T3 continues, so D is true. This is the deadlock that would have formed (T3 → T7 → T3), prevented in two different ways.
+      6. So the answer is **A, B, D**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      T1 holds `SIX` on table `seats`; nobody is queued. Then, in this order, T2 requests `IS`, T3 requests `IX` and T4 requests `S`, all on the table. FIFO queues apply. Which requests are granted at once?
+    options:
+      - 'Only T2''s `IS`'
+      - 'T2''s `IS` and T4''s `S`'
+      - 'T2''s `IS` and T3''s `IX`'
+      - 'None of them: `SIX` blocks every other table lock'
+    answer: A
+    solution: |
+      1. The `SIX` row of the compatibility table allows only `IS`.
+      2. T2's `IS`: compatible with `SIX` and the queue is empty, so it is granted.
+      3. T3's `IX`: conflicts with `SIX` (T1 reads every row, so nobody else may write below), so T3 queues.
+      4. T4's `S`: conflicts with `SIX` (the `IX` part of SIX says T1 will write below); it also has T3 queued ahead of it. T4 waits.
+      5. Only T2 is granted. Option A.
+      6. B is wrong: `S` conflicts with the intention-exclusive part of `SIX`.
+      7. C is wrong: two writers below would clash with T1's table-wide read.
+      8. D is wrong: `IS` is compatible with `SIX`, as the lesson's worked example shows (T2 reads row 77 while T1 holds `SIX`).
+      9. So the answer is **A**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's backward validation (`occ`), each tuple is `(name, start, finish, reads, writes)` and transactions validate in order of `finish`. Which transactions commit?
+    code: |
+      occ([("A", 0, 4, {"x"}, {"y"}),
+           ("B", 1, 6, {"y"}, {"z"}),
+           ("C", 2, 8, {"z"}, {"w"}),
+           ("D", 5, 9, {"y"}, {"x"})])
+    options:
+      - '`[''A'', ''D'']`'
+      - '`[''A'', ''B'', ''C'', ''D'']`'
+      - '`[''A'', ''C'', ''D'']`'
+      - '`[''A'']`'
+    answer: C
+    solution: |
+      1. Order by finish: A (4), B (6), C (8), D (9).
+      2. A: nothing committed yet, so A commits. Committed: (4, {y}).
+      3. B (start 1, finish 6): A finished at 4, and 1 < 4 < 6; A wrote `y`, which B read. Conflict: **B aborts** and is not recorded.
+      4. C (start 2, finish 8): A finished at 4, inside (2, 8), but A's writes {y} do not meet C's reads {z}. B wrote `z`, but B aborted, so it does not count. **C commits**. Committed: (4, {y}), (8, {w}).
+      5. D (start 5, finish 9): A finished at 4, before D started, so it is ignored. C finished at 8, inside (5, 9), but wrote {w}, and D read {y}. **D commits**.
+      6. Result `['A', 'C', 'D']`, which running `occ` confirms. Option C.
+      7. A forgets that the aborted B installed nothing, and so wrongly aborts C.
+      8. B ignores the conflict between A's write of `y` and B's read of `y`.
+      9. D aborts everything after A; only overlapping read-write conflicts matter.
+      10. So the answer is **C**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      In the lesson's `MVCCStore`, key `k` has the chain `[('a', 1, 3), ('b', 3, 5), ('c', 5, inf)]`, and two transactions are active, with snapshot timestamps 4 and 6. Which statements are true? Select all that apply.
+    options:
+      - '`gc()` now removes exactly one version, `(''a'', 1, 3)`'
+      - 'The transaction with snapshot 4 reads `''b''`'
+      - 'The transaction with snapshot 6 reads `''c''`'
+      - '`(''b'', 3, 5)` can be removed now, because the newest snapshot (6) cannot see it'
+      - '`gc()` removes `(''c'', 5, inf)` because a newer snapshot exists'
+    answer: [A, B, C]
+    solution: |
+      1. `gc` uses the horizon = the oldest active snapshot = min(4, 6) = 4, and keeps versions with `end_ts > 4`.
+      2. `('a', 1, 3)`: 3 > 4 is false, so it is removed; the other two stay. Exactly one removed: A is true (running the store prints 1).
+      3. Snapshot 4: `('b', 3, 5)` has 3 ≤ 4 < 5, so it reads `'b'`. B is true.
+      4. Snapshot 6: `('c', 5, inf)` has 5 ≤ 6 < inf, so it reads `'c'`. C is true.
+      5. D is false: the *oldest* snapshot decides; snapshot 4 still needs `'b'`. Only after that transaction ends does the horizon move to 6, and then `gc` removes `('b', 3, 5)` (the store confirms this).
+      6. E is false: the newest version is never removed; its end is infinity.
+      7. So the answer is **A, B, C**.
+
+  - id: q091
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      With the lesson's `MVCCStore` (snapshot isolation, first-committer-wins), `x = 1` and `y = 1`, and the rule is that `x + y >= 1` must always hold. Transactions Ta and Tb begin at the same time. Each reads both values and, if `x + y >= 2`, Ta sets `x = 0` and Tb sets `y = 0`. Ta commits, then Tb commits. Which statements are true? Select all that apply.
+    options:
+      - 'Both Ta and Tb commit'
+      - 'Afterwards a new transaction sees `x + y = 0`, breaking the rule'
+      - 'First-committer-wins aborts Tb, because Ta committed after Tb began'
+      - 'This is write skew: the two write sets do not overlap, so snapshot isolation sees no conflict'
+      - 'Serializable snapshot isolation (SSI) would abort one of the two transactions'
+    answer: [A, B, D, E]
+    solution: |
+      1. Both snapshots see `x = 1, y = 1`, so the sum is 2 and each transaction writes: Ta writes `x`, Tb writes `y`.
+      2. At commit, first-committer-wins checks only the keys each transaction *wrote*. Ta wrote `x`, untouched by anyone else: commits at 2. Tb wrote `y`, which no later committer changed: commits at 3. A is true; C is false, because the check is per key, not "anyone committed".
+      3. A new transaction sees `x = 0, y = 0`: the sum is 0. B is true. Running the store prints exactly this.
+      4. D is true: it is the doctors-on-call write skew from data-260; each transaction's decision depended on a value the other changed.
+      5. E is true: SSI tracks the read-write dependencies Ta → Tb and Tb → Ta, which form the dangerous structure, and aborts one transaction.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's `LockManager`, these calls are made. After `release_all("T2")`, who holds the lock on `A`, and who is still queued?
+    code: |
+      lm = LockManager()
+      lm.request("T1", "A", "S")   # True
+      lm.request("T2", "A", "S")   # True
+      lm.request("T3", "A", "X")   # False: queued
+      lm.request("T1", "A", "X")   # upgrade
+      lm.release_all("T2")
+    options:
+      - 'T3 holds `X`; T1''s upgrade is still queued'
+      - 'T1 holds `X`; T3 is still queued'
+      - 'T1 holds `S`; T3 holds `X`'
+      - 'Nobody holds a lock; both requests are queued'
+    answer: B
+    solution: |
+      1. T1 and T2 get compatible `S` locks.
+      2. T3's `X` conflicts with both, so it joins the queue: `[(T3, X)]`.
+      3. T1 asks for `X` while holding `S`: an upgrade. It may skip the queue, but T2's `S` still conflicts, so it is not granted and goes to the **front**: `[(T1, X), (T3, X)]`.
+      4. `release_all("T2")` drops T2's `S`, then wakes waiters from the front. T1's `X`: the other holders, excluding T1 itself, are none, so it is granted. T3's `X` now conflicts with T1's `X`, so the loop stops.
+      5. Result: T1 holds `X`, T3 is still queued. Running the code shows `granted {'T1': 'X'}` and queue `[('T3', 'X')]`. Option B.
+      6. A ignores that upgrades go to the front of the queue.
+      7. C is impossible: `X` is compatible with nothing, so T3 cannot hold `X` beside T1's `S`.
+      8. D is wrong: T1 never gave up its `S`, and release grants the front request.
+      9. So the answer is **B**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      An index on `k` holds the keys 10, 20, 30 and 40. T1 runs `SELECT * FROM t WHERE k BETWEEN 15 AND 30` with next-key locking as the lesson describes (each matching entry and the gap before it, plus the gap after the last match). Which inserts by T2 must wait until T1 finishes? Select all that apply.
+    options:
+      - '`k = 5`'
+      - '`k = 12`'
+      - '`k = 25`'
+      - '`k = 35`'
+      - '`k = 45`'
+    answer: [B, C, D]
+    solution: |
+      1. The scan matches entries 20 and 30. Locked: entry 20 and the gap (10, 20), entry 30 and the gap (20, 30), plus the gap after the last match, (30, 40).
+      2. A, `k = 5`: lies in the gap before 10, which is not locked. It proceeds.
+      3. B, `k = 12`: lies in the gap (10, 20), locked as the gap before 20. It waits, even though 12 is outside the range 15 to 30; next-key locking locks whole gaps, so it can block a little more than the predicate needs.
+      4. C, `k = 25`: lies in (20, 30). It waits; this is exactly the phantom the locks prevent.
+      5. D, `k = 35`: lies in (30, 40), the gap after the last match, which is locked (the scan had to look at the next entry, 40, to know it could stop). It waits. Like B, this blocks a little more than the predicate strictly needs.
+      6. E, `k = 45`: lies after 40, outside every locked gap. It proceeds.
+      7. So the answer is **B, C, D**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A ticket database must be **serializable**. Most of its load is short updates, but analysts also run ten-minute read-only reports that must not delay ticket sales, and the reports must not be aborted again and again. Which approach from the lesson fits best?
+    options:
+      - 'Strict two-phase locking'
+      - 'Optimistic concurrency control with backward validation'
+      - 'Plain snapshot isolation (MVCC with first-committer-wins)'
+      - 'MVCC with serializable snapshot isolation (SSI)'
+    answer: D
+    solution: |
+      1. List the requirements: serializable; readers must not block writers; long reads must not be wasted.
+      2. A fails the second: a report's `S` locks would block every sale of a row it has read for ten minutes.
+      3. B fails the third: a ten-minute report reads a great deal, and in backward validation any transaction that committed a write to one of those items while the report ran forces it to abort and restart.
+      4. C meets the second and third (readers read their snapshot and never wait, and read-only transactions commit with nothing to check), but it is not serializable: it allows write skew.
+      5. D keeps MVCC's non-blocking snapshot reads and adds dependency tracking that aborts transactions only when a dangerous structure forms, giving serializability. (A PostgreSQL feature since 9.1.)
+      6. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Recovery and write-ahead logging
+  # ------------------------------------------------------------------
+  - id: q095
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A database uses **no-steal** and **no-force**. What must its log let recovery do?
+    options:
+      - 'Undo only'
+      - 'Redo only'
+      - 'Both undo and redo'
+      - 'Neither undo nor redo'
+    answer: B
+    solution: |
+      1. No-steal: a dirty page is never written before its transaction commits, so no uncommitted change can be on disk after a crash. No undo is needed.
+      2. No-force: commit does not write the changed pages, so a committed change may exist only in memory at the crash. Redo is needed.
+      3. So redo only: option B, the top-right cell of the lesson's table.
+      4. A is the steal + force case.
+      5. C is steal + no-force, the choice of most engines.
+      6. D is no-steal + force, which is safe without a log but has slow commits and memory-limited transactions.
+      7. So the answer is **B**.
+
+  - id: q096
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about the **write-ahead rule** and the **commit rule** are true? Select all that apply.
+    options:
+      - 'Before a page is written to disk, the log must be durable up to that page''s pageLSN'
+      - 'A commit may be acknowledged as soon as `write()` has copied the commit record into the operating system''s cache'
+      - '`COMMIT` returns only after the commit record has been forced to disk with `fsync`'
+      - 'The write-ahead rule guarantees that any uncommitted change on disk has its before-image in the log'
+      - 'The commit rule requires every page the transaction changed to be written to disk at commit'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: pageLSN ≤ flushedLSN before every page write.
+      2. B is false: data in the OS cache is lost in a power failure; only `fsync` (or an equivalent) makes it durable. The lesson lists this as a common mistake.
+      3. C is true: that is the commit rule, and it also makes every earlier record of the transaction durable.
+      4. D is true: this is why the write-ahead rule is called the undo-safety rule.
+      5. E is false: writing the pages at commit is the *force* policy; the commit rule forces only the log, which is what makes no-force possible.
+      6. So the answer is **A, C, D**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about an ARIES **fuzzy checkpoint** are true? Select all that apply.
+    options:
+      - 'Its record contains copies of the transaction table (with lastLSNs) and the dirty page table (with recLSNs)'
+      - 'It flushes every dirty page to disk before writing the checkpoint record'
+      - 'It does not stop running transactions'
+      - 'After a crash, recovery may still need log records from before the checkpoint, back to the smallest recLSN'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: the ATT and DPT are exactly what it records.
+      2. B is false: that is the naive checkpoint, which can freeze the system for minutes. Pages are flushed continuously by a background writer instead.
+      3. C is true: nothing is stopped; that is why it is called fuzzy.
+      4. D is true: a dirty page may hold changes made long before the checkpoint, so redo starts at min(recLSN), which can be earlier than the checkpoint. The lesson lists "thinking a checkpoint flushes everything" as a common mistake.
+      5. So the answer is **A, C, D**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about **what engines log** are true? Select all that apply.
+    options:
+      - 'Physiological logging is physical to a page and logical within it, for example "on page 1207, insert this record into slot 5"'
+      - 'Logical log records ("insert key 42") are larger than physical page images'
+      - 'PostgreSQL writes a full-page image the first time a page changes after each checkpoint'
+      - 'A torn page is an 8 KB page only half written because the disk writes 4 KB sectors'
+      - 'Physical logging makes redo ambiguous when a crash leaves a multi-page operation half done'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: it is the lesson's definition, and it keeps each redo confined to one page.
+      2. B is false: logical records are the *small* ones; whole page images are large.
+      3. C is true: the full-page image lets recovery repair a torn page.
+      4. D is true: that is the torn-page problem, which file-system journaling also meets.
+      5. E is false: it is *logical* logging whose redo is ambiguous after a half-done multi-page operation; physical logging says exactly which bytes go on which page.
+      6. So the answer is **A, C, D**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about SQLite's two journaling modes are true? Select all that apply.
+    options:
+      - 'The rollback journal copies a page''s original contents to a journal file before the page is changed'
+      - 'In WAL mode, a commit appends the changed pages to the `-wal` file and syncs it'
+      - 'In WAL mode, the database file grows with every committed transaction'
+      - 'A WAL checkpoint copies the newest version of each page from the WAL back into the database file'
+      - 'The rollback journal is a no-force, redo-only log'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the rollback journal is an undo log; a leftover journal after a crash is played back to restore the old pages.
+      2. B is true: WAL mode is a redo-only log of whole new page images.
+      3. C is false: in the lesson's experiment the database file does not change at all while transactions commit; only the WAL grows.
+      4. D is true: and with `TRUNCATE` the WAL is emptied afterwards.
+      5. E is false: the rollback journal is an undo log with *force* (every changed page is written and synced at commit); it is WAL mode that is no-force and redo-only.
+      6. So the answer is **A, B, D**.
+
+  - id: q100
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      A log device completes an `fsync` in 5 ms. Transactions arrive steadily at 4,000 per second. With **group commit** (every commit arriving during a flush joins the next one), what throughput and average commit latency result?
+    options:
+      - '4,000 commits per second; about 7.5 ms on average'
+      - '200 commits per second; about 5 ms on average'
+      - '4,000 commits per second; about 5 ms on average'
+      - '800 commits per second; about 2.5 ms on average'
+    answer: A
+    solution: |
+      1. The device does at most 1000 / 5 = 200 flushes per second.
+      2. During one 5 ms flush, 4,000 × 0.005 = 20 commits arrive; the next flush carries all 20. So 200 flushes × 20 = 4,000 commits per second: enough for the load.
+      3. Latency: a commit waits for the current flush to end (0 to 5 ms, 2.5 ms on average), then its own flush (5 ms): about 7.5 ms on average, 10 ms at most.
+      4. So A.
+      5. B is the throughput *without* group commit (one fsync per commit), at which 4,000 arrivals per second pile up without limit.
+      6. C forgets the wait for the flush already in progress.
+      7. D has no basis: neither the throughput nor the latency follows from the numbers.
+      8. So the answer is **A**.
+
+  - id: q101
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      After analysis, the dirty page table is `{P1: recLSN 40, P2: recLSN 70}`. On disk, the pageLSNs are P1 = 55, P2 = 30 and P3 = 90. Which update records does the redo pass **re-apply**? Select all that apply.
+    options:
+      - 'LSN 45, on P1'
+      - 'LSN 50, on P2'
+      - 'LSN 60, on P1'
+      - 'LSN 65, on P3'
+      - 'LSN 75, on P2'
+    answer: [C, E]
+    solution: |
+      1. Redo starts at min(recLSN) = 40 and skips a record if (i) its page is not in the DPT, (ii) its LSN is below the page's recLSN, or (iii) the page's on-disk pageLSN is at least its LSN.
+      2. A, LSN 45 on P1: in the DPT, 45 ≥ 40, but pageLSN 55 ≥ 45. Skipped by test (iii).
+      3. B, LSN 50 on P2: 50 < recLSN 70. Skipped by test (ii), without reading the page.
+      4. C, LSN 60 on P1: 60 ≥ 40 and pageLSN 55 < 60. **Re-applied.**
+      5. D, LSN 65 on P3: P3 is not in the DPT. Skipped by test (i): the page was clean, so the change is on disk (its pageLSN 90 agrees).
+      6. E, LSN 75 on P2: 75 ≥ 70 and pageLSN 30 < 75. **Re-applied.**
+      7. Coding the three tests in Python gives `[60, 75]`.
+      8. So the answer is **C, E**.
+
+  - id: q102
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Run the lesson's **analysis pass** on this log (LSNs are list positions). What are the losers (with lastLSN) and the dirty page table?
+    code: |
+      0  update     T1 P1
+      1  update     T2 P1
+      2  commit     T1
+      3  checkpoint ATT={T1: 2, T2: 1}  DPT={P1: 0}
+      4  update     T3 P2
+      5  end        T1
+      6  update     T2 P3
+      7  commit     T3
+      8  update     T4 P2
+    lang: text
+    options:
+      - 'Losers `{T2: 6}`; DPT `{P1: 0, P2: 4, P3: 6}`'
+      - 'Losers `{T2: 6, T3: 7, T4: 8}`; DPT `{P1: 0, P2: 4, P3: 6}`'
+      - 'Losers `{T2: 6, T4: 8}`; DPT `{P1: 0, P2: 8, P3: 6}`'
+      - 'Losers `{T2: 6, T4: 8}`; DPT `{P1: 0, P2: 4, P3: 6}`'
+    answer: D
+    solution: |
+      1. Start from the checkpoint copies: ATT `{T1: 2, T2: 1}`, DPT `{P1: 0}`. Scan LSNs 4 to 8.
+      2. LSN 4: T3's update. ATT gets T3: 4; P2 is added with recLSN 4.
+      3. LSN 5: end of T1. T1 leaves the ATT.
+      4. LSN 6: T2's update. T2: 6; P3 is added with recLSN 6.
+      5. LSN 7: T3 commits. T3: 7, marked committed.
+      6. LSN 8: T4's update. T4: 8; P2 is already in the DPT, so its recLSN stays 4.
+      7. Losers: active and not committed, so `{T2: 6, T4: 8}`; DPT `{P1: 0, P2: 4, P3: 6}`. The lesson's `analysis` function returns exactly these. Option D.
+      8. A forgets T4, whose update never committed.
+      9. B counts T3 as a loser; it committed and only lacks its end record.
+      10. C overwrites P2's recLSN with the later change; recLSN is the *first* change that dirtied the page (`setdefault`).
+      11. So the answer is **D**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      Recall the lesson's ARIES demo: 16 of 17 log records reached the disk before the crash, and recovery printed `analysis: dirty pages {'P1': 5, 'P3': 10}, losers {'T2': 15}`, then `redo from LSN 5: re-applied [10]`, then three undo lines producing CLRs 16, 17 and 18. Which statements are true? Select all that apply.
+    options:
+      - 'Redo re-applied only LSN 10, which is a change made by the loser T2'
+      - 'T4 is a loser that the undo pass rolls back'
+      - 'Undo handles T2''s records in the order LSN 15, then 10, then 9'
+      - 'Page P2 is redone because it holds T2''s uncommitted `sam = 0`'
+      - 'The first CLR gets LSN 16, the same number that T4''s lost record had'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: LSN 10 (`lena = 80` on P3) was the only record whose page lacked it; ARIES repeats history, losers included.
+      2. B is false: T4's only record, LSN 16, was never flushed, so after the crash T4 does not exist in the log; its change never reached P3's disk copy either.
+      3. C is true: undo always takes the largest LSN still to be undone: 15, then 10, then 9 (following prevLSN).
+      4. D is false: P2 is not in the DPT (it was written to disk and became clean), so redo skips its records. Its `sam = 0` is fixed by *undo*, which restores `sam = 80`.
+      5. E is true: the surviving log has records 0 to 15, so the next record appended is 16. The log is simply continued from what is durable.
+      6. So the answer is **A, C, E**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's exercise conventions (`("flush", lsn)` makes the log durable up to `lsn`; `("write_page", page_lsn)` writes a page; `("ack", lsn)` acknowledges a commit whose commit record is `lsn`), what does `first_violation` return for this list?
+    code: |
+      first_violation([("flush", 3), ("write_page", 2), ("ack", 5),
+                       ("flush", 6), ("write_page", 6)])
+    options:
+      - '`1`'
+      - '`4`'
+      - '`2`'
+      - '`None`'
+    answer: C
+    solution: |
+      1. Index 0: flush to 3. Durable point = 3.
+      2. Index 1: write a page with pageLSN 2. 2 ≤ 3: allowed by the write-ahead rule.
+      3. Index 2: acknowledge a commit whose record is LSN 5. 5 > 3: the commit record is not yet durable, so this breaks the commit rule. Return **2**. Option C (running the solution function returns 2).
+      4. A is wrong: event 1 obeys the write-ahead rule.
+      5. B is wrong: event 4 is fine (6 ≤ 6), and the function stops at the first violation anyway.
+      6. D is wrong: the later flush to 6 does not make the earlier acknowledgement safe; the client was told "committed" while a crash could still have lost the record.
+      7. So the answer is **C**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Transaction T writes update records at LSNs 10 and 20, then sets a savepoint, then writes updates at LSNs 30 and 40. It now runs `ROLLBACK TO` the savepoint and keeps going. Following the lesson, what does the log gain?
+    options:
+      - 'Two CLRs, undoing LSN 40 and then LSN 30; no end record, because T is still running'
+      - 'Two CLRs, undoing LSN 30 and then LSN 40, and an end record'
+      - 'Four CLRs, undoing all of T''s updates, and an end record'
+      - 'Nothing: a savepoint rollback restores the pages without logging'
+    answer: A
+    solution: |
+      1. An ordinary rollback follows the transaction's prevLSN chain backwards, undoing each update and writing a CLR; `ROLLBACK TO` stops the walk part way.
+      2. Walking back from LSN 40: undo 40 (CLR), then 30 (CLR); the next record, 20, precedes the savepoint, so the walk stops.
+      3. T continues, so no end record is written; an end record marks a transaction completely finished. Option A.
+      4. B undoes in the wrong order (the chain runs backwards) and wrongly ends T.
+      5. C rolls back the whole transaction, not just to the savepoint.
+      6. D is wrong: undo work is always logged with CLRs, so that a crash later still sees a consistent history.
+      7. So the answer is **A**.
+
+  - id: q106
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      No checkpoint has been taken. The log at the crash is below. On disk, P1 has pageLSN 4 (`a = 1, d = 9`), P2 has never been written (`b = 0, c = 0`) and P3 has pageLSN 5 (`e = 2`). Using ARIES, which records does redo re-apply, and what is the final state?
+    code: |
+      LSN 0  update T1 P1  a: 0 -> 1   prevLSN -
+      LSN 1  update T2 P2  b: 0 -> 5   prevLSN -
+      LSN 2  update T1 P2  c: 0 -> 3   prevLSN 0
+      LSN 3  commit T1
+      LSN 4  update T2 P1  d: 0 -> 9   prevLSN 1
+      LSN 5  update T3 P3  e: 0 -> 2   prevLSN -
+      LSN 6  end    T1
+    lang: text
+    options:
+      - 'Redo re-applies 2 only; final `a = 1, b = 0, c = 3, d = 0, e = 0`'
+      - 'Redo re-applies 0, 1, 2, 4 and 5; final `a = 1, b = 5, c = 3, d = 9, e = 2`'
+      - 'Redo re-applies 1 and 2; final `a = 1, b = 0, c = 3, d = 0, e = 0`'
+      - 'Redo re-applies 1 and 2; final `a = 1, b = 0, c = 0, d = 0, e = 0`'
+    answer: C
+    solution: |
+      1. **Analysis** from LSN 0: T1 commits (3) and ends (6). T2 (lastLSN 4) and T3 (lastLSN 5) are losers. DPT: P1 recLSN 0, P2 recLSN 1, P3 recLSN 5.
+      2. **Redo** from LSN 0. LSN 0 on P1: pageLSN 4 ≥ 0, skip. LSN 1 on P2: pageLSN below 1, **redo** `b = 5`. LSN 2 on P2: **redo** `c = 3`. LSN 4 on P1: pageLSN 4 ≥ 4, skip. LSN 5 on P3: pageLSN 5 ≥ 5, skip. Re-applied: 1 and 2.
+      3. **Undo**, largest LSN first: 5 (T3) restores `e = 0` (CLR 7, then end T3 at 8); 4 (T2) restores `d = 0` (CLR 9); 1 (T2) restores `b = 0` (CLR 10, end T2 at 11).
+      4. Final: `a = 1, b = 0, c = 3, d = 0, e = 0`: exactly T1's committed writes. Running the lesson's `DB.recover` on this disk and log prints `re-applied [1, 2]` and this state. Option C.
+      5. A forgets that LSN 1 must be redone too: it is a loser's change, but ARIES repeats history before undoing it.
+      6. B redoes everything and then forgets to undo the losers.
+      7. D undoes T1's committed `c = 3`, but T1 is a winner.
+      8. So the answer is **C**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      In the previous scenario (log LSNs 0 to 6), recovery wrote CLR 7 (undoing LSN 5, undoNextLSN none), end T3 at 8 and CLR 9 (undoing LSN 4, undoNextLSN 1), and these reached the disk. Then the machine crashed again before CLR 10 was written; no data page had been written since the first crash. Which statements about the **second** recovery are true? Select all that apply.
+    options:
+      - 'Undo starts at T2''s lastLSN 9, a CLR, and jumps straight to LSN 1'
+      - 'LSN 4 is undone a second time'
+      - 'T3 is not a loser in the second recovery'
+      - 'Redo re-applies CLR 7 and CLR 9, because their pages'' on-disk pageLSNs are lower'
+      - 'Undo writes a compensation record for CLR 9'
+    answer: [A, C, D]
+    solution: |
+      1. Analysis: T3 has an end record (8), so it leaves the transaction table; C is true. T2's lastLSN is now 9 (the CLR), and it has no end record, so it is the only loser.
+      2. Redo repeats history, including the CLRs: P3's disk pageLSN is 5 < 7 and P1's is 4 < 9, so CLRs 7 and 9 are re-applied (with 1 and 2 again). D is true. The lesson's code prints `re-applied [1, 2, 7, 9]`.
+      3. Undo for T2 begins at its lastLSN, 9. It is a CLR, so undo follows its undoNextLSN, 1, without touching LSN 4 again; A is true and B is false.
+      4. LSN 1 is undone (`b = 0`), giving CLR 10, then an end record. The final state is the same as after one recovery.
+      5. E is false: CLRs are redo-only and are never undone or compensated.
+      6. So the answer is **A, C, D**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Page P9 holds `balance`. The log has LSN 70 "add 10 to balance" and LSN 80 "add 5 to balance", both on P9 (logical increments). Before LSN 70 the balance was 100. At the crash, P9 on disk has pageLSN 80 and `balance = 115`; the DPT gives P9 recLSN 50. What does correct ARIES redo leave, and what would redo leave if it used only the first two skip tests (DPT membership and recLSN)?
+    options:
+      - 'Correct: 130; with only two tests: 115'
+      - 'Correct: 115; with only two tests: 130'
+      - 'Correct: 115; with only two tests: 115'
+      - 'Correct: 125; with only two tests: 130'
+    answer: B
+    solution: |
+      1. Correct redo: LSN 70 has 70 ≥ recLSN 50, but the on-disk pageLSN 80 ≥ 70, so it is skipped; likewise LSN 80 (80 ≥ 80). The balance stays 115, which already includes both increments (100 + 10 + 5).
+      2. With only the first two tests, both records pass (P9 is in the DPT and both LSNs are ≥ 50), so both increments are applied again: 115 + 10 + 5 = 130.
+      3. So B. This is why the pageLSN test matters: a logical increment is not idempotent, so re-applying a change that is already on the page corrupts the data.
+      4. A swaps the two outcomes.
+      5. C would be true only for idempotent operations such as "set balance to 115".
+      6. D re-applies only one of the two increments under correct redo, but both are already on the page.
+      7. So the answer is **B**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      The last checkpoint, at LSN 500, records the ATT `{T7: lastLSN 480, T9: lastLSN 495}` and the DPT `{P1: recLSN 350, P2: recLSN 420}`. T7's first log record is at LSN 300 and T9's at LSN 450. Nothing else is active. If the system crashed now, what is the **earliest** LSN that recovery could still need?
+    options:
+      - '300'
+      - '350'
+      - '450'
+      - '500'
+    answer: A
+    solution: |
+      1. Redo needs the log from min(recLSN) = min(350, 420) = 350.
+      2. Undo may need every record of every active transaction: if T7 turns out to be a loser, undo follows its prevLSN chain back to its first record, LSN 300.
+      3. The log is needed from min(350, 300) = 300; everything before 300 can be archived or recycled. Option A, matching the lesson's rule: "before min(recLSN) and before the first record of the oldest active transaction".
+      4. B considers only redo and forgets T7's early records.
+      5. C is T9's first record; T7 started earlier.
+      6. D assumes recovery never looks before the checkpoint, which the lesson calls a common mistake.
+      7. So the answer is **A**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the design of recovery are true? Select all that apply.
+    options:
+      - 'Redoing only the winners'' changes would break the pageLSN bookkeeping that undo relies on'
+      - 'With no-steal and force, recovery needs neither undo nor redo, but commits are slow and a transaction cannot change more pages than fit in memory'
+      - 'Group commit lowers the latency of each commit as well as raising throughput'
+      - 'A disk or cloud volume that reports a flush as done before the data is durable can break the commit rule even when the database is correct'
+      - 'Because CLRs carry undoNextLSN, undo can be restarted after a crash during recovery without undoing any change twice'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is true: ARIES repeats all history so that every page matches the log exactly; skipping losers' changes leaves pages whose state undo cannot reason about. The lesson lists "redoing only winners" as a common mistake.
+      2. B is true: no-steal means no uncommitted change on disk (no undo); force means every committed change is on disk (no redo). The price is slow commits and memory-limited transactions.
+      3. C is false: group commit makes a commit wait for the next shared flush, adding latency (about 1 ms in the lesson's example) in exchange for much higher throughput.
+      4. D is true: the lesson calls this breaking the rule "from below": `fsync` returned, yet the commit record can still vanish.
+      5. E is true: a CLR's undoNextLSN tells the next recovery where to continue, and CLRs themselves are never undone.
+      6. So the answer is **A, B, D, E**.

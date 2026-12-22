@@ -1,0 +1,2395 @@
+module: pl-290
+questions:
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: "Which statement best describes the **abstract syntax** of a program, as the lesson uses the term?"
+    options:
+      - "The exact characters you type, including brackets, spaces and keywords"
+      - "The structure the text describes, with punctuation such as brackets stripped away"
+      - "The list of tokens produced by the tokeniser"
+      - "The machine code that a compiler produces from the program"
+    answer: B
+    solution: |
+      1. The lesson contrasts two views. **Concrete syntax** is the text you type: keywords, brackets, spaces, operator symbols.
+      2. **Abstract syntax** is the structure that text describes, with the punctuation stripped away. `(price + tax) * qty`, `(* (+ price tax) qty)` and `price tax + qty *` are three concrete forms of one abstract program.
+      3. A describes concrete syntax, not abstract syntax.
+      4. C is the tokeniser's output: still a flat sequence that keeps every bracket, not a structure.
+      5. D is the output of a whole compiler, many stages after parsing.
+      6. So the answer is **B**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which statements are true of an **abstract syntax tree** (AST), compared with a parse tree? Select all that apply."
+    options:
+      - "It has no nodes for brackets"
+      - "It has a node for every grammar variable, such as $T$ and $F$"
+      - "Its internal nodes are operations and its children are the operands"
+      - "Its leaves are numbers and names"
+      - "Its shape cannot show which operation happens first, so brackets must be kept"
+    answer: [A, C, D]
+    solution: |
+      1. The lesson defines an AST: each internal node is an operation, its children are the operands, and the leaves are numbers and names. That makes C and D true.
+      2. Brackets vanish, because the tree's shape already says which operation happens first. So A is true and E is false: the shape is exactly what records the grouping.
+      3. B describes a **parse tree** (from theory-280), which has a node for every grammar variable and every bracket. The AST keeps only what matters for meaning, so B is false.
+      4. The common-mistakes box says the same: if your tree contains `"("`, it is not abstract yet.
+      5. So the answer is **A, C and D**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: "What tree does the lesson's recursive-descent `Parser` build for `2 + 3 * 4`?"
+    options:
+      - "`['*', ['+', 2, 3], 4]`"
+      - "`[2, '+', [3, '*', 4]]`"
+      - "`['+', 2, 3, '*', 4]`"
+      - "`['+', 2, ['*', 3, 4]]`"
+    answer: D
+    solution: |
+      1. `expr` calls `term` for its left operand. `term` calls `factor`, which reads `2`. The next token is `+`, which is not `term`'s business, so `term` returns `2`.
+      2. Back in `expr`, the loop sees `+`, consumes it and calls `term` again.
+      3. This `term` reads `3`, sees `*`, consumes it, reads `4` with `factor`, and builds `['*', 3, 4]`.
+      4. `expr` builds `left = ['+', 2, ['*', 3, 4]]`; the next token is `<end>`, so it returns. Running the parser prints exactly this tree.
+      5. The multiplication is deeper in the tree, so it happens first: precedence comes from which function handles which operator.
+      6. A is the tree for `(2 + 3) * 4`. C is not a tree at all. B puts the operator second, but the lesson's lists always put the operator first.
+      7. So the answer is **D**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which statements about the lesson's `TOKEN_SPEC` tokeniser (named groups `NUM`, `NAME`, `OP`, `SKIP`, `ERROR`, combined with `|`) are true? Select all that apply."
+    options:
+      - "`tokenize(\"x<=10\")` returns the tokens `x`, `<`, `=`, `10`"
+      - "The `ERROR` pattern `.` must come first so that bad characters are caught early"
+      - "`re` tries the alternatives in order and takes the first that matches at each position"
+      - "Whitespace is matched by `SKIP` and thrown away, so `2+3` and `2 + 3` give the same tokens"
+      - "`tokenize(\"a = 3; b\")` raises `SyntaxError`, because `;` only matches `ERROR`"
+    answer: [C, D, E]
+    solution: |
+      1. C is true: Python's `re` tries the alternatives of an alternation left to right and takes the first one that matches. That is why the order of the patterns matters.
+      2. D is true: `SKIP` matches `\s+` and the loop `continue`s past it, so spaces never reach the token list.
+      3. E is true: `;` is not a digit, a name or one of the listed operators, so only `ERROR` (`.`) matches it, and the function raises `SyntaxError: unexpected character ';' at position 5`. Running it confirms this.
+      4. A is false: the `OP` pattern lists `<=` before the single characters, so `<=` is one token. Running `tokenize("x<=10")` gives `('NAME', 'x'), ('OP', '<='), ('NUM', '10')`.
+      5. B is false: `.` matches **any** character, so if `ERROR` came first it would match every character and every input would be an error. The catch-all must come last.
+      6. So the answer is **C, D and E**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: "A tokeniser uses ordered alternation, and its operator pattern lists `=` **before** `==`. How is `x == y` tokenised?"
+    options:
+      - "`x`, `==`, `y`, because the tokeniser always takes the longest token"
+      - "`x`, `y`, because `=` is skipped as punctuation"
+      - "`x`, `=`, `=`, `y`"
+      - "It raises an error, because `==` matches no pattern"
+    answer: C
+    solution: |
+      1. With ordered alternation, the regular-expression engine takes the **first** alternative that matches at the current position, not the longest.
+      2. At the first `=`, the alternative `=` matches, so one `=` becomes a token. At the next position the same thing happens again.
+      3. So the tokens are `x`, `=`, `=`, `y`. The lesson gives exactly this example, and says to put longer operators first to get the **maximal munch** rule.
+      4. A describes maximal munch, which this ordering fails to achieve.
+      5. B is wrong: `=` is an operator token, not skipped whitespace.
+      6. D is wrong: `==` is matched, just in two pieces.
+      7. So the answer is **C**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: "Which S-expression has the same AST as the Fun program `let x = 5 in x * x`?"
+    options:
+      - "`(let x 5 (* x x))`"
+      - "`(* x x (let x 5))`"
+      - "`(let (x = 5) in (x * x))`"
+      - "`(let (x 5) (* x x))`"
+    answer: D
+    solution: |
+      1. The lesson writes `let x = e1 in e2` as the list `["let", [x, e1], e2]`.
+      2. Here that is `["let", ["x", 5], ["*", "x", "x"]]`.
+      3. In S-expression syntax every list is written in brackets with the head first: `(let (x 5) (* x x))`. The lesson's table shows exactly this row.
+      4. A has no brackets around the binding, so its list would be `["let", "x", 5, [...]]`, a different shape.
+      5. C keeps concrete-syntax keywords (`=`, `in`) and infix `*`; S-expressions have no such punctuation.
+      6. B puts the body first and the binding last, so it is a different tree.
+      7. So the answer is **D**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which statements about the keywords of the Fun parser (`let`, `in`, `if`, `then`, `else`, ...) are true? Select all that apply."
+    options:
+      - "The parser must backtrack when it meets `if`, because `if` could also be a variable"
+      - "Keywords look like names to the tokeniser, so the parser must check for them before treating a token as a variable"
+      - "Because `let` and `if` are prefix keywords, one token of lookahead decides which rule applies (the grammar is LL(1))"
+      - "`let` sits at the lowest precedence, so `let x = 1 in x + 2` means `let x = 1 in (x + 2)`"
+      - "A reserved word such as `in` can still be used as a variable name if it is followed by `=`"
+    answer: [B, C, D]
+    solution: |
+      1. B is true: the tokeniser's name pattern `[A-Za-z_]\w*` matches `let` like any name, so `factor` checks `tok not in KEYWORDS` before returning a variable.
+      2. C is true: a prefix keyword tells the parser immediately which rule to use, so no backtracking is needed. The lesson calls grammars with this property LL(1).
+      3. D is true: the body of a `let` extends as far right as possible; the parser gives `['let', ['x', 1], ['+', 'x', 2]]`.
+      4. E is false: the parser rejects a keyword as a variable name. `parse("let in = 3 in in")` raises `SyntaxError: bad variable name 'in'`.
+      5. A is false: keywords are **reserved**, so `if` can never be a variable and no backtracking is needed.
+      6. So the answer is **B, C and D**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "Using the precedence-climbing parser of the lesson (`^` has precedence 30 and is right-associative), what tree does `2 ^ 3 ^ 2` produce, and what is its value?"
+    options:
+      - "`['^', ['^', 2, 3], 2]`, value 64"
+      - "`['^', 2, ['^', 3, 2]]`, value 512"
+      - "`['^', 2, ['^', 3, 2]]`, value 64"
+      - "`['^', ['^', 2, 3], 2]`, value 512"
+    answer: B
+    solution: |
+      1. `expr(0)` reads the atom `2`. The next token `^` has precedence 30, which is at least 0, so the loop runs.
+      2. `^` is right-associative, so the right operand is parsed with `expr(30)`, the **same** minimum (not 31).
+      3. Inside `expr(30)`: read `3`; the next `^` has precedence 30, at least 30, so it continues: read `2` with `expr(30)` and build `['^', 3, 2]`.
+      4. Back outside: `left = ['^', 2, ['^', 3, 2]]`. Running the parser prints this tree.
+      5. Its value is $2^{(3^2)} = 2^9 = 512$, the mathematical convention, and what Python and JavaScript print for `2 ** 3 ** 2`.
+      6. A and D show the left-associative tree, which is $(2^3)^2 = 64$; D also has the wrong value for it. C has the right tree but the left-associative value.
+      7. So the answer is **B**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: "Which of these JavaScript expressions run without a `SyntaxError`? Select all that apply."
+    options:
+      - "`2 ** 3 ** 2`"
+      - "`(-2) ** 2`"
+      - "`-2 ** 2`"
+      - "`-(2 ** 2)`"
+      - "`2 ** -2`"
+    answer: [A, B, D, E]
+    solution: |
+      1. Running each in Node.js with `eval` gives: A prints `512`, B prints `4`, D prints `-4`, E prints `0.25`.
+      2. C throws `SyntaxError: Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence`.
+      3. The reason is a design decision: a unary minus **directly before** the base of `**` is ambiguous to a human reader ($-4$ or $4$?), so JavaScript refuses it. Python instead reads `-2 ** 2` as `-(2 ** 2)`.
+      4. E is fine because the minus is on the **exponent**, after `**`, where there is no ambiguity.
+      5. B and D are fine because the brackets state the intent.
+      6. So the answer is **A, B, D and E**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "The lesson's `show` function prints an arithmetic AST with only the brackets that are needed (`+` and `-` have precedence 1, `*` and `/` precedence 2). What does it print for this tree?"
+    code: |
+      show(["-", ["*", 1, 2], ["+", 3, 4]])
+    lang: python
+    options:
+      - "`1 * 2 - 3 + 4`"
+      - "`(1 * 2) - (3 + 4)`"
+      - "`1 * 2 - (3 + 4)`"
+      - "`(1 * 2 - 3) + 4`"
+    answer: C
+    solution: |
+      1. The root is `-` with precedence `p = 1`; it shows its left child with parent precedence 1 and its right child with parent 1 and `right_child=True`.
+      2. Left child `["*", 1, 2]`: precedence 2 is higher than the parent's 1, so it needs no brackets: `1 * 2`.
+      3. Right child `["+", 3, 4]`: precedence 1 equals the parent's 1 **and** it is a right child, so it needs brackets: `(3 + 4)`. Without them the text would parse as `(1 * 2 - 3) + 4`.
+      4. The result is `1 * 2 - (3 + 4)`. Running `show` prints exactly this.
+      5. A drops necessary brackets and would parse to a different tree. B adds unnecessary brackets around `1 * 2`. D is the text of a different tree.
+      6. So the answer is **C**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "A student changes one line of the recursive-descent parser's `expr` to `left = [op, left, self.expr()]` (recursing instead of calling `self.term()`). What tree does it now build for `10 - 4 - 3`, and what is its value?"
+    options:
+      - "`['-', ['-', 10, 4], 3]`, value 3"
+      - "It loops forever, because `expr` calls itself"
+      - "`['-', 10, ['-', 4, 3]]`, value 3"
+      - "`['-', 10, ['-', 4, 3]]`, value 9"
+    answer: D
+    solution: |
+      1. `expr` calls `term`, which returns `10`, and sees `-`.
+      2. It consumes `-` and calls `self.expr()` for the right operand. That inner call parses **everything that is left**, `4 - 3`, giving `['-', 4, 3]`.
+      3. So `left = ['-', 10, ['-', 4, 3]]`. The next token is `<end>`, so the outer loop stops. Running the modified parser prints this tree.
+      4. Its value is $10 - (4 - 3) = 9$: a **right-associative** parse, the classic bug the lesson warns about.
+      5. A is the correct, left-associative parse (value 3), which the original loop builds.
+      6. C has the right tree but the wrong arithmetic.
+      7. B is wrong: the recursive call happens only **after** consuming a token, so it always makes progress. Left recursion (calling `expr` first, before reading anything) is what loops.
+      8. So the answer is **D**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: "Which calls to the lesson's S-expression reader `read` raise `SyntaxError`? Select all that apply."
+    options:
+      - "`read(\"(+ 1 2) 3\")`"
+      - "`read(\"(+ 1 (* 2 3)\")`"
+      - "`read(\")\")`"
+      - "`read(\"(f)\")`"
+      - "`read(\"()\")`"
+    answer: [A, B, C]
+    solution: |
+      1. A: the reader parses `(+ 1 2)` and then finds an unused token `3`. It checks `end != len(tokens)` and raises `extra input after expression: '3'`.
+      2. B: the outer list is never closed; the loop runs out of tokens and raises `missing ')'`.
+      3. C: a `)` where an expression should start raises `unexpected ')'`.
+      4. D: `(f)` is a valid one-element list, read as `['f']`.
+      5. E: `()` is a valid empty list, read as `[]`.
+      6. Running the reader on all five confirms that exactly A, B and C raise.
+      7. So the answer is **A, B and C**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: single
+    q: "In the precedence-climbing parser, unary minus parses its operand with `expr(UNARY_MINUS)`, where `UNARY_MINUS = 25`. If it is changed to `UNARY_MINUS = 35` (tighter than `^` at 30), what tree does `-2 ^ 2` give?"
+    options:
+      - "`['neg', ['^', 2, 2]]`, the same as before"
+      - "`['^', ['neg', 2], 2]`"
+      - "`['neg', 2]`, with `^ 2` left over as a syntax error"
+      - "`['^', 2, ['neg', 2]]`"
+    answer: B
+    solution: |
+      1. `atom` sees `-` and returns `['neg', expr(35)]`.
+      2. Inside `expr(35)`: read the atom `2`. The next token `^` has precedence 30, which is **less** than 35, so the loop does not run and `expr(35)` returns just `2`.
+      3. So the atom is `['neg', 2]`. Back in the outer `expr(0)`, `left = ['neg', 2]`, and `^` (30 ≥ 0) now applies to it, with right operand `2`.
+      4. The tree is `['^', ['neg', 2], 2]`, meaning $(-2)^2 = 4$. Running the modified parser prints exactly this.
+      5. A is the tree with the original value 25, where `^` (30 ≥ 25) is allowed inside the operand of minus: $-(2^2)$.
+      6. C is wrong: the outer loop picks up the `^`, so nothing is left over. D has the operands in the wrong places.
+      7. So the answer is **B**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: multi
+    q: "Which inputs does the lesson's Fun parser (with `let`, `if`, and `compare → sum (\"<\" sum | \"==\" sum)?`) reject with `SyntaxError`? Select all that apply."
+    options:
+      - "`let x = 1 in x + 2`"
+      - "`let in = 3 in in`"
+      - "`1 < 2 < 3`"
+      - "`if a then b else c + 1`"
+      - "`let x = 1 x`"
+    answer: [B, C, E]
+    solution: |
+      1. A is accepted: `['let', ['x', 1], ['+', 'x', 2]]`.
+      2. B is rejected: after `let`, the name `in` is a keyword, so the parser raises `bad variable name 'in'`.
+      3. C is rejected: `compare` allows **at most one** comparison (the `?` in the grammar). It returns `['<', 1, 2]`, and the top level then finds `<` instead of `<end>`: `unexpected '<'`.
+      4. D is accepted: `['if', 'a', 'b', ['+', 'c', 1]]`; the `else` branch extends as far right as possible.
+      5. E is rejected: after the right-hand side `1`, the parser calls `expect("in")` and finds `x`: `expected 'in' but found 'x'`.
+      6. Running the parser on each input confirms these results.
+      7. So the answer is **B, C and E**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: "What does the lesson's bottom-up constant folder `fold` return for this tree?"
+    code: |
+      fold(["+", ["*", "y", ["-", 4, 3]], ["*", 0, "z"]])
+    lang: python
+    options:
+      - "`['+', ['*', 'y', 1], 0]`"
+      - "`['+', 'y', 0]`"
+      - "`'y'`"
+      - "`['*', 'y', 1]`"
+    answer: C
+    solution: |
+      1. `fold` folds the children first, then looks at the node.
+      2. Left child `["*", "y", ["-", 4, 3]]`: its child `["-", 4, 3]` has two numbers and folds to `1`. The node is now `["*", "y", 1]`, which matches `["*", x, 1]` and becomes `"y"`.
+      3. Right child `["*", 0, "z"]`: it matches `["*", 0, _]` and becomes `0`.
+      4. The root is now `["+", "y", 0]`, which matches `["+", x, 0]` and becomes `"y"`.
+      5. Running `fold` returns `'y'`.
+      6. A, B and D each stop folding too early; because the children are folded **before** the parent is inspected, every identity gets its chance.
+      7. So the answer is **C**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: "The exercise extends precedence climbing with a **non-associative** `<` (precedence 5): it parses the right operand with minimum `prec + 1`, then raises `SyntaxError` if the next token is another operator of the same precedence. Which inputs are **accepted**? Select all that apply."
+    options:
+      - "`a < b < c`"
+      - "`1 + 2 < 3 * 4`"
+      - "`(a < b) < c`"
+      - "`a < b + c < d`"
+      - "`a < (b < c)`"
+    answer: [B, C, E]
+    solution: |
+      1. A: after building `['<', 'a', 'b']`, the next token is `<` with the same precedence, so the check raises `'<' cannot be chained`.
+      2. B: `+` and `*` bind tighter than `<`, so the operands are parsed whole: `['<', ['+', 1, 2], ['*', 3, 4]]`. Accepted.
+      3. C: the bracketed `a < b` is an **atom**, so the outer loop sees only one `<` after it: `['<', ['<', 'a', 'b'], 'c']`. Accepted, because brackets make the grouping explicit.
+      4. D: the right operand of the first `<` is parsed with minimum 6, so it takes `b + c` and stops at the second `<`. The check then sees `<` and raises.
+      5. E: the bracketed comparison is an atom on the right: `['<', 'a', ['<', 'b', 'c']]`. Accepted.
+      6. Running the exercise's solution parser on all five confirms this.
+      7. So the answer is **B, C and E**.
+
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: "An interpreter for Fun is written in Python. In the lesson's terms, which is the **object language** and which is the **meta-language**?"
+    options:
+      - "Both are object languages, because both have objects"
+      - "Python is the object language; Fun is the meta-language"
+      - "Fun is the object language; Python is the meta-language"
+      - "The AST is the object language; the environment is the meta-language"
+    answer: C
+    solution: |
+      1. The **object language** is the language being defined; here that is Fun.
+      2. The **meta-language** is the language the definition is written in; here that is Python.
+      3. The lesson's example: `return evaluate(a) + evaluate(b)` says Fun's `+` means Python's `+` applied to the operands' meanings, so Fun inherits Python's never-overflowing integers.
+      4. B swaps the roles. A confuses "object language" with object-oriented programming. D names data structures, not languages.
+      5. So the answer is **C**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: single
+    q: "In a big-step inference rule such as $\\dfrac{e_1 \\Downarrow n_1 \\quad e_2 \\Downarrow n_2}{(+\\ e_1\\ e_2) \\Downarrow n_1 + n_2}$, what do the premises above the line correspond to in the interpreter?"
+    options:
+      - "The recursive calls that evaluate the sub-expressions"
+      - "The error messages the interpreter prints"
+      - "The tokens that the parser reads"
+      - "The final value returned to the user"
+    answer: A
+    solution: |
+      1. A rule is read as: if everything above the line holds, then the thing below holds.
+      2. Each rule is one `case` of the interpreter. The conclusion below the line is the expression being evaluated and its result; the premises above are what must be computed first.
+      3. Here the premises are "evaluate $e_1$ to $n_1$" and "evaluate $e_2$ to $n_2$", which are exactly `evaluate(a)` and `evaluate(b)` in `return evaluate(a) + evaluate(b)`.
+      4. B is wrong: there is no rule at all for an expression that goes wrong; errors come from missing rules. C belongs to parsing, not evaluation. D is the conclusion below the line, not the premises.
+      5. So the answer is **A**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which reasons does the lesson give for implementing `let` with **environments** instead of the substitution model? Select all that apply."
+    options:
+      - "The substitution model gives different answers from environments on programs with shadowing"
+      - "The substitution model cannot be written down as inference rules"
+      - "Each `let` copies its whole body, so $n$ nested `let`s do $O(n^2)$ work before computing anything"
+      - "Once functions arrive, substituting into bodies with their own bound names leads to the subtle bug of variable capture"
+    answer: [C, D]
+    solution: |
+      1. C is a reason the lesson gives: substitution rewrites the body for every `let`, which costs $O(n^2)$ for $n$ nested `let`s.
+      2. D is the other: with functions, substitution becomes subtle enough to have its own famous bug, **variable capture**.
+      3. A is false: a correct substitution that stops at an inner binding of the same name agrees with the environment interpreter (the hard exercise checks this on several programs, including shadowing).
+      4. B is false: the lesson writes the substitution rule as an inference rule, with $e_2[x := v_1]$ in a premise.
+      5. The lesson's summary: substitution is a fine **specification** but a poor **implementation**.
+      6. So the answer is **C and D**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: "In the environment interpreter, the `let` case evaluates its body in `{**env, x: v}`. What does this expression do?"
+    options:
+      - "It adds `x: v` to `env` itself, changing the caller's dictionary"
+      - "It raises `KeyError` if `x` is already in `env`"
+      - "It removes `x` from `env`"
+      - "It builds a new dictionary with all of `env`'s bindings plus `x` bound to `v`, hiding any older `x`, and leaves `env` unchanged"
+    answer: D
+    solution: |
+      1. `{**env, x: v}` is a dictionary display: it copies every key of `env` into a **new** dictionary, then sets `x` to `v`.
+      2. If `env` already had an `x`, the later entry wins, so the old binding is hidden. This is $\rho[x \mapsto v]$, which implements shadowing.
+      3. `env` itself is never modified, so when the `let` finishes, the outer code still sees its own bindings. That is why, in the hook, the second `x` still sees 1.
+      4. A describes `env[x] = v`, the mutation the common-mistakes box warns against. B and C are simply not what the expression does.
+      5. So the answer is **D**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: "According to the lesson's table of what counts as false in a condition, in which languages does `if (0)` (or its equivalent) take the **else** branch? Select all that apply."
+    options:
+      - "Python"
+      - "JavaScript"
+      - "Scheme"
+      - "C"
+      - "OCaml"
+    answer: [A, B, D]
+    solution: |
+      1. Python's truthiness treats `0` as false, so the else branch runs: A.
+      2. JavaScript's falsy values include `0`: B.
+      3. Scheme treats only `#f` as false; `0` is **true**, so the then branch runs. C is wrong.
+      4. C treats any zero value as false: D.
+      5. OCaml requires the condition to be a boolean, so `if 0` is rejected before running; it takes neither branch. E is wrong.
+      6. Fun takes the strict road too, but at run time: `(if 0 1 2)` is a run-time error.
+      7. So the answer is **A, B and D**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: single
+    q: "Why are `and` and `or` **special forms** (or desugared into `if`) rather than primitives in nearly every language?"
+    options:
+      - "Because they take exactly two arguments"
+      - "Because primitives cannot be stored in a table"
+      - "Because they always return a boolean"
+      - "Because a primitive evaluates all its arguments first, which would break short-circuit evaluation"
+    answer: D
+    solution: |
+      1. A **primitive** evaluates all its arguments and then combines the values.
+      2. `(and false e)` must **not** evaluate `e`: that is short-circuit evaluation. Only a special form, which controls which parts are evaluated, can do that.
+      3. The lesson's desugaring `(and a b)` ⇒ `(if a b false)` keeps the short circuit, because `if` evaluates only one branch.
+      4. A is irrelevant: primitives such as `+` also take two arguments. C is false in general and irrelevant. B is false: the lesson stores primitives in the `PRIMS` table.
+      5. So the answer is **D**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "A buggy interpreter implements `let` by mutating the environment: `env[x] = evaluate(rhs, env); return evaluate(body, env)`. What does it return for `(let (x 1) (+ (let (x 2) x) x))`, starting from `{}`?"
+    options:
+      - "3"
+      - "2"
+      - "4"
+      - "A `KeyError`"
+    answer: C
+    solution: |
+      1. Outer `let`: `env` becomes `{x: 1}`, and the body `(+ (let (x 2) x) x)` is evaluated with that **same** dictionary.
+      2. Left operand `(let (x 2) x)`: it sets `env['x'] = 2` in the shared dictionary and returns 2.
+      3. Right operand `x`: the dictionary now says 2, so it returns 2. The inner binding has leaked out.
+      4. The sum is $2 + 2 = 4$. Running this buggy interpreter prints 4, exactly the outcome the common-mistakes box predicts.
+      5. A is the correct answer of a correct interpreter, which extends with a new map. B ignores the addition. D is wrong: every name is bound when it is read.
+      6. So the answer is **C**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "What is the value of this program under the environment interpreter?"
+    code: |
+      (let (a 2)
+        (let (b (* a a))
+          (let (a (+ b 1))
+            (+ a b))))
+    lang: text
+    options:
+      - "6"
+      - "30"
+      - "8"
+      - "9"
+    answer: D
+    solution: |
+      1. Start with $\rho_0 = \{\}$. The outer `let` gives $\rho_1 = \{a: 2\}$.
+      2. `(* a a)` is evaluated in $\rho_1$: $2 \times 2 = 4$. So $\rho_2 = \{a: 2, b: 4\}$.
+      3. `(+ b 1)` is evaluated in $\rho_2$: $4 + 1 = 5$. The new `a` hides the old one: $\rho_3 = \{a: 5, b: 4\}$.
+      4. `(+ a b)` in $\rho_3$ is $5 + 4 = 9$. Running the interpreter prints 9.
+      5. A uses the old `a` (2 + 4). C forgets the `+ 1` (4 + 4). B recomputes `b` from the new `a` ($25 + 5$); bindings hold values, not formulas.
+      6. So the answer is **D**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "The lesson's complete interpreter raises `FunError` for a non-number given to `+` or `<`, a non-boolean `if` condition or `not` argument, and defines `=` as `a == b and type(a) is type(b)`. Which programs run **without** an error? Select all that apply."
+    options:
+      - "`(if (< 1 2) 10 (+ 1 true))`"
+      - "`(if 0 1 2)`"
+      - "`(= 1 true)`"
+      - "`(not 3)`"
+      - "`(let (x 5) (< x (+ x 1)))`"
+    answer: [A, C, E]
+    solution: |
+      1. A: the condition is `true`, so only `10` is evaluated; the bad branch `(+ 1 true)` never runs. Result `10`.
+      2. B: the condition `0` is not a boolean, so the interpreter raises `if expects a boolean condition, got 0`.
+      3. C: `=` compares any two values. Python says `1 == True` is `True`, but the types differ (`int` and `bool`), so the result is `false`, with no error.
+      4. D: `not` checks its argument with `boolean`, so `3` raises `not expects a boolean, got 3`.
+      5. E: $5 < 6$ gives `true`.
+      6. Running `run` on each confirms: `10`, error, `false`, error, `true`.
+      7. So the answer is **A, C and E**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "Using the lesson's desugaring rules, what is the core form of `(or (< x 0) (= x 0))`?"
+    options:
+      - "`(if (< x 0) (= x 0) false)`"
+      - "`(if (< x 0) true (= x 0))`"
+      - "`(if (= x 0) true (< x 0))`"
+      - "`(if (< x 0) true false)`"
+    answer: B
+    solution: |
+      1. The rule is `(or a b)` ⇒ `(if a true b)`: if `a` is true, the answer is `true` without looking at `b`; otherwise the answer is whatever `b` is.
+      2. With `a = (< x 0)` and `b = (= x 0)`, that is `(if (< x 0) true (= x 0))`.
+      3. A is the desugaring of `and`, not `or`.
+      4. C swaps the operands, which changes which one is evaluated first (visible once side effects exist).
+      5. D drops `b` entirely, so it is true only when `x < 0`.
+      6. So the answer is **B**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "Using the lesson's `subst`, what is `subst(e, \"x\", 3)` for `e = (let (y x) (let (x 7) (+ x y)))`?"
+    options:
+      - "`(let (y 3) (let (x 7) (+ 3 y)))`"
+      - "`(let (y 3) (let (3 7) (+ 3 y)))`"
+      - "`(let (y x) (let (x 7) (+ x y)))`"
+      - "`(let (y 3) (let (x 7) (+ x y)))`"
+    answer: D
+    solution: |
+      1. The outer node is `(let (y x) body)`. The right-hand side is outside `y`'s scope, so substitute into it: `x` becomes `3`.
+      2. The outer `let` binds `y`, not `x`, so substitution continues into its body.
+      3. The inner node is `(let (x 7) (+ x y))`. Its right-hand side `7` has no `x`. It binds `x` itself, so the inner `x` shadows the one being replaced and substitution **stops** at its body.
+      4. Result: `(let (y 3) (let (x 7) (+ x y)))`. Running `subst` gives `['let', ['y', 3], ['let', ['x', 7], ['+', 'x', 'y']]]`.
+      5. A ignores shadowing in the inner body. C forgets the free `x` in the outer right-hand side. B also substitutes into the binder itself, which is not even a valid program.
+      6. So the answer is **D**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "A program is **closed** when it has no free variables (only closed programs can run in the empty environment). Which of these are closed? Select all that apply."
+    options:
+      - "`(let (x 1) (+ x x))`"
+      - "`(let (x x) x)`"
+      - "`(let (a 1) (let (b a) (+ a b)))`"
+      - "`(if p 1 2)`"
+      - "`(let (x 2) (let (y (* x x)) (+ y z)))`"
+    answer: [A, C]
+    solution: |
+      1. Use the rule from the free-variables exercise: the free variables of `(let (x rhs) body)` are those of `rhs`, together with those of `body` minus `{x}`.
+      2. A: `rhs` is `1` (none); the body's `{x}` minus `{x}` is empty. Closed.
+      3. B: the right-hand side `x` is **outside** the binding, so `x` is free. Not closed.
+      4. C: `a` is bound by the outer `let` in everything after it, `b` by the inner one; `(let (b a) ...)` reads `a` in its right-hand side, which is inside the outer `let`. Closed.
+      5. D: `p` is free. Not closed.
+      6. E: `z` is free. Not closed.
+      7. So the answer is **A and C**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: single
+    q: "Fun's `/` is implemented in the Python interpreter as `evaluate(a, env) // evaluate(b, env)`. What does `(/ -7 2)` evaluate to, and what would C's integer division give for `-7 / 2`?"
+    options:
+      - "Fun gives -3; C gives -3"
+      - "Fun gives -4; C gives -3"
+      - "Fun gives -3; C gives -4"
+      - "Fun gives -3.5; C gives -3"
+    answer: B
+    solution: |
+      1. Python's `//` rounds towards minus infinity: `-7 // 2` is `-4` (running it confirms). So Fun, which uses `//` without thinking, gives -4.
+      2. C, Java and JavaScript's `Math.trunc(a / b)` round towards **zero**, giving -3.
+      3. This is the lesson's "meta-language leaks" warning: an interpreter inherits every behaviour of its meta-language that you do not override, and the two conventions differ exactly when one operand is negative.
+      4. A and C each get one of the two conventions wrong. D is wrong: `//` is integer division, so no `.5` appears.
+      5. So the answer is **B**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: single
+    q: "In the environment `{x: 1}`, what do the parallel form `let-par` and the sequential form `let*` give for these two programs?"
+    code: |
+      (let-par ((x 10) (y (+ x 1))) (+ x y))
+      (let*    ((x 10) (y (+ x 1))) (+ x y))
+    lang: text
+    options:
+      - "Both give 21"
+      - "`let-par` gives 21; `let*` gives 12"
+      - "`let-par` gives 12; `let*` gives 21"
+      - "Both give 12"
+    answer: C
+    solution: |
+      1. `let-par` evaluates **all** right-hand sides in the outer environment `{x: 1}` before binding any name: `x` gets 10 and `y` gets $1 + 1 = 2$. The body gives $10 + 2 = 12$.
+      2. `let*` binds one name at a time, each right-hand side seeing the earlier bindings: `x` is 10, then `y` is $10 + 1 = 11$. The body gives $10 + 11 = 21$.
+      3. Running the exercise's solution interpreter prints 12 and 21.
+      4. B swaps the two forms. A and D ignore the only difference between them, which is **which environment each right-hand side is evaluated in**.
+      5. So the answer is **C**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: multi
+    q: "Suppose `and` is added as a **primitive**, `PRIMS[\"and\"] = lambda a, b: a and b`, instead of being desugared to `if`. For which programs does it behave differently from the desugared version? (`/` is integer division and raises on division by zero.) Select all that apply."
+    options:
+      - "`(and false (/ 1 0))`"
+      - "`(and true false)`"
+      - "`(let (n 0) (and (< 0 n) (< (/ 100 n) 5)))`"
+      - "`(and (< 1 2) (< 2 3))`"
+    answer: [A, C]
+    solution: |
+      1. A primitive evaluates **both** arguments before combining them; the desugared `(if a b false)` evaluates `b` only when `a` is true.
+      2. A: the desugared form returns `false` without touching `(/ 1 0)`. The primitive evaluates `(/ 1 0)` first and crashes with a division by zero. Different.
+      3. B: both arguments are harmless values; both versions give `false`. Same.
+      4. C: `(< 0 n)` is false, so the desugared form skips the division and returns `false`; the primitive computes `(/ 100 0)` and crashes. This is the lesson's own `let*` example. Different.
+      5. D: both comparisons are safe and true; both versions give `true`. Same.
+      6. Running a primitive-`and` interpreter gives `ZeroDivisionError`, `False`, `ZeroDivisionError`, `True`.
+      7. So the answer is **A and C**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: single
+    q: "A buggy `subst` ignores shadowing: in `(let (y rhs) body)` it **always** substitutes into `body`, even when `y` is the name being replaced. What does the substitution interpreter then return for `(let (x 1) (+ (let (x 2) x) x))`?"
+    options:
+      - "3"
+      - "4"
+      - "2"
+      - "An unbound-variable error"
+    answer: C
+    solution: |
+      1. The outer `let` evaluates `1` and substitutes 1 for `x` in its body `(+ (let (x 2) x) x)`.
+      2. The buggy `subst` does not stop at the inner `let`, so the inner body `x` also becomes 1: the body is now `(+ (let (x 2) 1) 1)`.
+      3. Evaluating the inner `let` substitutes 2 for `x` in `1`, which has no `x`: its value is 1.
+      4. The sum is $1 + 1 = 2$. Running this buggy interpreter prints 2.
+      5. A is the correct answer, which needs substitution to stop at the inner binding. B is what mutating the environment gives. D is wrong: every `x` has been replaced by a number.
+      6. So the answer is **C**.
+
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: "In the lesson's interpreter with lexical scope, what is a **closure**?"
+    options:
+      - "A function's parameter names and body, with no environment"
+      - "A function's parameter names and body, together with the environment in which the `lambda` was evaluated"
+      - "A function together with the environment of whoever calls it"
+      - "A function that has finished running and can no longer be called"
+    answer: B
+    solution: |
+      1. A function value must remember its parameters and body to run later.
+      2. Under lexical scope, its free variables refer to the bindings around the `lambda` **in the program text**, so the value also saves the environment where the `lambda` was evaluated. The pair of code and environment is a closure: it "closes over" the bindings it needs.
+      3. In the code, evaluating `["lambda", params, body]` returns `Closure(params, body, env)`.
+      4. A is what a function value looks like under **dynamic** scope, which needs no saved environment. C describes running the body in the caller's environment, which is dynamic scope. D confuses "closed" with "finished".
+      5. So the answer is **B**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: single
+    q: "Under **dynamic scope**, which binding does a free variable in a function body refer to?"
+    options:
+      - "The binding that encloses the `lambda` in the program text"
+      - "The first binding of that name anywhere in the program"
+      - "The global binding, always"
+      - "The most recent binding at run time, that is, whatever the caller's environment says when the function is called"
+    answer: D
+    solution: |
+      1. The lesson defines dynamic scope: a free variable refers to the most recent binding **at run time**, found in the caller's environment.
+      2. In the interpreter, the difference is one line in `apply`: `base = f.env if scope == "lexical" else caller_env`. Dynamic scope extends `caller_env`.
+      3. A is the definition of **lexical** scope. B and C are not rules any language in the lesson uses.
+      4. So the answer is **D**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: multi
+    q: "The lesson says dynamic scope survives where programmers ask for it explicitly. Which of these behave in a dynamically scoped way? Select all that apply."
+    options:
+      - "Ordinary local variables of a Python function"
+      - "Variables declared with `let` in JavaScript"
+      - "Shell environment variables such as `PATH`, which a child process inherits"
+      - "Exception handlers: a `raise` finds the most recent `try` at run time"
+      - "Python's `contextvars` and `decimal.localcontext()`"
+    answer: [C, D, E]
+    solution: |
+      1. C: a child process sees its parent's environment variables at run time, not those of any enclosing text. Dynamic.
+      2. D: a `raise` finds the most recent `try` on the call stack at run time, not the `try` around it in the source. Dynamic.
+      3. E: `contextvars` and `decimal.localcontext()` are listed in the lesson as explicit dynamic scope.
+      4. A: Python's local variables follow the lexical LEGB rule. Not dynamic.
+      5. B: JavaScript's `let` is lexically and block scoped. Not dynamic.
+      6. So the answer is **C, D and E**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: single
+    q: "In what order does Python look up a name that is read inside a nested function (the LEGB rule)?"
+    options:
+      - "Global, Local, Enclosing, Built-in"
+      - "Local, Enclosing, Global, Built-in"
+      - "Built-in, Global, Enclosing, Local"
+      - "Local, Global, Enclosing, Built-in"
+    answer: B
+    solution: |
+      1. LEGB stands for the order of the search: the **L**ocal function, then **E**nclosing functions, then the module's **G**lobal scope, then **B**uilt-ins.
+      2. The innermost binding wins, which is lexical scope with shadowing.
+      3. In the lesson's example, `inner` reads `x`, finds no local `x`, and finds `"enclosing"` in `outer`, before ever reaching the global `x = "global"`.
+      4. A, C and D put the scopes in the wrong order; C would let a built-in hide every variable you define.
+      5. So the answer is **B**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Which statements about JavaScript scope, as shown in the lesson, are true? Select all that apply."
+    options:
+      - "A `var` declared inside an `if` block is invisible outside that block"
+      - "Closures created in `for (var i = 0; i < 3; i++)` all see one shared `i`, and return `[3, 3, 3]`"
+      - "`for (let j = 0; j < 3; j++)` creates a fresh `j` for every iteration, so the closures return `[0, 1, 2]`"
+      - "Reading a `var` variable before its declaration line gives `undefined`, because the declaration is hoisted"
+      - "Reading a `let` variable before its declaration line gives `undefined`, just like `var`"
+    answer: [B, C, D]
+    solution: |
+      1. B is true: `var` has function scope, so one `i` is shared and ends at 3. Node prints `[ 3, 3, 3 ]`.
+      2. C is true: `let` gives a new binding per iteration. Node prints `[ 0, 1, 2 ]`.
+      3. D is true: the declaration (not the assignment) of a `var` is hoisted to the top of the function, so the name exists, holding `undefined`.
+      4. E is false: reading a `let` before its line is in the **temporal dead zone** and throws `ReferenceError`.
+      5. A is false: `var` ignores blocks; a `var` declared in an `if` block is visible in the whole function (running it shows `typeof v` is `"number"` after the block, while a `let` from the same block is `"undefined"`).
+      6. So the answer is **B, C and D**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: single
+    q: "The lesson implements `letrec` by \"tying the knot\". After `(letrec (fact (lambda (n) ...)) body)` is set up, what refers to what?"
+    options:
+      - "`fact` is bound to a copy of the function body with every recursive call substituted out"
+      - "The closure saves the outer environment, which does not contain `fact`"
+      - "The closure's saved environment contains `fact`, which is the closure itself: a cycle"
+      - "The closure saves the caller's environment at each call, as in dynamic scope"
+    answer: C
+    solution: |
+      1. The code builds `closure = Closure(params, fbody, None)`, then `new_env = {**env, f: closure}`, then sets `closure.env = new_env`.
+      2. So the closure points to `new_env`, and `new_env` binds `fact` to the closure: the two point at each other, a **cycle**. That is why the body can find `fact` when it recurses.
+      3. B describes plain `let`, under which the recursive call is an unbound variable.
+      4. A is not what `letrec` does; no substitution happens.
+      5. D describes dynamic scope, under which the recursion accidentally works without `letrec`.
+      6. The cycle matters again in lesson 7, where reference counting cannot free it.
+      7. So the answer is **C**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "What does this program return under lexical scope, and under dynamic scope?"
+    code: |
+      (let (y 5)
+        (let (g (lambda (x) (+ x y)))
+          (let (y 50)
+            (let (x 1000)
+              (g 1)))))
+    lang: text
+    options:
+      - "51 under lexical scope; 6 under dynamic scope"
+      - "6 under lexical scope; 1050 under dynamic scope"
+      - "6 under lexical scope; 51 under dynamic scope"
+      - "1005 under lexical scope; 1050 under dynamic scope"
+    answer: C
+    solution: |
+      1. `g` is created where `y = 5`, so its closure saves $\{y: 5\}$.
+      2. The call `(g 1)` binds the **parameter** `x` to 1 under both rules. The outer `x = 1000` is hidden by the parameter either way.
+      3. Lexical: the body `(+ x y)` runs in the saved environment plus $x = 1$: $1 + 5 = 6$.
+      4. Dynamic: the body runs in the caller's environment plus $x = 1$, where the nearest `y` is 50: $1 + 50 = 51$.
+      5. Running the lesson's interpreter prints 6 and 51.
+      6. B and D forget that the parameter `x` shadows the caller's `x = 1000`. A swaps the two rules.
+      7. So the answer is **C**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "In the lesson's `make-adder` program, what does `(add5 10)` return under **dynamic** scope?"
+    code: |
+      (let (make-adder (lambda (n) (lambda (k) (+ n k))))
+        (let (add5 (make-adder 5))
+          (let (n 1000)
+            (add5 10))))
+    lang: text
+    options:
+      - "15"
+      - "1010"
+      - "1005"
+      - "An unbound-variable error"
+    answer: B
+    solution: |
+      1. Under dynamic scope a function value keeps no environment; `(make-adder 5)` returns the inner `lambda (k) (+ n k)`, and the binding `n = 5` disappears when that call returns.
+      2. `(add5 10)` is called where the caller's environment has `n = 1000` (and `make-adder`, `add5`).
+      3. The body `(+ n k)` runs in that environment plus $k = 10$: $1000 + 10 = 1010$. The lesson's interpreter prints `make-adder, dynamic: 1010`.
+      4. A is the lexical answer: the closure remembers `n = 5`.
+      5. C mixes the stranger `n` with the argument 5. D would happen under dynamic scope only if no outer `n` existed at all.
+      6. So the answer is **B**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "What does this Python code print?"
+    code: |
+      fs = [lambda: i for i in range(3)]
+      print([f() for f in fs])
+    lang: python
+    options:
+      - "`[0, 1, 2]`"
+      - "A `NameError`, because `i` no longer exists after the comprehension"
+      - "`[3, 3, 3]`"
+      - "`[2, 2, 2]`"
+    answer: D
+    solution: |
+      1. Each `lambda: i` has `i` as a free variable. Python closures capture a **cell** (a box holding the variable), not a copy of its value.
+      2. All three lambdas are created in the same comprehension scope, so they share the one cell of `i`.
+      3. When they are finally called, the loop has finished and `i` holds its last value, 2. Each call returns 2, so the list is `[2, 2, 2]`. Running the code confirms it.
+      4. A would need a fresh `i` per iteration, which is what JavaScript's `let` gives but Python does not; the fix in Python is a default argument (`lambda i=i: i`) or a factory function.
+      5. C is the JavaScript `var` result, where the loop variable is incremented one last time to 3 before the test fails; `range(3)` never produces 3.
+      6. B is wrong: the cell keeps `i` alive for as long as the closures exist.
+      7. So the answer is **D**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: "Which calls raise `UnboundLocalError`? Select all that apply."
+    code: |
+      def a():
+          n = 0
+          def f(): return n + 1
+          return f()
+
+      def b():
+          n = 0
+          def f():
+              n += 1
+              return n
+          return f()
+
+      def c():
+          n = [0]
+          def f():
+              n[0] += 1
+              return n[0]
+          return f()
+
+      def d():
+          n = 0
+          def f():
+              print(n)
+              n = 5
+          return f()
+    lang: python
+    options:
+      - "`a()`"
+      - "`b()`"
+      - "`c()`"
+      - "`d()`"
+    answer: [B, D]
+    solution: |
+      1. The rule: Python decides at compile time that any name **assigned** anywhere in a function is local to the whole function, unless declared `nonlocal` or `global`.
+      2. `a`: the inner `f` only **reads** `n`, so `n` is free and found in the enclosing scope. Returns 1.
+      3. `b`: `n += 1` assigns `n`, so `n` is local to `f`; reading it for the `+=` happens before any local value exists: `UnboundLocalError`. This is the lesson's `make_counter_broken`.
+      4. `c`: `n[0] += 1` assigns to an **element** of the list, not to the name `n`. So `n` stays a free variable, the shared list is mutated, and the call returns 1.
+      5. `d`: the later `n = 5` makes `n` local to the whole of `f`, so the `print(n)` before it fails: `UnboundLocalError`.
+      6. Running all four confirms: `a` gives 1, `b` raises, `c` gives 1, `d` raises.
+      7. So the answer is **B and D**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "A resolver replaces each variable by its lexical address `(depth, index)`: depth counts scopes outward from the innermost (0), index is the position within that scope. In `(lambda (a b) (lambda (c d) (+ b d)))`, what are the addresses of `b` and `d`?"
+    options:
+      - "`b` is (1, 2) and `d` is (0, 2)"
+      - "`b` is (0, 1) and `d` is (1, 1)"
+      - "`b` is (1, 1) and `d` is (0, 1)"
+      - "`b` is (2, 1) and `d` is (1, 1)"
+    answer: C
+    solution: |
+      1. Where `(+ b d)` sits, the innermost frame is the inner `lambda`'s parameters `[c, d]` (depth 0), and the next one out is `[a, b]` (depth 1).
+      2. `d` is in the innermost frame at position 1 (counting from 0): address (0, 1).
+      3. `b` is one frame out, at position 1: address (1, 1).
+      4. B swaps the depths. A counts indices from 1 instead of 0. D counts depth from 1.
+      5. These addresses are a form of de Bruijn indices: at run time, lookup is "go up `depth` frames, take element `index`", with no names at all.
+      6. So the answer is **C**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "Using the exercise's `free_vars` (where a `lambda`'s parameters are bound in its body and primitive names such as `+` count as free), what is the set of free variables of `(lambda (x) (lambda (y) (+ x (* y z))))`?"
+    options:
+      - "`{'x', 'y', 'z'}`"
+      - "`{'z'}`"
+      - "`{'+', '*', 'z'}`"
+      - "`{'+', '*', 'x', 'y', 'z'}`"
+    answer: C
+    solution: |
+      1. The body `(+ x (* y z))` has free variables `{+, x, *, y, z}`, since the application case collects names from the function and every argument.
+      2. The inner `lambda (y)` removes `y`: `{+, x, *, z}`.
+      3. The outer `lambda (x)` removes `x`: `{+, *, z}`. Running the exercise's solution returns `{'+', '*', 'z'}`.
+      4. These are exactly what a closure of this `lambda` needs from its environment, which is what **closure conversion** stores.
+      5. A and D forget that the parameters are bound; B forgets the rule that primitive names count as free (they live in the starting environment).
+      6. So the answer is **C**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: single
+    q: "The lesson's Z combinator is `lambda f: (lambda x: f(lambda v: x(x)(v)))(lambda x: f(lambda v: x(x)(v)))`. What happens if you drop the `lambda v: ... (v)` wrapper and use the Y combinator `lambda f: (lambda x: f(x(x)))(lambda x: f(x(x)))` to build factorial in Python?"
+    options:
+      - "It works the same, because the two are equivalent"
+      - "It returns a function that computes Fibonacci instead"
+      - "It raises `RecursionError` before factorial is ever called, because Python evaluates `x(x)` eagerly and it unfolds forever"
+      - "It raises `NameError`, because `f` is unbound"
+    answer: C
+    solution: |
+      1. Python is **strict**: arguments are evaluated before a function is called.
+      2. In the Y version, applying `(lambda x: f(x(x)))` to itself must first evaluate `x(x)` as the argument to `f`. That is the same self-application again, which must evaluate `x(x)` again, and so on, without end.
+      3. So building the factorial function already recurses forever, and Python raises `RecursionError`. Running `Y(lambda self: lambda n: ...)` confirms this.
+      4. The Z combinator wraps `x(x)` in `lambda v: x(x)(v)`, which is a value: the self-application is delayed until the recursive function is actually called with an argument. That is why the lesson calls Z "a strict-language version" of Y.
+      5. A ignores evaluation order. B and D are not what happens; `f` is the parameter, always bound.
+      6. So the answer is **C**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: multi
+    q: "Which programs run **without an error** under **lexical** scope (with `letrec` as in the lesson)? Select all that apply."
+    options:
+      - "`(let (f (lambda (n) (if (= n 0) 1 (* n (f (- n 1)))))) (f 3))`"
+      - "`(letrec (f (lambda (n) (if (= n 0) 1 (* n (f (- n 1)))))) (f 3))`"
+      - "`(let (x 2) (let (f (lambda (y) (* x y))) (f 5)))`"
+      - "`(let (f (lambda (y) (* x y))) (let (x 2) (f 5)))`"
+      - "`((lambda (x) (lambda (y) (+ x y))) 1)`"
+    answer: [B, C, E]
+    solution: |
+      1. A: plain `let` evaluates the `lambda` before `f` is bound, so the closure's environment has no `f` and the recursive call fails with an unbound variable.
+      2. B: `letrec` ties the knot, so the body can see `f`; the result is $3! = 6$.
+      3. C: the closure saves $\{x: 2\}$, and `(f 5)` gives 10.
+      4. D: when the `lambda` is evaluated, no `x` is in scope, so the closure saves an environment without `x`; the later `(let (x 2) ...)` does not help under lexical scope. Unbound variable.
+      5. E: applying the outer function returns a closure remembering $x = 1$. Returning a function value is not an error.
+      6. Running these in an interpreter with both scope rules gives: lexical A error, B 6, C 10, D error, E a closure. Under **dynamic** scope, A and D would also run (giving 6 and 10), which is the lesson's point about dynamic scope accidentally making plain-`let` recursion work.
+      7. So the answer is **B, C and E**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: multi
+    q: "A resolver turns every variable into a lexical address (depth, index), so names disappear. Which pairs of expressions resolve to **identical** forms? Select all that apply."
+    options:
+      - "`(lambda (x) x)` and `(lambda (y) y)`"
+      - "`(lambda (x) (lambda (y) x))` and `(lambda (a) (lambda (b) a))`"
+      - "`(lambda (x) (lambda (y) x))` and `(lambda (x) (lambda (y) y))`"
+      - "`(lambda (x y) x)` and `(lambda (y x) x)`"
+    answer: [A, B]
+    solution: |
+      1. A: both bodies refer to the innermost frame, position 0: address (0, 0). Identical, which is exactly de Bruijn's point: the name chosen does not matter.
+      2. B: in both, the body refers to the parameter of the **outer** lambda: (1, 0). Identical.
+      3. C: the first body is (1, 0) (the outer parameter), the second (0, 0) (the inner one). Different functions: one returns its first argument, the other its second.
+      4. D: in `(lambda (x y) x)` the body is (0, 0); in `(lambda (y x) x)` the `x` is the second parameter, (0, 1). Different.
+      5. So the answer is **A and B**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: single
+    q: "What does this Python code print?"
+    code: |
+      def make():
+          x = 1
+          def get():
+              return x
+          x = 2
+          return get
+
+      print(make()())
+    lang: python
+    options:
+      - "`1`, because `get` captured `x` when it was defined"
+      - "`NameError`, because `make` has returned and `x` is gone"
+      - "`UnboundLocalError`"
+      - "`2`"
+    answer: D
+    solution: |
+      1. `get` only reads `x`, so `x` is a free variable of `get`, found in the enclosing function `make`.
+      2. Python's closures store a **cell** for each such variable, not a copy of its value at the moment `def` runs.
+      3. After `def get`, `make` assigns `x = 2`, which updates the cell. When `get` is called later, it reads the cell: 2. Running the code prints `2`.
+      4. A assumes closures capture values; that is what makes the loop-lambda trap surprising. C needs an assignment to `x` **inside** `get`. B is wrong: the cell keeps `x` alive after `make` returns, which is why closures need the heap.
+      5. So the answer is **D**.
+
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: "The lesson first tries to add `set!` to the closure interpreter by overwriting the binding in the environment dictionary. Why does the counter then return 1 after three ticks instead of 3?"
+    options:
+      - "Because `begin` evaluates only its last expression"
+      - "Because each call runs the body in a fresh copy of the closure's environment, so the change is lost when the call returns"
+      - "Because `+` is evaluated before `set!`"
+      - "Because integers are immutable in Python"
+    answer: B
+    solution: |
+      1. A call evaluates the body in `{**f.env, **params}`: a **new** dictionary copied from the closure's environment.
+      2. `set!` writes `count = 1` into that copy. When the call returns, the copy is discarded; the closure's own environment still says `count = 0`.
+      3. So every call starts again from 0, and the last call returns 1. The lesson prints "three ticks give 1 (we wanted 3)".
+      4. A is false: `begin` evaluates every expression in order and returns the last. C is irrelevant. D confuses Python's integers with Fun's bindings; the problem is where the binding lives, not the integer.
+      5. The fix is a **store**: names map to locations, and locations hold values that can change.
+      6. So the answer is **B**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: single
+    q: "In the interpreter with a store, what do the environment and the store map?"
+    options:
+      - "The environment maps names to values; the store maps names to locations"
+      - "The environment maps names to locations; the store maps locations to values"
+      - "The environment maps locations to names; the store maps values to locations"
+      - "Both map names to values, but the store is global"
+    answer: B
+    solution: |
+      1. The lesson splits "the value of a name" into two: **where** the name lives and **what** is stored there.
+      2. The environment maps names to **locations**, and is still extended, never changed, so it obeys lexical scope.
+      3. The store maps locations to **values**, and all change happens there: reading `count` is `store[env["count"]]`, and `(set! count 3)` is `store[env["count"]] = 3`.
+      4. A reverses the second map. C reverses both. D is the naive design that loses updates or breaks shadowing.
+      5. So the answer is **B**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: multi
+    q: "A **box** is a first-class mutable cell. Which of these names for the same idea does the lesson mention? Select all that apply."
+    options:
+      - "`final` in Java"
+      - "`const` in C"
+      - "`ref` in Standard ML and OCaml"
+      - "`Cell` in Rust"
+      - "A **cell** in the closures of Python"
+    answer: [C, D, E]
+    solution: |
+      1. The lesson: "Standard ML calls them `ref`, OCaml `ref`, Rust `Cell`, and Python's closures use them under the name **cell**", as seen in `__closure__`.
+      2. So C, D and E are right.
+      3. A and B are the opposite idea: `final` and `const` forbid changing a variable or value, while a box exists precisely to be changed.
+      4. So the answer is **C, D and E**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which pairings of a language feature with its parameter-passing mode match the lesson's table? Select all that apply."
+    options:
+      - "Python and JavaScript objects: call by sharing"
+      - "C++ `&` parameters: call by reference"
+      - "Haskell: call by need (lazy evaluation)"
+      - "ALGOL 60: call by name"
+      - "Java primitives such as `int`: call by reference"
+    answer: [A, B, C, D]
+    solution: |
+      1. A: Python, JavaScript, Java objects and Ruby pass a copy of a reference: **call by sharing**.
+      2. B: a C++ `&` parameter is the caller's own location: **call by reference**.
+      3. C: Haskell evaluates an argument at most once, when first needed: **call by need**.
+      4. D: ALGOL 60 re-evaluates the argument expression at each use: **call by name**.
+      5. E is wrong: Java primitives are passed **by value** (a copy), like C.
+      6. So the answer is **A, B, C and D**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: single
+    q: "What does this Python code print?"
+    code: |
+      a = [1, 2, 3]
+      c = [1, 2, 3]
+      print(a == c, a is c)
+    lang: python
+    options:
+      - "`True True`"
+      - "`False True`"
+      - "`False False`"
+      - "`True False`"
+    answer: D
+    solution: |
+      1. `==` asks **equality**: do the two lists have equal contents? Both are `[1, 2, 3]`, so `True`.
+      2. `is` asks **identity**: are they the same object, at the same location? Each list display builds a new list, so `False`.
+      3. The output is `True False`, as the lesson's example prints for `a == c` and `a is c`.
+      4. A would need `c = a` (an alias). B and C are impossible here: identical objects are always equal, and these contents are equal.
+      5. So the answer is **D**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: single
+    q: "What is **store-passing style**?"
+    options:
+      - "Each function receives a pointer to its caller's store and may change it"
+      - "The store is a global dictionary that every evaluation mutates in place"
+      - "Every evaluation takes a store and returns its value together with a new store, without mutating anything"
+      - "Values are stored on disk between evaluations"
+    answer: C
+    solution: |
+      1. The rule $\rho, \sigma \vdash e \Downarrow v, \sigma'$ suggests making the store an ordinary immutable value: `evaluate(e, env, store)` returns `(value, new_store)`.
+      2. Assignment returns a **new** store with one cell changed, `{**store, env[x]: v}`; old stores are untouched. The lesson's run shows the original empty store still `{}` at the end.
+      3. B is the ordinary mutating interpreter, which explains assignment in terms of assignment.
+      4. A describes call by reference, a different topic. D is unrelated.
+      5. Haskell's `State` monad is this style with the plumbing hidden by `>>=`.
+      6. So the answer is **C**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "Using the lesson's box interpreter, what does this program return?"
+    code: |
+      (let (p (box 1))
+        (let (q (box (unbox p)))
+          (begin (set-box! q 5)
+                 (+ (unbox p) (unbox q)))))
+    lang: text
+    options:
+      - "10"
+      - "6"
+      - "2"
+      - "An error, because `q` is not a box"
+    answer: B
+    solution: |
+      1. `(box 1)` allocates a location, say $\ell_0$, holding 1; `p` is that box.
+      2. `(unbox p)` reads 1, and `(box 1)` allocates a **new** location $\ell_1$ holding 1; `q` is that box. So `p` and `q` are not aliases: they are two different locations with equal contents.
+      3. `(set-box! q 5)` writes 5 into $\ell_1$ only.
+      4. `(+ (unbox p) (unbox q))` is $1 + 5 = 6$. Running the interpreter prints 6.
+      5. A is what aliasing would give, as in `(let (q p) ...)`, where both would read 5. C ignores the `set-box!`. D is wrong: `(box ...)` always returns a box.
+      6. So the answer is **B**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "Run this program with the lesson's interpreter, once with call by value and once with call by reference. What are the two results?"
+    code: |
+      (let (a 5)
+        (let (bump (lambda (x) (set! x (+ x 1))))
+          (begin (bump a) (bump a) a)))
+    lang: text
+    options:
+      - "Call by value 5; call by reference 7"
+      - "Call by value 7; call by reference 7"
+      - "Call by value 6; call by reference 7"
+      - "Call by value 5; call by reference 6"
+    answer: A
+    solution: |
+      1. Call by value: each `(bump a)` allocates a **new** location for `x` holding a copy of 5. `set!` changes that copy to 6, and the copy is forgotten. `a` stays 5.
+      2. Call by reference: `x` **is** `a`'s own location. The first call makes it 6, the second 7. Then `a` reads 7.
+      3. Running `make_interpreter("value")` and `make_interpreter("reference")` on the program prints 5 and 7.
+      4. B ignores that call by value copies. C pretends one update survives. D counts only one call under call by reference.
+      5. So the answer is **A**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "What does this Python code print?"
+    code: |
+      def f(d, n):
+          d["k"] = d.get("k", 0) + 1
+          n = n + 1
+          d = {"k": 100}
+
+      data = {}
+      count = 0
+      f(data, count)
+      f(data, count)
+      print(data, count)
+    lang: python
+    options:
+      - "`{'k': 100} 2`"
+      - "`{'k': 2} 0`"
+      - "`{'k': 2} 2`"
+      - "`{} 0`"
+    answer: B
+    solution: |
+      1. Python uses **call by sharing**: each parameter gets a copy of a reference to the caller's object.
+      2. `d["k"] = ...` mutates the shared dictionary, so the caller's `data` sees it. After two calls, `data["k"]` is 2.
+      3. `n = n + 1` rebinds only the local `n`; `count` stays 0.
+      4. `d = {"k": 100}` rebinds only the local `d`; `data` still refers to the original dictionary.
+      5. Output: `{'k': 2} 0`. Running the code confirms it.
+      6. A and C treat rebinding as if it changed the caller's variables (call by reference). D ignores the mutation.
+      7. So the answer is **B**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: "Which of the four `print` calls print `True`? Select all that apply."
+    code: |
+      grid = [[0] * 3] * 3
+      grid[0][0] = 1
+      print(grid[2][0] == 1)          # print 1
+
+      def add(x, acc=[]):
+          acc.append(x)
+          return acc
+      add(1)
+      print(add(2) == [2])            # print 2
+
+      a = [1, 2]
+      b = a[:]
+      b.append(3)
+      print(a is b)                   # print 3
+
+      s = "ab"
+      t = s
+      t += "c"
+      print(s == "ab")                # print 4
+    lang: python
+    options:
+      - "print 1"
+      - "print 2"
+      - "print 3"
+      - "print 4"
+    answer: [A, D]
+    solution: |
+      1. Print 1: `[[0] * 3] * 3` repeats a reference to **one** inner list three times, so all rows are aliases. Setting `grid[0][0]` changes `grid[2][0]` too: `True`.
+      2. Print 2: the default `acc=[]` is created once, when `def` runs, and shared by every call. After `add(1)` it is `[1]`; `add(2)` returns `[1, 2]`, not `[2]`: `False`.
+      3. Print 3: `a[:]` makes a **new** list (a shallow copy), so `a is b` is `False` (and `a` is still `[1, 2]`).
+      4. Print 4: strings are immutable, so `t += "c"` builds a new string and rebinds `t`; `s` still refers to `"ab"`: `True`.
+      5. Running the code prints `True`, `False`, `False`, `True`. Prints 1 and 2 are two of the lesson's aliasing bugs; print 4 is why the number in the lesson's hook did not change.
+      6. So the answer is **A and D**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "The lesson's store-passing evaluator returns `(value, new_store)`. What does `evaluate(prog, {}, {})` return for this program?"
+    code: |
+      (let (x 1)
+        (begin (set! x (+ x x))
+               (set! x (+ x x))
+               (+ x 1)))
+    lang: text
+    options:
+      - "`(5, {0: 4})`"
+      - "`(3, {0: 1})`"
+      - "`(5, {0: 1})`"
+      - "`(4, {0: 4})`"
+    answer: A
+    solution: |
+      1. `let` evaluates `1`, picks location `0` (the size of the empty store), and continues with store `{0: 1}`.
+      2. First `set!`: `(+ x x)` reads 1 twice and gives 2; the new store is `{0: 2}`.
+      3. Second `set!`: reads 2 twice, gives 4; the store is `{0: 4}`.
+      4. `(+ x 1)` reads 4 and gives 5, without changing the store. `begin` returns the last value and the last store.
+      5. The result is `(5, {0: 4})`. Running the evaluator confirms it.
+      6. B and C ignore that each `set!`'s store flows into the next expression. D returns `x` instead of `(+ x 1)`.
+      7. So the answer is **A**.
+
+  - id: q060
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "In `((lambda (x y) (+ x (+ x x))) (e1) (e2))`, how many times is `(e1)` evaluated under call by name, under call by need, and under call by value?"
+    options:
+      - "3, 1 and 1"
+      - "1, 1 and 1"
+      - "3, 3 and 1"
+      - "3, 1 and 0"
+    answer: A
+    solution: |
+      1. The body uses `x` three times and `y` never.
+      2. **Call by name** passes the unevaluated expression and re-evaluates it at **each** use: `(e1)` runs 3 times.
+      3. **Call by need** delays the expression until its first use, then remembers the value: `(e1)` runs once.
+      4. **Call by value** evaluates every argument once, before the call: `(e1)` runs once (and `(e2)` also runs once, though unused, while under name or need it runs zero times).
+      5. B misses the re-evaluation of call by name. C treats need like name. D claims call by value never evaluates `(e1)`, but call by value evaluates every argument before the call, used or not.
+      6. So the answer is **A**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: single
+    q: "With every variable in a location, what does this program return if arguments are evaluated left to right, and what if they are evaluated right to left?"
+    code: |
+      (let (x 0)
+        (+ (begin (set! x 1) x)
+           (begin (set! x (* x 10)) x)))
+    lang: text
+    options:
+      - "Left to right 11; right to left 1"
+      - "Left to right 11; right to left 11"
+      - "Left to right 1; right to left 11"
+      - "Left to right 10; right to left 0"
+    answer: A
+    solution: |
+      1. Left to right: the first argument sets $x = 1$ and gives 1. The second sets $x = 1 \times 10 = 10$ and gives 10. The sum is 11.
+      2. Right to left: the second argument runs first, with $x = 0$: it sets $x = 0 \times 10 = 0$ and gives 0. Then the first sets $x = 1$ and gives 1. The sum is $1 + 0 = 1$.
+      3. Running the lesson's location interpreter gives 11, and a copy that evaluates the arguments in reverse gives 1.
+      4. B assumes order cannot matter, which is true only without side effects. C swaps the two orders. D forgets that each `begin` returns its final `x`.
+      5. This is why, once there is state, the interpreter's evaluation order becomes a visible language rule; C and C++ leave it unspecified for function arguments.
+      6. So the answer is **A**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "In the interpreter where every variable is stored in a location, which statements are true? Select all that apply."
+    options:
+      - "Because `begin` exists, the order in which `+` evaluates its arguments can never change a result"
+      - "`(set! x e)` changes the store but never the environment"
+      - "A closure saves its environment, so it sees later assignments to the variables it refers to"
+      - "If a function call reused the location of a variable passed as an argument instead of allocating a new one, the language would have call by reference"
+      - "All calls to a function share one location for each parameter"
+    answer: [B, C, D]
+    solution: |
+      1. B is true: the rule for `set!` updates $\sigma'[\rho(x) \mapsto v]$ and leaves $\rho$ unchanged.
+      2. C is true: the closure holds the environment, which maps names to **locations**; assignment changes the value at the location, and the closure reads the current value. The quick check `(begin (set! x 5) (f))` returns 5 for this reason.
+      3. D is true: this is the common-mistakes warning ("forgetting to allocate" builds call by reference by accident), and exactly what the `reference` mode of `make_interpreter` does.
+      4. E is false: every call allocates fresh locations for its parameters, so recursive calls do not overwrite each other.
+      5. A is false: `begin` orders the expressions **inside** it, but the order in which `+` evaluates its arguments is still visible when they have side effects.
+      6. So the answer is **B, C and D**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: single
+    q: "What does this Python code print?"
+    code: |
+      calls = 0
+      def expensive():
+          global calls
+          calls += 1
+          return 7
+
+      def by_name(thunk):
+          return thunk() + thunk() + thunk()
+
+      def by_need(thunk):
+          cache = []
+          def force():
+              if not cache:
+                  cache.append(thunk())
+              return cache[0]
+          return force() + force() + force()
+
+      print(by_name(expensive), by_need(expensive), calls)
+    lang: python
+    options:
+      - "`21 21 6`"
+      - "`21 21 2`"
+      - "`21 7 4`"
+      - "`21 21 4`"
+    answer: D
+    solution: |
+      1. `by_name` models call by name: the argument is a **thunk** (a function standing for the unevaluated expression) that is called at every use. Three uses run `expensive` 3 times; the result is $7 + 7 + 7 = 21$, and `calls` is 3.
+      2. `by_need` models call by need: `force` runs the thunk only the first time and remembers the value in `cache`. Three uses still give $7 + 7 + 7 = 21$, but `expensive` runs once more: `calls` is 4.
+      3. The arguments of `print` are evaluated left to right, so `calls` is read after both calls: 4. Running the code prints `21 21 4`.
+      4. A treats call by need like call by name. C confuses the number of evaluations with the result. B counts each strategy as one call.
+      5. So the answer is **D**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "Python has no call by reference. Which of these functions change something that the **caller** can see afterwards? (`Box` is a class with one attribute `v`.) Select all that apply."
+    code: |
+      def swap1(a, b):
+          a, b = b, a
+
+      def swap2(lst):
+          lst[0], lst[1] = lst[1], lst[0]
+
+      def swap3(b1, b2):
+          b1.v, b2.v = b2.v, b1.v
+
+      def swap4(d):
+          d = {"x": d["y"], "y": d["x"]}
+    lang: python
+    options:
+      - "`swap1(x, y)` with two integers `x` and `y`"
+      - "`swap2(pair)` with a two-element list `pair`"
+      - "`swap3(p, q)` with two `Box` objects `p` and `q`"
+      - "`swap4(d)` with a dictionary `d`"
+    answer: [B, C]
+    solution: |
+      1. Under call by sharing, a function can change what its caller sees only by **mutating** a shared object; rebinding a parameter changes only the local name.
+      2. `swap1` rebinds its two local names: the caller's `x` and `y` are unchanged.
+      3. `swap2` assigns to the elements of the shared list: the caller's list is swapped.
+      4. `swap3` assigns to the attributes of the shared boxes: their contents are swapped. This is the lesson's "Boxes in Python" exercise: shared boxes make swapping work without call by reference.
+      5. `swap4` builds a new dictionary and rebinds the local `d`: the caller's dictionary is unchanged.
+      6. Running them shows `1 2`, `[2, 1]`, `2 1` and `{'x': 1, 'y': 2}`.
+      7. So the answer is **B and C**.
+
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: "The lesson places languages on two independent axes. What does each axis describe?"
+    options:
+      - "Static/dynamic is about **when** types are checked; strong/weak is about **what happens** on a mismatch"
+      - "Static/dynamic is about whether variables can change; strong/weak is about how fast the program runs"
+      - "Static/dynamic is about what happens on a mismatch; strong/weak is about when types are checked"
+      - "Static/dynamic is about whether the language is compiled; strong/weak is about whether it has a garbage collector"
+    answer: A
+    solution: |
+      1. **Static** checking examines the program text before it runs; **dynamic** checking attaches tags to values and checks them when an operation is performed. That is about **when**.
+      2. A **strong** language refuses a mismatch; a **weak** one performs an implicit coercion or reinterprets the bits. That is about **what happens**.
+      3. B confuses static typing with immutability and strength with speed. C swaps the two axes. D confuses typing with compilation and memory management.
+      4. So the answer is **A**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which classifications agree with the lesson's table? Select all that apply."
+    options:
+      - "Python: dynamic and strong"
+      - "C: static and weak"
+      - "JavaScript: dynamic and weak"
+      - "Haskell: static and strong"
+      - "Java: dynamic and weak"
+    answer: [A, B, C, D]
+    solution: |
+      1. Python checks types at run time and refuses mismatches (`1 + "a"` is a `TypeError`): dynamic and strong. A is right.
+      2. C checks types at compile time but allows unchecked casts and turning pointers into `int`: static and weak. B is right.
+      3. JavaScript checks at run time and coerces (`"5" * "2"` is 10): dynamic and weak. C is right.
+      4. Haskell checks before running and refuses mismatches: static and strong. D is right.
+      5. Java is in the static and strong corner, alongside Haskell, OCaml and Rust, so E is wrong.
+      6. So the answer is **A, B, C and D**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: single
+    q: "What does this JavaScript line print?"
+    code: |
+      console.log("5" - 2, "5" + 2, "5" * "2");
+    lang: javascript
+    options:
+      - "`3 7 10`"
+      - "`3 52 10`"
+      - "`NaN 52 NaN`"
+      - "A `TypeError`, because strings cannot be used with arithmetic operators"
+    answer: B
+    solution: |
+      1. `-` only does numbers, so `"5"` is coerced to 5: $5 - 2 = 3$.
+      2. `+` prefers strings: when one side is a string, the other is turned into a string and they are concatenated: `"52"`.
+      3. `*` only does numbers, so both strings become numbers: $5 \times 2 = 10$.
+      4. Node prints `3 52 10`. These are the weak-typing coercions from the lesson.
+      5. A treats `+` as numeric. C would be right only for strings that are not numbers. D is what a strongly typed language such as Python does.
+      6. So the answer is **B**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: single
+    q: "How is the typing judgement $\\Gamma \\vdash e : t$ read?"
+    options:
+      - "Expression $e$ evaluates to value $t$ in environment $\\Gamma$"
+      - "Expression $e$ is defined in module $\\Gamma$ with name $t$"
+      - "Type $t$ is a subtype of $\\Gamma$"
+      - "In type environment $\\Gamma$, expression $e$ has type $t$"
+    answer: D
+    solution: |
+      1. $\Gamma$ (gamma) is the **type environment**, which maps names to types, just as the interpreter's environment maps names to values.
+      2. The judgement reads: "in type environment $\Gamma$, expression $e$ has type $t$".
+      3. A describes the evaluation judgement $\rho \vdash e \Downarrow v$ of lesson 2, which computes values, not types.
+      4. B and C are not meanings of this notation.
+      5. So the answer is **D**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Type soundness is usually proved as two lemmas. Which statements are those lemmas? Select all that apply."
+    options:
+      - "**Safety from arithmetic errors**: a well-typed program never divides by zero"
+      - "**Progress**: a well-typed program is either a value or can take another step"
+      - "**Preservation**: if $e : t$ and $e$ steps to $e'$, then $e' : t$"
+      - "**Termination**: every well-typed program finishes"
+    answer: [B, C]
+    solution: |
+      1. The lesson states soundness as **progress** (never stuck at an operation like `(+ 1 true)` that has no rule) and **preservation** (a step keeps the type). These are B and C.
+      2. Together they mean a well-typed program never reaches a type error, however long it runs: Milner's "well-typed programs cannot go wrong".
+      3. D is false: soundness says nothing about termination; with recursion, a well-typed program can loop forever.
+      4. A is false: division by zero involves the **value** 0, which has type `int` like any other integer.
+      5. So the answer is **B and C**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: single
+    q: "What happens when this Python program is run with `python` (no other tools)?"
+    code: |
+      def double(x: int) -> int:
+          return x * 2
+
+      print(double("ab"))
+    lang: python
+    options:
+      - "It prints `abab`"
+      - "It raises `TypeError` before running, because `\"ab\"` is not an `int`"
+      - "It prints `0`"
+      - "It raises `TypeError` at the call, because the hint is checked at run time"
+    answer: A
+    solution: |
+      1. Python's type hints are not enforced when the program runs; they are just data attached to the function (`double.__annotations__`).
+      2. So `double("ab")` runs `"ab" * 2`, which repeats the string: `abab`. The lesson's example prints exactly this.
+      3. B and D describe a checker that Python does not run. A separate static checker such as mypy or Pyright would report the call, before running.
+      4. C invents a conversion that does not happen.
+      5. This is **gradual typing**: hints can be checked by tools, while the language itself stays dynamically typed.
+      6. So the answer is **A**.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "What type does the lesson's checker give this expression?"
+    code: |
+      (lambda ((f (-> (int) bool)) (n int))
+        (if (f n) n 0))
+    lang: text
+    options:
+      - "`((int) -> bool, int) -> bool`"
+      - "`(int) -> int`"
+      - "`((int) -> bool, int) -> int`"
+      - "A type error, because the condition is a function call"
+    answer: C
+    solution: |
+      1. The body is checked in $\Gamma = \{f : (\mathtt{int}) \to \mathtt{bool},\ n : \mathtt{int}\}$.
+      2. The condition `(f n)`: `f` takes an `int`, and `n` is `int`, so the call has type `bool`, as the `if` rule requires.
+      3. The branches `n` and `0` are both `int`, so the `if` has type `int`.
+      4. The `lambda` rule packages the parameter types with the body type: `((int) -> bool, int) -> int`. Running the checker prints exactly this.
+      5. A confuses the condition's type with the result. B leaves out the function parameter. D is wrong: any expression of type `bool` may be a condition.
+      6. So the answer is **C**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: "Which programs does the lesson's type checker **reject**? Select all that apply."
+    options:
+      - "`(let (f (lambda ((x int)) (< x 1))) (if (f 0) 1 2))`"
+      - "`(if (< 1 2) 1 false)`"
+      - "`((lambda ((x int)) x) true)`"
+      - "`(lambda ((g (-> (int) int))) (g g))`"
+      - "`(let (x 5) (lambda ((y bool)) x))`"
+    answer: [B, C, D]
+    solution: |
+      1. A is accepted: `f : (int) -> bool`, `(f 0) : bool`, both branches `int`; the type is `int`.
+      2. B is rejected: the branches are `int` and `bool`, and the checker reports "the branches of if differ: int and bool".
+      3. C is rejected: the function wants an `int` and gets a `bool`: "argument 1 should have type int, but has type bool".
+      4. D is rejected: `g` wants an `int`, but its argument `g` has type `(int) -> int`: "argument 1 should have type int, but has type (int) -> int".
+      5. E is accepted: the body `x` is the outer `int`, so the type is `(bool) -> int`.
+      6. Running the checker on all five confirms these results.
+      7. So the answer is **B, C and D**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "Which error message does the lesson's checker print for `((lambda ((x int) (y bool)) x) 1 2)`?"
+    options:
+      - "`expected 2 argument(s), got 1`"
+      - "`argument 1 should have type bool, but has type int`"
+      - "`argument 2 should have type bool, but has type int`"
+      - "`cannot call a value of type int`"
+    answer: C
+    solution: |
+      1. The function has type `(int, bool) -> int`, and there are two arguments, so the count is fine (A is wrong).
+      2. The checker compares each argument with its parameter type in order. Argument 1 is `1 : int`, matching `int` (B is wrong).
+      3. Argument 2 is `2 : int`, but the parameter wants `bool`: `argument 2 should have type bool, but has type int`. Running the checker prints this message.
+      4. D is wrong: the thing being called is a `lambda`, which has a function type.
+      5. The message names the place, the expected type and the actual type, which is what makes it useful.
+      6. So the answer is **C**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "A buggy checker handles `if` by checking that the condition is `bool`, checking both branches, and then returning the **first** branch's type without comparing the two. Which program does it accept that then fails at run time with a type error?"
+    options:
+      - "`(+ 1 (if true 2 false))`"
+      - "`(+ 1 (if false 2 true))`"
+      - "`(if (< 1 2) 1 2)`"
+      - "`(+ 1 (if false true 2))`"
+    answer: B
+    solution: |
+      1. For B, the buggy checker gives the `if` the type of its first branch, `int`, so `(+ 1 ...)` looks fine and B is accepted.
+      2. At run time the condition is `false`, so the `if` returns `true`, and `(+ 1 true)` is a type error. The checker is **unsound**.
+      3. A is also accepted, but at run time it takes the first branch and returns 3: no failure.
+      4. C is accepted and correct by any checker, and runs fine.
+      5. D is **rejected** by the buggy checker: the first branch is `bool`, so `+` sees a `bool` argument.
+      6. The fix is the lesson's rule: the branches must have the same type.
+      7. So the answer is **B**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: "Which statements about the lesson's type checker are true? Select all that apply."
+    options:
+      - "It evaluates the condition of an `if` to decide which branch to check"
+      - "It visits each node once, so it terminates even on a program that would loop forever"
+      - "It checks a function body once, with the parameter types, not once per call"
+      - "It is a form of abstract interpretation: it runs the program on abstract values such as \"some int\""
+    answer: [B, C, D]
+    solution: |
+      1. B is true: the checker recurses once over the tree, so its running time is proportional to the program's size, whatever the program would do when run.
+      2. C is true: the `lambda` rule checks the body once in the extended type environment; a function's type is a promise about every call.
+      3. D is true: the lesson compares the `match` statements of `evaluate` and `check` and notes their identical shapes, one computing with values and one with types.
+      4. A is false: the checker never runs the program; it checks **both** branches and requires them to agree. That is why it rejects `(if true 1 false)`.
+      5. So the answer is **B, C and D**.
+
+  - id: q076
+    lesson: 5
+    level: advanced
+    type: single
+    q: "Why does a typed `letrec` carry the function's full type as an annotation, as in `(letrec (fact (-> (int) int) (lambda ((n int)) ...)) body)`?"
+    options:
+      - "Because recursive functions must return `int`"
+      - "Because the interpreter needs the type to run the function"
+      - "Because the body of the `lambda` calls `fact`, so the checker must know `fact`'s type before it has finished checking the `lambda`"
+      - "Because without it the checker would loop forever evaluating the recursion"
+    answer: C
+    solution: |
+      1. To check the `lambda`, the checker must check its body, and the body contains the recursive call `(fact ...)`.
+      2. Checking that call needs `fact`'s type, but that type is what the checker is in the middle of computing.
+      3. The annotation breaks the circle: the checker **assumes** the declared type while checking the `lambda`, then checks that the `lambda` really has that type.
+      4. B is wrong: types are erased; the interpreter never uses them. A is wrong: any type may be declared. D is wrong: the checker never evaluates the recursion; without an annotation it would simply find `fact` unbound.
+      5. Lesson 6 removes the need for this annotation by giving `fact` a fresh type variable instead.
+      6. So the answer is **C**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "Which statements about nominal, structural and gradual typing are true, according to the lesson? Select all that apply."
+    options:
+      - "Gradual typing means that every function must be annotated before any of the program can run"
+      - "In Java, two classes with identical fields are different types, because types are distinguished by name"
+      - "In TypeScript, any value with the right fields fits a type, whatever it is called"
+      - "In Python, unannotated code is given type `Any` and trusted by checkers such as mypy"
+    answer: [B, C, D]
+    solution: |
+      1. B is true: Java is **nominal**; types with different names are different even if their fields match.
+      2. C is true: TypeScript (like Go's interfaces) is **structural**; the right structure is what matters.
+      3. D is true: in gradual typing, unannotated code has type `Any` and is trusted, so a large codebase can add types one function at a time.
+      4. A is false: the whole point of gradual typing is that unannotated code still runs; Python ignores hints at run time.
+      5. So the answer is **B, C and D**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: single
+    q: "What type does the lesson's checker give this expression? (`show` prints function types as `(params) -> result`.)"
+    code: |
+      (lambda ((f (-> (int int) bool)) (g (-> (bool) int)))
+        (lambda ((x int)) (g (f x x))))
+    lang: text
+    options:
+      - "`((int, int) -> bool, (bool) -> int) -> int`"
+      - "`((int) -> bool, (bool) -> int) -> (int) -> bool`"
+      - "`((int, int) -> bool, (bool) -> int, int) -> int`"
+      - "`((int, int) -> bool, (bool) -> int) -> (int) -> int`"
+    answer: D
+    solution: |
+      1. The outer `lambda` puts $f : (\mathtt{int}, \mathtt{int}) \to \mathtt{bool}$ and $g : (\mathtt{bool}) \to \mathtt{int}$ in the environment.
+      2. Its body is another `lambda`, with $x : \mathtt{int}$.
+      3. `(f x x)`: two `int` arguments match `f`'s parameters, so it is `bool`. `(g (f x x))`: a `bool` argument matches `g`, so it is `int`.
+      4. The inner `lambda` has type `(int) -> int`, and the outer one returns it: `((int, int) -> bool, (bool) -> int) -> (int) -> int`. Running the checker prints exactly this.
+      5. A forgets that the outer function **returns a function**, not an `int`. C merges the two `lambda`s into one three-parameter function, which is a different type. B gives `f` one parameter and the wrong result.
+      6. So the answer is **D**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "Ignoring the parameter annotations, which of these run **without an error** in a dynamically checked interpreter, yet are **rejected** by the lesson's static checker? (Evaluating a `lambda` only builds a closure.) Select all that apply."
+    options:
+      - "`(+ 1 (if (< 1 2) 10 false))`"
+      - "`(let (f (lambda ((x int)) x)) (if true (f 1) (f true)))`"
+      - "`(if (< 2 1) (5 6) 7)`"
+      - "`(+ 1 (if (< 2 1) 10 false))`"
+      - "`(lambda ((x int)) (+ x true))`"
+    answer: [A, B, C, E]
+    solution: |
+      1. A: the condition is true, so the result is 11; the checker rejects the `if` because its branches are `int` and `bool`. This is the lesson's own example.
+      2. B: the condition is `true`, so only `(f 1)` runs, giving 1; the checker rejects `(f true)`, an argument of the wrong type, in the branch that never runs.
+      3. C: the condition is false, so the result is 7 and `(5 6)` never runs; the checker rejects it: "cannot call a value of type int".
+      4. D is **not** safe: the condition is false, so the `if` gives `false` and `(+ 1 false)` fails at run time. The checker rightly rejects it.
+      5. E: evaluating a `lambda` builds a closure without running the body, so no error occurs; the checker still checks the body once and rejects `(+ x true)`.
+      6. A, B, C and E are the price of a **conservative** checker: deciding which branches run is as hard as the halting problem, so a terminating checker must sometimes reject safe programs.
+      7. So the answer is **A, B, C and E**.
+
+  - id: q080
+    lesson: 6
+    level: basic
+    type: single
+    q: "What does unification compute, in the lesson's terms?"
+    options:
+      - "A substitution that makes two types identical, and in particular the most general such substitution (the MGU)"
+      - "The value of a program, by substituting arguments into the body"
+      - "The set of free variables of an expression"
+      - "A proof that the program terminates"
+    answer: A
+    solution: |
+      1. A **substitution** maps type variables to types. Two types **unify** if some substitution makes them identical; such a substitution is a **unifier**.
+      2. Robinson's algorithm finds the **most general unifier**, the one that commits to nothing more than it must, or reports that none exists. For example, unifying $\alpha$ with $\beta$ gives $\{\alpha \mapsto \beta\}$ rather than setting both to `int`.
+      3. B describes the substitution model of evaluation from lesson 2, which substitutes values for variables, not types for type variables.
+      4. C is the free-variables analysis. D is not something unification (or Hindley-Milner) guarantees.
+      5. So the answer is **A**.
+
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: "Why does unification perform the **occurs check** before binding `'a` to a type?"
+    options:
+      - "To make sure `'a` has not already been bound to `int`"
+      - "Because binding `'a` to a type that contains `'a`, such as `('a) -> int`, would need an infinite type and would make the substitution cyclic"
+      - "To check that `'a` occurs somewhere in the program text"
+      - "To speed up unification by skipping variables that occur only once"
+    answer: B
+    solution: |
+      1. Consider $\alpha = (\alpha) \to \mathtt{int}$. Any solution would be the infinite type $((((\ldots) \to \mathtt{int}) \to \mathtt{int}) \to \mathtt{int})$, which the type language cannot express.
+      2. Without the check, the substitution would map `'a` to a type containing `'a`; the next `resolve` would follow that cycle and recurse forever.
+      3. So unification refuses: running the lesson's `unify` on `'a` and `('a) -> int` reports `infinite type: 'a = ('a) -> int`.
+      4. A describes the job of `resolve`, which looks up existing bindings first. C and D are not what the check does.
+      5. So the answer is **B**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Hindley-Milner type inference (unification plus generalisation at `let`) is at the core of which languages, according to the lesson? Select all that apply."
+    options:
+      - "Python"
+      - "Java"
+      - "OCaml"
+      - "Haskell"
+      - "Elm"
+    answer: [C, D, E]
+    solution: |
+      1. The lesson lists ML, OCaml, F#, Haskell and Elm as built on Hindley-Milner. So C, D and E are right.
+      2. A is wrong: Python is dynamically typed; its optional hints are checked by separate tools, not inferred by Hindley-Milner.
+      3. B is wrong: Java uses **local** type inference (`var`) with written signatures, not full Hindley-Milner.
+      4. So the answer is **C, D and E**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: single
+    q: "What is the **principal** (most general) type of `(lambda (x) x)`?"
+    options:
+      - "`(int) -> int`"
+      - "`'a`"
+      - "`('a) -> 'b`"
+      - "`('a) -> 'a`"
+    answer: D
+    solution: |
+      1. Give `x` a fresh type variable `'a`. The body is `x`, so it also has type `'a`. No constraints are generated.
+      2. The function's type is `('a) -> 'a`; the lesson's inferencer prints exactly this.
+      3. It is **principal**: every other valid type, such as `(int) -> int` or `(bool) -> bool`, is an instance of it obtained by substituting for `'a`. So A is valid but not principal.
+      4. C is wrong: it would promise to return **any** type from any argument, which the identity function does not do; the result must be the same type as the argument.
+      5. B is not a function type at all.
+      6. So the answer is **D**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which statements about **local** type inference, as used by most modern languages, are true? Select all that apply."
+    options:
+      - "TypeScript infers every function's parameter types from how its callers use it, as Hindley-Milner would"
+      - "In Rust, the type of a local such as `let mut total = 0;` is inferred, but function signatures are written out"
+      - "Java's `var` and C++'s `auto` are forms of local type inference"
+      - "Bidirectional type checking lets types flow down from annotations into expressions and up from expressions to their uses"
+      - "Haskell programmers never write type signatures, because inference makes them useless"
+    answer: [B, C, D]
+    solution: |
+      1. B is true: the lesson's `add_all` example infers `total : i64` inside a function whose signature is written by hand.
+      2. C is true: the lesson lists Rust, Swift, Kotlin, Scala, TypeScript, C++'s `auto` and Java's `var` as local inference.
+      3. D is true: that is the definition the lesson gives of **bidirectional** checking, with a checking mode and an inference mode.
+      4. E is false: even Haskell programmers write top-level signatures by convention, because they document intent and pin error messages to the right place.
+      5. A is false: TypeScript is listed among the local-inference languages, where signatures are written by hand; it does not do whole-program Hindley-Milner inference.
+      6. So the answer is **B, C and D**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: single
+    q: "What is ML's **value restriction**?"
+    options:
+      - "A `let` generalises the type of its right-hand side only when the right-hand side is a syntactic value, such as a `lambda`"
+      - "Only values of type `int` may be stored in a box"
+      - "A function may be called only with values, never with expressions"
+      - "Type variables may stand only for value types, never for function types"
+    answer: A
+    solution: |
+      1. With mutable references, generalising `(box nil)` to $\forall \alpha.\ \mathtt{box}\ (\mathtt{list}\ \alpha)$ would let you store a list of integers and read it back as a list of strings: unsound.
+      2. ML's fix is to generalise only when the right-hand side is a **syntactic value**, such as a `lambda`, not a computation such as `(box nil)`, which allocates.
+      3. B, C and D are not real rules; D in particular would make `map` impossible to type, since its parameter `f` is a function.
+      4. So the answer is **A**.
+
+  - id: q086
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "What type does the lesson's inferencer give `(lambda (x y) (if (= x 0) y y))`? (`=` has type `(int, int) -> bool`.)"
+    options:
+      - "`(int, int) -> int`"
+      - "`(int, 'a) -> bool`"
+      - "`('a, 'b) -> 'b`"
+      - "`(int, 'a) -> 'a`"
+    answer: D
+    solution: |
+      1. Give `x` the fresh variable $\alpha$ and `y` the variable $\beta$.
+      2. `(= x 0)`: `=` has type $(\mathtt{int}, \mathtt{int}) \to \mathtt{bool}$, unified with $(\alpha, \mathtt{int}) \to \rho$. So $\alpha \mapsto \mathtt{int}$ and $\rho \mapsto \mathtt{bool}$, which satisfies the `if` condition.
+      3. Both branches are `y`, so unifying them, $\beta$ with $\beta$, adds nothing. The `if` has type $\beta$.
+      4. The function is $(\mathtt{int}, \beta) \to \beta$, printed as `(int, 'a) -> 'a`. Running the inferencer prints exactly this.
+      5. A is an instance of the answer, not the principal type: nothing forces `y` to be an `int`. C ignores the constraint on `x` from `=`. B confuses the condition's type with the result.
+      6. So the answer is **D**.
+
+  - id: q087
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "What is the most general unifier of `('a, 'b) -> 'a` and `(int, 'a) -> 'c`?"
+    options:
+      - "There is none, because `'a` appears on both sides"
+      - "`{'a := int, 'b := int}`, with `'c` left free"
+      - "`{'a := int, 'b := int, 'c := int}`"
+      - "`{'a := int, 'b := bool, 'c := int}`"
+    answer: C
+    solution: |
+      1. Both are function types with two parameters, so unify the parts pairwise, carrying the substitution along.
+      2. First parameters: `'a` with `int`: bind `'a := int`.
+      3. Second parameters: `'b` with `'a`. After resolving, `'a` is `int`, so bind `'b := int`.
+      4. Results: `'a` with `'c`. After resolving, this is `int` with `'c`: bind `'c := int`.
+      5. Applying the substitution turns both types into `(int, int) -> int`. Running the lesson's `unify` gives exactly this substitution.
+      6. B forgets the result types. A is wrong: a variable may appear on both sides; the occurs check only forbids a variable occurring **inside** the type it is bound to. D invents `bool`, which nothing requires.
+      7. So the answer is **C**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: "Which of these unification problems **succeed**? Select all that apply."
+    options:
+      - "`('a) -> 'a` with `(int) -> 'b`"
+      - "`(list 'a)` with `'a`"
+      - "`('a, 'a) -> int` with `(int, bool) -> int`"
+      - "`('a) -> 'b` with `('b) -> 'a`"
+      - "`(list 'a)` with `(list (list 'a))`"
+    answer: [A, D]
+    solution: |
+      1. A succeeds: `'a := int`, then the results give `int` with `'b`, so `'b := int`.
+      2. B fails the occurs check: `'a` would have to equal a list of itself, an infinite type.
+      3. C fails: the first parameters give `'a := int`; the second then demand `int` = `bool`, a clash.
+      4. D succeeds: the parameters give `'b := 'a`; the results then compare `'b`, which resolves to `'a`, with `'a`: identical, so nothing more is needed. Both types become `('a) -> 'a`.
+      5. E fails: unifying the element types asks for `'a` = `(list 'a)`, which fails the occurs check.
+      6. Running the lesson's `unify` on all five confirms this.
+      7. So the answer is **A and D**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "What type does the inferencer give `(lambda (f x) (f x x))`?"
+    options:
+      - "`(('a, 'a) -> 'b, 'a) -> 'b`"
+      - "`(('a, 'b) -> 'c, 'a) -> 'c`"
+      - "`(('a) -> 'a, 'a) -> 'a`"
+      - "A type error, because `x` is used twice"
+    answer: A
+    solution: |
+      1. Give `f` the variable $\alpha$ and `x` the variable $\beta$.
+      2. `(f x x)` applies `f` to two arguments, both of type $\beta$, with a fresh result $\rho$: unify $\alpha$ with $(\beta, \beta) \to \rho$.
+      3. The function's type is $((\beta, \beta) \to \rho,\ \beta) \to \rho$, printed with fresh names as `(('a, 'a) -> 'b, 'a) -> 'b`. Running the inferencer prints exactly this.
+      4. B would allow `f`'s two parameters to differ, but both arguments are the same `x`, so they must have the same type.
+      5. C gives `f` one parameter, but it is called with two.
+      6. D is wrong: using a variable twice is fine; it only links the types of the two uses.
+      7. So the answer is **A**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "With let-polymorphism, what does the inferencer report for the first program, and for the second, where `k` is a `lambda` parameter instead?"
+    code: |
+      (let (k (lambda (x y) x))
+        (if (k true 1) (k 2 false) 3))
+
+      ((lambda (k) (if (k true 1) (k 2 false) 3))
+       (lambda (x y) x))
+    lang: text
+    options:
+      - "First `int`; second a type error (`cannot unify bool with int`)"
+      - "Both `int`"
+      - "First a type error; second `int`"
+      - "Both type errors"
+    answer: A
+    solution: |
+      1. First program: `k`'s right-hand side has type $(\alpha, \beta) \to \alpha$. The environment has no free type variables, so `let` generalises it to $\forall \alpha \beta.\ (\alpha, \beta) \to \alpha$.
+      2. `(k true 1)` instantiates fresh variables and gives `bool`, a valid condition. `(k 2 false)` instantiates **new** variables and gives `int`. The branches `int` and `3` agree: the type is `int`.
+      3. Second program: `k` is a `lambda` parameter, so it has one monomorphic type shared by every use. `(k true 1)` fixes its first parameter to `bool`, and `(k 2 false)` then needs it to be `int`: `cannot unify bool with int`.
+      4. Running the inferencer gives exactly these two results.
+      5. B ignores that only `let`-bound names are generalised. C swaps the two. D ignores generalisation altogether.
+      6. So the answer is **A**.
+
+  - id: q091
+    lesson: 6
+    level: advanced
+    type: single
+    q: "What type does the full Hindley-Milner inferencer give this expression?"
+    code: |
+      (lambda (y)
+        (let (k (lambda (z) y))
+          (if (k 1) (k true) y)))
+    lang: text
+    options:
+      - "`(bool) -> bool`"
+      - "`('a) -> 'a`"
+      - "A type error: `cannot unify int with bool`, because `k` is used at two argument types"
+      - "`(int) -> bool`"
+    answer: A
+    solution: |
+      1. `y` gets the variable $\beta$. Inside, `(lambda (z) y)` has type $(\gamma) \to \beta$.
+      2. Generalisation at the `let` quantifies only variables **not** free in the environment. $\gamma$ is new, so it is quantified; $\beta$ belongs to the enclosing parameter `y`, which is in the environment, so it is not. $k : \forall \gamma.\ (\gamma) \to \beta$.
+      3. `(k 1)`: a fresh copy of $\gamma$ becomes `int`; the result is $\beta$. As the condition, it forces $\beta \mapsto \mathtt{bool}$.
+      4. `(k true)`: another fresh copy of $\gamma$ becomes `bool`, with no clash; the result is $\beta$, now `bool`. The else branch `y` is also $\beta$ = `bool`.
+      5. The function is `(bool) -> bool`. Running the inferencer prints exactly this.
+      6. B would need $\beta$ to stay free, but the condition fixed it. C wrongly thinks $\gamma$ is shared; it was generalised, so each use gets its own. D confuses `k`'s argument type with `y`'s type.
+      7. So the answer is **A**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: multi
+    q: "Which statements about mistakes in implementing Hindley-Milner inference are true? Select all that apply."
+    options:
+      - "If each use of a variable takes its scheme's body directly, without instantiating fresh variables, `let`-bound functions become monomorphic again"
+      - "If `let` generalises a type variable that is still free in the environment, the inferencer can accept unsound programs"
+      - "Without the occurs check, `(lambda (x) (x x))` creates a cyclic substitution, and the next `resolve` recurses forever"
+      - "Reusing one type variable for all parameters, instead of fresh ones, still produces principal types"
+      - "Comparing types before resolving them with the current substitution can bind a variable twice"
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: without instantiation every use shares the scheme's variables, so the first use fixes them for all others.
+      2. B is true: such a variable belongs to an enclosing binding and stands for one fixed type; quantifying it lets different uses pretend it has different types.
+      3. C is true: `(x x)` asks for $\alpha = (\alpha) \to \beta$; without the occurs check that binding is made, and resolving `'a` loops.
+      4. D is false: a shared variable silently links unrelated types, so `(lambda (x y) x)` would get `('a, 'a) -> 'a` instead of the principal `('a, 'b) -> 'a`. The lesson's mistakes list says every parameter needs a **fresh** variable.
+      5. E is true: the lesson's hand trace of unification shows that without `resolve` first, $\alpha$ would be bound a second time.
+      6. So the answer is **A, B, C and E**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: single
+    q: "With the list primitives `empty?`, `head` and `tail` (each with its usual polymorphic type scheme), what type does the full inferencer give `foldl`?"
+    code: |
+      (letrec (foldl (lambda (f acc xs)
+                       (if (empty? xs)
+                           acc
+                           (foldl f (f acc (head xs)) (tail xs)))))
+        foldl)
+    lang: text
+    options:
+      - "`(('a, 'b) -> 'a, 'a, (list 'b)) -> 'a`"
+      - "`(('a, 'b) -> 'b, 'a, (list 'b)) -> 'a`"
+      - "`(('a, 'a) -> 'a, 'a, (list 'a)) -> 'a`"
+      - "`(('a, 'b) -> 'a, 'a, (list 'a)) -> 'b`"
+    answer: A
+    solution: |
+      1. Let `f : φ`, `acc : α`, `xs : χ`. `(empty? xs)` makes $\chi = (\mathtt{list}\ \beta)$ for some $\beta$, and `(head xs) : β`, `(tail xs) : (list β)`.
+      2. The `if`'s first branch `acc` has type $\alpha$, so the result type of `foldl` is $\alpha$.
+      3. `(f acc (head xs))` makes $\varphi = (\alpha, \beta) \to \rho$.
+      4. The recursive call `(foldl f (f acc (head xs)) (tail xs))` uses `foldl` monomorphically: its second argument has type $\rho$ and must equal the type of the `acc` parameter, so $\rho = \alpha$. Its result must equal the other branch, $\alpha$.
+      5. So `foldl : ((α, β) → α, α, (list β)) → α`, printed as `(('a, 'b) -> 'a, 'a, (list 'b)) -> 'a`. Running the inferencer prints exactly this.
+      6. B lets `f` return the element type, which would not fit back into `acc`. C is a valid instance but not the principal type: nothing forces the accumulator and elements to share a type. D gets the list and result types wrong.
+      7. So the answer is **A**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: multi
+    q: "Which of these expressions have **no** Hindley-Milner type? Select all that apply."
+    options:
+      - "`(lambda (x) (x x))`"
+      - "`(lambda (f) (if (f true) (f 1) 2))`"
+      - "`(let (f (lambda (x) x)) (f f))`"
+      - "`(lambda (f x) (f x x))`"
+      - "`(lambda (x) (if x x 1))`"
+    answer: [A, B, E]
+    solution: |
+      1. A: self-application asks for $\alpha = (\alpha) \to \beta$, which fails the occurs check. No type.
+      2. B: `f` is a `lambda` parameter, so it is monomorphic: `(f true)` fixes its argument type to `bool`, and `(f 1)` then clashes with `int`. A function whose argument must itself be polymorphic needs a rank-2 type, which Hindley-Milner does not infer. No type.
+      3. C: `f` is `let`-bound, so it is generalised; the two uses instantiate separately and the result is `('a) -> 'a`. Typable.
+      4. D: `(('a, 'a) -> 'b, 'a) -> 'b`. Typable.
+      5. E: `x` is the condition, so it is `bool`, but the branches `x` and `1` must agree: `bool` against `int`. No type.
+      6. Running the inferencer gives errors for A, B and E and types for C and D.
+      7. So the answer is **A, B and E**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: single
+    q: "The full inferencer binds a `letrec` name to a fresh **monomorphic** variable while inferring its right-hand side, and generalises only for the body. What happens with this program?"
+    code: |
+      (letrec (f (lambda (x) (if true x (f 1))))
+        (f true))
+    lang: text
+    options:
+      - "It is accepted with type `bool`, because `f` is the identity function"
+      - "It is rejected: inside its own definition `f` is monomorphic, so `(f 1)` fixes `f : (int) -> int`, and then `(f true)` clashes"
+      - "It is rejected by the occurs check, because `f` refers to itself"
+      - "It is accepted, because `f` is generalised to `('a) -> 'a` before its body is inferred"
+    answer: B
+    solution: |
+      1. While inferring the right-hand side, `f` has one fresh type $\tau$ and `x` has type $\alpha$.
+      2. `(f 1)` unifies $\tau$ with $(\mathtt{int}) \to \rho$. The `if` unifies its branches, $\alpha$ with $\rho$.
+      3. The `lambda` has type $(\alpha) \to \alpha$, and unifying it with $\tau = (\mathtt{int}) \to \rho$ gives $\alpha = \rho = \mathtt{int}$. So `f : (int) -> int`; generalising it quantifies nothing.
+      4. The body `(f true)` then needs `int` = `bool`: the inferencer reports `cannot unify int with bool`. (With body `f` alone, it prints `(int) -> int`.)
+      5. A ignores that the recursive call happened at `int`. C is wrong: the occurs check is about types, and no infinite type arises here. D describes **polymorphic recursion**, which Hindley-Milner does not infer; `f` is generalised only after its definition is inferred.
+      6. So the answer is **B**.
+
+  - id: q096
+    lesson: 7
+    level: basic
+    type: single
+    q: "In manual memory management, what is a **dangling pointer**?"
+    options:
+      - "A pointer to memory that has been freed too early, so later reads or writes hit memory that may belong to something else"
+      - "Memory that is never freed, so the program's memory use grows"
+      - "Memory that is freed twice, corrupting the allocator's records"
+      - "A pointer whose value is `NULL`"
+    answer: A
+    solution: |
+      1. The lesson gives each bug its symptom. A **dangling pointer** comes from freeing **too early**: the program still uses the address, which now belongs to something else, and corrupts it silently. Attackers exploit exactly this.
+      2. In the lesson's C program, `free(g); g[0] = 'J';` is such a use after free, which AddressSanitizer reports.
+      3. B is a **memory leak** (freeing too late, or never). C is a **double free**. D is a null pointer, which is a different problem.
+      4. So the answer is **A**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: multi
+    q: "Which of these are **roots** for a garbage collector? Select all that apply."
+    options:
+      - "Every heap object whose reference count is above zero"
+      - "Every heap object that some other heap object points to"
+      - "Local variables in every stack frame"
+      - "Global variables"
+      - "Values held in CPU registers"
+    answer: [C, D, E]
+    solution: |
+      1. The roots are the references the program can use **directly**: local variables in every stack frame, global variables and values in CPU registers. So C, D and E are roots.
+      2. A is wrong: a heap object in an unreachable cycle has a count above zero but is garbage.
+      3. B is wrong for the same reason: being pointed to is not enough; an object must be reachable by a path **from a root**.
+      4. Missing a root is the worst collector bug, because the collector then frees live data.
+      5. So the answer is **C, D and E**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: multi
+    q: "Which statements about **generational** garbage collection are true? Select all that apply."
+    options:
+      - "Each minor collection scans the whole old generation for pointers into the young one"
+      - "It relies on the weak generational hypothesis: most objects die young"
+      - "The young generation (the nursery) is collected often, usually with a copying collector"
+      - "Objects that survive a few minor collections are promoted to the old generation"
+      - "The old generation is collected more often than the young one"
+    answer: [B, C, D]
+    solution: |
+      1. B is true: the design is built on the observation that most objects die young.
+      2. C is true: because most nursery objects are dead, a copying collection there copies very little and is cheap.
+      3. D is true: survivors are promoted and then collected rarely.
+      4. E is false: the old generation is collected **rarely**, by a major collection with mark-sweep or mark-compact.
+      5. A is false: scanning the whole old generation would defeat the purpose. A **write barrier** records old-to-young pointers in a remembered set instead.
+      6. So the answer is **B, C and D**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: multi
+    q: "Pure reference counting leaks unreachable cycles. Which of these structures form reference cycles? Select all that apply."
+    options:
+      - "A singly linked list"
+      - "A tuple of integers"
+      - "A doubly linked list"
+      - "A tree in which each node also points to its parent"
+      - "A recursive closure made by `letrec`, whose environment contains the closure"
+    answer: [C, D, E]
+    solution: |
+      1. C: each node points forward to the next and the next points back: a cycle.
+      2. D: a parent points to its child and the child points back to its parent: a cycle.
+      3. E: lesson 3's knot makes the closure point to its environment and the environment point to the closure: a cycle.
+      4. A: each node points only forward, and the last points to nothing, so there is no cycle.
+      5. B: integers hold no references, so there is no cycle.
+      6. The lesson lists C, D and E as the classic cycles that keep each other's counts at least 1 forever.
+      7. So the answer is **C, D and E**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: single
+    q: "In the tri-colour abstraction of marking, what does a **grey** object mean?"
+    options:
+      - "It has not been reached yet"
+      - "It has been reached, but its references have not been scanned yet"
+      - "It has been reached and all its references have been scanned"
+      - "It has been freed"
+    answer: B
+    solution: |
+      1. **White** objects have not been reached (yet). **Grey** objects have been reached, but their references are not yet scanned: these are the ones on the work stack. **Black** objects have been reached and fully scanned.
+      2. Marking starts with the roots grey and ends when no grey objects remain; whatever is still white is garbage.
+      3. A describes white, C black. D is not a colour at all; freeing happens in the sweep, after marking.
+      4. So the answer is **B**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: multi
+    q: "Which descriptions of real systems agree with the lesson's table? Select all that apply."
+    options:
+      - "Java (HotSpot): reference counting only, with no tracing collector"
+      - "CPython: reference counting, plus a generational cycle collector"
+      - "Go: a concurrent, non-moving mark-sweep collector tuned for low latency, not generational"
+      - "Swift: automatic reference counting inserted by the compiler, with `weak` to break cycles"
+      - "Rust: no collector; ownership rules checked at compile time decide where each value is freed"
+    answer: [B, C, D, E]
+    solution: |
+      1. B, C, D and E match the table row for row.
+      2. A is wrong: HotSpot is **generational** and tracing, with collectors such as G1 (the default, region-based) and ZGC (concurrent, compacting).
+      3. Rust's `Rc` and `Arc` offer opt-in reference counting, but the language has no collector by default.
+      4. So the answer is **B, C, D and E**.
+
+  - id: q102
+    lesson: 7
+    level: basic
+    type: multi
+    q: "Which are weaknesses of mark-and-sweep that a copying collector avoids? Select all that apply."
+    options:
+      - "It cannot reclaim unreachable cycles"
+      - "It adds work to every pointer assignment in the running program"
+      - "The sweep touches every object, live or dead, so its cost grows with the whole heap"
+      - "Freed objects leave holes between live ones, so free memory becomes fragmented"
+    answer: [C, D]
+    solution: |
+      1. C is a weakness of mark-and-sweep: the sweep walks the **entire** heap. A copying collector never touches garbage, so its cost depends only on live data.
+      2. D is a weakness of mark-and-sweep: after many collections a large allocation may fail even though plenty of memory is free in total. A copying collector packs survivors together, so there is no fragmentation and allocation is a pointer bump.
+      3. A is false: unreachable cycles are simply never marked, so mark-and-sweep frees them. Leaking cycles is a weakness of reference counting.
+      4. B is false: tracing collectors do nothing on ordinary pointer assignments (without generations or concurrency); that cost belongs to reference counting.
+      5. So the answer is **C and D**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "The roots are `[P, Q]`, and the heap maps each object to the objects it references. Which objects are garbage?"
+    code: |
+      heap = {
+          "P": ["X"], "Q": [],
+          "X": ["Y", "Z"], "Y": [], "Z": ["X"],
+          "W": ["Z"], "V": ["V", "W"],
+      }
+    lang: python
+    options:
+      - "`W`, `Y` and `V`"
+      - "`V` only"
+      - "`V` and `W`"
+      - "None, since every object except `P` and `Q` is referenced by something"
+    answer: C
+    solution: |
+      1. Search from the roots. `P` reaches `X`; `X` reaches `Y` and `Z`; `Z` leads back to `X`. `Q` reaches nothing more.
+      2. Live: `P`, `Q`, `X`, `Y`, `Z`.
+      3. `W` points to `Z`, but nothing live points to `W`: garbage.
+      4. `V` points to itself and to `W`, but nothing live points to `V`: garbage.
+      5. Running the lesson's `reachable` gives the garbage list `['V', 'W']`.
+      6. B misses `W`: pointing **to** a live object does not make you live. A wrongly drops `Y`, which `X` reaches. D confuses being referenced with being reachable.
+      7. So the answer is **C**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "Using the lesson's `RCHeap`, what is `h.freed` at the end?"
+    code: |
+      h = RCHeap()
+      for name in ["list", "a", "b", "c"]:
+          h.new(name)
+      h.incref("list")          # a local variable refers to the list
+      h.incref("c")             # another variable refers to c
+      h.point("list", "a")
+      h.point("a", "b")
+      h.point("b", "c")
+      h.decref("list")          # the first variable goes out of scope
+    lang: python
+    options:
+      - "`['list']`"
+      - "`[]`"
+      - "`['list', 'a', 'b', 'c']`"
+      - "`['list', 'a', 'b']`"
+    answer: D
+    solution: |
+      1. Before the `decref`, the counts are: `list` 1 (the variable), `a` 1, `b` 1, and `c` 2 (the variable and `b`'s reference).
+      2. `decref("list")` drops `list` to 0, so it is freed and its reference to `a` is dropped: `a` falls to 0 and is freed.
+      3. Freeing `a` drops its reference to `b`: `b` falls to 0 and is freed.
+      4. Freeing `b` drops its reference to `c`: `c` falls from 2 to 1 and **survives**, because the other variable still refers to it.
+      5. Running the code gives `['list', 'a', 'b']`, with `c`'s count at 1.
+      6. A ignores the cascade. C forgets the second reference to `c`. B ignores that `list`'s count reached zero.
+      7. So the answer is **D**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: single
+    q: "Run the lesson's Cheney collector `cheney(from_space, [2])` on this heap. What is `to_space`?"
+    code: |
+      from_space = [
+          [10, ("ptr", 3)],                 # 0
+          [11],                             # 1
+          [12, ("ptr", 4), ("ptr", 0)],     # 2
+          [13, ("ptr", 2)],                 # 3
+          [14],                             # 4
+          [15, ("ptr", 1)],                 # 5
+      ]
+    lang: python
+    options:
+      - "`[[12, ('ptr', 1), ('ptr', 2)], [14], [10, ('ptr', 3)], [13, ('ptr', 0)]]`"
+      - "`[[10, ('ptr', 3)], [12, ('ptr', 4), ('ptr', 0)], [13, ('ptr', 2)], [14]]`"
+      - "`[[12, ('ptr', 1), ('ptr', 2)], [10, ('ptr', 3)], [13, ('ptr', 0)], [14]]`"
+      - "`[[12, ('ptr', 1), ('ptr', 2)], [14], [10, ('ptr', 3)], [13, ('ptr', 0)], [11]]`"
+    answer: A
+    solution: |
+      1. Copy the root, old 2, to position 0. Forward {2 → 0}.
+      2. Scan position 0 (old 2): `("ptr", 4)` copies old 4 to position 1; `("ptr", 0)` copies old 0 to position 2. The object becomes `[12, ('ptr', 1), ('ptr', 2)]`.
+      3. Scan position 1 (old 4): no pointers.
+      4. Scan position 2 (old 0): `("ptr", 3)` copies old 3 to position 3, so it becomes `[10, ('ptr', 3)]`.
+      5. Scan position 3 (old 3): `("ptr", 2)` finds old 2 already forwarded to 0, so it becomes `('ptr', 0)` with no second copy. Scan catches up with free: done.
+      6. Running `cheney` prints exactly option A, with roots `[0]`. Old 1 and old 5 are garbage and are never visited.
+      7. B keeps the old addresses and order, which a copying collector does not. C copies in depth-first rather than breadth-first order. D copies garbage (old 1).
+      8. So the answer is **A**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: "This CPython program disables automatic cycle collection with `gc.disable()`. Which statements about its output are true? Select all that apply."
+    code: |
+      import gc
+
+      class N:
+          def __init__(self, name):
+              self.name, self.ref = name, None
+          def __del__(self):
+              print("free", self.name)
+
+      gc.disable()
+      a = N("a"); b = N("b"); c = N("c")
+      a.ref = b
+      b.ref = a
+      c.ref = a
+      del c
+      print("--")
+      del a
+      print("--")
+      del b
+      print("--")
+      print(gc.collect())
+    lang: python
+    options:
+      - "`free c` is printed before the first `--`"
+      - "`free a` is printed between the first and second `--`"
+      - "`del b` frees nothing"
+      - "`gc.collect()` frees `a` and `b`, and prints `2`"
+      - "Even without `gc.collect()`, reference counting alone would eventually free `a` and `b`"
+    answer: [A, C, D]
+    solution: |
+      1. `c` is referenced only by the name `c`. `del c` drops its count to 0, so it is freed at once (printing `free c`), and its reference to `a` is dropped. A is true.
+      2. After that, `a` is referenced by the name `a` and by `b.ref`. `del a` leaves one reference, so nothing is freed. B is false.
+      3. `b` is referenced by the name `b` and by `a.ref`. `del b` leaves one reference, so nothing is freed. C is true.
+      4. Now `a` and `b` form a cycle that nothing can reach, each with count 1. `gc.collect()` finds them, frees both and returns 2. D is true.
+      5. E is false: in a cycle every count stays at least 1, so pure reference counting never frees them.
+      6. Running the program prints `free c`, `--`, `--`, `--`, `free a`, `free b`, `2`.
+      7. So the answer is **A, C and D**.
+
+  - id: q107
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: "A two-generation heap has old objects `O1`, `O2` and young objects `Y1`, `Y2`. The write barrier `write(heap, remembered, src, dst)` adds `src` to the remembered set exactly when it should. Which of these stores add `src` to the remembered set? Select all that apply."
+    options:
+      - "`write(heap, remembered, \"O1\", \"Y1\")`"
+      - "`write(heap, remembered, \"Y1\", \"O1\")`"
+      - "`write(heap, remembered, \"Y1\", \"Y2\")`"
+      - "`write(heap, remembered, \"O2\", \"Y2\")`"
+      - "`write(heap, remembered, \"O1\", \"O2\")`"
+    answer: [A, D]
+    solution: |
+      1. The barrier exists for one danger: a minor collection traces only the young generation, so a young object reachable **only from an old object** would be missed. It therefore records stores where `src` is old and `dst` is young.
+      2. A: old `O1` to young `Y1`: recorded.
+      3. B: young to old. The young object is traced during the minor collection anyway, and the old object is not collected then. Not recorded.
+      4. C: young to young. Tracing through young objects finds this pointer. Not recorded.
+      5. D: old `O2` to young `Y2`: recorded.
+      6. E: old to old. Neither object is collected by a minor collection. Not recorded.
+      7. So the answer is **A and D**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: single
+    q: "A minor collection traces **only young objects**, starting from the roots and from the references of every object in the remembered set; it deletes unreached young objects and never deletes old ones. With roots `[\"Y1\"]` and `remembered = {\"O1\"}`, which objects does it delete?"
+    code: |
+      heap = {
+          "O1": {"gen": "old",   "refs": ["Y2"]},
+          "Y1": {"gen": "young", "refs": []},
+          "Y2": {"gen": "young", "refs": ["Y3"]},
+          "Y3": {"gen": "young", "refs": []},
+          "Y4": {"gen": "young", "refs": ["Y1"]},
+          "Y5": {"gen": "young", "refs": []},
+      }
+    lang: python
+    options:
+      - "`['Y4', 'Y5']`"
+      - "`['Y2', 'Y3', 'Y4', 'Y5']`"
+      - "`['Y5']`"
+      - "`['O1', 'Y4', 'Y5']`"
+    answer: A
+    solution: |
+      1. Start points: the root `Y1`, and the references of `O1` (the remembered set), which is `Y2`.
+      2. Trace through young objects: `Y1` has no references; `Y2` leads to `Y3`. Reached: `Y1`, `Y2`, `Y3`.
+      3. `Y4` points **to** `Y1`, but nothing reached points to `Y4`. `Y5` is referenced by nothing. Both are deleted.
+      4. The minor collection returns `['Y4', 'Y5']` and promotes `Y1`, `Y2` and `Y3` to old.
+      5. B is what happens if the write barrier was skipped and `remembered` is empty: `Y2` and `Y3` are wrongly deleted while `O1` still points to `Y2`, leaving a dangling pointer. That is why the barrier matters.
+      6. C misses `Y4`. D deletes an old object, which a minor collection never does.
+      7. So the answer is **A**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: multi
+    q: "Which statements about concurrent and moving collectors are true? Select all that apply."
+    options:
+      - "If the mutator stores a pointer to a white object into a black object and removes every other path to it, a concurrent marker can miss it and free a live object"
+      - "A barrier that colours the white target grey whenever such a pointer is stored preserves the tri-colour invariant"
+      - "Once an object is unreachable, the program can make it reachable again"
+      - "A copying or compacting collector must update every reference to a moved object, including those in the roots"
+      - "Reference counting needs no extra work when a pointer is stored"
+    answer: [A, B, D]
+    solution: |
+      1. A is true: a black object has already been scanned, so the marker never looks at it again; if the only path to the white object is now from that black object, the object stays white and is freed though it is live.
+      2. B is true: the **tri-colour invariant** says no black object may point to a white one, and greying the target on such a store enforces it.
+      3. C is false: an unreachable object has no path from any root, so no code can ever obtain a reference to it again. That is why collectors may free it.
+      4. D is true: moving collectors change addresses, so every reference must be updated, which is why C, with raw addresses the collector cannot find, uses non-moving conservative collectors such as Boehm's.
+      5. E is false: reference counting updates two counts on every pointer store, atomically in multi-threaded programs.
+      6. So the answer is **A, B and D**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: single
+    q: "A sliding **mark-compact** collector keeps exactly the reachable objects, in their original order, packed at the start of the heap, and updates every pointer. What does `compact(heap, [0])` return for this heap?"
+    code: |
+      heap = [
+          [1, ("ptr", 2)],     # 0
+          [2],                 # 1
+          [3, ("ptr", 4)],     # 2
+          [4, ("ptr", 1)],     # 3
+          [5],                 # 4
+      ]
+    lang: python
+    options:
+      - "`([[1, ('ptr', 1)], [3, ('ptr', 2)], [5]], [0])`"
+      - "`([[1, ('ptr', 2)], [3, ('ptr', 4)], [5]], [0])`"
+      - "`([[1, ('ptr', 1)], [2], [3, ('ptr', 2)], [5]], [0])`"
+      - "`([[5], [3, ('ptr', 0)], [1, ('ptr', 1)]], [2])`"
+    answer: A
+    solution: |
+      1. Mark from the root 0: object 0 points to 2, and 2 points to 4. Reachable: 0, 2, 4. Object 3 is garbage (it points to 1, but nothing live points to 3), and so is 1.
+      2. Slide the survivors down in their original order: old 0 → new 0, old 2 → new 1, old 4 → new 2.
+      3. Update pointers with that table: in object 0, `("ptr", 2)` becomes `("ptr", 1)`; in object 2, `("ptr", 4)` becomes `("ptr", 2)`. The root 0 stays 0.
+      4. The result is `([[1, ('ptr', 1)], [3, ('ptr', 2)], [5]], [0])`. A reference implementation of the exercise returns exactly this.
+      5. B moves the objects but forgets to update the pointers, which now point at the wrong objects. C keeps object 1, which is unreachable. D reverses the order, which a sliding compactor does not do.
+      6. So the answer is **A**.

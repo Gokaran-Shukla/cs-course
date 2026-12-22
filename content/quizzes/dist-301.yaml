@@ -1,0 +1,2340 @@
+module: dist-301
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: What makes distributed systems hard
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Which description matches the lesson's definition of a **distributed system**?
+    options:
+      - 'One computer with many cores that share memory and a clock'
+      - 'A set of computers that cooperate by sending messages over a network, sharing no memory and no clock'
+      - 'Any program that uses more than one thread'
+      - 'A set of computers that share one disk and take turns using it'
+    answer: B
+    solution: |
+      1. The lesson defines a distributed system as a set of nodes that cooperate by sending each other **messages** over a network, and that share **no memory and no clock**.
+      2. B states exactly that.
+      3. A is a multicore machine: its cores share memory and a clock, so a crash takes everything down together. That is the sys-241 world, not this one.
+      4. C describes concurrency inside one process; threads share memory.
+      5. D describes shared storage; sharing a disk is a form of shared state, and the lesson's nodes communicate only by messages.
+      6. So the answer is **B**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      The lesson lists four reasons for putting up with the difficulty of building a distributed system. Which of these are among them? Select all that apply.
+    options:
+      - 'Scale: the work or data is too big for one machine'
+      - 'Debugging is easier because each machine runs less code'
+      - 'Fault tolerance: keep working when a machine dies'
+      - 'Programs no longer need to handle failures'
+      - 'Latency: put data close to users'
+    answer: [A, C, E]
+    solution: |
+      1. The lesson's table gives four reasons: **scale**, **fault tolerance**, **latency** and **inherent distribution** (the parties are in different places, such as banks settling payments).
+      2. A is the scale reason (for example, a web index of hundreds of billions of pages).
+      3. C is the fault-tolerance reason (for example, three copies of every record).
+      4. E is the latency reason (for example, serving Riyadh users from a nearby data centre).
+      5. B is wrong: debugging gets much harder, because failures are partial and interleavings vary. That is why the lesson builds a deterministic simulator.
+      6. D is the opposite of the truth: at scale, failure is a normal daily event that software must handle.
+      7. So the answer is **A, C, E**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      According to the lesson, what is the **defining difficulty** of distributed systems?
+    options:
+      - 'Networks are too slow to send large messages'
+      - 'Programming languages lack good support for sockets'
+      - 'Partial failure: some parts fail while others carry on, and the survivors often cannot tell which parts failed'
+      - 'Every machine needs its own operating system'
+    answer: C
+    solution: |
+      1. On one computer a crash usually takes the whole program down, which is simple to reason about.
+      2. In a distributed system some nodes or links fail while others keep running, and the running ones often cannot tell what failed. The lesson calls this **partial failure** and says every hard problem in the module comes from it plus uncertainty.
+      3. A is about bandwidth, one of the fallacies, but not the defining difficulty.
+      4. B is not a fundamental problem: socket libraries exist everywhere.
+      5. D is true but harmless; it creates no hard algorithmic problem.
+      6. So the answer is **C**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which of these are among the **eight fallacies of distributed computing**, the false assumptions newcomers make? Select all that apply.
+    options:
+      - 'The network is reliable'
+      - 'Messages can be lost or delayed'
+      - 'Latency is zero'
+      - 'Clocks on different machines disagree'
+      - 'The topology does not change'
+    answer: [A, C, E]
+    solution: |
+      1. The fallacies are assumptions that are **false**: the network is reliable; latency is zero; bandwidth is infinite; the network is secure; the topology does not change; there is one administrator; transport cost is zero; the network is homogeneous.
+      2. A, C and E appear in that list.
+      3. B is not a fallacy: it is a true statement about networks, the opposite of fallacy 1.
+      4. D is also a true statement (lesson 2 builds on it), not a false assumption.
+      5. So the answer is **A, C, E**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Each of 100 machines fails independently on a given day with probability $p = 0.01$. What is the probability that **at least one** of them fails that day?
+    options:
+      - 'About 0.01'
+      - 'About 0.366'
+      - 'About 1.0 (certain)'
+      - 'About 0.634'
+    answer: D
+    solution: |
+      1. "At least one fails" is the complement of "none fails".
+      2. With independence, $P(\text{none fails}) = (1-p)^n = 0.99^{100} \approx 0.366$.
+      3. So $P(\text{at least one}) = 1 - 0.366 = 0.634$.
+      4. A is the chance for a single machine; it ignores that there are 100 of them.
+      5. B is $P(\text{none fails})$, the complement of what was asked.
+      6. C would follow from adding the probabilities ($100 \times 0.01 = 1$), which double-counts days with two failures; probabilities of overlapping events do not simply add.
+      7. So the answer is **D**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about **failure models** are correct? Select all that apply.
+    options:
+      - 'A crash-recovery node may restart, keeping what was on disk but losing what was in memory'
+      - 'Tolerating $f$ Byzantine nodes needs at least $3f+1$ nodes, against $2f+1$ for crash faults'
+      - 'An omission fault means a node sends deliberately wrong values'
+      - 'A crash-stop node may later come back and continue from where it stopped'
+      - 'Most data-centre systems assume crash-recovery, which is why they write important state to disk before acting on it'
+    answer: [A, B, E]
+    solution: |
+      1. A is the lesson's definition of **crash-recovery**: halt, restart later, disk kept, memory lost.
+      2. B is the bound the lesson states for Byzantine faults ($3f+1$) against crash faults ($2f+1$).
+      3. E is stated directly: data-centre systems assume crash-recovery and log state durably, as sys-241's journaling does.
+      4. C is wrong: an **omission** node fails to send or receive some messages but otherwise follows the protocol. Sending wrong or contradictory values is **Byzantine** behaviour.
+      5. D is wrong: **crash-stop** means the node halts and never acts again. Restarting is the crash-recovery model.
+      6. So the answer is **A, B, E**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A storage cluster has 10,000 disks, each with an annualised failure rate (AFR) of 3.65%. Following the lesson's worked example, about how many disk failures should the operators expect per day, and roughly what is the chance of a day with no failure?
+    options:
+      - 'About 1 per day; a quiet day has probability about 0.37'
+      - 'About 365 per day; a quiet day is impossible'
+      - 'About 1 per day; a quiet day has probability 0'
+      - 'About 0.1 per day; a quiet day has probability about 0.9'
+    answer: A
+    solution: |
+      1. Failures per year: $0.0365 \times 10000 = 365$.
+      2. Failures per day: $365 / 365 = 1$.
+      3. Per-disk daily probability: $p = 0.0365/365 = 10^{-4}$.
+      4. $P(\text{no failure today}) = (1 - 10^{-4})^{10000} \approx e^{-1} \approx 0.368$.
+      5. B confuses failures per year with failures per day.
+      6. C gets the mean right but forgets that an average of 1 per day still leaves many days with none (roughly Poisson with mean 1).
+      7. D misplaces the decimal point in the expected count.
+      8. So the answer is **A**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which of these are **safety** properties (as opposed to liveness properties)? Select all that apply.
+    options:
+      - 'A committed write is never lost'
+      - 'Every request eventually receives a reply'
+      - 'No two nodes are ever leader in the same term'
+      - 'A leader is eventually elected after a crash'
+      - 'No node ever decides two different values'
+    answer: [A, C, E]
+    solution: |
+      1. A **safety** property says *nothing bad ever happens*; a violation happens at a definite moment you can point to.
+      2. A **liveness** property says *something good eventually happens*; no finite observation can refute it, because the good thing might still come.
+      3. A forbids a bad event (losing a committed write): safety.
+      4. C forbids a bad state (two leaders in one term): safety.
+      5. E forbids a bad event (deciding twice, differently): safety.
+      6. B and D promise that something good *eventually* happens: liveness.
+      7. So the answer is **A, C, E**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      This code uses the lesson's `Net` and `Node` classes. With `delay=(8, 8)` every message takes exactly 8 time units, and `drop` and `dup` are 0. Which messages does B receive?
+    code: |
+      class Sender(Node):
+          def on_timer(self, msg):
+              self.send("B", msg)
+
+      class Receiver(Node):
+          got = []
+          def on_message(self, src, msg):
+              self.got.append((self.net.now, msg))
+
+      net = Net(seed=1, delay=(8, 8))
+      a, b = Sender("A"), Receiver("B")
+      net.add(a); net.add(b)
+      net.set_timer("A", 5, "m1")
+      net.set_timer("A", 12, "m2")
+      net.set_timer("A", 22, "m3")
+      net.run(until=10)
+      net.partition({"A"}, {"B"})
+      net.run(until=20)
+      net.heal()
+      net.run(until=40)
+      print(b.got)
+    options:
+      - 'm1, m2 and m3'
+      - 'm1 and m3'
+      - 'Only m3, at time 30'
+      - 'm2 and m3'
+    answer: C
+    solution: |
+      1. `run(until=10)`: the timer at 5 fires and A sends m1, due at $5 + 8 = 13$. Nothing else is due by 10.
+      2. `partition({"A"}, {"B"})` fills `blocked` with the pairs (A, B) and (B, A).
+      3. `run(until=20)`: at 12 A sends m2, due at 20. At 13 m1 is popped, but `("A", "B")` is blocked, so it is dropped: the partition cuts links *on delivery*, even for a message sent before it started. At 20 m2 is popped (the loop runs while the time is `<= until`, so 20 is included) and is also dropped.
+      4. `heal()` empties `blocked`. `run(until=40)`: at 22 A sends m3, due at 30, and it is delivered. The program prints `[(30, 'm3')]`.
+      5. A ignores the partition. B wrongly assumes a message sent before the partition is safe. D wrongly assumes the partition is checked at send time, or that time 20 falls outside `run(until=20)`.
+      6. So the answer is **C**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      The gaps between heartbeats from a healthy server were `[10, 10, 10, 10, 20]`. Using the lesson's rule $T = \max(\text{largest gap},\ \mu + 4\sigma)$ with the population standard deviation, what timeout do you choose?
+    options:
+      - '20'
+      - '28'
+      - '22'
+      - '36'
+    answer: B
+    solution: |
+      1. Mean: $\mu = (10+10+10+10+20)/5 = 60/5 = 12$.
+      2. Deviations from 12: $-2, -2, -2, -2, 8$; squares $4, 4, 4, 4, 64$, sum 80.
+      3. Population variance $80/5 = 16$, so $\sigma = 4$.
+      4. $\mu + 4\sigma = 12 + 16 = 28$, larger than the largest gap, 20. So $T = \max(20, 28) = 28$.
+      5. A takes only the largest gap, with no margin for heavier tails than the sample shows.
+      6. C is $\mu + 2.5\sigma$, too small a margin and not the rule. D adds $4\sigma$ to the largest gap ($20 + 16$) instead of to the mean.
+      7. So the answer is **B**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the **Two Generals** problem are correct? Select all that apply.
+    options:
+      - 'No protocol with a finite number of messages over a lossy channel guarantees that both generals make the same decision'
+      - 'With enough acknowledgements of acknowledgements, disagreement becomes impossible'
+      - 'Sending more messages makes disagreement rarer, though never impossible'
+      - 'The sender of the last message can never be sure it arrived'
+      - 'TCP solves the problem, which is why TCP connections close with a perfect handshake'
+    answer: [A, C, D]
+    solution: |
+      1. A is the theorem. The proof removes the last message of a supposedly always-working protocol: its sender cannot tell whether it arrived, so it was unnecessary; repeating this removes every message, which is absurd.
+      2. C matches the lesson's simulation: with loss probability 0.1, disagreement falls as $k$ grows but stays positive, because it equals $(1-p)^{k-1}p$, the chance that exactly the last message is lost.
+      3. D is the practical lesson the text draws: over a lossy network the sender of the last message is always uncertain, so uncertainty must be made harmless, for example by safe retries.
+      4. B is exactly what the theorem rules out.
+      5. E is wrong: the lesson notes TCP's connection close uses a timed wait rather than a perfect handshake, because a perfect one is impossible.
+      6. So the answer is **A, C, D**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      In the lesson's "ack the ack" Two Generals simulation, $k$ messages alternate A to B, B to A, and so on, each lost with probability $p$, and the protocol stops at the first loss. The generals disagree exactly when the first loss is the last message. With $k = 3$ and $p = 0.2$, what is the probability of disagreement?
+    options:
+      - '0.008'
+      - '0.2'
+      - '0.128'
+      - '0.488'
+    answer: C
+    solution: |
+      1. Disagreement needs messages 1 to $k-1$ to arrive and message $k$ to be lost: $(1-p)^{k-1}\,p$.
+      2. With $k = 3$, $p = 0.2$: $0.8^2 \times 0.2 = 0.64 \times 0.2 = 0.128$. (Running the lesson's `play` function 200,000 times gives about 0.127.)
+      3. If an earlier message is lost, the protocol stalls before either general has everything it needs, so both hold back: they agree (not to attack).
+      4. A is $0.2^3$, all three lost, which is not the disagreement event.
+      5. B is the loss probability of a single message, ignoring that the first two must arrive.
+      6. D is $1 - 0.8^3$, the chance that *some* message is lost, most of which lead to agreement.
+      7. So the answer is **C**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the **FLP** result (Fischer, Lynch and Paterson, 1985) are correct? Select all that apply.
+    options:
+      - 'It applies to deterministic protocols in an asynchronous system where even one node may crash'
+      - 'It holds even if no message is ever lost'
+      - 'It shows that Paxos and Raft can decide two different values'
+      - 'Raft and Paxos live with it by always being safe, and terminating only when the network behaves well enough for long enough'
+      - 'It only applies when more than half of the nodes can crash'
+    answer: [A, B, D]
+    solution: |
+      1. A states the scope of FLP: deterministic protocols, asynchronous timing, at least one possible crash.
+      2. B is correct: the impossibility comes from not being able to tell a slow node from a crashed one; an adversarial scheduler only has to *delay* the deciding message, not lose it.
+      3. D is how practical protocols respond: they give up guaranteed termination, never safety, and randomised timeouts make bad schedules vanishingly unlikely.
+      4. C is wrong: FLP is about termination (liveness). Paxos and Raft never decide two values (agreement is a safety property they always keep).
+      5. E is wrong: a single possible crash is enough.
+      6. So the answer is **A, B, D**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      In a 5-node system, node A has received nothing from nodes C, D and E for a long time, though it still hears from B. Which of these explanations are consistent with what A observes? Select all that apply.
+    options:
+      - 'C, D and E have crashed'
+      - 'The network has partitioned into {A, B} and {C, D, E}'
+      - 'C, D and E are alive but their messages are badly delayed'
+      - 'Because A still hears from B, A can be certain that C, D and E have crashed'
+    answer: [A, B, C]
+    solution: |
+      1. A sees only the absence of messages. The lesson stresses that you cannot tell slow from dead, and that a partition is indistinguishable from "all the other nodes crashed" from inside one group.
+      2. A: crashes give exactly this silence.
+      3. B: a partition between {A, B} and {C, D, E} gives the same silence, while A still hears from B.
+      4. C: in an asynchronous network a message can be delayed longer than any timeout, so slowness is possible too.
+      5. D is wrong: hearing from B says nothing about the link to C, D and E. Treating a timeout as proof of failure is the first of the lesson's common mistakes.
+      6. So the answer is **A, B, C**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A monitor like the lesson's `Monitor` checks every 1 time unit (at $t = 0, 1, 2, \ldots$) and sets `suspected = True` when it is not already suspecting and `now - last > timeout`, with `timeout = 15` and `last = 0` initially. A heartbeat resets `last` to the arrival time and clears `suspected`. Heartbeats arrive at $t = 10$, $22$ and $41$, and then the worker crashes and sends nothing more. At which times does the monitor raise a suspicion?
+    options:
+      - 'Only at 56'
+      - 'At 37 and 56'
+      - 'At 38 and 57'
+      - 'Only at 57'
+    answer: C
+    solution: |
+      1. Until $t = 10$, `now - last` is at most 10, so no suspicion. At 10, `last = 10`.
+      2. From 10 to 22 the largest value is $22 - 10 = 12 \le 15$. At 22, `last = 22`.
+      3. The next heartbeat comes at 41, a gap of 19. At $t = 37$, $37 - 22 = 15$, which is not *greater* than 15. At $t = 38$, $16 > 15$: **suspicion at 38**. This is a false alarm: the worker is alive, its heartbeat is just late.
+      4. At 41 the heartbeat arrives: `last = 41`, `suspected = False`.
+      5. The worker has crashed. At $t = 56$, $56 - 41 = 15$, not greater. At $t = 57$, $16 > 15$: **suspicion at 57**, a true detection 16 units after the last heartbeat.
+      6. B uses $\ge$ instead of $>$. A and D miss the false alarm at 38, which shows the slow-versus-dead problem.
+      7. So the answer is **C**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which of these design choices does the lesson warn against? Select all that apply.
+    options:
+      - 'Seeding every random generator in tests so that a failing run can be replayed'
+      - 'On a timeout, immediately promoting a second leader and letting both old and new accept writes'
+      - 'Numbering messages and discarding duplicates'
+      - 'Waiting forever for a reply from a peer'
+      - 'Assuming that, over TCP, a request is never processed twice, even across reconnects'
+    answer: [B, D, E]
+    solution: |
+      1. The lesson's common mistakes include treating a timeout as proof of failure and taking irreversible action, unbounded waiting, and assuming messages arrive once.
+      2. B is the "timeout means dead" mistake in its worst form: if the old leader was only slow, two leaders accept writes.
+      3. D is unbounded waiting: a node waiting forever for a crashed peer is itself effectively crashed. Every wait needs a timeout and a plan.
+      4. E is wrong because a reconnect can resend a request the server already processed; TCP's guarantees end with the connection.
+      5. A is recommended: seeding makes failures reproducible (mistake 6 is *not* seeding).
+      6. C is recommended: the lesson says to number messages and expect duplicates.
+      7. So the answer is **B, D, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Time, clocks and ordering
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A server's quartz clock drifts by 50 parts per million (ppm). About how far off can it get in one day without synchronisation?
+    options:
+      - '50 microseconds'
+      - '4.3 seconds'
+      - '50 seconds'
+      - '0.43 milliseconds'
+    answer: B
+    solution: |
+      1. 50 ppm means 50 microseconds gained or lost per second: a rate of $50 \times 10^{-6}$.
+      2. One day has 86,400 seconds, so the error is $50 \times 10^{-6} \times 86400 = 4.32$ seconds.
+      3. A is the error per *second*, not per day.
+      4. C is about ten times too large: 50 s a day would need a drift of about 580 ppm.
+      5. D is off by a factor of 10,000.
+      6. So the answer is **B**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      An NTP client sends a request at $t_1 = 0$ ms (client clock). The server receives it at $t_2 = 110$ ms and replies at $t_3 = 112$ ms (server clock). The reply arrives at $t_4 = 30$ ms (client clock). What is the estimated offset $\theta$ of the server relative to the client?
+    options:
+      - 'The server is about 96 ms ahead'
+      - 'The server is about 110 ms ahead'
+      - 'The server is about 82 ms ahead'
+      - 'The server is about 14 ms ahead'
+    answer: A
+    solution: |
+      1. $\theta = \dfrac{(t_2 - t_1) + (t_3 - t_4)}{2}$.
+      2. $t_2 - t_1 = 110 - 0 = 110$ and $t_3 - t_4 = 112 - 30 = 82$.
+      3. $\theta = (110 + 82)/2 = 96$ ms: the server is about 96 ms ahead.
+      4. B uses only the request direction ($t_2 - t_1$), which includes the outbound network delay.
+      5. C uses only the reply direction ($t_3 - t_4$), which is reduced by the return delay.
+      6. D is half the round-trip delay, $\delta/2$, the error bound rather than the offset.
+      7. So the answer is **A**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A process's Lamport clock reads 3. It receives a message carrying timestamp 9. What timestamp does the receive event get?
+    options:
+      - '4'
+      - '9'
+      - '10'
+      - '12'
+    answer: C
+    solution: |
+      1. Lamport's receive rule: set the counter to $\max(\text{counter}, t)$, then tick.
+      2. $\max(3, 9) = 9$, then $9 + 1 = 10$.
+      3. A ticks the local counter but ignores the carried timestamp, so the receive could be stamped lower than the send, breaking the clock condition.
+      4. B takes the maximum but forgets the tick: the receive would share the send's timestamp.
+      5. D adds the two values, which is not a rule.
+      6. So the answer is **C**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which of these are rules in the definition of Lamport's **happens-before** relation $\to$? Select all that apply.
+    options:
+      - 'If $a$ has an earlier wall-clock timestamp than $b$, then $a \to b$'
+      - 'If $a$ and $b$ are events in the same process and $a$ comes first, then $a \to b$'
+      - 'If $a$ sends a message and $b$ receives that same message, then $a \to b$'
+      - 'If $L(a) < L(b)$ for Lamport timestamps, then $a \to b$'
+      - 'If $a \to b$ and $b \to c$, then $a \to c$'
+    answer: [B, C, E]
+    solution: |
+      1. Happens-before is the smallest relation satisfying three rules: process order, send-before-receive, and transitivity.
+      2. B is process order, C is the message rule, E is transitivity.
+      3. A is wrong: the whole point is to order events *without* trusting clocks, which drift and disagree.
+      4. D is wrong: Lamport timestamps satisfy $a \to b \Rightarrow L(a) < L(b)$, but the converse is false; a smaller timestamp does not mean causality.
+      5. So the answer is **B, C, E**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      You are writing code that waits 2 seconds for a reply before retrying. Which clock should measure the 2 seconds?
+    options:
+      - 'The time-of-day clock (`time.time()`), because it is synchronised by NTP'
+      - 'A Lamport clock'
+      - 'The other machine''s clock, read from its last message'
+      - 'The monotonic clock (`time.monotonic()`), because it only moves forwards'
+    answer: D
+    solution: |
+      1. The lesson's warning box: NTP may step the time-of-day clock backwards or forwards, so a timeout computed from it can fire early or never.
+      2. The monotonic clock only ever moves forwards. It has no meaning across machines, but a local duration does not need that. So use it: D.
+      3. A is the mistake the lesson warns about.
+      4. B counts events, not seconds.
+      5. C mixes two clocks that disagree by an unknown skew.
+      6. So the answer is **D**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      In which pairs did the event with the **first** vector timestamp happen before the event with the second ($V < W$)? Select all that apply.
+    options:
+      - '$(1,0,2)$ and $(1,1,2)$'
+      - '$(2,1,0)$ and $(1,2,0)$'
+      - '$(0,0,1)$ and $(3,2,1)$'
+      - '$(2,2,2)$ and $(2,2,2)$'
+      - '$(1,3,0)$ and $(2,0,1)$'
+    answer: [A, C]
+    solution: |
+      1. $V < W$ means every entry of $V$ is at most the matching entry of $W$, and the vectors differ.
+      2. A: $1\le1$, $0\le1$, $2\le2$, and they differ: $V < W$.
+      3. C: $0\le3$, $0\le2$, $1\le1$, and they differ: $V < W$.
+      4. B: $2 > 1$ in the first entry but $1 < 2$ in the second: concurrent.
+      5. D: equal vectors are the same event; $V < W$ requires them to differ.
+      6. E: $1 < 2$ first, but $3 > 0$ second: concurrent. (Comparing sums, 4 against 3, would mislead you here.)
+      7. So the answer is **A, C**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Take the NTP sample $t_1 = 0$, $t_2 = 110$, $t_3 = 112$, $t_4 = 30$ (all in ms). Within what range must the true offset lie, assuming only that neither network direction took negative time?
+    options:
+      - '96 ms exactly'
+      - 'Between 68 and 124 ms'
+      - 'Between 82 and 110 ms'
+      - 'Between 95 and 97 ms'
+    answer: C
+    solution: |
+      1. Offset estimate: $\theta = ((110 - 0) + (112 - 30))/2 = 96$ ms.
+      2. Round-trip delay: $\delta = (t_4 - t_1) - (t_3 - t_2) = 30 - 2 = 28$ ms.
+      3. The error is at most $\delta/2 = 14$ ms, so the true offset is in $[96 - 14,\ 96 + 14] = [82, 110]$ ms.
+      4. Check the ends: if all 28 ms were on the way out, the offset is $110 - 28 = 82$; if all were on the way back, it is $110 - 0 = 110$.
+      5. A ignores that the formula is exact only for symmetric delays.
+      6. B uses the full delay $\delta$ as the error, twice too wide.
+      7. D uses the server's processing time (2 ms) as if it were the uncertainty.
+      8. So the answer is **C**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Lamport clocks start at 0 and tick before every event. P1 does a local step, then sends m1 to P2. P2 does two local steps, then receives m1, then sends m2 to P3. P3 has already done six local steps when it receives m2. What timestamp does P3's receive get?
+    options:
+      - '5'
+      - '6'
+      - '7'
+      - '11'
+    answer: C
+    solution: |
+      1. P1: local step $L = 1$; send m1 $L = 2$, carrying 2.
+      2. P2: local steps $L = 1, 2$; receive m1: $\max(2, 2) + 1 = 3$; send m2: $L = 4$, carrying 4.
+      3. P3: six local steps bring its counter to 6; receive m2: $\max(6, 4) + 1 = 7$.
+      4. A forgets P3's own six events: $4 + 1 = 5$.
+      5. B takes the maximum without the tick.
+      6. D adds 4 and 6 and ticks, which is not a rule.
+      7. So the answer is **C**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `VProc` class (tick own entry on every event; on receive, element-wise max then tick), what does the last line return?
+    code: |
+      A, B, C = VProc(0, 3), VProc(1, 3), VProc(2, 3)
+      A.local()
+      m = A.send()
+      B.local()
+      B.local()
+      B.recv(m)
+      m2 = B.send()
+      C.recv(m2)
+    options:
+      - '`(2, 4, 1)`'
+      - '`(2, 3, 1)`'
+      - '`(1, 4, 1)`'
+      - '`(0, 0, 1)`'
+    answer: A
+    solution: |
+      1. `A.local()`: A's vector becomes `(1, 0, 0)`.
+      2. `m = A.send()`: `(2, 0, 0)`, carried in m.
+      3. `B.local()` twice: `(0, 1, 0)`, then `(0, 2, 0)`.
+      4. `B.recv(m)`: max of `(0, 2, 0)` and `(2, 0, 0)` is `(2, 2, 0)`; tick B's entry: `(2, 3, 0)`.
+      5. `m2 = B.send()`: `(2, 4, 0)`.
+      6. `C.recv(m2)`: max of `(0, 0, 0)` and `(2, 4, 0)` is `(2, 4, 0)`; tick C's entry: `(2, 4, 1)`.
+      7. B forgets that B's send is itself an event that ticks. C uses A's first event instead of the send. D ignores the merge.
+      8. So the answer is **A**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Process P has events p1, p2, p3, where p2 sends a message to Q. Process Q has events q1, q2, q3, where q2 receives P's message and q3 sends a message to R. Process R has events r1, r2, r3, where r2 receives Q's message. Which pairs are **concurrent**? Select all that apply.
+    options:
+      - 'p1 and r2'
+      - 'p3 and q3'
+      - 'q1 and r3'
+      - 'r1 and p1'
+      - 'p3 and r3'
+    answer: [B, D, E]
+    solution: |
+      1. Vector timestamps make this mechanical: p1 = (1,0,0), p2 = (2,0,0), p3 = (3,0,0); q1 = (0,1,0), q2 = (2,2,0), q3 = (2,3,0); r1 = (0,0,1), r2 = (2,3,2), r3 = (2,3,3).
+      2. A: p1 → p2 → q2 → q3 → r2, so p1 happens before r2. Not concurrent.
+      3. B: p3 = (3,0,0), q3 = (2,3,0): neither dominates. Concurrent (p3 sends nothing, and Q only learnt about P up to p2).
+      4. C: q1 → q2 → q3 → r2 → r3, so q1 happens before r3. Not concurrent.
+      5. D: r1 = (0,0,1), p1 = (1,0,0): no path either way. Concurrent.
+      6. E: p3 = (3,0,0), r3 = (2,3,3): first entry 3 > 2, second 0 < 3. Concurrent.
+      7. So the answer is **B, D, E**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Two events $a$ and $b$ on **different** processes have the same Lamport timestamp, $L(a) = L(b) = 5$. What can you conclude?
+    options:
+      - 'They happened at the same physical instant'
+      - '$a$ and $b$ are concurrent'
+      - 'Nothing at all about their causal relation'
+      - '$a \to b$ if $a$''s process name sorts first'
+    answer: B
+    solution: |
+      1. The clock condition says $a \to b \Rightarrow L(a) < L(b)$, and likewise $b \to a \Rightarrow L(b) < L(a)$.
+      2. Here neither $L(a) < L(b)$ nor $L(b) < L(a)$ holds, so by the contrapositive neither $a \to b$ nor $b \to a$.
+      3. Neither happened before the other: by definition they are **concurrent**.
+      4. A confuses logical time with physical time; Lamport timestamps say nothing about when events really happened.
+      5. C is wrong: equal timestamps do rule out causality, even though *different* timestamps would not prove it.
+      6. D confuses the tie-breaking rule used to build a total order with causality. The total order puts $a$ first, but that is a convention, not a cause.
+      7. So the answer is **B**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Processes 0, 1 and 2 use the lesson's causal broadcast rule. Receiver $i$ has delivered vector $D = (2, 1, 0)$. Which of these messages can it deliver **now**, rather than buffer? Select all that apply.
+    options:
+      - 'From process 2, stamped $(3, 0, 1)$'
+      - 'From process 0, stamped $(3, 1, 0)$'
+      - 'From process 0, stamped $(4, 1, 0)$'
+      - 'From process 1, stamped $(2, 2, 0)$'
+      - 'From process 1, stamped $(1, 2, 1)$'
+    answer: [B, D]
+    solution: |
+      1. A message from $j$ stamped $V$ is deliverable when $V[j] = D[j] + 1$ (it is the next one from $j$) and $V[k] \le D[k]$ for every $k \ne j$ (everything $j$ had seen is already delivered here).
+      2. A: $V[2] = 1 = 0 + 1$, but $V[0] = 3 > 2$: the sender had seen a third message from process 0 that we have not delivered. Buffer.
+      3. B: $V[0] = 3 = 2 + 1$; $V[1] = 1 \le 1$, $V[2] = 0 \le 0$. Deliver.
+      4. C: $V[0] = 4 \ne 3$: message 3 from process 0 is missing. Buffer.
+      5. D: $V[1] = 2 = 1 + 1$; $V[0] = 2 \le 2$, $V[2] = 0 \le 0$. Deliver.
+      6. E: $V[1] = 2$ is next, but $V[2] = 1 > 0$: it depends on a message from process 2 not yet delivered. Buffer.
+      7. So the answer is **B, D**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Three replicas of a shopping cart hold versions stamped $X = (1,2,0)$, $Y = (1,1,3)$ and $Z = (2,2,1)$. Following the lesson's worked example, which versions must be kept?
+    options:
+      - 'Only $Z$, because its vector has the largest first entry'
+      - 'Only $Y$, because its vector has the largest sum'
+      - '$X$, $Y$ and $Z$, because all three differ'
+      - '$Y$ and $Z$, as concurrent siblings to merge; $X$ can be discarded'
+    answer: D
+    solution: |
+      1. A version can be discarded if it happened before another kept version, because the later one already includes it.
+      2. $X$ against $Z$: $1 \le 2$, $2 \le 2$, $0 \le 1$, and they differ, so $X < Z$. Discard $X$.
+      3. $Y$ against $Z$: $Y[2] = 3 > 1$ but $Y[0] = 1 < 2$. Neither dominates: concurrent. Both must be kept.
+      4. (For completeness, $X$ against $Y$: $X[1] = 2 > 1$ but $X[2] = 0 < 3$, concurrent; but $X$ is already covered by $Z$.)
+      5. A and B compare a single entry or the sum, which the lesson lists as a common mistake; both silently drop a concurrent update.
+      6. C keeps $X$, which is redundant because $Z$ already incorporates it.
+      7. So the answer is **D**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which statements are correct? Select all that apply.
+    options:
+      - 'If $V(a) < V(b)$ for vector clocks, then $L(a) < L(b)$ for Lamport clocks'
+      - 'If $L(a) < L(b)$, then $V(a) < V(b)$'
+      - 'Concurrency is transitive: if $a \parallel b$ and $b \parallel c$ then $a \parallel c$'
+      - 'A vector clock needs one entry per process, so its size grows with the system'
+      - 'A hybrid logical clock stays close to wall-clock time and still satisfies the clock condition'
+    answer: [A, D, E]
+    solution: |
+      1. A: $V(a) < V(b)$ holds exactly when $a \to b$, and $a \to b$ implies $L(a) < L(b)$ by the clock condition. True.
+      2. B: false. A smaller Lamport timestamp is compatible with $a \parallel b$; the lesson's trace shows a local step at $L = 3$ concurrent with a receive at $L = 6$.
+      3. C: false. The lesson's diagram shows $c_1 \parallel a_1$ and $a_1 \to c_2$, yet $c_1 \to c_2$; concurrency does not chain.
+      4. D: true. That is the cost the lesson names, and why systems compress them into version vectors with one entry per replica.
+      5. E: true. That is the purpose of hybrid logical clocks (Kulkarni and colleagues, 2014), used by CockroachDB.
+      6. So the answer is **A, D, E**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A buggy implementation sets the receive timestamp to $\max(\text{counter}, t)$ **without** adding 1. A process with counter 2 receives a message sent at Lamport time 4. What goes wrong?
+    options:
+      - 'Nothing: the receive still gets a timestamp at least as large as the send'
+      - 'The receive gets timestamp 4, equal to the send, so the clock condition $\text{send} \to \text{receive} \Rightarrow L(\text{send}) < L(\text{receive})$ fails'
+      - 'The receive gets timestamp 2, smaller than the send'
+      - 'The counter goes backwards from 4 to 2'
+    answer: B
+    solution: |
+      1. Buggy rule: $\max(2, 4) = 4$, so the receive is stamped 4.
+      2. The send was stamped 4 too. Sending happens before receiving, so the clock condition demands $L(\text{send}) < L(\text{receive})$, that is $4 < 4$, which is false.
+      3. A total order built from $(L, \text{name})$ might then put the receive *before* its own send, which is absurd. The lesson lists "forgetting to tick on a receive" as a common mistake for exactly this reason.
+      4. A is wrong: "at least as large" is not enough; the condition needs strictly larger.
+      5. C would be the result of ignoring the message entirely, not of this bug.
+      6. D is wrong: taking a maximum never decreases the counter.
+      7. So the answer is **B**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Two replicas resolve conflicts with "the later timestamp wins". Replica X's clock is 70 ms fast and replica Y's is 30 ms slow. X writes at true time 0. Y writes the same key at true time $t > 0$. How much later must Y's write really be for it to win?
+    options:
+      - 'More than 40 ms later'
+      - 'More than 70 ms later'
+      - 'Any amount later: the later write always wins'
+      - 'More than 100 ms later'
+    answer: D
+    solution: |
+      1. X stamps its write with its clock: $0 + 70 = 70$ ms.
+      2. Y's write at true time $t$ is stamped $t - 30$.
+      3. Y wins when $t - 30 > 70$, that is $t > 100$ ms.
+      4. Any write by Y in the first 100 ms after X's, although it really happened later, is silently discarded. That is the danger of last-writer-wins with skew that the lesson describes.
+      5. A subtracts the skews instead of adding them: the two errors point in opposite directions and add up.
+      6. B counts only X's error.
+      7. C assumes perfect clocks.
+      8. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Remote procedure calls
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      In an RPC system, what does the **client stub** do?
+    options:
+      - 'It runs the real function on the server and sends back the result'
+      - 'It is a generated local function that marshals the arguments, sends a request, waits for the reply and unmarshals the result'
+      - 'It finds the server''s address through DNS and nothing else'
+      - 'It stores the server''s duplicate table'
+    answer: B
+    solution: |
+      1. The client stub has the same signature as the remote function, so the caller thinks it made an ordinary call.
+      2. It **marshals** (serialises) the arguments into bytes, sends the request, waits for the reply, unmarshals the result and returns it: B.
+      3. A describes the **server stub** (dispatcher) plus the real function.
+      4. C describes **binding**, only one small part of the job, and binding can also use a fixed address or a service registry.
+      5. D is server-side state for at-most-once semantics.
+      6. So the answer is **B**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which are real differences between a remote call and a local call, according to the lesson? Select all that apply.
+    options:
+      - 'A remote call takes roughly 0.1 to 1 ms in a data centre, against about a nanosecond for a local call'
+      - 'A pointer argument means nothing on the other machine; only values travel'
+      - 'A remote call may succeed on the server without the caller ever learning that it did'
+      - 'A remote call is always executed exactly once'
+      - 'Caller and callee are always compiled and upgraded together'
+    answer: [A, B, C]
+    solution: |
+      1. The lesson's table (after Waldo and colleagues, *A Note on Distributed Computing*) compares latency, failure, arguments, concurrency, versioning and security.
+      2. A is the latency row.
+      3. B is the arguments row.
+      4. C is the failure row: a remote call can return "maybe".
+      5. D is false: depending on the semantics it may run zero, one or several times.
+      6. E is false: that is true of *local* calls; remote caller and callee are upgraded at different times, which is why schema evolution matters.
+      7. So the answer is **A, B, C**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      The client retries with the **same** request id, and the server remembers the ids it has executed and replays the saved reply for a repeat. Which failure semantics is this?
+    options:
+      - 'Maybe'
+      - 'At-least-once'
+      - 'At-most-once'
+      - 'Exactly-once'
+    answer: C
+    solution: |
+      1. The lesson's table: maybe = send once, never retry; at-least-once = retry, server executes every request; **at-most-once** = retry with the same id, server deduplicates.
+      2. The described design matches at-most-once: the procedure runs 0 or 1 times, never twice.
+      3. A has no retries. B has no deduplication, so retries can execute twice.
+      4. D additionally needs the client to keep retrying until it succeeds and the server to survive crashes (the duplicate table stored durably with the effect). Retries plus an in-memory table do not guarantee that.
+      5. So the answer is **C**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which operations are **idempotent**? Select all that apply.
+    options:
+      - '`set x = 5`'
+      - '`append "hi" to log`'
+      - '`send an email`'
+      - '`read x`'
+      - '`set x = 5 if version == 7, then bump version`'
+    answer: [A, D, E]
+    solution: |
+      1. An operation is idempotent if doing it twice has the same effect as doing it once.
+      2. A sets an absolute value; repeating leaves `x = 5`.
+      3. D has no effect at all.
+      4. E is a conditional write: the first attempt bumps the version to 8, so a repeat fails the check and changes nothing.
+      5. B appends a second copy of "hi".
+      6. C sends a second email.
+      7. So the answer is **A, D, E**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Each message is lost independently with probability 0.3. What is the probability that a single attempt of a remote call gets a reply?
+    options:
+      - '0.7'
+      - '0.49'
+      - '0.4'
+      - '0.91'
+    answer: B
+    solution: |
+      1. A reply needs two messages to survive: the request and the reply.
+      2. Each survives with probability $1 - 0.3 = 0.7$, independently, so both survive with $0.7 \times 0.7 = 0.49$.
+      3. A counts only one of the two messages.
+      4. C subtracts both loss probabilities from 1 ($1 - 0.3 - 0.3$), which is not how independent events combine.
+      5. D is $1 - 0.3^2$, the chance that at least one of the two messages survives.
+      6. So the answer is **B**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A client library creates a **fresh** request id for every retry of the same transfer. The server deduplicates by request id. What happens on a lossy network?
+    options:
+      - 'Nothing changes: the server still executes the transfer at most once'
+      - 'The server rejects all retries as duplicates'
+      - 'The client can no longer match replies to requests'
+      - 'Every retry looks like a new request, so the transfer can execute several times'
+    answer: D
+    solution: |
+      1. Deduplication works by recognising a repeated id. The id must belong to the *logical operation*, created once before the first attempt.
+      2. With a new id per attempt, the server sees each retry as a new operation and executes it. If an earlier attempt executed but its reply was lost, the transfer runs again: the double-charge bug.
+      3. A is the mistaken belief that ids alone are enough; they must be reused.
+      4. B is the opposite: the server never sees a repeated id.
+      5. C is wrong: the client can still match each reply to the attempt that caused it; the problem is extra executions.
+      6. So the answer is **D**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Each message is lost independently with probability $p = 0.1$. A client tries at most $k$ times. What is the smallest $k$ for which it gets a reply with probability at least 99.99%?
+    options:
+      - '4'
+      - '5'
+      - '6'
+      - '10'
+    answer: C
+    solution: |
+      1. One attempt succeeds if both messages survive: $s = 0.9^2 = 0.81$, so an attempt fails with probability $0.19$.
+      2. $P(\text{reply within } k) = 1 - 0.19^k$. We need $0.19^k \le 10^{-4}$.
+      3. $k \ge \ln(10^{-4}) / \ln(0.19) \approx 9.21 / 1.66 \approx 5.55$, so $k = 6$.
+      4. Check: $k = 5$ gives $1 - 0.19^5 \approx 0.99975$, just short; $k = 6$ gives $\approx 0.999953$, enough.
+      5. A and B fall short, as the check shows (A, $k = 4$, gives only about 0.9987). D also reaches the target, but it is not the *smallest* $k$: six tries already suffice, and extra tries only add delay and load.
+      6. So the answer is **C**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Under **at-least-once** semantics, each message is lost with probability $p = 0.1$ and the client tries at most $k = 3$ times, stopping as soon as it gets a reply. How many times does the server expect to execute the request?
+    options:
+      - 'About 0.90'
+      - 'About 1.10'
+      - 'About 1.23'
+      - 'Exactly 3'
+    answer: B
+    solution: |
+      1. Following the lesson: attempt $i$ is made only if attempts $1..i-1$ all failed (probability $0.19^{\,i-1}$, since one attempt fails with $1 - 0.81$), and it executes if its request arrives (probability $0.9$).
+      2. Expected executions $= 0.9\,(1 + 0.19 + 0.19^2) = 0.9 \times 1.2261 \approx 1.103$.
+      3. It exceeds 1 because a request can arrive and execute while its reply is lost, and the retry executes again.
+      4. A is the chance that the first request arrives, ignoring retries.
+      5. C is the expected number of *attempts* ($1 + 0.19 + 0.0361 \approx 1.23$), not executions: not every attempt reaches the server.
+      6. D assumes every attempt is always made and always executes.
+      7. So the answer is **B**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      The lesson's `handle` function deduplicates by `last[client] = (seq, reply)`: a request with `seq` equal to the saved one gets the saved reply, a smaller `seq` is ignored (returns `None`), and a larger one executes. Starting from `balances = {7: 250, 8: 90}`, what are `balances[7]` and `executions` after this loop?
+    code: |
+      for seq in (41, 41, 40, 42):
+          handle({"client": "app-9", "seq": seq,
+                  "from": 7, "to": 8, "amount": 100})
+    options:
+      - '`balances[7] == 50` and `executions == 2`'
+      - '`balances[7] == 150` and `executions == 1`'
+      - '`balances[7] == -150` and `executions == 4`'
+      - '`balances[7] == -50` and `executions == 3`'
+    answer: A
+    solution: |
+      1. `seq = 41`: `app-9` is not in `last`, so it executes. `executions = 1`, `balances = {7: 150, 8: 190}`, `last["app-9"] = (41, reply)`.
+      2. `seq = 41` again: equal to the saved sequence number, so the saved reply is returned. Nothing changes.
+      3. `seq = 40`: smaller than 41, an ancient duplicate; it returns `None` and changes nothing.
+      4. `seq = 42`: larger, so it executes. `executions = 2`, `balances = {7: 50, 8: 290}`.
+      5. Running the code prints `{7: 50, 8: 290}` and 2 executions.
+      6. B stops after the first request. C executes every request, as a server without deduplication would. D executes the delayed seq 40 as well, which the "smaller sequence number" rule prevents.
+      7. So the answer is **A**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about managing the server's **duplicate table** are correct? Select all that apply.
+    options:
+      - 'The table can safely grow forever, because memory is cheap'
+      - 'If each client has at most one outstanding request, numbered 1, 2, 3, ..., then a request with sequence number $n$ proves the client received the reply to $n-1$, so the server need keep only the latest entry per client'
+      - 'If a retry arrives while the original is still running, the server should start a second execution in case the first fails'
+      - 'Systems with anonymous clients may expire entries after a fixed time, such as 24 hours, and reject retries older than that'
+      - 'With several outstanding requests, the client can piggyback "I have replies for everything below $L$" so the server can discard those entries'
+    answer: [B, D, E]
+    solution: |
+      1. B is the lesson's argument for one entry per client: a client sends request $n$ only after it has the reply to $n-1$.
+      2. D is how systems without client identities bound the table.
+      3. E is the pipelined-client scheme from the lesson's last exercise.
+      4. A is wrong: the lesson says plainly that the table cannot grow forever; something must let the server forget.
+      5. C is wrong: the server should notice the id is in progress and wait. A second execution would break at-most-once.
+      6. So the answer is **B, D, E**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A web server calls an application server, which calls a database, which reads a disk. Each of the three layers retries a failed call **2 times** (so up to 3 attempts). The disk is failing every request. How many disk requests can one user request cause?
+    options:
+      - '6'
+      - '8'
+      - '9'
+      - '27'
+    answer: D
+    solution: |
+      1. Each layer makes up to $1 + 2 = 3$ attempts at the layer below.
+      2. The web server makes 3 calls to the application server; each makes 3 calls to the database; each makes 3 requests to the disk.
+      3. Total: $3 \times 3 \times 3 = 27$. (The lesson's example with 3 retries per layer gives $4^3 = 64$.)
+      4. This is **retry amplification**; the cure is to retry at one layer only, or to give each request a retry budget.
+      5. A adds the retries ($3 \times 2$) instead of multiplying attempts. B uses $2^3$, counting retries but not the first attempt. C stops after two layers.
+      6. So the answer is **D**.
+
+  - id: q044
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Backoff uses base $b = 10$ and cap 320. With **full jitter**, retry $i$ (for $i = 0, 1, 2, \ldots$) waits a uniformly random time in $[0, \min(320, 10 \cdot 2^{i})]$. What is the **expected** total time spent waiting over the first four retries ($i = 0$ to $3$)?
+    options:
+      - '75'
+      - '150'
+      - '300'
+      - '37.5'
+    answer: A
+    solution: |
+      1. The upper limits are $\min(320, 10 \cdot 2^i)$: 10, 20, 40, 80 for $i = 0, 1, 2, 3$. None reaches the cap.
+      2. A uniform wait on $[0, m]$ has mean $m/2$: 5, 10, 20, 40.
+      3. Total expected wait: $5 + 10 + 20 + 40 = 75$.
+      4. B (150) is the total for plain exponential backoff without jitter: the sum of the limits. The lesson notes that full jitter halves the average wait, as a side effect.
+      5. C doubles the no-jitter total. D halves the correct answer again, as if the mean of a uniform wait were a quarter of its range.
+      6. So the answer is **A**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      A system advertises "exactly-once" processing. According to the lesson's aside, which ingredients does such **effectively-once** processing actually rely on? Select all that apply.
+    options:
+      - 'Deduplication of requests by id'
+      - 'A network that never duplicates messages'
+      - 'Synchronised clocks on client and server'
+      - 'Making the effect and the deduplication record atomic'
+      - 'At-least-once delivery, with retries'
+    answer: [A, D, E]
+    solution: |
+      1. Truly exactly-once *delivery* is impossible over a lossy network (the Two Generals argument). What is sold as exactly-once is at-least-once delivery plus deduplication plus atomicity of effect and dedup record.
+      2. E: retries make sure the message gets through at least once.
+      3. A: deduplication by id turns the extra copies into no-ops.
+      4. D: storing the effect and the dedup record together means a crash cannot leave one without the other.
+      5. B is not assumed: duplicates are expected and removed by deduplication.
+      6. C is not needed: deduplication works with ids, not timestamps.
+      7. So the answer is **A, D, E**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A server keeps its duplicate table **only in memory**. It executes a transfer, records the id in the table, and crashes before the reply is sent. It restarts, and the client retries with the same request id. What happens, and what is the fix?
+    options:
+      - 'The retry is answered from the duplicate table, so nothing goes wrong'
+      - 'The retry is rejected as an unknown id, so the client sees an error'
+      - 'Nothing executes, because a crashed server forgets all its work'
+      - 'The table was lost in the crash, so the transfer executes a second time; the fix is to store the table entry in the same atomic step as the balance change'
+    answer: D
+    solution: |
+      1. Memory is lost in a crash (the crash-recovery model of lesson 1), so after the restart the table is empty.
+      2. The balance change, however, was durable. The retry carries an id the server no longer knows, so it looks new and is executed again: a double transfer.
+      3. The lesson's fix: write the table entry to stable storage in the *same* atomic step as the operation's effect, for example in one database transaction or journal record.
+      4. A is wrong because the table is gone. B is wrong: an unknown id looks like a new request, not an error. C is wrong: the transfer's effect survived on disk.
+      5. So the answer is **D**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about timeouts, retries and deadlines are correct? Select all that apply.
+    options:
+      - 'Every remote call needs a timeout; without one, a crashed server freezes its callers too'
+      - 'If each of three layers retries 3 times, one user request can become 64 requests at the bottom layer'
+      - 'A server that receives a request whose propagated deadline has already passed should still execute it, in case the client is waiting'
+      - 'Using the same timeout at every layer means the outer layer may give up just as the inner layer succeeds'
+      - 'Exponential backoff without jitter spreads the retries of clients that failed together evenly over time'
+    answer: [A, B, D]
+    solution: |
+      1. A: the lesson says every remote call needs a timeout, for exactly this reason.
+      2. B: each layer makes up to $1 + 3 = 4$ attempts, so $4 \times 4 \times 4 = 64$.
+      3. D: the lesson's common mistake 4; the work the inner layer finishes is wasted because nobody is waiting for it.
+      4. C is wrong: with propagated deadlines (as in gRPC) the server should drop such a request, since nobody is waiting for the answer.
+      5. E is wrong: without jitter, clients that failed together all compute the same schedule and retry in synchronised waves. Jitter is what spreads them.
+      6. So the answer is **A, B, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Replication
+  # ------------------------------------------------------------------
+  - id: q048
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which are reasons the lesson gives for **replicating** data? Select all that apply.
+    options:
+      - 'Durability and availability: the data and service survive the loss of a machine'
+      - 'Read throughput: many replicas can serve reads in parallel'
+      - 'Each write becomes cheaper, because it is shared among replicas'
+      - 'Latency: a replica near each group of users answers them quickly'
+      - 'Replicas never need to agree on the order of changes'
+    answer: [A, B, D]
+    solution: |
+      1. The lesson names three reasons: durability and availability, read throughput, and latency.
+      2. A, B and D are those three.
+      3. C is wrong: every write must now reach several replicas, so writes cost *more*, not less.
+      4. E is wrong: agreeing on changes is the whole difficulty; replicated state machines need the same order everywhere.
+      5. So the answer is **A, B, D**.
+
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      An **asynchronous** leader told clients "OK" for writes w1 to w10, then crashed. It had shipped only w1 to w8 to its followers. A follower is promoted. What happened to w9 and w10?
+    options:
+      - 'They are lost, even though the clients were told they had succeeded'
+      - 'They are safe, because the leader confirmed them'
+      - 'They will be copied from the old leader''s memory when the new leader starts'
+      - 'The followers will reconstruct them from w1 to w8'
+    answer: A
+    solution: |
+      1. An asynchronous leader confirms immediately and ships writes in the background.
+      2. w9 and w10 existed only on the leader, and the leader is gone. The promoted follower never had them, so they are **lost**, despite the confirmation. This is exactly what the lesson's simulation showed for `w9` and `w10`.
+      3. B confuses "confirmed" with "replicated".
+      4. C is wrong: a crash loses memory, and the new leader does not wait for the old one.
+      5. D is wrong: later writes cannot be derived from earlier ones.
+      6. So the answer is **A**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A leaderless store has $N = 5$ replicas per item. Which choice of read quorum $R$ and write quorum $W$ guarantees that every read quorum overlaps every write quorum?
+    options:
+      - '$R = 2$, $W = 3$'
+      - '$R = 1$, $W = 4$'
+      - '$R = 2$, $W = 2$'
+      - '$R = 3$, $W = 3$'
+    answer: D
+    solution: |
+      1. The quorum condition is $R + W > N$, here $R + W > 5$, that is $R + W \ge 6$.
+      2. D: $3 + 3 = 6 > 5$. Any 3 replicas read and any 3 written must share at least one.
+      3. A: $2 + 3 = 5$, not greater than 5: a read of 2 can miss a write that went to the other 3.
+      4. B: $1 + 4 = 5$, same problem: the single replica read may be the one the write missed.
+      5. C: $2 + 2 = 4$, even further from overlapping.
+      6. So the answer is **D**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      With $N = 5$ and $W = 2$, how many replica failures can writes tolerate?
+    options:
+      - '3'
+      - '2'
+      - '1'
+      - '4'
+    answer: A
+    solution: |
+      1. A write succeeds while at least $W$ replicas are reachable, so writes tolerate $N - W$ failures.
+      2. $5 - 2 = 3$: with 3 replicas down, the 2 remaining still form a write quorum.
+      3. B and C undercount. D would leave only 1 replica, fewer than $W = 2$.
+      4. (The price of so small a $W$ is that reads need $R \ge 4$ for overlap.)
+      5. So the answer is **A**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      A leader ships commands to replicas that apply them as a replicated state machine. Which commands can be shipped **as they are** without making replicas diverge? Select all that apply.
+    options:
+      - '`set x = 5`'
+      - '`set t = NOW()`'
+      - '`add 3 to x`'
+      - '`set token = random()`'
+      - '`delete whichever key comes first when iterating over a hash map`'
+    answer: [A, C]
+    solution: |
+      1. Replicas stay identical only if every command is **deterministic**: the same command on the same state always gives the same new state.
+      2. A is deterministic.
+      3. C is deterministic too. It is not idempotent, but the log applies each command exactly once in the same order on every replica, so that does not matter here.
+      4. B reads each replica's own clock, so each computes a different time.
+      5. D draws a different random number on each machine.
+      6. E depends on hash-map iteration order, which can differ between machines; the lesson lists it as a source of divergence.
+      7. The fix for B, D and E is for the leader to resolve the value once and ship the result.
+      8. So the answer is **A, C**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      After a failover, why do systems attach a **term** or **epoch** number, increasing with every failover, to messages from the leader?
+    options:
+      - 'To measure how long each leader served'
+      - 'To order client writes within one leader''s log'
+      - 'To compress the replication log'
+      - 'So that replicas can reject messages from an old leader that comes back still believing it is leader, preventing split brain'
+    answer: D
+    solution: |
+      1. A returning old leader may not know it was replaced. If it resumed accepting writes, two leaders would act at once: **split brain**.
+      2. With an epoch number, every node that has seen the new, higher epoch rejects messages carrying the old one. The old leader is **fenced** off: D.
+      3. A is not its purpose; it counts failovers, not time.
+      4. B is the job of log positions (indices), not the epoch.
+      5. C is unrelated: compaction is done with snapshots.
+      6. So the answer is **D**.
+
+  - id: q054
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A write reaches $W = 2$ of $N = 5$ replicas, chosen at random; a read asks $R = 2$ random replicas and returns the highest version it sees. What is the probability that the read is **stale**?
+    options:
+      - '0.3'
+      - '0.1'
+      - '0.6'
+      - '0, because the read always finds the newest version'
+    answer: A
+    solution: |
+      1. The read is stale only if both replicas it asks come from the $N - W = 3$ that missed the write.
+      2. $P(\text{stale}) = \binom{3}{2} / \binom{5}{2} = 3 / 10 = 0.3$.
+      3. A brute-force count over all $10 \times 10$ pairs of write and read sets gives the same 0.3.
+      4. B is $1/\binom{5}{2}$, counting only one bad read set. C is $3/5$, the chance that *one* replica asked is stale, not both. D would need $R + W > N$, but here $2 + 2 = 4 \le 5$.
+      5. So the answer is **A**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      An asynchronous leader has log `[a, b, c, d, e, f]` and has confirmed all six writes. Follower F1 holds `[a, b, c, d]`; follower F2 holds `[a, b]`. The leader crashes. Which statements are correct? Select all that apply.
+    options:
+      - 'F1 should be promoted'
+      - 'Writes e and f are lost, though clients were told they succeeded'
+      - 'Writes c and d are lost'
+      - 'F2 must copy c and d from the new leader so the followers agree'
+      - 'When the old leader restarts it may keep e and f and resume as leader'
+    answer: [A, B, D]
+    solution: |
+      1. Promote the follower with the longest log to lose as little as possible: F1 (A).
+      2. Confirmed writes missing from F1 are e and f: lost (B).
+      3. F2 is behind the new leader, so it copies c and d from F1 (D).
+      4. C is wrong: F1 holds c and d. They would only be lost if F2 were promoted.
+      5. E is wrong: the old leader's log disagrees with the new history. It must discard e and f and follow F1; resuming as leader would be split brain.
+      6. So the answer is **A, B, D**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      You run $N = 7$ replicas. Which $(R, W)$ choices guarantee read-write overlap **and** let both reads and writes survive 2 replicas being down? Select all that apply.
+    options:
+      - '$(R, W) = (2, 6)$'
+      - '$(R, W) = (4, 4)$'
+      - '$(R, W) = (3, 4)$'
+      - '$(R, W) = (3, 5)$'
+      - '$(R, W) = (5, 5)$'
+    answer: [B, D, E]
+    solution: |
+      1. Three conditions: $R + W > 7$; reads tolerate $N - R \ge 2$, so $R \le 5$; writes tolerate $N - W \ge 2$, so $W \le 5$.
+      2. B: $4 + 4 = 8 > 7$, $R = 4 \le 5$, $W = 4 \le 5$. Yes.
+      3. D: $3 + 5 = 8 > 7$, $R = 3$, $W = 5$. Yes.
+      4. E: $5 + 5 = 10 > 7$, $R = W = 5$. Yes (it overlaps more than needed, but meets every condition).
+      5. A: $W = 6$ means writes tolerate only 1 failure.
+      6. C: $3 + 4 = 7$ is not greater than 7, so a read can miss the write.
+      7. So the answer is **B, D, E**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Three shoppers each read the basket `["bread"]`, add one item, and write the whole basket back with their local clock as timestamp. Replicas resolve conflicts with last-writer-wins. What basket do all replicas end with?
+    code: |
+      basket = ["bread"]
+      writes = [(300, basket + ["tea"]),     # Ana
+                (310, basket + ["jam"]),     # Ben
+                (295, basket + ["rice"])]    # Chen
+      final = max(writes)[1]                 # largest timestamp wins
+      print(final)
+    options:
+      - '`[''bread'', ''tea'', ''jam'', ''rice'']`'
+      - '`[''bread'', ''tea'']`'
+      - '`[''bread'', ''rice'']`'
+      - '`[''bread'', ''jam'']`'
+    answer: D
+    solution: |
+      1. `max` compares the tuples by their first element, the timestamp: 310 is the largest.
+      2. The winner is Ben's basket, `['bread', 'jam']`, and the code prints that.
+      3. Tea and rice are silently discarded. The replicas converge, but two of three concurrent updates are lost: the lesson's point about LWW.
+      4. A is what a merge by union (siblings) would produce, not LWW.
+      5. B and C pick writes with smaller timestamps.
+      6. So the answer is **D**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A key has two sibling versions: `{milk}` with version vector $(2,0,1)$ and `{eggs}` with $(1,1,1)$. A client reads both, merges them into `{milk, eggs}`, and writes the result back through replica 0, passing the merged context $(2,1,1)$; replica 0 increments its own entry. What does the store hold afterwards?
+    options:
+      - 'One version, `{milk, eggs}` with $(3,1,1)$, which supersedes both siblings'
+      - 'Three siblings: `{milk}`, `{eggs}` and `{milk, eggs}`'
+      - '`{milk}` and `{milk, eggs}`, because $(2,0,1)$ has the largest first entry'
+      - 'Only `{eggs}`, because it was written last'
+    answer: A
+    solution: |
+      1. The two siblings are concurrent: $(2,0,1)$ has a larger first entry, $(1,1,1)$ a larger second entry.
+      2. The context is their element-wise maximum, $(2,1,1)$. Replica 0 ticks its entry: $(3,1,1)$.
+      3. $(3,1,1)$ dominates $(2,0,1)$ ($3 \ge 2$, $1 \ge 0$, $1 \ge 1$) and $(1,1,1)$, so both old versions happened before the new one and are discarded.
+      4. B would keep versions that the new one already incorporates. C compares a single entry, a common mistake. D invents an order between concurrent versions.
+      5. So the answer is **A**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      With read repair, a read with $R = 2$ gets `(version 5, "x")` from replica 1 and `(version 3, "y")` from replica 2. What does the coordinator do?
+    options:
+      - 'Return "y", because replica 2 answered'
+      - 'Return both values and let the client choose'
+      - 'Return "x" and write version 3 back to replica 1'
+      - 'Return "x" and write `(version 5, "x")` back to replica 2'
+    answer: D
+    solution: |
+      1. The reader returns the value with the highest version among its replies: version 5, "x".
+      2. **Read repair**: when a read sees an older version on some replica, the newest version is written back to it. Replica 2 gets `(5, "x")`.
+      3. A returns the older value. B is what a system does with *concurrent* versions (siblings), but versions 3 and 5 are ordered. C repairs in the wrong direction, overwriting newer data.
+      4. So the answer is **D**.
+
+  - id: q060
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      $R + W > N$ guarantees that read and write quorums overlap. Which statements explain why that still does **not** make the store behave like a single copy? Select all that apply.
+    options:
+      - 'A write that failed (fewer than $W$ acknowledgements) may still have reached some replicas, and later reads may return it'
+      - '$R + W > N$ already guarantees linearizability, so nothing is missing'
+      - 'Sloppy quorums, which accept writes on substitute nodes, break the overlap argument'
+      - 'A replica that crashes and loses data can leave the overlap at a replica that no longer has the value'
+      - 'With $R + W > N$, concurrent writes are always applied in the same order on every replica'
+    answer: [A, C, D]
+    solution: |
+      1. The lesson's warning box lists failed writes, concurrent writes, replicas that lose data, and sloppy quorums.
+      2. A, C and D are three of those effects.
+      3. B is the common mistake the lesson names: overlap is necessary, not sufficient.
+      4. E is false: two concurrent writes can each reach $W$ replicas in different orders.
+      5. So the answer is **A, C, D**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      In **chain replication** with head H, middle M and tail T, a write has reached H and M but not yet T. A client now reads the key. What does it see?
+    options:
+      - 'The old value, because reads go to the tail, which holds only fully replicated data'
+      - 'The new value, because the head already has it'
+      - 'Either value at random, depending on which replica answers'
+      - 'An error, because the write is in progress'
+    answer: A
+    solution: |
+      1. In chain replication, writes enter at the head and flow down; the **tail** sends the reply, so a write is confirmed only when every replica has it.
+      2. Reads go to the tail. T does not yet have the write, so the read returns the old value.
+      3. That is correct behaviour: the write has not been confirmed to anyone, so no client has seen it, and the read is ordered before it.
+      4. B is wrong: reads do not go to the head. C would break the strong consistency chain replication provides. D is wrong: reads are not blocked.
+      5. So the answer is **A**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      A leader has two followers. Which statements about when it tells the client "OK" are correct? Select all that apply.
+    options:
+      - 'Fully synchronous: if one follower is down, writes stop'
+      - 'Asynchronous: a confirmed write can be lost if the leader crashes'
+      - 'Semi-synchronous, waiting for one follower: writes continue with one follower down, and a confirmed write survives a crash of the leader alone'
+      - 'Synchronous replication makes each write faster than asynchronous'
+      - 'Asynchronous replication never makes a write wait for a follower'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: synchronous waits for *all* followers, so one down follower blocks every write.
+      2. B: asynchronous confirms before shipping, so the leader's crash loses unshipped writes.
+      3. C: waiting for one of two followers means each confirmed write is on at least two machines, and the remaining follower can still acknowledge if the other is down.
+      4. E: asynchronous confirms at once and ships in the background, which is why its writes are fast.
+      5. D is wrong: synchronous writes wait for the slowest follower, so they are slower (about 20 time units against 0 in the lesson's simulation).
+      6. So the answer is **A, B, C, E**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      All of these configurations have $R + W \le N$, so reads may be stale. Writes reach $W$ random replicas and reads ask $R$ random replicas. Which configuration has the **lowest** probability of a stale read?
+    options:
+      - '$N = 3$, $R = 1$, $W = 1$'
+      - '$N = 5$, $R = 1$, $W = 3$'
+      - '$N = 5$, $R = 3$, $W = 1$'
+      - '$N = 5$, $R = 2$, $W = 2$'
+    answer: D
+    solution: |
+      1. Use $P(\text{stale}) = \binom{N-W}{R} / \binom{N}{R}$.
+      2. A: $\binom{2}{1}/\binom{3}{1} = 2/3 \approx 0.667$.
+      3. B: $\binom{2}{1}/\binom{5}{1} = 2/5 = 0.4$.
+      4. C: $\binom{4}{3}/\binom{5}{3} = 4/10 = 0.4$.
+      5. D: $\binom{3}{2}/\binom{5}{2} = 3/10 = 0.3$.
+      6. D is lowest. Note that B and C have the same $R + W = 4$ as D but are worse: balancing $R$ and $W$ helps here.
+      7. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Consensus: Paxos and Raft
+  # ------------------------------------------------------------------
+  - id: q064
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Which property of the consensus problem is a **liveness** property?
+    options:
+      - 'Termination: every node that does not crash eventually decides'
+      - 'Agreement: no two nodes decide different values'
+      - 'Validity: the decided value was proposed by some node'
+      - 'Integrity: a node decides at most once'
+    answer: A
+    solution: |
+      1. Liveness says something good eventually happens; safety says nothing bad ever happens.
+      2. Termination promises an eventual decision: liveness. It is the property FLP says cannot always be guaranteed.
+      3. B, C and D each forbid a bad event you could point to (two different decisions, an invented value, deciding twice): safety.
+      4. So the answer is **A**.
+
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A consensus cluster has 7 nodes. What is the majority size, and how many crashed nodes can it tolerate?
+    options:
+      - 'Majority 3; tolerates 4'
+      - 'Majority 4; tolerates 4'
+      - 'Majority 3; tolerates 3'
+      - 'Majority 4; tolerates 3'
+    answer: D
+    solution: |
+      1. Majority $= \lfloor n/2 \rfloor + 1 = \lfloor 7/2 \rfloor + 1 = 4$.
+      2. With 3 crashed, 4 remain: still a majority. With 4 crashed, only 3 remain. So it tolerates 3 (in general $n = 2f + 1$ tolerates $f$).
+      3. A and C give 3 as a majority, but two sets of 3 out of 7 can be disjoint, so 3 cannot be a majority.
+      4. B claims 4 crashes are tolerated, which would leave only 3 nodes.
+      5. So the answer is **D**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements explain why consensus clusters almost always have an **odd** number of members? Select all that apply.
+    options:
+      - 'The majority of 6 nodes is 3'
+      - 'A 4-node cluster tolerates 1 crash, the same as a 3-node cluster'
+      - 'Any two majorities of the same cluster share at least one node'
+      - 'A 4-node cluster tolerates 2 crashes'
+      - 'Adding a fourth node to a 3-node cluster adds cost without adding crash tolerance'
+    answer: [B, C, E]
+    solution: |
+      1. B: 4 nodes need a majority of 3, so only 1 may crash, exactly like 3 nodes.
+      2. E follows from B: the extra node costs a machine and more messages but tolerates nothing more.
+      3. C is the overlap property that makes majorities useful; it holds for any $n$, and it is why a cluster must not shrink its "majority" below $\lfloor n/2 \rfloor + 1$.
+      4. A is wrong: the majority of 6 is 4; two groups of 3 could be disjoint and decide differently.
+      5. D is wrong: with 2 of 4 crashed, 2 remain, which is not a majority.
+      6. So the answer is **B, C, E**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      In two-phase commit, a participant has voted **yes** in the prepare phase. What has it promised?
+    options:
+      - 'It will commit if told to, and may no longer abort on its own'
+      - 'It may still abort at any time until the commit message arrives'
+      - 'It will commit immediately, without waiting for the coordinator'
+      - 'It will vote again if the coordinator asks a second time'
+    answer: A
+    solution: |
+      1. Before voting yes, the participant checks it can commit and records "prepared" on disk.
+      2. From then on it has promised to commit if the coordinator decides commit, and may not change its mind: A.
+      3. B is wrong: aborting after a yes could contradict a commit decision that the coordinator already announced to others.
+      4. C is wrong: the coordinator might decide abort because another participant voted no.
+      5. D is not part of 2PC.
+      6. So the answer is **A**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A Raft node in term 5 receives an `AppendEntries` request carrying term 3. What does it do?
+    options:
+      - 'It adopts term 3 and follows the sender'
+      - 'It appends the entries, because they come from a leader'
+      - 'It becomes a candidate for term 6'
+      - 'It rejects the request, replying with its own term 5 so that the stale sender learns of the newer term'
+    answer: D
+    solution: |
+      1. Raft's two term rules: adopt any *higher* term seen and become a follower; reject any request with a *lower* term.
+      2. Term 3 is lower than 5, so the request comes from a stale leader. It is rejected (D), and the reply's term 5 makes the stale leader step down.
+      3. A gets the rule backwards: terms only move forwards.
+      4. B would let a deposed leader change logs: exactly what terms prevent.
+      5. C has no trigger: a stale message is not an election timeout.
+      6. So the answer is **D**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which pieces of a Raft node's state must be written to **stable storage** before it answers an RPC? Select all that apply.
+    options:
+      - '`currentTerm`'
+      - '`nextIndex` for each follower'
+      - '`votedFor`'
+      - 'The log'
+      - '`matchIndex` for each follower'
+    answer: [A, C, D]
+    solution: |
+      1. The lesson: each node must persist `currentTerm`, `votedFor` and its log before answering; otherwise a node that crashes and restarts could vote twice in one term or forget entries it acknowledged.
+      2. A, C and D are those three.
+      3. B and E are the leader's bookkeeping about followers. A new leader re-initialises them (`nextIndex` to one past its last entry, `matchIndex` to 0) and rebuilds them from followers' replies, so they need not survive a crash.
+      4. So the answer is **A, C, D**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Why are Raft's election timeouts **randomised** (for example, between 150 and 300 ms)?
+    options:
+      - 'So that usually one node times out first and wins before the others wake up, making split votes rare'
+      - 'To guarantee that there is at most one leader per term'
+      - 'To make heartbeats unnecessary'
+      - 'To let followers commit entries without the leader'
+    answer: A
+    solution: |
+      1. With equal timeouts, nodes would time out together, all become candidates, and split the vote again and again.
+      2. Randomisation spreads the timeouts, so one node usually starts and wins an election alone: A. This is a liveness aid.
+      3. B is guaranteed by one vote per term plus majorities, independently of timing; safety does not depend on the timeouts.
+      4. C is wrong: heartbeats are what stop followers from timing out.
+      5. D is wrong: followers never commit on their own.
+      6. So the answer is **A**.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's single-decree Paxos `Acceptor` and `propose` code with acceptors A1, A2, A3, what is the outcome of these two calls?
+    code: |
+      A = [Acceptor(x) for x in ("A1", "A2", "A3")]
+      # proposal 1: prepare reaches everyone, accept reaches only A1
+      propose(1, "X", A, {"A1", "A2", "A3"}, {"A1"})
+      # proposal 2: prepare reaches A1 and A2, accept reaches everyone
+      propose(2, "Y", A, {"A1", "A2"}, {"A1", "A2", "A3"})
+    options:
+      - '"Y" is chosen under number 2'
+      - 'No value is chosen'
+      - '"X" is chosen under number 1'
+      - '"X" is chosen under number 2, accepted by all three acceptors'
+    answer: D
+    solution: |
+      1. Proposal 1: all three promise number 1. Only A1 receives `accept(1, "X")`, so A1 holds `(1, "X")`. One acceptance out of three: not chosen.
+      2. Proposal 2, phase 1: A1 and A2 promise 2 (2 > 1). A1 reports its accepted `(1, "X")`; A2 reports nothing. Two promises are a majority.
+      3. The rule: propose the value of the highest-numbered accepted proposal reported. That is "X", so the proposer that wanted "Y" proposes "X".
+      4. Phase 2: A1 and A2 have promised 2, and A3 has promised only 1, so all three accept `(2, "X")`. Three of three: **chosen**. Running the code prints `proposed 'X', accepted by 3 -> CHOSEN`.
+      5. A would be right only if the prepare had missed A1 (then no accepted value is reported and "Y" goes through). B ignores phase 2. C is wrong: under number 1 only A1 accepted, which is not a majority.
+      6. So the answer is **D**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A Paxos acceptor has promised number 7 and has accepted the proposal `(4, "Z")`. It now receives `prepare(9)`. What does it do?
+    options:
+      - 'Ignore it, because it has already accepted a value'
+      - 'Reply `promise` reporting `(4, "Z")`, and from now on refuse proposals numbered below 9'
+      - 'Reply `promise` with no accepted value, because 9 is a new round'
+      - 'Accept value "Z" under number 9 at once'
+    answer: B
+    solution: |
+      1. An acceptor promises any number higher than every number it has promised before: $9 > 7$, so it promises.
+      2. The promise must include the highest-numbered proposal it has accepted, `(4, "Z")`, so that the proposer adopts "Z" if it might have been chosen.
+      3. The promise raises `promised` to 9: later `accept(n, v)` with $n < 9$ are refused. (Running the lesson's `prepare` returns `("promise", (4, "Z"))` and sets `promised` to 9.)
+      4. A is wrong: accepting a value does not stop an acceptor from promising higher numbers; only an earlier promise of a higher number does.
+      5. C hides the accepted value, which could let a different value be chosen.
+      6. D skips phase 2: acceptors accept only in response to `accept` messages.
+      7. So the answer is **B**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      A Raft voter's last log entry has term 4 at index 7, and it has not yet voted in the current term. Which candidates may it vote for? Each is given as (last term, last index). Select all that apply.
+    options:
+      - '(4, 9)'
+      - '(3, 10)'
+      - '(4, 6)'
+      - '(5, 2)'
+      - '(4, 7)'
+    answer: [A, D, E]
+    solution: |
+      1. The election restriction: vote only for a candidate whose log is at least as up to date: a higher last term, or the same last term and an index at least as large.
+      2. A: same term 4, index $9 \ge 7$. Yes.
+      3. D: last term 5 > 4. Yes, however short the log.
+      4. E: same term, same index. Yes.
+      5. B: last term 3 < 4. No, however long the log.
+      6. C: same term, index $6 < 7$. No.
+      7. So the answer is **A, D, E**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      The leader S1 of a 5-server Raft cluster has crashed. The other logs are below (each number is an entry's term). Which servers can win the next election, needing 3 votes? Select all that apply.
+    code: |
+      S2: 1 2 2
+      S3: 1 2
+      S4: 1 2 3
+      S5: 1 1 1 1
+    lang: text
+    options:
+      - 'S2'
+      - 'S3'
+      - 'S4'
+      - 'S5'
+    answer: [A, C]
+    solution: |
+      1. Summaries as (last term, last index): S2 = (2, 3), S3 = (2, 2), S4 = (3, 3), S5 = (1, 4).
+      2. A voter grants its vote if the candidate's summary is at least its own (higher last term, or equal term and index at least as large).
+      3. S4 = (3, 3) is at least as up to date as everyone: votes from S2, S3, S4, S5. Wins.
+      4. S2 = (2, 3) beats S3 (same term, longer) and S5 (higher term), but not S4: votes S2, S3, S5 = 3. Wins.
+      5. S3 = (2, 2) beats only S5: votes S3, S5 = 2. Cannot win.
+      6. S5 = (1, 4) has the lowest last term; its long log does not help: only its own vote.
+      7. So the answer is **A, C**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A new leader's log is `[1, 1, 2, 3, 3]` (terms). A follower's log is `[1, 1, 2, 2]`. The leader starts with `nextIndex = 6` and decrements it after each failed `AppendEntries` consistency check. What happens?
+    options:
+      - '3 attempts; the check matches at `prevLogIndex = 3`, and the follower ends with `[1, 1, 2, 3, 3]`'
+      - '2 attempts; the check matches at `prevLogIndex = 4`'
+      - '1 attempt; the follower simply appends entry 5'
+      - '4 attempts; the check matches at `prevLogIndex = 2`'
+    answer: A
+    solution: |
+      1. `nextIndex = 6`: `prevLogIndex = 5`, leader term 3; the follower has no entry 5: **fail**.
+      2. `nextIndex = 5`: `prevLogIndex = 4`, leader term 3, follower term 2: **fail**.
+      3. `nextIndex = 4`: `prevLogIndex = 3`, leader term 2, follower term 2: **match**.
+      4. The leader sends entries 4 and 5 (terms 3, 3). Index 4 conflicts (2 against 3), so the follower deletes it and appends both: `[1, 1, 2, 3, 3]`. Running the lesson's repair loop confirms 3 attempts.
+      5. B matches at an index where the terms differ. C skips the consistency check. D walks back one step too far: the check at index 3 already succeeds.
+      6. So the answer is **A**.
+
+  - id: q076
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      The leader of term 4 in a 5-server cluster has log terms `[1, 1, 2, 4, 4, 4, 4]` (indices 1 to 7). The `matchIndex` values, counting the leader itself, are `[7, 5, 6, 3, 2]`. Its commit index was 0. Using Raft's commit rule, what does the commit index become?
+    options:
+      - '3'
+      - '6'
+      - '7'
+      - '5'
+    answer: D
+    solution: |
+      1. An entry at index $N$ is committed when a majority (3 of 5) have `matchIndex` $\ge N$ **and** the entry's term is the leader's current term, 4.
+      2. $N = 7$: only 1 server (the leader) has $\ge 7$. No.
+      3. $N = 6$: servers with 7 and 6: 2. No.
+      4. $N = 5$: servers with 7, 5, 6: 3, a majority; entry 5 has term 4. **Commit 5**, and with it entries 1 to 4.
+      5. A stops at an index that is on a majority, but 5 also is, and the leader takes the largest. B and C are on only 2 and 1 servers.
+      6. So the answer is **D**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      The leader of term 5 in a 5-server cluster has log terms `[1, 2, 3, 3, 5]`. Its commit index is 2, and the `matchIndex` values, counting itself, are `[5, 4, 4, 2, 1]`. What does Raft's commit rule set the commit index to now?
+    options:
+      - '4'
+      - '5'
+      - 'It stays at 2'
+      - '3'
+    answer: C
+    solution: |
+      1. $N = 5$: only the leader has $\ge 5$. Not a majority.
+      2. $N = 4$: servers with 5, 4, 4 make 3 of 5, a majority, but entry 4 has term 3, not the current term 5.
+      3. $N = 3$: also on a majority, also from term 3.
+      4. Raft never commits an entry from an *older* term by counting replicas: such an entry can still be overwritten by a future leader (the figure 8 trap). So nothing new is committed; the index stays at 2.
+      5. Once entry 5 (term 5) reaches a majority, it commits, and entries 3 and 4 become committed with it by the Log Matching Property.
+      6. A and D commit old-term entries by counting, the lesson's common mistake 4. B commits an entry that is on only one server.
+      7. So the answer is **C**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements comparing two-phase commit with consensus are correct? Select all that apply.
+    options:
+      - '2PC needs a yes from every participant; consensus needs only a majority to agree on some proposed value'
+      - '2PC blocks if the coordinator crashes after all participants voted yes'
+      - '2PC keeps making progress when any minority of participants has crashed'
+      - 'Replicating the 2PC coordinator with a consensus protocol makes "the coordinator crashed" stop being a long outage'
+      - 'A 2PC participant that voted yes may decide commit by itself if the coordinator is slow'
+    answer: [A, B, D]
+    solution: |
+      1. A: each 2PC participant has a veto (perhaps its disk is full), so all must vote yes; consensus needs only a majority, which is what lets it continue despite crashes.
+      2. B: prepared participants cannot commit or abort on their own, so they wait, holding locks.
+      3. D: the lesson says production systems often replicate the coordinator with consensus for exactly this reason.
+      4. C is wrong: a crashed participant cannot vote, and a missing vote counts as no, so the transaction aborts (or waits); 2PC needs everyone.
+      5. E is wrong: the coordinator may have decided abort; committing alone could break atomicity.
+      6. So the answer is **A, B, D**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      In a 5-server Raft cluster, leader S1 of term 2 is partitioned together with S2, while S3, S4 and S5 elect S4 as leader of term 3. During the partition a client sends a write `w` to S1. Which statements are correct? Select all that apply.
+    options:
+      - 'S1 can append `w` and replicate it to S2, but cannot commit it'
+      - 'S4 can commit new writes in term 3'
+      - 'When the partition heals, S1 sees term 3 and steps down'
+      - '`w` is guaranteed to survive in the final log'
+      - 'For a while there were two leaders in the same term'
+    answer: [A, B, C]
+    solution: |
+      1. A: committing needs a majority, 3 of the 5 configured servers. S1 can reach only S2, so `w` stays uncommitted and the client gets no success reply.
+      2. B: S3, S4 and S5 form a majority, so S4 can commit.
+      3. C: any message from the majority side carries term 3 > 2, and S1 steps down.
+      4. D is wrong: `w` was never committed, and S4's log does not contain it; S1's and S2's conflicting entries are overwritten when they follow S4.
+      5. E is wrong: the two leaders lead *different* terms (2 and 3). Election Safety is "at most one leader per term".
+      6. So the answer is **A, B, C**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about Raft's safety rules are correct? Select all that apply.
+    options:
+      - 'An entry from an earlier term is committed as soon as it is stored on a majority'
+      - 'Leaders never delete or overwrite their own log entries'
+      - 'PreVote lets a node rejoining after a partition force a higher term on a healthy leader'
+      - 'A new leader often appends a no-op entry in its own term so that earlier entries commit quickly'
+      - 'Leader Completeness: every leader holds all entries committed in earlier terms'
+    answer: [B, D, E]
+    solution: |
+      1. B: in Raft, logs flow from leader to followers; only followers' entries are deleted, to match the leader.
+      2. D: committing a current-term entry commits everything before it, so the no-op unblocks earlier entries.
+      3. E: guaranteed by the election restriction plus majority overlap.
+      4. A is the figure 8 trap: such an entry can still be overwritten, so it is committed only indirectly, through a later current-term entry.
+      5. C has it backwards: PreVote exists to *stop* a rejoining node from disrupting a healthy leader by forcing a higher term.
+      6. So the answer is **B, D, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Consistency models
+  # ------------------------------------------------------------------
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      In a history of operations, each with an invocation time and a response time, when are two operations **concurrent**?
+    options:
+      - 'When they start at exactly the same instant'
+      - 'When their intervals overlap: neither finished before the other started'
+      - 'When no chain of messages connects them'
+      - 'When they are issued by the same client'
+    answer: B
+    solution: |
+      1. In this lesson each operation occupies an interval from invocation to response, recorded by an observer with a perfect clock.
+      2. Two operations are concurrent when the intervals overlap. If $a$ responded before $b$ was invoked, $a$ **precedes** $b$ in real time.
+      3. A is far too narrow: overlapping is enough.
+      4. C is the meaning of "concurrent" in lesson 2 (no causal path); the lesson points out the difference explicitly.
+      5. D is unrelated: one client's operations are usually sequential.
+      6. So the answer is **B**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Which statement defines **linearizability** (Herlihy and Wing, 1990)?
+    options:
+      - 'There is a total order of all operations that keeps each client''s own operations in program order'
+      - 'If writes stop, all replicas eventually return the same value'
+      - 'Each operation takes effect at a single instant between its invocation and its response, and the operations in order of those instants form a legal sequential history'
+      - 'The outcome of a set of transactions equals some serial order of them'
+    answer: C
+    solution: |
+      1. Linearizability assigns each operation a **linearization point** inside its interval, so the order respects real time, and requires that order to be legal for the object (for a register, every read returns the latest write).
+      2. C states that.
+      3. A is **sequential consistency**: it keeps per-client order but ignores real time between clients.
+      4. B is **eventual consistency**.
+      5. D is **serializability**, a property of transactions that need not respect real time.
+      6. So the answer is **C**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which of these are among the four **session guarantees** named by Terry and colleagues (1994)? Select all that apply.
+    options:
+      - 'Read your writes'
+      - 'Monotonic reads'
+      - 'Linearizable reads'
+      - 'Monotonic writes'
+      - 'Writes follow reads'
+    answer: [A, B, D, E]
+    solution: |
+      1. The four session guarantees are read your writes, monotonic reads, monotonic writes and writes follow reads.
+      2. A: a read reflects the session's own earlier writes.
+      3. B: successive reads never go back in time.
+      4. D: a session's writes are applied in the order issued.
+      5. E: a write is ordered after the writes the session had read.
+      6. C is not a session guarantee: linearizability is a global model involving all clients and real time, and it is much more expensive.
+      7. So the answer is **A, B, D, E**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      You open a discussion and see Sara's new comment. You refresh, and the comment has gone; you refresh again and it is back. Which session guarantee is being violated?
+    options:
+      - 'Read your writes'
+      - 'Monotonic reads'
+      - 'Monotonic writes'
+      - 'Writes follow reads'
+    answer: B
+    solution: |
+      1. **Monotonic reads** promises that successive reads in a session never go back in time. Seeing the comment and then not seeing it is a read going backwards: the second read hit a replica that had not yet received it.
+      2. The lesson's table gives exactly this symptom: "a comment appears, then disappears".
+      3. A concerns your *own* writes; Sara wrote this comment.
+      4. C concerns the order in which one session's writes are applied; you wrote nothing.
+      5. D concerns where a session's write is placed relative to what it read; again you wrote nothing.
+      6. So the answer is **B**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      For a state-based CRDT, which properties must the **merge** function have? Select all that apply.
+    options:
+      - 'Commutative'
+      - 'Associative'
+      - 'Invertible: every merge can be undone'
+      - 'Idempotent'
+      - 'Distributive over addition'
+    answer: [A, B, D]
+    solution: |
+      1. The lesson's three laws: $\text{merge}(a,b) = \text{merge}(b,a)$ (commutative), $\text{merge}(a, \text{merge}(b,c)) = \text{merge}(\text{merge}(a,b), c)$ (associative), $\text{merge}(a,a) = a$ (idempotent). With updates that only move the state upwards, replicas that receive the same updates in any order, any number of times, converge.
+      2. Commutativity and associativity make the order of gossip irrelevant; idempotence makes duplicates harmless.
+      3. C is not required, and typical merges such as max or union cannot be undone.
+      4. E is not one of the laws and does not even make sense for sets.
+      5. So the answer is **A, B, D**.
+
+  - id: q086
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Two replicas of a grow-only counter (G-Counter) for 3 replicas hold the vectors $[3, 0, 1]$ and $[1, 2, 1]$. After they merge, what value does the counter report?
+    options:
+      - '4'
+      - '8'
+      - '6'
+      - '2'
+    answer: C
+    solution: |
+      1. G-Counter merge is the element-wise maximum: $[\max(3,1), \max(0,2), \max(1,1)] = [3, 2, 1]$.
+      2. The value is the sum of the entries: $3 + 2 + 1 = 6$.
+      3. A is the value of either replica before merging (both happen to be 4).
+      4. B adds the two replicas' values, double-counting the increment by replica 2 that both have seen. That is why merge must be idempotent and cannot be a sum.
+      5. D takes the element-wise minimum, $[1, 0, 1]$, which throws increments away.
+      6. So the answer is **C**.
+
+  - id: q087
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A register starts at 0. Five clients record this history (intervals are invocation to response). Is it linearizable?
+
+      | Operation | Interval | Result |
+      |---|---|---|
+      | A: write(1) | 0 to 3 | ok |
+      | B: read | 4 to 6 | 1 |
+      | C: write(2) | 5 to 9 | ok |
+      | D: read | 7 to 10 | 1 |
+      | E: read | 8 to 12 | 2 |
+    options:
+      - 'No, because D''s read of 1 began after C started writing 2'
+      - 'Yes: A write(1), B read 1, D read 1, C write(2), E read 2'
+      - 'Yes: A write(1), B read 1, C write(2), D read 1, E read 2'
+      - 'No, because B and D return the same value'
+    answer: B
+    solution: |
+      1. Real-time precedences: A (ends 3) precedes B, C, D and E. B (ends 6) precedes D (starts 7) and E (starts 8). C overlaps B, D and E; D overlaps E.
+      2. D returns 1, so in the order D must come before C's write of 2 takes effect. That is allowed because C and D overlap.
+      3. E returns 2, so E comes after C.
+      4. Order: A write(1), B read 1, D read 1, C write(2), E read 2. It respects every precedence (A before all, B before D and E), and each read returns the latest write. The lesson's `linearizable` checker returns this same order.
+      5. A is wrong: starting during a write does not force a read to see it; the write's effect can happen at any instant up to its response at 9.
+      6. C is not legal: with C's write before D's read, D would have to return 2.
+      7. D is wrong: two reads returning the same value is normal.
+      8. So the answer is **B**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      A register starts at 0. Client A writes 1 during $[0, 2]$. Client B then reads 1 during $[3, 4]$. Client C then reads 0 during $[5, 6]$. Each client performs only that one operation. Which models **allow** this history? Select all that apply.
+    options:
+      - 'Linearizability'
+      - 'Sequential consistency'
+      - 'Eventual consistency'
+      - 'Strict serializability'
+      - 'Monotonic reads (within each session)'
+    answer: [B, C, E]
+    solution: |
+      1. This is the lesson's "B reads new, then C reads old" history.
+      2. A: the write finished at 2, before C started at 5, so every linearization puts the write before C's read, which must then return 1. Not allowed.
+      3. B: sequential consistency ignores real time between clients. The order "C reads 0, A writes 1, B reads 1" keeps each client's single operation in order and is legal. Allowed.
+      4. C: eventual consistency allows stale reads while replicas converge. Allowed.
+      5. D: strict serializability includes the real-time requirement of linearizability. Not allowed.
+      6. E: each session reads only once, so no session's reads go backwards. Allowed.
+      7. So the answer is **B, C, E**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      A session enforces read-your-writes and monotonic reads with a version token: it remembers the highest version it has written or read, here 8. The leader has applied version 9; follower F1 is at version 7, F2 at 8 and F3 at 10. Which replicas may answer the session's next read? Select all that apply.
+    options:
+      - 'The leader (version 9)'
+      - 'F1 (version 7)'
+      - 'F2 (version 8)'
+      - 'F3 (version 10)'
+    answer: [A, C, D]
+    solution: |
+      1. A replica may answer only if it has reached the session's token: version $\ge 8$.
+      2. The leader (9), F2 (8) and F3 (10) qualify.
+      3. F1 (7) has not applied the session's own latest write or read; answering from it could hide that write or go back in time. It must be skipped, or wait until it catches up.
+      4. Note that F3 being ahead of the leader's reported version is harmless here: newer is fine.
+      5. So the answer is **A, C, D**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A PN-Counter is two G-Counters, P for increments and N for decrements; its value is $\sum P - \sum N$. Replica 1 holds $P = [5, 2, 0]$, $N = [1, 0, 3]$. Replica 2 holds $P = [4, 4, 0]$, $N = [1, 1, 3]$. What is the value after they merge?
+    options:
+      - '3'
+      - '6'
+      - '4'
+      - '9'
+    answer: C
+    solution: |
+      1. Merge each G-Counter element-wise by maximum.
+      2. $P = [\max(5,4), \max(2,4), \max(0,0)] = [5, 4, 0]$, sum 9.
+      3. $N = [\max(1,1), \max(0,1), \max(3,3)] = [1, 1, 3]$, sum 5.
+      4. Value $= 9 - 5 = 4$.
+      5. A is each replica's value before merging ($7 - 4 = 3$ and $8 - 5 = 3$).
+      6. B adds the two replicas' values, double-counting.
+      7. D reports only the merged P and forgets the decrements.
+      8. So the answer is **C**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Two replicas of an **OR-Set** (observed-remove set) both contain element `x`, added earlier with tag `t1`. During a partition, replica 1 removes `x`, and replica 2 concurrently adds `x` again, which creates a new tag `t2`. After the partition heals and they merge, what does the set contain?
+    options:
+      - '`x` is present, because the remove deleted only the tag it had observed (`t1`) and `t2` survives'
+      - '`x` is absent, because removes always win over adds'
+      - '`x` is present twice'
+      - 'It depends on which replica sends its state first'
+    answer: A
+    solution: |
+      1. In an OR-Set each add creates a unique tag, and a remove deletes only the tags the removing replica has seen.
+      2. Replica 1 saw only `t1`, so its remove deletes `t1`.
+      3. Replica 2's concurrent add created `t2`, which replica 1 never saw, so it is not removed. After the merge, `x` has tag `t2` and is present: "a concurrent add survives a remove".
+      4. B describes a different (remove-wins) design, not the OR-Set.
+      5. C is wrong: a set reports membership, however many tags an element has.
+      6. D contradicts the point of a CRDT: merge is commutative, so the order of exchange cannot matter.
+      7. So the answer is **A**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which merge functions make a valid state-based CRDT merge? Select all that apply.
+    options:
+      - 'The average of two numbers'
+      - 'Set union'
+      - 'Keep the state with the larger (timestamp, replica id) pair'
+      - 'Concatenate two lists'
+      - 'Element-wise maximum of two vectors'
+    answer: [B, C, E]
+    solution: |
+      1. Check the three laws: commutative, associative, idempotent.
+      2. B: union has all three (the G-Set).
+      3. C: a maximum under a total order on pairs has all three (the LWW register; convergent, though it drops concurrent writes by design).
+      4. E: element-wise maximum has all three (the G-Counter, and vector clocks).
+      5. A: average is commutative and idempotent but **not associative**: $\text{avg}(0, \text{avg}(0, 4)) = 1$ while $\text{avg}(\text{avg}(0, 0), 4) = 2$. Different gossip orders give different results.
+      6. D: concatenation is neither commutative nor idempotent; a duplicated message duplicates the list.
+      7. So the answer is **B, C, E**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A database runs every transaction against a consistent snapshot taken a few seconds earlier, and its results always equal some serial order of the transactions. A client commits a change and immediately starts a new transaction that does not see it. Which statement is correct?
+    options:
+      - 'The database is linearizable, because snapshots are consistent'
+      - 'The database can be serializable without being linearizable'
+      - 'The database is strictly serializable'
+      - 'The database is neither serializable nor consistent in any sense'
+    answer: B
+    solution: |
+      1. **Serializability** asks only that the outcome equal *some* serial order of the transactions; that order need not respect real time. Ordering the new transaction before the committed one is allowed.
+      2. **Linearizability** respects real time: an operation that starts after another finished must see its effect. The stale snapshot breaks that.
+      3. So the database is serializable but not linearizable: B. The lesson's aside gives exactly this example ("an old snapshot can be serializable").
+      4. A confuses a consistent snapshot with a fresh one. C, strict serializability, adds the real-time requirement, which fails here. D is too strong: the transactions are serializable.
+      5. So the answer is **B**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      During a network partition, a replicated store keeps serving clients on the majority side normally. Nodes on the minority side do not answer; they tell their clients to retry against the majority side, which those clients cannot reach. In CAP terms, what has the store chosen?
+    options:
+      - 'Availability, because the service as a whole is still up'
+      - 'It violates the CAP theorem by being both consistent and available'
+      - 'Neither consistency nor availability'
+      - 'Consistency, not availability: CAP''s availability requires every non-failed node to answer'
+    answer: D
+    solution: |
+      1. CAP's "A" means every request to a non-failed node gets a response. The minority nodes are alive but do not answer, so the store is not available in CAP's sense.
+      2. By refusing, the minority avoids returning possibly stale data, preserving linearizability: it chose C.
+      3. A confuses "the service is up somewhere" with CAP availability; the lesson's common mistake 6.
+      4. B is impossible: CAP says it cannot have both during a partition, and indeed it does not.
+      5. C is wrong: the majority side is still linearizable, so consistency was kept.
+      6. So the answer is **D**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      A register starts at 0. Each history below lists operations by different clients with their intervals. Which histories are **linearizable**? Select all that apply.
+    options:
+      - 'write(1) during $[0, 4]$; read → 1 during $[5, 6]$; read → 0 during $[7, 8]$'
+      - 'write(1) during $[0, 4]$; write(2) during $[2, 8]$; read → 1 during $[5, 7]$; read → 2 during $[9, 10]$'
+      - 'write(1) during $[0, 4]$; write(2) during $[1, 6]$; read → 2 during $[5, 7]$; read → 1 during $[8, 9]$'
+      - 'write(1) during $[0, 2]$; read → 0 during $[1, 5]$; read → 1 during $[3, 4]$'
+    answer: [B, D]
+    solution: |
+      1. For each history, look for an order that respects real time (an operation that ended before another began comes first) and in which each read returns the latest write. The lesson's backtracking `linearizable` checker agrees with every verdict below.
+      2. A: the write ended at 4, before the read → 0 began at 7, so the write must come first and that read would have to return 1. **Not** linearizable.
+      3. B: write(2) overlaps the read → 1, so the read can take effect before write(2): order write(1), read → 1, write(2), read → 2. **Linearizable.**
+      4. C: write(1) ended at 4, before read → 2 began at 5, so write(1) comes before that read; since the read returns 2, write(2) must take effect after write(1). Both writes are finished before the last read begins at 8, so the register then holds 2 and read → 1 at $[8, 9]$ is impossible. **Not** linearizable.
+      5. D: read → 0 starts at 1, before the write ends at 2, so it can take effect before the write; read → 1 starts at 3, after the write ended. Order: read → 0, write(1), read → 1. The two reads overlap, so "1 before 0" in time is not forced. **Linearizable.**
+      6. So the answer is **B, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Case studies: GFS, MapReduce, Dynamo
+  # ------------------------------------------------------------------
+  - id: q096
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      In the Google File System, what are the default chunk size and the default number of replicas per chunk?
+    options:
+      - '4 KB chunks, 2 replicas'
+      - '64 KB chunks, 3 replicas'
+      - '64 MB chunks, 3 replicas'
+      - '1 GB chunks, 5 replicas'
+    answer: C
+    solution: |
+      1. GFS splits files into fixed-size chunks of **64 MB**, each stored as an ordinary Linux file and **replicated on three** chunkservers by default.
+      2. The large chunk size suits GFS's workload of huge, mostly sequentially read files, and keeps master metadata small (under 64 bytes per chunk).
+      3. A is the size of a typical disk block or page. B has the right replica count but a chunk a thousand times too small. D has neither right.
+      4. So the answer is **C**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which of these does the GFS **master** hold in memory? Select all that apply.
+    options:
+      - 'The file namespace'
+      - 'The contents of the files'
+      - 'The mapping from files to chunks'
+      - 'The locations of each chunk''s replicas'
+      - 'A copy of every chunk currently being written'
+    answer: [A, C, D]
+    solution: |
+      1. The master holds all **metadata** in memory: the namespace, the file-to-chunk mapping and the chunk locations.
+      2. A, C and D are those. (Chunk locations are not even persisted: the master learns them from chunkservers at startup and through heartbeats.)
+      3. B is wrong: the master is not on the data path; clients read and write chunk data directly with chunkservers.
+      4. E is wrong for the same reason: during a write, the client pushes data to the replicas along a chain, and the primary orders the mutation.
+      5. So the answer is **A, C, D**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A GFS client wants to read 1 MB starting at byte offset 300,000,000 of a file. Chunks are 64 MB ($2^{26}$ = 67,108,864 bytes) and indices start at 0. Which chunk index does it ask the master about?
+    options:
+      - '3'
+      - '4'
+      - '5'
+      - '286'
+    answer: B
+    solution: |
+      1. Chunk index = offset // chunk size: $300{,}000{,}000 // 67{,}108{,}864 = 4$, since chunk 4 covers bytes 268,435,456 to 335,544,319.
+      2. The last byte, $300{,}000{,}000 + 2^{20} - 1 = 301{,}048{,}575$, is also in chunk 4, so one chunk suffices (Python: `(300_000_000 + 2**20 - 1) // 2**26` is 4).
+      3. A is one too low, as if indices started at 1 and then were rounded down. C rounds up instead of down.
+      4. D is the offset in megabytes ($300{,}000{,}000 / 2^{20} \approx 286$), not a chunk index.
+      5. So the answer is **B**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      In MapReduce with $R$ reduce tasks, which reduce partition receives the intermediate pairs with key $k$?
+    options:
+      - 'Partition $\text{hash}(k) \bmod R$'
+      - 'Whichever reduce worker is idle when the pair is produced'
+      - 'The partition on the same machine as the map worker that emitted it'
+      - 'A partition chosen at random for each pair'
+    answer: A
+    solution: |
+      1. The framework sends key $k$ to partition $\text{hash}(k) \bmod R$, so every value for one key meets at one reducer.
+      2. B, C and D would scatter the values of one key over several reducers, and no reducer could compute the full result for that key (for word count, each would see only some of the 1s).
+      3. So the answer is **A**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      The MapReduce master detects that a worker has failed. Which of that worker's tasks must be run again elsewhere? Select all that apply.
+    options:
+      - 'Its in-progress map tasks'
+      - 'Its completed map tasks'
+      - 'Its in-progress reduce tasks'
+      - 'Its completed reduce tasks'
+      - 'Every task of the whole job, on every worker'
+    answer: [A, B, C]
+    solution: |
+      1. A and C: in-progress tasks are reset to idle and rescheduled.
+      2. B: completed map tasks are re-executed too, because their output lives on the failed machine's **local disk**, which reducers can no longer read.
+      3. D is wrong: completed reduce output is already safely in GFS.
+      4. E is wrong: re-execution is targeted at the failed worker's tasks; the rest of the job is unaffected.
+      5. Re-execution is safe because map and reduce are deterministic functions of their input.
+      6. So the answer is **A, B, C**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A consistent-hashing ring has positions 0 to 99. Node P sits at position 10, node Q at 40 and node R at 70. Each key belongs to the first node clockwise (increasing position, wrapping from 99 to 0). Which node stores a key that hashes to position 85?
+    options:
+      - 'R, the closest node before it'
+      - 'Q'
+      - 'P, after wrapping past the top of the circle'
+      - 'None: keys after the last node are unassigned'
+    answer: C
+    solution: |
+      1. From 85, move clockwise: positions 86, 87, ..., 99, then 0, 1, ..., 10. The first node met is P at 10.
+      2. The ring wraps around, which is why the lesson's code uses `i % len(self.points)`.
+      3. A looks counter-clockwise, the wrong direction. B skips past P.
+      4. D forgets the wrap: every position on the circle belongs to some node.
+      5. So the answer is **C**.
+
+  - id: q102
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Keys are placed with $\text{hash}(k) \bmod N$. The cluster grows from 5 to 6 nodes. Assuming hash values are spread evenly, about what fraction of keys move to a different node?
+    options:
+      - 'About 1/6'
+      - 'About 5/6'
+      - 'About 1/2'
+      - 'None, if the hash function is good'
+    answer: B
+    solution: |
+      1. A key stays put only if $h \bmod 5 = h \bmod 6$.
+      2. Both residues depend only on $h \bmod 30$. Over $h = 0, \ldots, 29$, they agree exactly for $h = 0, 1, 2, 3, 4$ (for larger $h$ in that range the two residues differ). So 5 of 30 values stay: $1/6$.
+      3. The fraction that moves is $1 - 1/6 = 5/6 \approx 83\%$. A brute-force count over 30,000 hash values gives exactly 0.8333.
+      4. A is about what *consistent* hashing would move: the new node's fair share.
+      5. C has no basis. D is wrong: the problem is the modulus changing, not the quality of the hash.
+      6. So the answer is **B**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      A Dynamo-style ring has virtual-node tokens at these positions: 5 → A, 12 → B, 20 → A, 33 → C, 41 → B, 58 → D, 77 → C (positions 0 to 99, wrapping). With $N = 3$, what is the **preference list** for a key at position 1?
+    options:
+      - '[A, B, A]'
+      - '[A, C, B]'
+      - '[A, B, C]'
+      - '[B, A, C]'
+    answer: C
+    solution: |
+      1. Walk clockwise from position 1 and collect the first $N = 3$ **distinct physical** nodes.
+      2. Position 5 → A (first). Position 12 → B (second). Position 20 → A again: skip, because two tokens of one machine are one copy. Position 33 → C (third).
+      3. Preference list: [A, B, C], with A as the coordinator. The lesson's `bisect`-based ring walk gives the same list.
+      4. A counts a virtual node of the same machine twice, the lesson's common mistake 2: only two physical copies.
+      5. B is the list for a key at position 15. D starts from the wrong token.
+      6. So the answer is **C**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      Using the same ring (tokens 5 → A, 12 → B, 20 → A, 33 → C, 41 → B, 58 → D, 77 → C) and $N = 3$, node B is down. With a **sloppy quorum**, which nodes store a write to the key at position 1? Select all that apply.
+    options:
+      - 'A'
+      - 'B'
+      - 'C'
+      - 'D, holding a hint that the data belongs to B'
+    answer: [A, C, D]
+    solution: |
+      1. The preference list is [A, B, C]. A sloppy quorum uses the first $N$ **healthy** distinct nodes on the ring instead.
+      2. Walking on past C (position 33): position 41 is B, still down; position 58 is D, healthy. So the write goes to A, C and D.
+      3. D stores the value with a **hint** saying it belongs to B. When B recovers, D hands it back: **hinted handoff**.
+      4. B is down, so it cannot store anything now.
+      5. So the answer is **A, C, D**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      MapReduce re-executes tasks after failures and runs backup copies of slow tasks. Which map functions are safe under that design? Select all that apply.
+    options:
+      - 'Emit `(word, 1)` for every word in the document'
+      - 'Emit `(word, random.random())` for every word'
+      - 'Call an external service to increment a global counter for each word, then emit the counter''s value'
+      - 'Emit `(word, doc_id)` once for each distinct word in the document'
+      - 'Emit `(current time, line)` for every line'
+    answer: [A, D]
+    solution: |
+      1. Re-execution and backup tasks assume a task's output depends only on its input: map must be **deterministic** and free of external side effects.
+      2. A (word count) and D (inverted index) are deterministic functions of the document.
+      3. B gives different values on each run, so a re-executed task disagrees with the original.
+      4. C has a side effect outside the framework: a re-executed or backup task increments the counter again, and the emitted values differ.
+      5. E depends on the clock, so a rerun emits different keys.
+      6. So the answer is **A, D**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Two replicas build binary Merkle trees over the same 8 key groups (8 leaves, 3 levels below the root). Exactly one leaf differs. They compare the roots; whenever a pair of hashes differs, they compare both pairs of children, and they stop at matching pairs. How many hash pairs do they compare in total?
+    options:
+      - '3'
+      - '7'
+      - '8'
+      - '15'
+    answer: B
+    solution: |
+      1. Root: 1 comparison; it differs.
+      2. Its two children: 2 comparisons; one differs.
+      3. That node's two children: 2 comparisons; one differs.
+      4. That node's two children, the leaves: 2 comparisons; one differs, and that key group is transferred.
+      5. Total: $1 + 2 + 2 + 2 = 7$. A simulation with `hashlib` finds the same leaf after 7 comparisons.
+      6. A counts only the differing nodes below the root. C counts the leaves, as if every leaf were checked. D (all 15 nodes) is what comparing the whole tree would cost.
+      7. The cost grows with the number of differences times the depth, not with the size of the data: the point of Merkle trees.
+      8. So the answer is **B**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which statements about GFS mutations and consistency are correct? Select all that apply.
+    options:
+      - 'Record append writes a record atomically at least once, at an offset GFS chooses'
+      - 'After concurrent successful record appends, every region of the file is defined, with no padding or duplicates'
+      - 'Applications skip garbage using checksums in records, and drop duplicates using unique record ids'
+      - 'The master will not grant a new lease for a chunk until the old one has expired, which relies on bounded clock drift'
+      - 'The primary assigns serial numbers that order all mutations to its chunk'
+    answer: [A, C, D, E]
+    solution: |
+      1. A: record append is atomic *at least once*; a client retries a failed append, so a record can appear twice.
+      2. C: because of that, applications carry checksums to skip padding or garbage and ids to remove duplicates (lesson 3's at-least-once plus deduplication, pushed to the application).
+      3. D: the lease prevents two primaries at once, and the lesson flags the timing assumption it rests on.
+      4. E: the primary's serial numbers give every replica the same mutation order.
+      5. B is wrong: successful appends leave defined regions *interspersed with inconsistent ones*.
+      6. So the answer is **A, C, D, E**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      A GFS cluster stores 6 PB of data ($6 \times 2^{50}$ bytes, before replication) in 64 MB chunks. At 64 bytes of master metadata per chunk, about how much master memory does chunk metadata need?
+    options:
+      - 'About 6 GiB'
+      - 'About 0.6 GiB'
+      - 'About 64 GiB'
+      - 'About 384 GiB'
+    answer: A
+    solution: |
+      1. Chunks: $6 \times 2^{50} / 2^{26} = 6 \times 2^{24} = 100{,}663{,}296$.
+      2. Memory: $6 \times 2^{24} \times 64 = 6 \times 2^{30}$ bytes $= 6$ GiB.
+      3. This matches the lesson's example scaled up: 3 PB needed about 3 GiB.
+      4. B and C are off by factors of 10. D multiplies by 64 once too often (as if each chunk needed 64 × 64 bytes).
+      5. Replication does not multiply this: the master stores one metadata record per chunk, listing its replicas.
+      6. So the answer is **A**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      A Dynamo shopping cart holds `{a, b}`. Through replica X, a client deletes `b`, giving `{a}`. Concurrently, through replica Y, another client adds `c` to the version it read, giving `{a, b, c}`. The two versions are concurrent siblings, and the application merges siblings by **union**. What cart does the customer see?
+    options:
+      - '`{a, c}`'
+      - '`{a}`'
+      - '`{a, b}`'
+      - '`{a, b, c}`'
+    answer: D
+    solution: |
+      1. The vector clocks of the two versions are concurrent, so Dynamo keeps both and returns them to the application.
+      2. Union: $\{a\} \cup \{a, b, c\} = \{a, b, c\}$.
+      3. The deleted item `b` reappears. The Dynamo paper lists this as a known, accepted anomaly: losing an "add to cart" was judged worse than resurrecting a delete.
+      4. A is what a smarter merge that remembered deletions would give (as an OR-Set from lesson 6 would).
+      5. B keeps only one sibling, as last-writer-wins might, losing the added `c`.
+      6. C is the original cart, ignoring both updates.
+      7. So the answer is **D**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the systems that followed GFS, MapReduce and Dynamo are correct? Select all that apply.
+    options:
+      - 'Apache Spark recovers a lost in-memory partition by recomputing it from its inputs (lineage)'
+      - 'Amazon''s DynamoDB service moved to leader-based replication with Paxos per partition'
+      - 'Cassandra combines Bigtable''s data model with Dynamo''s ring, quorums and gossip'
+      - 'The original MapReduce paper replicates the master with Raft so a master failure never restarts the job'
+      - 'Google''s Spanner chose eventual consistency, like Dynamo'
+    answer: [A, B, C]
+    solution: |
+      1. A: Spark replaced disk-based shuffles with in-memory datasets recovered by lineage, the re-execution idea taken further.
+      2. B: despite its name, DynamoDB uses leader-based replication with Paxos per partition.
+      3. C: the lesson's aside describes Cassandra exactly so.
+      4. D is wrong: the MapReduce master was a single point of failure, and the paper simply restarts the job if it dies (Raft was published ten years later).
+      5. E is wrong: Spanner went the other way, providing globally linearizable (strictly serializable) transactions using TrueTime and Paxos groups.
+      6. So the answer is **A, B, C**.

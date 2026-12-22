@@ -1,0 +1,2361 @@
+module: dist-300
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Why parallelism?
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Dynamic power is roughly $P \approx a\,C\,V^2 f$. Assume, as the lesson does, that raising the clock frequency $f$ needs the voltage $V$ to rise in proportion. By what factor does the power of one core grow if you double its clock?
+    options:
+      - '2'
+      - '4'
+      - '8'
+      - '16'
+    answer: C
+    solution: |
+      1. Doubling $f$ multiplies the $f$ factor by 2.
+      2. With $V$ rising in proportion to $f$, $V$ also doubles, and $V^2$ grows by $2^2 = 4$.
+      3. Together: $4 \times 2 = 8$ times the power. The lesson's code prints the same: "1 core at 2x clock: power 8.00".
+      4. A counts only the frequency and forgets the voltage. B counts only $V^2$ and forgets $f$. D squares the whole factor, as if power grew with $f^4$.
+      5. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about **concurrency** and **parallelism** are correct? Select all that apply.
+    options:
+      - 'A parallel program is always concurrent'
+      - 'A concurrent program always runs in parallel'
+      - 'Concurrency can be useful even on a single core, for example a server handling many clients'
+      - 'Running many threads on one core makes compute-bound work finish sooner'
+      - 'Parallelism means two or more computations actually running at the same instant on different hardware'
+    answer: [A, C, E]
+    solution: |
+      1. Concurrency is about *structure* (activities whose lifetimes overlap); parallelism is about *execution* (running at the same instant on different hardware).
+      2. A is true: if computations run at the same instant, their lifetimes certainly overlap.
+      3. C is true: the operating system interleaves threads on one CPU, which keeps a server responsive while one client waits.
+      4. E is true: that is the lesson's definition of parallelism.
+      5. B is false: a concurrent program on one core is interleaved, not parallel.
+      6. D is false: on one core the threads take turns, so compute-bound work takes at least as long as before (this is common mistake 5 in the lesson).
+      7. So the answer is **A, C, E**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which of these machines are examples of **SIMD** in Flynn's taxonomy? Select all that apply.
+    options:
+      - 'The AVX vector units of a CPU core'
+      - 'A multicore CPU running different threads'
+      - 'The 32 lanes of a GPU warp executing one instruction'
+      - 'A cluster of nodes joined by a network'
+      - 'One simple core with no vector unit'
+    answer: [A, C]
+    solution: |
+      1. SIMD means *single instruction, multiple data*: one instruction applied to many data items at once.
+      2. A is SIMD: one AVX instruction adds, say, eight numbers at once.
+      3. C is SIMD: the lanes of a warp all execute the same instruction on their own data (the lesson's table lists both A and C).
+      4. B is MIMD: each core runs its own instruction stream on its own data.
+      5. D is MIMD too: every node runs its own program instance.
+      6. E is SISD: one instruction stream, one data stream.
+      7. So the answer is **A, C**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about the three families of parallel machine are correct? Select all that apply.
+    options:
+      - 'On a distributed-memory cluster, a process can read a variable on another node directly, as long as it knows the address'
+      - 'On a shared-memory node, threads communicate by reading and writing the same variables'
+      - 'On a GPU system, the host copies data to the device and launches kernels run by many threads'
+      - 'Large supercomputers often combine MPI between nodes, OpenMP within a node and CUDA on the GPUs'
+      - 'SPMD means that every worker runs a different program'
+    answer: [B, C, D]
+    solution: |
+      1. B is true: in shared memory all cores see one address space; this is the OpenMP and pthreads world.
+      2. C is true: the CPU (host) copies data to the GPU (device) and launches kernels; this is CUDA.
+      3. D is true: the lesson says real supercomputers combine all three, and the module's project does the same N-body code in all three styles.
+      4. A is false: a process on one node cannot see another node's memory at all; data moves only in messages (MPI).
+      5. E is false: SPMD is "single program, multiple data": every worker runs the *same* program on its own part of the data.
+      6. So the answer is **B, C, D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In Foster's **PCAM** method, which step groups many small tasks into bigger chunks so as to cut communication and overhead?
+    options:
+      - 'Map'
+      - 'Agglomerate'
+      - 'Partition'
+      - 'Communicate'
+    answer: B
+    solution: |
+      1. PCAM is Partition, Communicate, Agglomerate, Map.
+      2. **Agglomerate** groups tasks into bigger chunks, for example one chunk of many grid cells per processor instead of one message per cell.
+      3. A, Map, assigns the chunks to processors so that each has about the same work; it does not change the chunk size.
+      4. C, Partition, does the opposite: it breaks the problem into the *smallest* sensible tasks.
+      5. D, Communicate, works out which tasks need data from which others.
+      6. So the answer is **B**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Four workers end up with loads of 10, 20, 30 and 40 seconds of work. What is the **imbalance** as the lesson defines it?
+    options:
+      - '0.625'
+      - '4.0'
+      - '2.5'
+      - '1.6'
+    answer: D
+    solution: |
+      1. Imbalance = largest load / average load.
+      2. Average: $(10 + 20 + 30 + 40) / 4 = 100 / 4 = 25$.
+      3. Largest: 40. Imbalance $= 40 / 25 = 1.6$ (1.0 would be perfect).
+      4. A is the inverse, mean / max. B is max / min. C is mean / min.
+      5. So the answer is **D**.
+
+  - id: q007
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A $2048 \times 2048$ grid is split among $p = 16$ processes. Each cell update needs its four neighbours (one ghost layer). How many ghost values does an **interior** process receive per step with square **blocks** (a $4 \times 4$ arrangement)?
+    options:
+      - '4096'
+      - '262144'
+      - '2048'
+      - '512'
+    answer: C
+    solution: |
+      1. With a $4 \times 4$ arrangement each block is $2048 / 4 = 512$ cells on a side.
+      2. An interior block has four edges, each 512 cells long: $4 \times 512 = 2048$ ghost values.
+      3. A, 4096, is $2N$, the halo of a *strip* decomposition (two long edges of 2048).
+      4. B, 262144, is $N^2/p$, the number of cells each process owns: its work, not its communication.
+      5. D, 512, is the length of only one edge.
+      6. So the answer is **C**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which of these loops can have their iterations split among workers **as written**, with no reduction or other change, and still give the serial result? Assume the arrays do not overlap. Select all that apply.
+    code: |
+      (A) for i in 0..n-1:   b[i] = a[i] + a[i+1]
+      (B) for i in 1..n-1:   a[i] = 2 * a[i-1]
+      (C) for i in 0..n-1:   c[i] = f(i)        # f has no side effects
+      (D) for i in 0..n-1:   total = total + a[i]
+      (E) for i in 0..n-2:   a[i] = a[i+1] + 1
+    lang: text
+    options:
+      - 'Loop (A)'
+      - 'Loop (B)'
+      - 'Loop (C)'
+      - 'Loop (D)'
+      - 'Loop (E)'
+    answer: [A, C]
+    solution: |
+      1. A loop is safe to split when no iteration reads a location that another iteration writes (and no two write the same location).
+      2. (A) reads only `a` and writes only `b[i]`: independent iterations. Running it in forward, reverse and random order gives the same result (checked with the lesson's order test in Python).
+      3. (C) writes only `c[i]` and calls a side-effect-free function: embarrassingly parallel.
+      4. (B) reads `a[i-1]`, which iteration $i-1$ writes: a loop-carried dependence.
+      5. (D) makes every iteration write `total`: real workers would race on it; it needs a reduction.
+      6. (E) reads `a[i+1]`, which iteration $i+1$ *writes*. Serially iteration $i$ sees the old value; in parallel it may see the new one. The order test confirms the result changes when the order changes.
+      7. So the answer is **A, C**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Eight rows have costs `[1, 2, 4, 8, 8, 4, 2, 1]` (cheap at the edges, dear in the middle, like the Mandelbrot rows). They are shared among 4 workers, either in **blocks** (rows 0-1, 2-3, 4-5, 6-7) or **cyclically** (row $i$ to worker $i \bmod 4$). What speed-ups do the two give?
+    options:
+      - 'Block 2.5, cyclic about 3.33'
+      - 'Block about 3.33, cyclic 2.5'
+      - 'Both 4.0, because every worker gets two rows'
+      - 'Block 2.5, cyclic 4.0'
+    answer: A
+    solution: |
+      1. Total work: $1 + 2 + 4 + 8 + 8 + 4 + 2 + 1 = 30$.
+      2. Block loads: $1+2 = 3$, $4+8 = 12$, $8+4 = 12$, $2+1 = 3$. The makespan is 12, so the speed-up is $30 / 12 = 2.5$.
+      3. Cyclic loads: worker 0 gets rows 0 and 4: $1 + 8 = 9$; worker 1 rows 1 and 5: $2 + 4 = 6$; worker 2 rows 2 and 6: $4 + 2 = 6$; worker 3 rows 3 and 7: $8 + 1 = 9$. Makespan 9, speed-up $30/9 \approx 3.33$.
+      4. B swaps the two results. C confuses equal *numbers of rows* with equal *work* (common mistake 2). D is too optimistic for cyclic: its loads are not equal (9, 6, 6, 9).
+      5. So the answer is **A**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's balanced-blocks rule (the first `n % p` workers get one extra item), which half-open range does worker `r = 3` get when `n = 11` items are split among `p = 4` workers?
+    code: |
+      def block_range(n, p, r):
+          q, extra = divmod(n, p)
+          start = r * q + min(r, extra)
+          stop = start + q + (1 if r < extra else 0)
+          return (start, stop)
+    options:
+      - '`(8, 11)`'
+      - '`(9, 12)`'
+      - '`(6, 9)`'
+      - '`(9, 11)`'
+    answer: D
+    solution: |
+      1. `divmod(11, 4)` gives `q = 2`, `extra = 3`.
+      2. `start = 3 * 2 + min(3, 3) = 6 + 3 = 9`.
+      3. `r < extra` is `3 < 3`, False, so worker 3 gets no extra item: `stop = 9 + 2 + 0 = 11`.
+      4. Running the code for all workers gives `(0, 3), (3, 6), (6, 9), (9, 11)`: sizes 3, 3, 3, 2, summing to 11.
+      5. A gives worker 3 three items, which would need four extras. B runs past the end of the data. C is worker 2's range.
+      6. So the answer is **D**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Tasks with costs `[4, 1, 1, 1, 1, 4]` are scheduled **dynamically** on 2 workers: whenever a worker is idle it takes the next task from the queue (ties go to the lower-numbered worker). What is the makespan?
+    options:
+      - '6'
+      - '8'
+      - '7'
+      - '12'
+    answer: B
+    solution: |
+      1. Time 0: worker 0 takes the 4 (free at 4); worker 1 takes a 1 (free at 1).
+      2. Worker 1 keeps being the first free worker: it takes the next three 1s and is free at 2, 3, then 4.
+      3. At time 4 both workers are free; the tie goes to worker 0, which takes the last task, the 4, and finishes at 8. Worker 1 idles from 4 to 8.
+      4. The makespan is 8 (the lesson's heap simulation gives the same).
+      5. A, 6, is what a *static* split into two blocks of three tasks gives (4+1+1 and 1+1+4): here dynamic scheduling is worse, because the big task comes last. C and D do not match any schedule of these tasks.
+      6. So the answer is **B**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about granularity and decomposition are correct? Select all that apply.
+    options:
+      - 'Fine-grained decompositions balance load well but pay more overhead'
+      - 'Starting a thread or sending a message costs only nanoseconds, so any task size works well'
+      - 'Coarse-grained decompositions pay little overhead but risk load imbalance'
+      - 'A piece''s work grows with its volume, its communication with its surface'
+      - 'For a 2-D grid, strips always need fewer ghost cells than blocks'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: many small tasks are easy to spread evenly, but each costs a start-up or a message.
+      2. C is true: a few big chunks cost little overhead, but one expensive chunk can leave the others idle.
+      3. D is true: this is the surface-to-volume argument; chunky pieces communicate less per unit of work.
+      4. B is false: starting a thread or sending a message costs *microseconds* (common mistake 4), so tiny tasks make a parallel program slower than the serial one.
+      5. E is false: blocks need fewer ghost cells than strips once $p > 4$ ($4N/\sqrt{p} < 2N$).
+      6. So the answer is **A, C, D**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      Extend the lesson's power comparison. Instead of one core at full speed, use **four** cores, each slowed to half the clock so that the voltage can also drop to half ($V$ in proportion to $f$). Relative to one full-speed core, what are the peak throughput and the dynamic power?
+    options:
+      - 'Throughput 4.0, power 4.0'
+      - 'Throughput 0.5, power 0.125'
+      - 'Throughput 2.0, power 0.5'
+      - 'Throughput 2.0, power 1.0'
+    answer: C
+    solution: |
+      1. Throughput: four cores at half speed do $4 \times 0.5 = 2.0$ times the work per second of one full-speed core.
+      2. Power per core: $V^2 f = 0.5^2 \times 0.5 = 0.125$.
+      3. Four cores: $4 \times 0.125 = 0.5$. Twice the throughput for half the power (checked with the lesson's `power` function: `power(V=0.5, f=0.5, cores=4)` gives 0.5).
+      4. A forgets that the cores are slowed. B describes one slowed core, not four. D counts the frequency drop but forgets that the voltage drops too.
+      5. So the answer is **C**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A 3-D grid of $N \times N \times N$ cells is split among $p = 8$ processes, either into **slabs** ($p$ slices, each with two faces of $N^2$ cells to exchange) or into **cubes** (a $2 \times 2 \times 2$ arrangement, each cube exchanging all six faces). For an interior process, what is the ratio (cube halo) / (slab halo)?
+    options:
+      - '1.5'
+      - '3'
+      - '0.25'
+      - '0.75'
+    answer: D
+    solution: |
+      1. A slab has two faces of $N^2$ cells: halo $2N^2$.
+      2. A cube has side $N / p^{1/3} = N/2$, so each face has $(N/2)^2 = N^2/4$ cells, and six faces give $6N^2/4 = 1.5N^2$.
+      3. Ratio: $1.5N^2 / 2N^2 = 0.75$. Cubes already win at $p = 8$; in general they win once $6/p^{2/3} < 2$, that is $p > 3^{1.5} \approx 5.2$.
+      4. A is the cube halo in units of $N^2$, not the ratio. B compares six faces with two but forgets that cube faces are smaller. C uses only one face of the cube.
+      5. So the answer is **D**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      The lesson tests loops by running their iterations in several orders and comparing results. Which conclusions about this **order test** are correct? Select all that apply.
+    options:
+      - 'If a different order changes the result, there is a dependence between iterations'
+      - 'If every tested order gives the same result, the loop is safe to run in parallel as written'
+      - 'An integer sum into a shared `total` passes the test, yet real threads running it would race'
+      - 'A floating-point sum can give slightly different results in different orders, yet it can still be parallelised with a reduction'
+      - 'A loop that passes the test cannot contain a data race'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: if the order matters, some iteration reads or writes something another iteration touches.
+      2. C is true: integer addition is associative and commutative, so the order never changes the total; but every iteration *writes* `total`, so threads would race (loop (c) in the lesson).
+      3. D is true: floating-point addition is not exactly associative, so the order changes the last bits. A reduction is still the right fix; the results must then be compared with a tolerance.
+      4. B is false: the test can prove a loop is *not* parallel, but passing it proves nothing (loop (c) passed and still needs a reduction).
+      5. E is false for the same reason: the test runs iterations one at a time, so it never sees two threads updating `total` at once.
+      6. So the answer is **A, C, D**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      Tasks with costs `[5, 4, 3, 3, 3]` run on 2 workers. The **LPT** rule sorts them by decreasing cost and then schedules them dynamically (first idle worker takes the next task). What makespan does LPT give, and what is the best possible makespan?
+    options:
+      - 'LPT 10, best 9'
+      - 'LPT 9, best 9'
+      - 'LPT 10, best 10'
+      - 'LPT 11, best 9'
+    answer: A
+    solution: |
+      1. Sorted order: 5, 4, 3, 3, 3. Worker 0 takes the 5 (free at 5), worker 1 the 4 (free at 4).
+      2. Worker 1 is free first: takes a 3, free at 7. Worker 0 is free at 5: takes a 3, free at 8. Worker 1 is free at 7: takes the last 3, free at 10.
+      3. LPT makespan: 10.
+      4. Best possible: put 5 and 4 on one worker (9) and the three 3s on the other (9): makespan 9. The lower bound $\max(5, 18/2) = 9$ shows nothing can beat it (an exhaustive search over all 32 splits agrees).
+      5. B claims LPT is optimal here; it is not, which is why Graham's guarantee is only $\tfrac{4}{3}$ of the best ($10 \le 12$). C misses the 9 + 9 split. D miscounts the LPT schedule.
+      6. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Speed-up laws and performance models
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A program is 5% serial (measured on the serial run). What speed-up does **Amdahl's law** predict on 20 processors?
+    options:
+      - '20'
+      - 'About 10.26'
+      - 'About 19.05'
+      - 'About 0.51'
+    answer: B
+    solution: |
+      1. Amdahl: $S(p) = 1 / (f + (1-f)/p)$ with $f = 0.05$, $p = 20$.
+      2. $(1 - f)/p = 0.95 / 20 = 0.0475$; add $f$: $0.05 + 0.0475 = 0.0975$.
+      3. $S = 1 / 0.0975 \approx 10.26$ (Python agrees). Half the processors are effectively wasted: $E \approx 0.51$.
+      4. A ignores the serial part. C is Gustafson's formula $p - s(p-1)$, the wrong law for a fraction measured on the serial run. D is the efficiency, not the speed-up.
+      5. So the answer is **B**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      The best serial program takes 120 s. The parallel program takes 20 s on 8 processors. What are the speed-up $S$ and the efficiency $E$?
+    options:
+      - '$S = 8$, $E = 1.0$'
+      - '$S = 6$, $E = 6$'
+      - '$S = 6$, $E = 0.75$'
+      - '$S \approx 0.17$, $E \approx 0.02$'
+    answer: C
+    solution: |
+      1. $S = T_1 / T_p = 120 / 20 = 6$.
+      2. $E = S / p = 6 / 8 = 0.75$: each processor is 75% useful.
+      3. A assumes linear speed-up instead of using the measurement. B forgets to divide by $p$. D computes $T_p / T_1$, the inverse.
+      4. So the answer is **C**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about **strong** and **weak** scaling are correct? Select all that apply.
+    options:
+      - 'Strong scaling keeps the total problem size fixed as processors are added'
+      - 'In ideal strong scaling, $T_p$ stays constant as $p$ grows'
+      - 'Weak scaling keeps the work per processor fixed'
+      - 'In ideal weak scaling, $T_p$ stays constant as $p$ grows'
+      - 'Amdahl''s law describes weak scaling'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: strong scaling asks "how much faster can I solve *this* problem?".
+      2. C is true: weak scaling grows the problem with the processors.
+      3. D is true: a $p$-times bigger problem on $p$ processors should take the same time.
+      4. B is false: ideal strong scaling is $T_p = T_1/p$, falling as $p$ grows; constant time is the weak-scaling ideal.
+      5. E is false: Amdahl fixes the problem size, so it describes *strong* scaling; Gustafson describes weak scaling.
+      6. So the answer is **A, C, D**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about measuring speed-up are correct? Select all that apply.
+    options:
+      - 'Efficiency is $E = S / p$'
+      - '$T_1$ should be the parallel program run on one processor, since that is the same code'
+      - 'Super-linear speed-up can happen when each processor''s piece of the data suddenly fits in its cache'
+      - 'One timing run is enough, even on a shared machine'
+      - '$T_1$ should be the time of the best serial program'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: that is the definition of efficiency.
+      2. C is true: $p$ processors have $p$ times as much cache, so $S(p) > p$ is possible.
+      3. E is true: otherwise a parallel code that is slow on one core shows impressive but meaningless speed-ups.
+      4. B is false: it is exactly the mistake that E guards against (common mistake 1).
+      5. D is false: a single run on a shared machine can be off by tens of percent; repeat and report the minimum or median.
+      6. So the answer is **A, C, E**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      A network has latency $\alpha = 1\ \mu$s and inverse bandwidth $\beta = 0.1$ ns/byte, and a message of $n$ bytes costs $\alpha + \beta n$. Which statements are correct? Select all that apply.
+    options:
+      - 'An 8-byte message costs about 1 μs, almost all of it latency'
+      - 'A message of $10^6$ bytes costs about 101 μs, mostly bandwidth time'
+      - 'Sending 1,000 separate 8-byte messages costs about the same as one 8,000-byte message'
+      - 'A tree-shaped global sum over 1,024 processes costs about $10\alpha$ for small values'
+      - '$\beta = 0.1$ ns/byte means a bandwidth of 1 GB/s'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: $1\ \mu\text{s} + 8 \times 0.1\ \text{ns} = 1.0008\ \mu$s.
+      2. B is true: $1\ \mu\text{s} + 10^6 \times 0.1\ \text{ns} = 1 + 100 = 101\ \mu$s.
+      3. D is true: the lesson's tree costs about $\alpha \log_2 p$, and $\log_2 1024 = 10$.
+      4. C is false: 1,000 messages pay the latency 1,000 times, about 1,000.8 μs, while one 8,000-byte message costs $1 + 0.8 = 1.8$ μs. Pack small messages together.
+      5. E is false: 0.1 ns per byte is $10^{10}$ bytes per second, 10 GB/s.
+      6. So the answer is **A, B, D**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about **work** and **span** are correct? Select all that apply.
+    options:
+      - 'The span is the work divided by the number of processors'
+      - 'The work $T_1$ is the total time of all tasks, the time on one processor'
+      - 'The span $T_\infty$ is the time of the longest chain of dependent tasks'
+      - 'A greedy scheduler can take longer than $T_1/p + T_\infty$ when tasks differ in size'
+      - 'The parallelism $T_1 / T_\infty$ is the largest speed-up any number of processors can give'
+    answer: [B, C, E]
+    solution: |
+      1. B is true: the work is the sum of all task times.
+      2. C is true: the span (critical path, depth) is the time on infinitely many processors.
+      3. E is true: since $T_p \ge T_\infty$, the speed-up $T_1 / T_p$ can never exceed $T_1 / T_\infty$.
+      4. A is false: $T_1/p$ is the work law's lower bound on $T_p$, not the span.
+      5. D is false: Brent's theorem says *every* greedy scheduler achieves $T_p \le T_1/p + T_\infty$.
+      6. So the answer is **B, C, E**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A weak-scaling run on 64 processors spends 10% of its time in serial code (measured on that parallel run). What scaled speed-up does **Gustafson's law** give?
+    options:
+      - '57.7'
+      - 'About 8.77'
+      - '64'
+      - '6.4'
+    answer: A
+    solution: |
+      1. Gustafson: $S = p - s(p - 1)$ with $p = 64$, $s = 0.1$.
+      2. $S = 64 - 0.1 \times 63 = 64 - 6.3 = 57.7$.
+      3. B is Amdahl's $1/(0.1 + 0.9/64)$, the wrong law for a fraction measured on the parallel run of a scaled problem.
+      4. C ignores the serial part. D multiplies $p$ by $s$.
+      5. So the answer is **A**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      On 8 processors a code reaches a measured speed-up of 6. What is its **Karp-Flatt** experimentally determined serial fraction $e = \dfrac{1/S - 1/p}{1 - 1/p}$?
+    options:
+      - '0.25'
+      - '0.75'
+      - '0.125'
+      - 'About 0.048'
+    answer: D
+    solution: |
+      1. $1/S = 1/6 \approx 0.16667$ and $1/p = 0.125$, so the numerator is $0.041667$.
+      2. The denominator is $1 - 0.125 = 0.875$.
+      3. $e = 0.041667 / 0.875 \approx 0.0476$ (Python: 0.047619).
+      4. A is $1 - E$, the lost efficiency, not the serial fraction. B is the efficiency $6/8$. C is $1/p$.
+      5. So the answer is **D**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      A computation has four tasks. P takes 2 units, Q takes 3, R takes 5 and S takes 1. Q and R both need P's result, and S needs the results of both Q and R. Which statements are correct? Select all that apply.
+    options:
+      - 'The work is 11'
+      - 'The span is 6'
+      - 'The parallelism is 1.375'
+      - 'On 100 processors it could finish in 0.11 time units'
+      - 'On 2 processors no schedule can finish in under 8 time units'
+    answer: [A, C, E]
+    solution: |
+      1. Work: $2 + 3 + 5 + 1 = 11$, so A is true.
+      2. The chains are P-Q-S ($2+3+1 = 6$) and P-R-S ($2+5+1 = 8$). The span is the *longest*, 8, so B is false.
+      3. Parallelism $= 11 / 8 = 1.375$: C is true. (A `networkx` longest-path check gives the same span.)
+      4. D is false: the span law says $T_p \ge T_\infty = 8$ however many processors there are.
+      5. E is true: on 2 processors $T_2 \ge \max(11/2,\ 8) = 8$.
+      6. So the answer is **A, C, E**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A computation has work $T_1 = 4096$ and span $T_\infty = 12$. Between which bounds must the time of a **greedy** scheduler on $p = 64$ processors lie?
+    options:
+      - '$12 \le T_{64} \le 64$'
+      - '$64 \le T_{64} \le 76$'
+      - '$64 \le T_{64} \le 4108$'
+      - '$76 \le T_{64} \le 140$'
+    answer: B
+    solution: |
+      1. Lower bound: $T_p \ge \max(T_1/p,\ T_\infty) = \max(4096/64,\ 12) = \max(64, 12) = 64$.
+      2. Upper bound (Brent): $T_p \le T_1/p + T_\infty = 64 + 12 = 76$.
+      3. So the greedy time is between 64 and 76: nearly linear speed-up, because $p = 64$ is well below the parallelism $4096/12 \approx 341$.
+      4. A uses the span as the lower bound and forgets the work law. C uses the serial time plus span as the upper bound, far too loose. D starts at Brent's bound, which is an upper bound, not a lower one.
+      5. So the answer is **B**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A GPU has peak $P = 10$ TFLOP/s and memory bandwidth $B = 1$ TB/s. A kernel does 4 floating-point operations per byte it moves. What does the **roofline** model predict?
+    options:
+      - 'Memory-bound; at most 4 TFLOP/s'
+      - 'Compute-bound; up to 10 TFLOP/s'
+      - 'Memory-bound; at most 0.4 TFLOP/s'
+      - 'Compute-bound; at most 4 TFLOP/s'
+    answer: A
+    solution: |
+      1. Ridge point $I^* = P/B = 10^{13} / 10^{12} = 10$ FLOP/byte.
+      2. $I = 4 < 10$, so the kernel is memory-bound.
+      3. Attainable $= \min(P,\ I \times B) = \min(10,\ 4 \times 1) = 4$ TFLOP/s.
+      4. B ignores the bandwidth limit. C divides instead of multiplying (or slips a factor of 10). D gets the number right but the reason wrong: a kernel limited by $I \times B$ is memory-bound by definition.
+      5. So the answer is **A**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      A program has a serial fraction $f = 0.01$ (1%). Which statements does **Amdahl's law** support? Select all that apply.
+    options:
+      - 'The speed-up can never exceed 100'
+      - 'At $p = 100$ the efficiency is about 0.5'
+      - 'Going from 100 to 200 processors doubles the speed-up'
+      - 'At $p = 1000$ the speed-up is about 91'
+      - 'Halving the serial fraction to 0.005 raises the ceiling only to about 105'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the ceiling is $1/f = 100$.
+      2. B is true: $S(100) = 1/(0.01 + 0.99/100) \approx 50.25$, so $E \approx 0.50$.
+      3. D is true: $S(1000) = 1/(0.01 + 0.00099) \approx 90.99$.
+      4. C is false: $S(200) \approx 66.9$, far from double 50.25; the curve is flattening.
+      5. E is false: the new ceiling is $1/0.005 = 200$. Shrinking the serial part is the most powerful lever, which is the lesson's practical message.
+      6. So the answer is **A, B, D**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A code takes 100 s on one core and 52.5, 28.75 and 16.875 s on 2, 4 and 8 cores. Compute the Karp-Flatt $e$ for each run. What is limiting the code, and what time does that diagnosis predict on 16 cores?
+    options:
+      - 'An overhead that grows with $p$; about 12 s on 16 cores'
+      - 'Super-linear speed-up from cache effects; about 5 s on 16 cores'
+      - 'A fixed serial fraction of 5%; about 10.9 s on 16 cores'
+      - 'A fixed serial fraction of 5%; 6.25 s on 16 cores'
+    answer: C
+    solution: |
+      1. Speed-ups: $100/52.5 \approx 1.905$, $100/28.75 \approx 3.478$, $100/16.875 \approx 5.926$.
+      2. Karp-Flatt for $p = 2$: $(1/1.905 - 1/2)/(1 - 1/2) = (0.525 - 0.5)/0.5 = 0.05$. The same calculation for $p = 4$ and $p = 8$ also gives 0.05 (Python confirms all three).
+      3. A *constant* $e$ means a genuine serial fraction, here 5%, not a growing overhead.
+      4. Prediction: $T_{16} = 100\,(0.05 + 0.95/16) = 5 + 5.9375 \approx 10.94$ s.
+      5. A would need $e$ to rise with $p$. B would need $S > p$, which makes $e$ negative. D divides the whole time by 16, forgetting the serial 5 s.
+      6. So the answer is **C**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A model fitted to measurements gives $T_p = 100/p + 0.5 \log_2 p$ seconds (perfect parallel work plus a tree-shaped global operation). Which of $p = 64, 128, 256, 512$ gives the **shortest** run?
+    options:
+      - '64'
+      - '128'
+      - '256'
+      - '512'
+    answer: B
+    solution: |
+      1. Evaluate each: $T_{64} = 1.5625 + 3.0 = 4.5625$; $T_{128} = 0.78125 + 3.5 = 4.28125$; $T_{256} = 0.390625 + 4.0 = 4.390625$; $T_{512} = 0.1953 + 4.5 = 4.6953$.
+      2. The minimum is at $p = 128$. Beyond it, each doubling saves less parallel time than the 0.5 s an extra tree level costs.
+      3. (Setting the derivative to zero gives $p = 100 \ln 2 / 0.5 \approx 139$, between 128 and 256, and 128 is the better of the two.)
+      4. A is still dominated by the $100/p$ term; C and D are past the turning point, where adding processors makes the run *slower*, as the lesson warns.
+      5. So the answer is **B**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      A machine has peak 20 TFLOP/s and bandwidth 2 TB/s. Which of these kernels are **memory-bound** according to the roofline? Select all that apply.
+    options:
+      - 'A tiled matrix multiplication doing 50 FLOP per byte moved'
+      - 'A dot product of two `float` arrays: 2 FLOPs (multiply, add) per 8 bytes read'
+      - 'The all-pairs N-body force loop, about 6,250 FLOP per byte'
+      - 'A stencil doing 0.5 FLOP per byte'
+      - 'A dot product of two `double` arrays: 2 FLOPs per 16 bytes read'
+    answer: [B, D, E]
+    solution: |
+      1. Ridge point: $20 / 2 = 10$ FLOP/byte. Below it a kernel is memory-bound.
+      2. B: $I = 2/8 = 0.25 < 10$, memory-bound (at most 0.5 TFLOP/s).
+      3. D: $I = 0.5 < 10$, memory-bound (at most 1 TFLOP/s).
+      4. E: $I = 2/16 = 0.125 < 10$, memory-bound (at most 0.25 TFLOP/s).
+      5. A: $I = 50 > 10$, compute-bound; tiling raised its intensity above the ridge.
+      6. C: $I = 6250 \gg 10$, firmly compute-bound, as in the lesson's example.
+      7. So the answer is **B, D, E**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      On a 1,024-processor run, 5% of the time is serial (Gustafson's $s = 0.05$). Running that same scaled-up job on one processor would take $s + p(1 - s)$ time units. What is the serial fraction $f$ **of that one-processor run**, the number Amdahl's law would use?
+    options:
+      - '0.05'
+      - '0.95'
+      - 'About 0.001'
+      - 'About 0.0000514'
+    answer: D
+    solution: |
+      1. One-processor time: $0.05 + 1024 \times 0.95 = 0.05 + 972.8 = 972.85$.
+      2. The serial part is still 0.05 of those units, so $f = 0.05 / 972.85 \approx 5.14 \times 10^{-5}$.
+      3. Check: Amdahl with this $f$ and $p = 1024$ gives $1/(f + (1-f)/1024) = 972.85$, exactly Gustafson's $1024 - 0.05 \times 1023 = 972.85$. The two laws agree once each fraction is measured on its own run.
+      4. A uses the parallel run's fraction, the mix-up the lesson warns about. B is the parallel fraction. C is the right order of magnitude for neither.
+      5. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Shared memory: threads, locks and atomics
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      According to the C11 and C++11 standards, what can you say about a program that contains a **data race**?
+    options:
+      - 'The result may be slightly wrong, but the program is otherwise well defined'
+      - 'The compiler must insert a lock around the racing accesses'
+      - 'The program has undefined behaviour: the standard promises nothing about it'
+      - 'The program is defined, but which thread''s write wins is unspecified'
+    answer: C
+    solution: |
+      1. The lesson's rule is blunt: a program with a data race has undefined behaviour.
+      2. The compiler may assume races never happen: it may keep a shared variable in a register for a whole loop, or merge and reorder stores.
+      3. A is the dangerous "only a counter" belief; the standard does not promise a slightly wrong answer, it promises nothing.
+      4. B is false: compilers insert no locks; synchronisation is the programmer's job.
+      5. D describes what *atomic* accesses give you (a race condition without a data race), not ordinary ones.
+      6. So the answer is **C**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Two threads each lock a mutex around every access to a shared list, so no two accesses ever overlap. Still, the final list depends on which thread happens to lock first. What does the program have?
+    options:
+      - 'A race condition, but no data race'
+      - 'A data race, but no race condition'
+      - 'Both a data race and undefined behaviour'
+      - 'Neither: locked code is always deterministic'
+    answer: A
+    solution: |
+      1. A data race needs conflicting accesses that are *not ordered by synchronisation*. Here every access is inside the lock, so there is none.
+      2. A race condition is the broader idea that the result depends on timing. That is exactly the situation described.
+      3. B and C claim a data race that does not exist (the mutex orders the accesses), so there is no undefined behaviour either.
+      4. D is false: locking prevents simultaneous access, not a timing-dependent order of correctly locked steps.
+      5. So the answer is **A**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Several threads add elements of an array into a shared `long total`. Which of these make the result correct? Select all that apply.
+    options:
+      - 'Declare `total` as `volatile long`'
+      - 'Protect `total += x[i]` with a mutex'
+      - 'Pin each thread to a different core'
+      - 'Use `atomic_fetch_add(&total, x[i])` on an `atomic_long`'
+      - 'Give each thread a private accumulator and combine the partial sums once at the end'
+    answer: [B, D, E]
+    solution: |
+      1. The lesson lists three ways to make a shared update correct: mutual exclusion, atomic operations and privatisation.
+      2. B is mutual exclusion: correct, but slow (3.2 s in the lesson's test).
+      3. D is an atomic read-modify-write: correct, faster (1.3 s).
+      4. E is privatisation plus a reduction: correct and by far the fastest (0.008 s).
+      5. A is false: `volatile` gives no atomicity and no ordering between threads in C (common mistake 6).
+      6. C is false: running on different cores is exactly what makes the updates collide.
+      7. So the answer is **B, D, E**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Which x86 instruction implements **compare-and-swap** (C11's `atomic_compare_exchange_strong`)?
+    options:
+      - '`lock xadd`'
+      - '`mfence`'
+      - '`mov` to memory'
+      - '`lock cmpxchg`'
+    answer: D
+    solution: |
+      1. The lesson says x86 implements CAS with `lock cmpxchg`: compare the memory word with an expected value and, only if equal, write the new value, all as one atomic step.
+      2. A, `lock xadd`, is atomic fetch-and-add (`atomic_fetch_add`), a different fixed operation.
+      3. B is a memory fence: it orders memory accesses but changes nothing.
+      4. C is an ordinary store, with no comparison and no atomic read-modify-write.
+      5. So the answer is **D**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Four `long` counters (8 bytes each) sit at byte offsets 0, 8, 16 and 24 of an array that starts on a cache-line boundary. With 64-byte cache lines, how many lines hold the four counters?
+    options:
+      - '4'
+      - '1'
+      - '2'
+      - '32'
+    answer: B
+    solution: |
+      1. Line number = address // 64. Offsets 0, 8, 16 and 24 all give line 0.
+      2. So all four counters share one line. When four threads each update "their own" counter, the line bounces between cores: false sharing.
+      3. A would need the counters 64 bytes apart (padded). C would need the array to straddle a line boundary. D counts the bytes, not the lines.
+      4. So the answer is **B**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements describe **work stealing** as the lesson presents it? Select all that apply.
+    options:
+      - 'Each worker has its own double-ended queue (deque) of tasks'
+      - 'A worker pushes and pops tasks at the bottom of its own deque, newest first'
+      - 'A thief steals from the bottom of the victim''s deque, taking the newest task'
+      - 'All workers take tasks from one shared central queue'
+      - 'Its expected running time is $T_1/p + O(T_\infty)$'
+    answer: [A, B, E]
+    solution: |
+      1. A is true: one deque per worker avoids a central contention hotspot.
+      2. B is true: working on the newest task keeps a worker's data in its cache.
+      3. E is true: Blumofe and Leiserson proved it, matching Brent's bound.
+      4. C is false: thieves steal from the *top*, the oldest task, which in divide-and-conquer is the biggest piece of work.
+      5. D is false: a central queue is exactly what work stealing replaces.
+      6. So the answer is **A, B, E**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Two threads each run `inc2` once, starting from `x = 0`. Each `yield` ends one atomic step, as in the lesson's explorer. Over **all** interleavings, which final values of `x` are possible?
+    code: |
+      def inc2(mem):
+          for _ in range(2):
+              r = mem["x"]; yield          # load
+              mem["x"] = r + 1; yield      # store
+    options:
+      - '`{4}`'
+      - '`{3, 4}`'
+      - '`{2, 3, 4}`'
+      - '`{1, 2, 3, 4}`'
+    answer: C
+    solution: |
+      1. Running the lesson's `explore` on `[inc2, inc2]` prints the possible final values `[2, 3, 4]`.
+      2. 4: the threads run one after the other.
+      3. 3: exactly one increment is lost. Both threads load 0 and both store 1; then thread 1 loads 1 and stores 2, and thread 2 loads 2 and stores 3.
+      4. 2: thread 1 loads 0; thread 2 runs both its increments (`x` = 2); thread 1 stores 1 (wiping out thread 2's work); thread 1 loads 1 and stores 2.
+      5. 1 is impossible: the last store in the run writes (its thread's second load) + 1, and that second load came after the same thread's first store of at least 1, so the final value is at least 2.
+      6. A assumes increments are atomic. B misses the double loss. D includes the impossible 1.
+      7. So the answer is **C**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Two threads try to raise a shared maximum with **check-then-act** on atomics: thread T5 calls `update(5)` and thread T7 calls `update(7)`, starting from `x = 0`. Each of the two atomic operations is one step. Which final values are possible?
+    code: |
+      void update(long v) {
+          if (atomic_load(&x) < v)     /* step 1 */
+              atomic_store(&x, v);     /* step 2 */
+      }
+    lang: c
+    options:
+      - '`{7}`'
+      - '`{0, 5, 7}`'
+      - '`{5}`'
+      - '`{5, 7}`'
+    answer: D
+    solution: |
+      1. 7 is possible: T5 loads 0 and stores 5; then T7 loads 5, sees 5 < 7 and stores 7.
+      2. 5 is possible: T7 loads 0, T5 loads 0, T7 stores 7, T5 stores 5. The maximum is wrong, because there is a gap between the check and the act (common mistake 5).
+      3. 0 is impossible: whichever thread loads first sees 0, which is below its value, so it stores.
+      4. Modelling the two steps as generators and running every interleaving in Python gives exactly `[5, 7]`.
+      5. A would need a CAS loop, which retries when `x` changed since it was read. B includes the impossible 0. C misses the correct outcome.
+      6. So the answer is **D**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Use the lesson's cache-line transfer model: four threads take turns round-robin (0, 1, 2, 3, 0, ...), each writing its own 8-byte counter, for 1,000 rounds; a write to a line currently owned by another thread costs one transfer. The counters are at byte offsets **0, 8, 64 and 72**. How many transfers happen?
+    code: |
+      def transfers(offsets, rounds, line=64):
+          owner = {}
+          count = 0
+          for _ in range(rounds):
+              for t, addr in enumerate(offsets):
+                  ln = addr // line
+                  if owner.get(ln, t) != t:
+                      count += 1
+                  owner[ln] = t
+          return count
+
+      print(transfers([0, 8, 64, 72], 1000))
+    options:
+      - '3998'
+      - '3999'
+      - '1999'
+      - '0'
+    answer: A
+    solution: |
+      1. Lines: offsets 0 and 8 are in line 0 (threads 0 and 1); offsets 64 and 72 are in line 1 (threads 2 and 3). Two pairs, each sharing a line.
+      2. Round 1: thread 0 writes line 0 (no owner yet, free); thread 1 writes line 0, owned by thread 0: 1 transfer; thread 2 writes line 1 (free); thread 3 writes line 1, owned by thread 2: 1 transfer. Total 2.
+      3. Every later round: thread 0 finds line 0 owned by thread 1, thread 1 finds it owned by thread 0, and the same for threads 2 and 3: 4 transfers.
+      4. Total: $2 + 4 \times 999 = 3998$, which is what the code prints.
+      5. B is the count for four counters in *one* line (the lesson's packed case). C counts only one of the two shared lines. D would need every counter on its own line (padding).
+      6. So the answer is **A**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Each thread runs `for (...) partial[id] += x[i];`, where `partial` is a plain `long` array indexed by thread number. It is correct but slow because of false sharing. Which changes remove the false sharing? Select all that apply.
+    options:
+      - 'Accumulate in a local variable and write `partial[id]` once, after the loop'
+      - 'Pad each slot so that it fills a whole 64-byte line'
+      - 'Make `partial` an array of `atomic_long` and use `atomic_fetch_add`'
+      - 'Use an array of structs, each declared with `alignas(64)`'
+      - 'Start more threads, so that each does less work'
+    answer: [A, B, D]
+    solution: |
+      1. False sharing comes from different threads writing different variables that sit in the same cache line.
+      2. A removes it: the loop touches only a register, and the shared line is written once per thread. This is privatisation, the lesson's preferred fix.
+      3. B removes it: each slot gets its own line, so no line has two writers.
+      4. D is the same as B, written with C11's `alignas(64)`.
+      5. C does not help: the atomic slots still share one line, and every atomic update still moves it, now with extra cost.
+      6. E makes it worse: more threads write into the same few lines.
+      7. So the answer is **A, B, D**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      `x` holds 10. A thread calls `atomic_max(&x, 7)`. How many compare-and-swap attempts does it make?
+    code: |
+      void atomic_max(atomic_long *x, long v) {
+          long old = atomic_load(x);
+          while (old < v && !atomic_compare_exchange_weak(x, &old, v))
+              ;
+      }
+    lang: c
+    options:
+      - '1'
+      - '0'
+      - '2'
+      - 'It loops forever, because the CAS keeps failing'
+    answer: B
+    solution: |
+      1. `old = atomic_load(x)` gives 10.
+      2. The loop test starts with `old < v`, that is `10 < 7`, which is false.
+      3. `&&` short-circuits, so the CAS is never called; the loop ends at once and `x` stays 10, which is already the maximum.
+      4. Compiled with gcc and an attempt counter, the call reports 0 attempts and `x = 10`; a later call `atomic_max(&x, 12)` makes 1 successful attempt.
+      5. A would happen only if `v` were larger than the current value. C would need another thread to change `x` between the load and the CAS. D is impossible: a failed CAS reloads `old`, and once `old >= v` the loop stops.
+      6. So the answer is **B**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about atomics and **memory ordering** in C11 are correct? Select all that apply.
+    options:
+      - 'By default, C11 atomic operations are sequentially consistent'
+      - 'In C, declaring a flag `volatile` orders memory accesses between threads'
+      - 'A release store of a flag and an acquire load of the same flag make everything written before the store visible after the load'
+      - '`memory_order_relaxed` guarantees atomicity but no ordering'
+      - 'Ordering bugs usually appear on x86 and rarely on ARM'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: the default is the strongest, slowest ordering.
+      2. C is true: this is the publication pattern in the lesson's aside, which is guaranteed to print 42.
+      3. D is true: relaxed is fine for counters read only after a join.
+      4. B is false: C's `volatile` gives no atomicity and no ordering between threads (Java's `volatile` is different).
+      5. E is backwards: x86 orders memory strongly, so such bugs show up more often on ARM.
+      6. So the answer is **A, C, D**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A lock-free stack pops with a CAS on the `top` pointer. Thread 1 reads `top = A` and `A->next = B`, then is descheduled. Thread 2 pops A, pops B, frees B, and pushes A back. Thread 1 resumes and its `CAS(&top, A, B)` **succeeds**, so `top` now points to the freed node B. What is this failure called, and why did the CAS not catch it?
+    options:
+      - 'False sharing: A and B were in the same cache line'
+      - 'Deadlock: thread 1 held the stack while descheduled'
+      - 'The ABA problem: CAS compares values, not histories, so it cannot see that `top` changed and changed back'
+      - 'A livelock: the CAS would fail forever if the stack kept changing'
+    answer: C
+    solution: |
+      1. Thread 1 expected `top == A` and found `top == A`, so the CAS succeeded, even though the stack changed underneath it (A was removed, B freed, A pushed back).
+      2. CAS checks only that the word holds the same *value*; it cannot know the value went A to B to A. This is the **ABA problem**.
+      3. The lesson's fixes: tag the pointer with a version counter (so the word differs after the round trip), or use safe memory reclamation such as hazard pointers or epochs, so that B cannot be freed while thread 1 may still use it.
+      4. A is a performance effect, not a correctness bug. B is wrong: lock-free code holds no lock, so a descheduled thread blocks nobody. D is wrong: the problem here is a CAS that *succeeds* wrongly, not one that fails.
+      5. So the answer is **C**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      As in the lesson's work-stealing example, a fork-join sum splits any task bigger than 16 elements into two halves at a cost of 1 time unit, and a leaf of $k$ elements costs $k$ units. For $n = 1024$ elements, what are the work $T_1$ and the span $T_\infty$?
+    options:
+      - 'Work 1024, span 22'
+      - 'Work 1087, span 16'
+      - 'Work 1087, span 70'
+      - 'Work 1087, span 22'
+    answer: D
+    solution: |
+      1. Leaves: $1024 / 16 = 64$ leaves of 16 elements, costing $1024$ units in total.
+      2. Splits: a binary tree with 64 leaves has 63 internal nodes, so 63 split units. Work $= 1024 + 63 = 1087$.
+      3. Span: the deepest chain is $\log_2 64 = 6$ splits, then one leaf of 16: $6 + 16 = 22$.
+      4. A recursive Python check gives `(1087, 22)`; for $n = 4096$ it gives the lesson's `(4351, 24)`.
+      5. With 8 workers Brent's bound is $1087/8 + 22 \approx 158$ units.
+      6. A forgets the split costs. B forgets the 6 levels of splitting in the span. C adds all 63 splits to the span, but only those on one root-to-leaf path are in sequence.
+      7. So the answer is **D**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the lesson's **CAS-loop increment** and lock-free code are correct? Select all that apply.
+    options:
+      - 'A lock-free algorithm can deadlock if a thread is descheduled in the middle of an update'
+      - 'With three threads, every interleaving of the CAS-loop increment ends with `x = 3`'
+      - 'A thread descheduled between its read and its CAS blocks all other threads until it resumes'
+      - 'Whenever a CAS fails, some other thread''s update has succeeded'
+      - 'An individual thread may have to retry its CAS several times'
+    answer: [B, D, E]
+    solution: |
+      1. B is true: the lesson's explorer runs every schedule of three CAS-loop increments and every one ends at 3.
+      2. D is true: a CAS fails only if `x` changed since it was read, which means another thread's CAS succeeded. So the system as a whole always progresses: the definition of lock-free.
+      3. E is true: lock-free guarantees progress of *some* thread, not of each one; an unlucky thread can keep losing the race and retrying.
+      4. A is false: there is no lock to hold, so there is nothing to deadlock on.
+      5. C is false: other threads simply see an unchanged `x` and carry on; the sleeping thread's CAS will fail later and retry. This is the advantage over a mutex holder being descheduled.
+      6. So the answer is **B, D, E**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Three threads each take one ticket from a counter that starts at 0. Version 1 uses `old = atomic_fetch_add(&tickets, 1)`. Version 2 uses two separate atomic steps: `old = load(tickets)`, then `store(tickets, old + 1)`. Considering every interleaving, which statements are correct? Select all that apply.
+    options:
+      - 'In version 1, thread 0 always gets ticket 0'
+      - 'In version 1, the three tickets are always 0, 1 and 2, in some order'
+      - 'In version 1, the counter always ends at 3'
+      - 'In version 2, the counter always ends at 3'
+      - 'In version 2, two threads can get the same ticket'
+    answer: [B, C, E]
+    solution: |
+      1. Modelling both versions with the lesson's explorer and recording (final counter, sorted tickets) over all schedules gives, for version 1, only `(3, (0, 1, 2))`.
+      2. B and C are therefore true: an indivisible fetch-and-add hands out each number exactly once.
+      3. E is true: in version 2 the explorer finds outcomes such as `(1, (0, 0, 0))`, where all three threads loaded 0 before any stored.
+      4. A is false: which thread gets which ticket depends on the schedule; thread 0 can get 0, 1 or 2.
+      5. D is false: version 2 can end at 1, 2 or 3, the lost-update problem.
+      6. So the answer is **B, C, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: OpenMP
+  # ------------------------------------------------------------------
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A C program uses `#pragma omp` lines but no `omp_...` library calls. What happens if you compile it with GCC **without** `-fopenmp`?
+    options:
+      - 'Compilation fails, because the pragmas are unknown'
+      - 'It still runs in parallel, using one thread per core'
+      - 'The compiler deletes the pragma lines from the source file'
+      - 'The pragmas are ignored and the program runs serially, giving the serial result'
+    answer: D
+    solution: |
+      1. A compiler that is not asked to use OpenMP ignores the pragmas (at most it warns about unknown pragmas with `-Wall`).
+      2. So the code compiles to the original serial program. This is the property the lesson highlights: delete the pragmas, or compile without OpenMP, and you have the serial program back.
+      3. A is false: unknown pragmas are not errors. B is false: without `-fopenmp` no thread code is generated. C is false: the compiler never edits your source file.
+      4. (A program that *does* call `omp_get_wtime` and friends would need the OpenMP library and header, which is why the module always compiles with `-fopenmp`.)
+      5. So the answer is **D**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about OpenMP's **default data-sharing rules** in a `parallel for` are correct? Select all that apply.
+    options:
+      - 'Variables declared outside the parallel region are shared'
+      - '`private(t)` gives each thread a copy of `t` initialised from its value before the region'
+      - 'Variables declared inside the region, including inside the loop body, are private'
+      - 'The index of the work-shared loop is private'
+      - 'An inner loop index declared before the region is made private automatically'
+    answer: [A, C, D]
+    solution: |
+      1. A, C and D are the three default rules listed in the lesson.
+      2. B is false: `private` copies are *uninitialised*; `firstprivate` is the clause that copies the value in.
+      3. E is false: only the index of the *work-shared* loop is made private. An inner index declared outside, like `j` in the lesson's matrix-vector example, is shared, and racing on it gave answers such as 4,221,598 instead of 4,000,000.
+      4. So the answer is **A, C, D**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      You want each thread to have its own copy of `scale`, starting from the value `scale` had just before the parallel region. Which clause does that?
+    options:
+      - '`firstprivate(scale)`'
+      - '`private(scale)`'
+      - '`lastprivate(scale)`'
+      - '`shared(scale)`'
+    answer: A
+    solution: |
+      1. `firstprivate` makes the variable private and initialises every copy from the value before the region.
+      2. B, `private`, gives each thread an *uninitialised* copy.
+      3. C, `lastprivate`, is about the value *after* the loop (from the last iteration), not the starting value.
+      4. D gives one copy shared by all threads, not a copy each.
+      5. So the answer is **A**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      A reduction initialises each thread's private copy to the **identity** of its operator. Which pairs are correct? Select all that apply.
+    options:
+      - '`reduction(+:s)`: each copy starts at 0'
+      - '`reduction(*:p)`: each copy starts at 1'
+      - '`reduction(max:m)`: each copy starts at 0'
+      - '`reduction(&&:b)`: each copy starts at 0 (false)'
+      - '`reduction(min:m)`: each copy starts at the largest representable value'
+    answer: [A, B, E]
+    solution: |
+      1. The identity $e$ of an operator satisfies $e \oplus a = a$ for every $a$.
+      2. A: $0 + a = a$. B: $1 \times a = a$. E: $\min(\text{largest}, a) = a$. All three are correct.
+      3. C is wrong: the identity of `max` is the *smallest* representable value; starting at 0 would give a wrong answer for all-negative data.
+      4. D is wrong: the identity of `&&` is true (1), since `false && a` is always false.
+      5. A one-thread test compiled with `gcc -fopenmp` printed the private copies as `min 2147483647 max -2147483648 prod 1 sum 0 and 1`.
+      6. So the answer is **A, B, E**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Why does the lesson time OpenMP programs with `omp_get_wtime()` rather than C's `clock()`?
+    options:
+      - '`clock()` is not available in programs compiled with `-fopenmp`'
+      - '`omp_get_wtime()` reports the CPU time of the calling thread only'
+      - '`clock()` adds up CPU time over all threads, so a parallel program seems to get slower; `omp_get_wtime()` measures wall-clock time'
+      - '`omp_get_wtime()` leaves out the time spent waiting at barriers'
+    answer: C
+    solution: |
+      1. Speed-up is about elapsed (wall-clock) time.
+      2. `clock()` measures processor time summed over the process's threads: four busy threads for one second report about four seconds. That is common mistake 6.
+      3. A is false: `clock()` still works; it just measures the wrong thing. B is false: `omp_get_wtime()` is a wall-clock timer, not a per-thread CPU timer. D is false: wall-clock time includes everything, barriers too.
+      4. So the answer is **C**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which of these loops are in OpenMP's **canonical form**, so that `#pragma omp parallel for` can be placed before them? Select all that apply.
+    options:
+      - '`for (int i = 0; i < n; i++)`'
+      - '`while (i < n) { ...; i++; }`'
+      - '`for (i = n - 1; i >= 0; i--)`'
+      - '`for (int i = 0; i < n; i++) { if (a[i] < 0) break; ... }`'
+      - '`for (int i = 0; i < n; i += 3)`'
+    answer: [A, C, E]
+    solution: |
+      1. Canonical form: an integer (or pointer) index, a simple test against a bound, and a fixed increment, so that the iteration count is known before the loop starts.
+      2. A, C (fixed decrement) and E (fixed step of 3) all qualify; GCC compiles them with `-fopenmp` without complaint.
+      3. B is a `while` loop: OpenMP cannot divide it into iterations in advance.
+      4. D breaks out early, so the iteration count is not known in advance. GCC rejects it: "break statement used with OpenMP for loop".
+      5. So the answer is **A, C, E**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      This program is compiled with `gcc -fopenmp` and run with `OMP_NUM_THREADS=3`. What does it print?
+    code: |
+      #include <omp.h>
+      #include <stdio.h>
+      int main(void) {
+          printf("before: %d thread(s)\n", omp_get_num_threads());
+          #pragma omp parallel
+          {
+              printf("hello from thread %d of %d\n",
+                     omp_get_thread_num(), omp_get_num_threads());
+          }
+          printf("after: %d thread(s)\n", omp_get_num_threads());
+          return 0;
+      }
+    lang: c
+    options:
+      - 'Five lines: `before` and `after` both report 1 thread, and three `hello` lines report "of 3" in some order'
+      - 'Five lines: `before` reports 1 thread and `after` reports 3'
+      - 'Three lines: only the `hello` lines, because `printf` outside a region is ignored'
+      - 'Five lines, and the `hello` lines always come out in the order 0, 1, 2'
+    answer: A
+    solution: |
+      1. `before`: outside any parallel region only the initial thread runs, so `omp_get_num_threads()` returns 1.
+      2. The parallel region forks a team of 3; each thread prints one `hello` line with its number and "of 3".
+      3. At the end of the region the team joins at an implicit barrier, and only the initial thread continues: `after` also reports 1.
+      4. A real run printed `before: 1`, three hello lines, `after: 1`. The hello lines' order varies from run to run.
+      5. B forgets the join. C is false: serial code runs normally. D is false: threads run concurrently, so their output interleaves unpredictably.
+      6. So the answer is **A**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      What does this program print (compiled with `gcc -fopenmp`)?
+    code: |
+      #include <omp.h>
+      #include <stdio.h>
+      int main(void) {
+          int x = 10;
+          #pragma omp parallel num_threads(4) firstprivate(x)
+          {
+              x += omp_get_thread_num();
+          }
+          printf("%d\n", x);
+          return 0;
+      }
+    lang: c
+    options:
+      - '`10`'
+      - '`16`'
+      - '`13`'
+      - 'Unpredictable, because of a data race on `x`'
+    answer: A
+    solution: |
+      1. `firstprivate(x)` gives each of the 4 threads its own copy of `x`, initialised to 10.
+      2. Thread $t$ changes only its own copy (to 10, 11, 12 or 13).
+      3. The private copies are discarded at the end of the region; the original `x` was never touched, so it prints 10 (confirmed by compiling and running it).
+      4. B is $10 + 0 + 1 + 2 + 3$, what a *reduction* would give. C is the last thread's copy, as if it were copied back (only `lastprivate` on a loop does that). D is false: no thread writes a shared variable.
+      5. So the answer is **A**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      What does this program print?
+    code: |
+      #include <stdio.h>
+      int main(void) {
+          int last = -1;
+          #pragma omp parallel for lastprivate(last)
+          for (int i = 0; i < 10; i++)
+              last = i * i;
+          printf("%d\n", last);
+          return 0;
+      }
+    lang: c
+    options:
+      - '`-1`'
+      - 'Unpredictable: whichever thread finishes last'
+      - '`81`'
+      - '`0`'
+    answer: C
+    solution: |
+      1. `lastprivate(last)` makes `last` private inside the loop and, afterwards, copies out the value from the *sequentially last* iteration, $i = 9$.
+      2. That iteration sets `last = 9 * 9 = 81`, so the program prints 81 (compiled and run: 81), whatever the thread timing.
+      3. A would be printed with plain `private`, which discards the copies. B confuses "last iteration" with "last thread to finish". D is the first iteration's value.
+      4. So the answer is **C**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      A loop of 8 iterations, where iteration `i` costs `i` units, runs on 2 threads. Which statements are correct? Select all that apply.
+    options:
+      - 'With `schedule(static)`, thread 1 gets iterations 4 to 7, a load of 22'
+      - 'With `schedule(static, 1)`, thread 0 gets iterations 0, 2, 4, 6, a load of 12'
+      - 'Plain `schedule(static)` has the smallest makespan of the three schedules here'
+      - 'With `schedule(static, 2)`, the loads are 10 and 18'
+      - 'With `schedule(static, 1)`, the makespan is 14'
+    answer: [A, B, D]
+    solution: |
+      1. Static: blocks 0-3 and 4-7, loads $0+1+2+3 = 6$ and $4+5+6+7 = 22$. A is true; makespan 22.
+      2. Static,1: thread 0 gets the even iterations, $0+2+4+6 = 12$; thread 1 the odd ones, $1+3+5+7 = 16$. B is true; makespan 16.
+      3. Static,2: chunks {0,1}, {2,3}, {4,5}, {6,7} dealt round-robin. Thread 0 gets $0+1+4+5 = 10$, thread 1 gets $2+3+6+7 = 18$. D is true; makespan 18.
+      4. C is false: plain static is the *worst* (22), because the last block holds the expensive iterations.
+      5. E is false: static,1's makespan is the larger load, 16.
+      6. A Python check of all three schedules gives the same loads.
+      7. So the answer is **A, B, D**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A parallel loop over millions of items increments one of 1,000 histogram bins per item: `hist[b]++`. Collisions on the same bin are rare. Among these options, which is the most appropriate way to make the update correct?
+    options:
+      - 'Put the update inside `#pragma omp critical`'
+      - 'Add `reduction(+:count)` for a scalar `count`'
+      - 'Put `#pragma omp barrier` just before the update'
+      - 'Put `#pragma omp atomic` just before `hist[b]++`'
+    answer: D
+    solution: |
+      1. The update is a single statement on one shared location, and different threads usually hit different bins.
+      2. `#pragma omp atomic` turns it into one hardware atomic operation: correct and cheap when contention is low. The lesson recommends exactly this for histograms with many bins.
+      3. A is correct but serialises *every* update behind one lock, even updates of different bins (common mistake 3).
+      4. B reduces a different variable and leaves `hist` racing.
+      5. C only makes threads wait for each other; it does not stop two threads from updating the same bin at once.
+      6. (An array reduction, `reduction(+:hist[0:1000])`, is another correct choice the lesson mentions, but it is not among the options.)
+      7. So the answer is **D**.
+
+  - id: q060
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the lesson's task-parallel `fib` program are correct? Select all that apply.
+    options:
+      - '`#pragma omp taskwait` waits for every task in the whole program to finish'
+      - '`parallel` creates the team and `single` lets one thread start the recursion, while the others wait ready to run tasks'
+      - 'Without `shared(a)`, the child task writes its own copy of `a`, and the parent reads an uninitialised value'
+      - 'Without the cutoff the program would be faster, because there would be more parallelism'
+      - 'The cutoff keeps each task''s work much larger than the cost of creating it'
+    answer: [B, C, E]
+    solution: |
+      1. B is true: the other threads wait at the end of `single`, where they execute (steal) the tasks that get created.
+      2. C is true: function-local variables are `firstprivate` in a task by default, so the child's result would never reach the parent's `a`.
+      3. E is true: a task costs on the order of a microsecond, far more than a small Fibonacci call.
+      4. A is false: `taskwait` waits only for the child tasks created by the *current* task.
+      5. D is false: without a cutoff the program is *slower* than the serial one; overhead swamps the extra parallelism.
+      6. So the answer is **B, C, E**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Use the lesson's model of `schedule(guided)`: each new chunk has size ceil(remaining iterations / threads), never below the minimum chunk of 1. For a loop of 100 iterations on 4 threads, what are the sizes of the **first four** chunks?
+    options:
+      - '25, 25, 25, 25'
+      - '25, 19, 14, 11'
+      - '25, 12, 6, 3'
+      - '1, 1, 1, 1'
+    answer: B
+    solution: |
+      1. Chunk 1: ceil(100 / 4) = 25; 75 remain.
+      2. Chunk 2: ceil(75 / 4) = ceil(18.75) = 19; 56 remain.
+      3. Chunk 3: ceil(56 / 4) = 14; 42 remain.
+      4. Chunk 4: ceil(42 / 4) = ceil(10.5) = 11; 31 remain. (The lesson's `make_chunks` code gives 25, 19, 14, 11, 8, 6, 5, 3, 3, 2, 1, 1, 1, 1: 14 chunks.)
+      5. A is plain `static` (one block per thread). C halves the chunk each time instead of dividing the *remaining* work. D is `dynamic,1`, which needs 100 trips to the shared counter.
+      6. So the answer is **B**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which variables are involved in a **data race** in this loop? Select all that apply.
+    code: |
+      double t, sum = 0.0;
+      int j;
+      #pragma omp parallel for
+      for (int i = 0; i < n; i++) {
+          t = 0.0;
+          for (j = 0; j < m; j++)
+              t += A[i][j] * x[j];
+          y[i] = t;
+          sum += t;
+      }
+    lang: c
+    options:
+      - '`i`'
+      - '`t`'
+      - '`y[i]`'
+      - '`j`'
+      - '`sum`'
+    answer: [B, D, E]
+    solution: |
+      1. `t`, `j` and `sum` are declared before the parallel region, so they are shared by default.
+      2. B: every thread writes and reads the shared `t`: a race (one thread can reset `t` while another is accumulating).
+      3. D: every thread runs its inner loop with the shared `j`: the same bug as the lesson's matrix-vector example.
+      4. E: every thread adds into the shared `sum`: a race; it needs `reduction(+:sum)`.
+      5. A: the work-shared loop index is private automatically.
+      6. C: each iteration writes a different element `y[i]`, so there is no conflict.
+      7. Fix: declare `t` and `j` inside the loop body (or `private(t, j)`) and add `reduction(+:sum)`; `default(none)` would have caught all three at compile time.
+      8. So the answer is **B, D, E**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Inside one parallel region, a work-shared loop sets `a[i] = f(i)` for `i` in `0..n-1` and carries a `nowait` clause, so threads go straight on to a second work-shared loop over the same range. Which second loop body is safe after the `nowait`? (`x`, `b`, `c`, `d` and `e` are not written by the first loop.)
+    options:
+      - '`b[i] = a[n - 1 - i];`'
+      - '`c[i] = x[i] + 1.0;`'
+      - '`e[i] = a[0] * 2;`'
+      - '`d[i] = a[i] + a[i + 1];` (for `i` up to `n - 2`)'
+    answer: B
+    solution: |
+      1. `nowait` removes the barrier at the end of the first loop, so a thread may start the second loop while other threads are still writing `a`.
+      2. That is safe only if the second loop does not depend on the first, as the lesson says.
+      3. B reads only `x` and writes only `c`: no dependence on `a`, so it is safe.
+      4. A reads `a[n-1-i]`, which another thread usually writes; it may not have been written yet.
+      5. C reads `a[0]`, written by one particular thread, which may not have finished.
+      6. D reads `a[i + 1]`, which at the end of each thread's block belongs to the next thread.
+      7. So the answer is **B**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      In the lesson's `fib` program, every call `fib(n)` with `n >= 25` creates exactly one task (for `fib(n - 1)`) and calls `fib(n - 2)` directly; calls with `n < 25` run serially and create none. How many tasks does `fib(40)` create?
+    options:
+      - '16'
+      - '102334155'
+      - '2583'
+      - '331160281'
+    answer: C
+    solution: |
+      1. Let $C(n)$ be the number of tasks created by `fib(n)`. Then $C(n) = 0$ for $n < 25$, and $C(n) = 1 + C(n-1) + C(n-2)$ for $n \ge 25$, since the call creates one task and both sub-calls happen (one inside the task).
+      2. Evaluating this recurrence in Python from $n = 25$ up to 40 gives $C(40) = 2583$.
+      3. Adding an atomic counter to the real program and running it with 4 threads also printed 2583 tasks, with the correct result 102334155.
+      4. A counts the distinct values 25 to 40, not the calls. B is the value of `fib(40)`. D is the number of calls the serial recursion makes, which is what a program with no cutoff would turn into tasks.
+      5. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Message passing with MPI
+  # ------------------------------------------------------------------
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      What does `MPI_Comm_rank(MPI_COMM_WORLD, &rank)` store in `rank`?
+    options:
+      - 'The number of processes in `MPI_COMM_WORLD`'
+      - 'The calling process''s number within the communicator, from 0 to $p - 1$'
+      - 'The number of the node the process runs on'
+      - 'The number of cores on the calling process''s node'
+    answer: B
+    solution: |
+      1. Within a communicator each process has a **rank**, a number from 0 to $p - 1$, and SPMD programs use it to decide what to do ("who am I?").
+      2. A is what `MPI_Comm_size` returns ("how many of us?").
+      3. C and D are about hardware; MPI ranks are process numbers, and several ranks usually share a node.
+      4. So the answer is **B**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      After which of these collectives does **every** rank hold the result? Select all that apply.
+    options:
+      - '`MPI_Allreduce`'
+      - '`MPI_Reduce`'
+      - '`MPI_Bcast`'
+      - '`MPI_Gather`'
+      - '`MPI_Allgather`'
+    answer: [A, C, E]
+    solution: |
+      1. A: `MPI_Allreduce` combines one value from each rank and leaves the result on every rank.
+      2. C: `MPI_Bcast` copies the root's data to every rank.
+      3. E: `MPI_Allgather` leaves every rank with all $p$ blocks.
+      4. B: `MPI_Reduce` leaves the combined result on the root only.
+      5. D: `MPI_Gather` collects all blocks on the root only.
+      6. The "All" prefix is the clue: it means "and then everyone gets the result".
+      7. So the answer is **A, C, E**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about how an `MPI_Recv` **matches** an `MPI_Send` are correct? Select all that apply.
+    options:
+      - 'The receive count must be exactly equal to the number of items sent'
+      - 'The two calls must use the same communicator'
+      - 'The receive''s source must be the sender''s rank, or `MPI_ANY_SOURCE`'
+      - 'Two messages from the same sender with the same tag may arrive in either order'
+      - 'The tags must agree, or the receive uses `MPI_ANY_TAG`'
+    answer: [B, C, E]
+    solution: |
+      1. B, C and E are the lesson's three matching rules: communicator, source and tag.
+      2. A is false: the count gives the *capacity* of the receive buffer. A larger buffer is fine; only a buffer *shorter* than the message is an error (`MPI_ERR_TRUNCATE`).
+      3. D is false: messages between the same pair of ranks with the same tag arrive in the order they were sent.
+      4. So the answer is **B, C, E**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      In the heat program, the leftmost rank sets `left = MPI_PROC_NULL`. What does that achieve?
+    options:
+      - 'It makes MPI send the message to every rank'
+      - 'It asks MPI to pick any free rank as the neighbour'
+      - 'It is a dummy rank: sends to it and receives from it do nothing, so the boundary rank needs no special-case code'
+      - 'It marks a rank that has crashed, so MPI can skip it'
+    answer: C
+    solution: |
+      1. Ranks at the ends of the domain have no neighbour on one side.
+      2. Communicating with `MPI_PROC_NULL` completes at once and moves no data, so the same `MPI_Sendrecv` calls work on every rank, and the boundary ghost simply keeps its fixed value of 0.
+      3. A describes a broadcast. B is not something MPI does. D is unrelated: MPI has no such marker.
+      4. So the answer is **C**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Rank $r$ holds block $r$ of an array. Which single collective leaves **every** rank holding all $p$ blocks?
+    options:
+      - '`MPI_Gather`'
+      - '`MPI_Allgather`'
+      - '`MPI_Scatter`'
+      - '`MPI_Bcast`'
+    answer: B
+    solution: |
+      1. The lesson's table: `MPI_Allgather` takes block $r$ from rank $r$ and gives every rank all the blocks.
+      2. A gathers all blocks on the root only.
+      3. C goes the other way: the root's $p$ blocks are split so that rank $r$ gets block $r$.
+      4. D copies one buffer from the root; it cannot combine blocks that start on different ranks.
+      5. So the answer is **B**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about **non-blocking** MPI calls are correct? Select all that apply.
+    options:
+      - '`MPI_Isend` returns at once and gives you an `MPI_Request`'
+      - '`MPI_Wait` or `MPI_Waitall` waits for the transfers to complete'
+      - 'You may overwrite the send buffer as soon as `MPI_Isend` returns'
+      - 'They let you overlap communication with computation that does not need the incoming data'
+      - 'Non-blocking calls are collectives, so every rank must make them'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the call only starts the transfer.
+      2. B is true: you complete the request with a wait.
+      3. D is true: start the transfers, compute, then wait. This is the second big advantage after avoiding deadlock.
+      4. C is false: the buffer must not be touched until the request completes (common mistake 4).
+      5. E is false: `MPI_Isend` and `MPI_Irecv` are point-to-point; only the sender and receiver take part.
+      6. So the answer is **A, B, D**.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Two ranks run this program on the lesson's message-passing simulator. What happens?
+    code: |
+      def recv_first(rank, size):
+          other = 1 - rank
+          msg = yield ("recv", other)
+          yield ("send", other, rank)
+    options:
+      - 'It deadlocks with both buffered and synchronous sends'
+      - 'It works with buffered sends and deadlocks with synchronous sends'
+      - 'It works in both modes'
+      - 'It works only with synchronous sends'
+    answer: A
+    solution: |
+      1. Both ranks start by receiving from the other. A receive completes only when a message has arrived.
+      2. Neither rank has sent anything, and neither can reach its send until its receive completes: each waits for the other forever.
+      3. Buffering does not help: buffering lets a *send* complete early, but here nobody gets as far as sending.
+      4. Running the simulator in both modes prints `DEADLOCK` both times.
+      5. B describes the lesson's send-first exchange, which is the opposite case. C and D are impossible for the reason in step 2.
+      6. So the answer is **A**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      The lesson's `ordered_shift` (even ranks send right then receive from the left; odd ranks receive from the left then send right) runs on **3** ranks with **synchronous** sends. Here rank 2 and rank 0 are both even and are neighbours in the ring. What happens?
+    code: |
+      def ordered_shift(rank, size):
+          right, left = (rank + 1) % size, (rank - 1) % size
+          if rank % 2 == 0:
+              yield ("send", right, rank)
+              got[rank] = yield ("recv", left)
+          else:
+              got[rank] = yield ("recv", left)
+              yield ("send", right, rank)
+    options:
+      - 'It deadlocks, because ranks 2 and 0 both send first'
+      - 'It completes, and `got` is `{0: 1, 1: 2, 2: 0}`'
+      - 'It completes, but rank 0 receives nothing'
+      - 'It completes, and `got` is `{0: 2, 1: 0, 2: 1}`'
+    answer: D
+    solution: |
+      1. Start: rank 0 is sending to 1, rank 1 is receiving from 0, rank 2 is sending to 0.
+      2. Rank 1 is waiting for rank 0, so they meet: rank 1 gets 0. Rank 0 moves on to receive from its left neighbour, 2; rank 1 moves on to send to 2.
+      3. Rank 2 has been sending to 0, and rank 0 is now receiving from 2: they meet, rank 0 gets 2. Rank 2 moves on to receive from 1.
+      4. Rank 1 is sending to 2, and rank 2 is receiving from 1: rank 2 gets 1. Everyone is done.
+      5. The simulator prints `ok` with `{0: 2, 1: 0, 2: 1}`: each rank received its left neighbour's number. The odd rank starts the progress, as in the lesson's $p = 5$ case.
+      6. A is the worry the lesson's $p = 5$ example dispels. B has every rank receiving from the right instead of the left. C contradicts step 3.
+      7. So the answer is **D**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      With the latency-bandwidth model ($\alpha = 1\ \mu$s, $\beta = 1$ ns/byte), how long does a **binomial-tree** broadcast of 1,000 bytes to 1,000 ranks take?
+    options:
+      - '2 μs'
+      - '1998 μs'
+      - '20 μs'
+      - '10 μs'
+    answer: C
+    solution: |
+      1. One message costs $\alpha + \beta n = 1 + 1000 \times 0.001 = 2\ \mu$s.
+      2. A binomial tree needs $\lceil \log_2 1000 \rceil = 10$ rounds (after 9 rounds only 512 ranks hold the data).
+      3. Total: $10 \times 2 = 20\ \mu$s.
+      4. A is a single message. B is the naive broadcast, the root sending to the other 999 ranks one after another: $999 \times 2 = 1998\ \mu$s, a hundred times slower. D counts the rounds but forgets the bandwidth term.
+      5. So the answer is **C**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      The lesson's `heat_mpi.c` runs with `N = 1000` on 8 ranks. Which global cells does **rank 3** own, and who are its `left` and `right` neighbours?
+    options:
+      - 'Cells 300 to 399; neighbours 2 and 4'
+      - 'Cells 375 to 499; neighbours 2 and 4'
+      - 'Cells 375 to 499; neighbours `MPI_PROC_NULL` and 4'
+      - 'Cells 376 to 500; neighbours 2 and 4'
+    answer: B
+    solution: |
+      1. `n = N / size = 1000 / 8 = 125` cells per rank, stored in an array of 127 with two ghosts.
+      2. `first = rank * n = 3 * 125 = 375`, so rank 3 owns global cells 375 to $375 + 124 = 499$.
+      3. `left = rank - 1 = 2` (since `rank > 0`) and `right = rank + 1 = 4` (since `rank < size - 1`).
+      4. A uses blocks of 100, as if there were 10 ranks. C gives an interior rank the boundary marker. D is off by one: the code's `g = first + i - 1` maps local cell `i = 1` to global 375.
+      5. So the answer is **B**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Rank 0 scatters 10 items over 4 ranks with `MPI_Scatterv`, using the balanced-blocks rule (the first `10 % 4` ranks get one extra item). Which statements about the `counts` and `displs` arrays are correct? Select all that apply.
+    options:
+      - '`displs = [3, 6, 8, 10]`'
+      - '`counts = [3, 3, 2, 2]`'
+      - '`counts = [2, 2, 3, 3]`'
+      - '`displs = [0, 3, 6, 8]`'
+      - '`displs` is the exclusive scan of `counts`'
+    answer: [B, D, E]
+    solution: |
+      1. `divmod(10, 4) = (2, 2)`: every rank gets 2 items and the first 2 ranks get one extra, so `counts = [3, 3, 2, 2]` (B).
+      2. Each displacement is where that rank's block starts: the sum of the counts before it, `[0, 3, 6, 8]` (D).
+      3. "Sum of everything before" is exactly the exclusive scan, which lesson 7 uses for this very job (E).
+      4. A is the *inclusive* scan: it gives where each block ends, so every rank would start one block too late.
+      5. C gives the extra items to the last ranks instead of the first.
+      6. So the answer is **B, D, E**.
+
+  - id: q076
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      In `pi_mpi.c` each rank runs `for (long i = rank; i < n; i += size)`. With `n = 10` and `size = 4`, which indices does **rank 1** sum? Select all that apply.
+    options:
+      - '`1`'
+      - '`4`'
+      - '`5`'
+      - '`9`'
+      - '`2`'
+    answer: [A, C, D]
+    solution: |
+      1. Rank 1 starts at `i = 1` and steps by `size = 4`: 1, 5, 9, then 13, which fails `13 < 10`.
+      2. So it sums 1 (A), 5 (C) and 9 (D): a cyclic split, every 4th term.
+      3. B, 4, belongs to rank 0 (0, 4, 8). E, 2, belongs to rank 2 (2, 6).
+      4. A Python check `[i for i in range(10) if i % 4 == 1]` gives `[1, 5, 9]`.
+      5. So the answer is **A, C, D**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      16 ranks allreduce a 1 MB ($10^6$ byte) buffer on a network with $\alpha = 1\ \mu$s and $\beta = 0.1$ ns/byte. The tree allreduce (a reduce then a broadcast) costs $2\lceil\log_2 p\rceil(\alpha + \beta n)$; the ring costs $2(p-1)\alpha + 2\frac{p-1}{p}\beta n$. Which is faster, and by roughly how much?
+    options:
+      - 'The tree: about 0.03 ms against 0.22 ms for the ring'
+      - 'The ring: about 0.81 ms against 0.22 ms for the tree'
+      - 'They cost the same at 1 MB'
+      - 'The ring: about 0.22 ms against 0.81 ms for the tree'
+    answer: D
+    solution: |
+      1. Tree: $2 \times 4 \times (1\ \mu\text{s} + 10^6 \times 0.1\ \text{ns}) = 8 \times (1 + 100)\ \mu\text{s} = 808\ \mu\text{s} \approx 0.81$ ms.
+      2. Ring: $2 \times 15 \times 1\ \mu\text{s} + 2 \times \frac{15}{16} \times 100\ \mu\text{s} = 30 + 187.5 = 217.5\ \mu\text{s} \approx 0.22$ ms.
+      3. The ring wins by almost a factor of 4: at this size bandwidth dominates, and the ring sends only about twice the buffer in total.
+      4. Equating the formulas gives a crossover near $22\alpha / (6.125\beta) \approx 36$ kB; below it the tree wins (for 8 bytes: 8 μs against 30 μs).
+      5. A is the small-message picture. B swaps the two numbers. C is wrong: 1 MB is far above the crossover.
+      6. So the answer is **D**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      What is true of this code, run on 4 ranks? Select all that apply.
+    code: |
+      int x = 0;
+      if (rank == 0) {
+          x = 42;
+          MPI_Bcast(&x, 1, MPI_INT, 0, MPI_COMM_WORLD);
+      }
+      printf("rank %d: x = %d\n", rank, x);
+    lang: c
+    options:
+      - 'Adding `MPI_Barrier(MPI_COMM_WORLD)` after the `if` fixes it'
+      - 'Ranks 1 to 3 never call `MPI_Bcast`, so the program can hang or corrupt data'
+      - 'Ranks 1 to 3 print 42, because `x` is the same variable in every rank'
+      - 'The fix is to call `MPI_Bcast` on every rank, outside the `if`'
+      - '`MPI_Bcast` is a collective, so every rank of the communicator must call it'
+    answer: [B, D, E]
+    solution: |
+      1. E is the rule: collectives involve every rank of the communicator, and all must call them in the same order.
+      2. B follows: only rank 0 calls the broadcast. It may hang waiting for partners or, worse, match a later collective on the other ranks (common mistake 2).
+      3. D is the fix: rank 0 sets `x = 42` inside the `if`; then *all* ranks call `MPI_Bcast(&x, ...)`, and afterwards every rank holds 42.
+      4. A is false: a barrier is a different collective; it does not supply the missing broadcast on ranks 1 to 3.
+      5. C is false: ranks share nothing. Each has its own `x`, and without a working broadcast the others still hold 0 (common mistake 7).
+      6. So the answer is **B, D, E**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Eight GPUs sum an 80 MB gradient buffer with the **ring allreduce**: $p - 1$ reduce-scatter steps and $p - 1$ allgather steps, each sending one piece of $n/p$ bytes. How many bytes does **each** rank send in total?
+    options:
+      - '140 MB'
+      - '80 MB'
+      - '160 MB'
+      - '560 MB'
+    answer: A
+    solution: |
+      1. Piece size: $n/p = 80 / 8 = 10$ MB.
+      2. Steps: $(p - 1) + (p - 1) = 7 + 7 = 14$, each sending one piece.
+      3. Total per rank: $14 \times 10 = 140$ MB, which is $2\frac{p-1}{p}n$, just under $2n$.
+      4. B forgets that the allgather phase sends as much again. C is the large-$p$ limit $2n$, slightly too high for $p = 8$. D is $(p - 1)n$, what a root would push through in a naive gather-then-broadcast.
+      5. So the answer is **A**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      In `heat_mpi.c` on 4 ranks, rank 0 has `left = MPI_PROC_NULL` and `right = 1`. After the two `MPI_Sendrecv` calls of a time step, what are rank 0's ghost cells `u[0]` and `u[n + 1]`?
+    code: |
+      MPI_Sendrecv(&u[1],     1, MPI_DOUBLE, left,  0,
+                   &u[n + 1], 1, MPI_DOUBLE, right, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+      MPI_Sendrecv(&u[n],     1, MPI_DOUBLE, right, 1,
+                   &u[0],     1, MPI_DOUBLE, left,  1, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+    lang: c
+    options:
+      - '`u[0]` is rank 1''s last cell and `u[n + 1]` stays 0'
+      - 'Both ghosts receive cells from rank 1'
+      - '`u[0]` stays 0, and `u[n + 1]` is rank 1''s first real cell'
+      - 'The call involving `MPI_PROC_NULL` blocks forever'
+    answer: C
+    solution: |
+      1. First call on rank 0: the send to `left` (`MPI_PROC_NULL`) does nothing; the receive from `right = 1` fills `u[n + 1]` with what rank 1 sends in its own first call, its `u[1]`, its first real cell.
+      2. Second call: rank 0 sends its last cell `u[n]` to rank 1 (which stores it as its left ghost); the receive from `MPI_PROC_NULL` does nothing, so `u[0]` keeps its value 0 (both arrays were allocated with `calloc`, and nothing ever writes index 0 on rank 0).
+      3. That fixed 0 is the cold boundary of the serial program, which is why every rank count gives the same output.
+      4. A swaps the two sides. B forgets that rank 0 has no left neighbour. D is false: operations with `MPI_PROC_NULL` complete at once.
+      5. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: GPU programming with CUDA
+  # ------------------------------------------------------------------
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      What does marking a CUDA function `__global__` mean?
+    options:
+      - 'It is compiled for the host only and runs on the CPU'
+      - 'It can be called only from other code that is already running on the GPU'
+      - 'It is a kernel: called from the host, it runs on the device once per thread'
+      - 'It declares a global variable that lives in device memory'
+    answer: C
+    solution: |
+      1. The lesson: a function marked `__global__` is a **kernel**. The host launches it with `<<<blocks, threads>>>`, and it runs on the device in many thousands of threads, once per thread.
+      2. A describes ordinary host code. B describes device-only helper functions, which the lesson does not need.
+      3. D confuses the keyword with "global memory"; `__global__` marks a function, not a variable.
+      4. So the answer is **C**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      You process $n = 5000$ elements with 256 threads per block, computing `blocks = (n + 255) / 256`. How many blocks are launched, and how many threads have `i >= n` and do nothing?
+    options:
+      - '19 blocks, no idle threads'
+      - '20 blocks, 256 idle threads'
+      - '19 blocks, 136 idle threads'
+      - '20 blocks, 120 idle threads'
+    answer: D
+    solution: |
+      1. $5000 / 256 = 19.53$, so rounding up gives `(5000 + 255) / 256 = 20` blocks.
+      2. $20 \times 256 = 5120$ threads, so $5120 - 5000 = 120$ threads fail the bounds check `i < n`; they are all in the last block.
+      3. A rounds down and would leave the last 136 elements unprocessed. B assumes a whole extra block is wasted. C mixes the rounded-down block count with the number of uncovered elements.
+      4. So the answer is **D**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about CUDA **blocks** and **grids** are correct? Select all that apply.
+    options:
+      - 'A block can contain up to 1,024 threads'
+      - 'The threads of a block run on the same streaming multiprocessor and can synchronise with `__syncthreads()`'
+      - 'The blocks of a grid run in order, block 0 first'
+      - 'The threads of a block can share a fast on-chip memory'
+      - 'Blocks of a grid can wait for each other in the middle of a kernel'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: up to 1,024 threads per block.
+      2. B is true: a block lives on one SM, and `__syncthreads()` is a barrier for its threads.
+      3. D is true: that is `__shared__` memory, visible to one block.
+      4. C is false: blocks are independent and may run in any order, on any SM (common mistake 8).
+      5. E is false: blocks cannot synchronise with each other during a kernel; global synchronisation needs a new kernel launch.
+      6. So the answer is **A, B, D**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      What is a **warp**?
+    options:
+      - 'A group of 32 consecutive threads of a block that the SM issues instructions to together'
+      - 'All the blocks that are resident on one SM'
+      - 'A group of 1,024 threads, the largest possible block'
+      - 'The set of registers belonging to one thread'
+    answer: A
+    solution: |
+      1. An SM groups consecutive threads of a block (0 to 31, 32 to 63, ...) into warps of 32 and issues one instruction at a time for the whole warp. NVIDIA calls this SIMT.
+      2. B and C describe other levels of the hierarchy (blocks on an SM; the maximum block size). D is a single thread's private storage.
+      3. So the answer is **A**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about **launching** a kernel are correct? Select all that apply.
+    options:
+      - 'A kernel launch is asynchronous: control returns to the host at once'
+      - 'A kernel launch returns an error code that you can test directly'
+      - 'You should call `cudaGetLastError()` after a launch'
+      - 'A following `cudaMemcpy` from device to host waits for the kernel to finish'
+      - 'Timing only the launch statement measures the kernel''s run time'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: the host carries on while the GPU works.
+      2. C is true: launches report errors only through `cudaGetLastError()`; unchecked, a failed launch silently leaves your output unchanged.
+      3. D is true: that is why the SAXPY program needs no explicit synchronisation before reading the results.
+      4. B is false: the `<<<...>>>` launch has no return value.
+      5. E is false: because the launch is asynchronous, you would time only the launch itself; use CUDA events or `cudaDeviceSynchronize()` (common mistake 4).
+      6. So the answer is **A, C, D**.
+
+  - id: q086
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about the GPU's kinds of memory are correct? Select all that apply.
+    options:
+      - 'Shared memory is shared by all the blocks of a grid'
+      - 'Registers are private to one thread'
+      - 'Global memory has lower latency than shared memory'
+      - 'Shared memory is visible to all the threads of one block'
+      - 'Global memory (from `cudaMalloc`) is visible to all threads, and the host reaches it through copies'
+    answer: [B, D, E]
+    solution: |
+      1. B, D and E match the lesson's table: registers belong to one thread; `__shared__` memory belongs to one block; global memory is visible to everyone, and the host reaches it with `cudaMemcpy`.
+      2. A is false: each block has its own shared memory on its SM; other blocks cannot see it.
+      3. C is false: global memory is off-chip DRAM or HBM with hundreds of cycles of latency; shared memory is on the SM, close to register speed.
+      4. So the answer is **B, D, E**.
+
+  - id: q087
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which of these reduce the cost of moving data between host and device? Select all that apply.
+    options:
+      - 'Using pinned (page-locked) host memory from `cudaMallocHost`'
+      - 'Copying the results back to the host after every kernel'
+      - 'Using streams, so that copies in one stream overlap kernels in another'
+      - 'Switching to unified memory, which makes data movement free'
+      - 'Keeping data on the GPU across many kernels: copy in once, copy out once'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: pinned memory makes copies faster.
+      2. C is true: the GPU computes on one chunk while the next is in transit.
+      3. E is true: the lesson's main conclusion, since PCIe is far slower than device memory.
+      4. B is false: it is exactly common mistake 7.
+      5. D is false: unified memory gives one pointer valid on both sides, but pages are still migrated, and you still pay for the migrations.
+      6. So the answer is **A, C, E**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A block of 256 threads executes `if (threadIdx.x < 40) { ... } else { ... }`. Using the lesson's model (a warp runs one pass per distinct branch outcome among its threads), how many warp-passes does the block need?
+    options:
+      - '8'
+      - '16'
+      - '9'
+      - '40'
+    answer: C
+    solution: |
+      1. 256 threads form 8 warps: threads 0-31, 32-63, ..., 224-255.
+      2. Warp 0 (0-31): all below 40, uniform: 1 pass.
+      3. Warp 1 (32-63): threads 32-39 take the `if`, 40-63 the `else`: diverged, 2 passes.
+      4. Warps 2 to 7: all 40 or more, uniform: 1 pass each, 6 in total.
+      5. Total $1 + 2 + 6 = 9$ (the lesson's `warp_passes` gives 9, lane efficiency 0.89).
+      6. A assumes no divergence. B would be every warp diverging, as with `threadIdx.x % 2 == 0`. D counts threads, not warps.
+      7. So the answer is **C**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A warp of 32 threads reads `float` elements with stride 2: thread `t` reads `x[2 * t]`, and `x` starts at a multiple of 128 bytes. How many 32-byte sectors are fetched, and what fraction of the fetched bytes is used?
+    options:
+      - '4 sectors, 100% used'
+      - '8 sectors, 50% used'
+      - '32 sectors, 12.5% used'
+      - '16 sectors, 25% used'
+    answer: B
+    solution: |
+      1. Thread `t` reads byte address $8t$, so the addresses run from 0 to 248 in steps of 8.
+      2. They span 256 bytes, which is 8 sectors of 32 bytes (`len(np.unique(addr // 32))` gives 8).
+      3. Used: $32 \times 4 = 128$ bytes of the $8 \times 32 = 256$ fetched: 50%. Every other float in each sector is wasted.
+      4. A is the stride-1, fully coalesced case. C is the column case, a large stride with one sector per thread. D would need a stride of 4.
+      5. So the answer is **B**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about the lesson's **tiled matrix multiplication** kernel (tiles of $T \times T$) are correct? Select all that apply.
+    options:
+      - 'Each element loaded from global memory is used $T$ times'
+      - 'The shared-memory tiles of one block are visible to the other blocks'
+      - 'Global memory loads fall from $2n^3$ to $2n^3/T$'
+      - 'Without the second `__syncthreads()`, a fast warp could overwrite tiles that a slow warp is still reading'
+      - 'Putting `__syncthreads()` inside `if (threadIdx.x < 8)` is safe'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: once a tile is in shared memory, $T$ threads each read every element of it.
+      2. C follows from A: the arithmetic intensity rises by a factor of $T$.
+      3. D is true: that is why the second barrier is essential.
+      4. B is false: shared memory belongs to one block.
+      5. E is false: `__syncthreads()` must be reached by all threads of the block. With threads 8 and up skipping it, the block hangs or misbehaves (common mistake 5).
+      6. So the answer is **A, C, D**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's round numbers (PCIe 25 GB/s, GPU memory 2 TB/s, CPU memory 100 GB/s), one SAXPY on $n = 5 \times 10^7$ floats moves 12 bytes per element (read `x` and `y`, write `y`). If the data starts and ends on the host, which is faster?
+    options:
+      - 'The GPU: 0.3 ms against 6 ms on the CPU'
+      - 'The CPU: 6 ms, against about 24.3 ms for the GPU kernel plus copies'
+      - 'They tie at about 6 ms'
+      - 'The GPU: 24.3 ms against 600 ms on the CPU'
+    answer: B
+    solution: |
+      1. Bytes moved: $12 \times 5 \times 10^7 = 6 \times 10^8$ bytes (600 MB).
+      2. CPU, memory-bound: $6 \times 10^8 / 10^{11} = 6$ ms.
+      3. GPU kernel: $6 \times 10^8 / (2 \times 10^{12}) = 0.3$ ms. Copies over PCIe: $6 \times 10^8 / (2.5 \times 10^{10}) = 24$ ms. Together about 24.3 ms.
+      4. The copies alone take four times as long as the whole CPU job: no kernel can win. This is Amdahl's law again.
+      5. A forgets the copies. C is not what the numbers give. D uses a CPU time 100 times too large.
+      6. So the answer is **B**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      The lesson's `block_sum` kernel runs with a block of 8 threads, and after loading, the shared array is `s = [3, 1, 7, 0, 4, 1, 6, 3]`. What is `s` after the **first** step of the loop (`stride = 4`, followed by `__syncthreads()`)?
+    code: |
+      for (int stride = blockDim.x / 2; stride > 0; stride >>= 1) {
+          if (tid < stride)
+              s[tid] += s[tid + stride];
+          __syncthreads();
+      }
+    lang: c
+    options:
+      - '`[4, 1, 7, 0, 5, 1, 9, 3]`'
+      - '`[25, 5, 13, 3, 4, 1, 6, 3]`'
+      - '`[7, 2, 13, 3, 0, 0, 0, 0]`'
+      - '`[7, 2, 13, 3, 4, 1, 6, 3]`'
+    answer: D
+    solution: |
+      1. With `stride = 4`, threads 0 to 3 each add in the element 4 places to the right: `s[0] = 3 + 4 = 7`, `s[1] = 1 + 1 = 2`, `s[2] = 7 + 6 = 13`, `s[3] = 0 + 3 = 3`.
+      2. Threads 4 to 7 do nothing, so `s[4..7]` keep their values.
+      3. The next steps give `[20, 5, ...]` (stride 2) and `[25, ...]` (stride 1): `s[0] = 25`, the block's sum. A NumPy emulation prints exactly these arrays.
+      4. A is the first step of the older version with `tid % (2 * stride) == 0` and stride 1, which adds neighbours. B is the state after all three steps. C wrongly assumes the upper half is cleared; nothing writes it.
+      5. So the answer is **D**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Compare two block reductions with 256 threads: the **contiguous** version (`if (tid < stride)`, stride 128, 64, ..., 1) and the older **modulo** version (`if (tid % (2 * stride) == 0)`, stride 1, 2, ..., 128). Which statements are correct? Select all that apply.
+    options:
+      - 'The contiguous version has no divergence while the stride is at least 32'
+      - 'The two versions do different numbers of additions'
+      - 'The modulo version diverges in every warp at stride 1'
+      - 'The modulo version needs more steps than the contiguous one'
+      - 'In the contiguous version at stride 16, only warp 0 has active threads'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: with `tid < stride` and stride 128, 64 or 32, each warp is entirely active or entirely idle (8 warp-passes per step in the lesson's model).
+      2. C is true: at stride 1 the active threads are the even ones, so all 8 warps split, 16 passes.
+      3. E is true: at stride 16 the active threads are 0 to 15, all in warp 0 (which diverges); warps 1 to 7 are idle.
+      4. B is false: both do $128 + 64 + \cdots + 1 = 255$ additions; only *which* threads do them differs.
+      5. D is false: both take $\log_2 256 = 8$ steps.
+      6. Counting passes with NumPy gives 8, 8, 8, 9, 9, 9, 9, 9 for the contiguous version and 16, 16, 16, 16, 16, 12, 10, 9 for the modulo one.
+      7. So the answer is **A, C, E**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A $1024 \times 1024$ row-major `float` matrix is processed with blocks of `dim3(32, 8)`. The kernel computes `row = blockIdx.y * 32 + threadIdx.x` and `col = blockIdx.x * 8 + threadIdx.y`, then reads `A[row][col]`. For one warp, how many 32-byte sectors does the read fetch, and what should change?
+    options:
+      - '32 sectors (12.5% of the bytes used); map `threadIdx.x` to the column instead'
+      - '4 sectors, already fully coalesced'
+      - '8 sectors, one per value of `threadIdx.y`'
+      - '1 sector, because all threads read the same column'
+    answer: A
+    solution: |
+      1. A warp is 32 consecutive `threadIdx.x` values with the same `threadIdx.y`. Here they get 32 consecutive *rows* and the same column.
+      2. Consecutive rows are $1024 \times 4 = 4096$ bytes apart, so every thread needs its own sector: 32 sectors, 1,024 bytes fetched for 128 used, 12.5%. A NumPy sector count gives 32.
+      3. The lesson's fix: let `threadIdx.x` vary along the contiguous dimension, the column. Then a warp reads 32 consecutive floats in 4 sectors.
+      4. B would be true only with the mapping swapped. C counts the warps in a block, not the sectors of one warp. D is false: the same column in different rows means different addresses, far apart.
+      5. So the answer is **A**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      With the lesson's round numbers, one SAXPY on $10^8$ floats takes 12 ms on the CPU and 0.6 ms as a GPU kernel, and copying the data in and out over PCIe takes 48 ms. You must run $k$ SAXPYs on the same data. If the data stays on the GPU between kernels (copied once in total), what is the **smallest** $k$ for which the GPU wins?
+    options:
+      - '1'
+      - '5'
+      - '40'
+      - '100'
+    answer: B
+    solution: |
+      1. CPU time: $12k$ ms. GPU time: $0.6k + 48$ ms.
+      2. The GPU wins when $12k > 0.6k + 48$, that is $11.4k > 48$, or $k > 4.21$.
+      3. Check: $k = 4$ gives 48 ms against 50.4 ms (CPU wins); $k = 5$ gives 60 ms against 51 ms (GPU wins).
+      4. A ignores the copies. C and D are far more repetitions than needed (the lesson's 100 SAXPYs are comfortably past the break-even point).
+      5. So the answer is **B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Parallel algorithms: reduce, scan and sort
+  # ------------------------------------------------------------------
+  - id: q096
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which of these scans of the input `[2, 4, 1, 3]` are correct? Select all that apply.
+    options:
+      - 'Inclusive sum-scan: `[2, 6, 7, 10]`'
+      - 'Exclusive sum-scan: `[2, 6, 7, 10]`'
+      - 'Exclusive sum-scan: `[0, 2, 6, 7]`'
+      - 'Inclusive max-scan: `[2, 4, 4, 4]`'
+      - 'Inclusive sum-scan: `[0, 2, 6, 7]`'
+    answer: [A, C, D]
+    solution: |
+      1. Inclusive: $y_i = x_0 \oplus \cdots \oplus x_i$. Sums: 2, 2+4 = 6, 6+1 = 7, 7+3 = 10. So A is correct.
+      2. Exclusive: $y_i = x_0 \oplus \cdots \oplus x_{i-1}$, starting from the identity 0: 0, 2, 6, 7. So C is correct.
+      3. Max-scan, inclusive: 2, max(2,4) = 4, max(4,1) = 4, max(4,3) = 4. So D is correct (NumPy's `maximum.accumulate` agrees).
+      4. B and E swap the two names: the inclusive/exclusive confusion that common mistake 3 warns about.
+      5. So the answer is **A, C, D**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which operators are **associative**, so that a tree reduction that keeps the operands in their original order gives the same result as combining left to right? Select all that apply.
+    options:
+      - 'Exponentiation, $a^b$'
+      - 'String concatenation'
+      - '`min`'
+      - 'Subtraction'
+      - 'Greatest common divisor, `gcd`'
+    answer: [B, C, E]
+    solution: |
+      1. Associative means $(a \oplus b) \oplus c = a \oplus (b \oplus c)$ for all inputs.
+      2. B: concatenation is associative ("ab" + "c" = "a" + "bc"). It is not commutative, which is why the tree must keep the operand order; OpenMP and MPI reductions may reorder, so they also need commutativity.
+      3. C: $\min$ is associative.
+      4. E: $\gcd(\gcd(12, 18), 8) = 2 = \gcd(12, \gcd(18, 8))$; gcd is associative in general.
+      5. A is not: $(2^3)^2 = 64$ but $2^{(3^2)} = 512$.
+      6. D is not: $(5 - 3) - 1 = 1$ but $5 - (3 - 1) = 3$.
+      7. So the answer is **B, C, E**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A tree reduction computing a **maximum** pads odd-length rounds with an identity element. Which padding value is correct for every input, including all-negative data?
+    options:
+      - '0'
+      - '1'
+      - 'The largest representable value'
+      - '$-\infty$ (or the type''s smallest value)'
+    answer: D
+    solution: |
+      1. The identity $e$ of `max` must satisfy $\max(e, a) = a$ for every $a$, so it must be no larger than any possible value: $-\infty$.
+      2. A is common mistake 5: for all-negative data, the padded 0 would win and the answer would be 0, which is not in the data.
+      3. B is the identity of multiplication, and fails the same way.
+      4. C is the identity of `min`; for `max` it would always win.
+      5. So the answer is **D**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      The **Hillis-Steele** scan runs on `[3, 1, 7, 0, 4, 1, 6, 3]`. Which statements are correct? Select all that apply.
+    options:
+      - 'It does 7 additions, the same as the serial loop'
+      - 'It takes 3 steps'
+      - 'It is work-efficient'
+      - 'After step 1 the array is `[3, 4, 8, 7, 4, 5, 7, 9]`'
+      - 'It does 17 additions in total'
+    answer: [B, D, E]
+    solution: |
+      1. B: steps use $d = 1, 2, 4$, so $\log_2 8 = 3$ steps.
+      2. D: in step 1 every element from index 1 adds its left neighbour: $3$, $1+3 = 4$, $7+1 = 8$, $0+7 = 7$, $4+0 = 4$, $1+4 = 5$, $6+1 = 7$, $3+6 = 9$.
+      3. E: additions per step are $n - d$: $7 + 6 + 4 = 17$ (the lesson's code reports 17).
+      4. A is the serial count, not Hillis-Steele's.
+      5. C is false: it does about $n \log_2 n$ work instead of $n - 1$; Blelloch's scan is the work-efficient one.
+      6. So the answer is **B, D, E**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Stream compaction keeps the positive elements of `x = [4, -2, 0, 7, -5, 3]`, in order, using the exclusive scan of the keep-flags as output positions. At which output index is the element `3` written?
+    options:
+      - '5'
+      - '3'
+      - '2'
+      - '1'
+    answer: C
+    solution: |
+      1. Flags (1 if `x[i] > 0`): `[1, 0, 0, 1, 0, 1]`.
+      2. Exclusive scan of the flags: `[0, 1, 1, 1, 2, 2]`.
+      3. The element 3 is at input index 5, whose scan value is 2, so it goes to `out[2]`. The output is `[4, 7, 3]`.
+      4. A is its input index. B is the *inclusive* scan value at index 5, one slot too far (common mistake 3). D is where 7 goes.
+      5. So the answer is **C**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements describe **sample sort** for distributed memory? Select all that apply.
+    options:
+      - 'Each rank sorts its local data and picks a few regularly spaced samples'
+      - '$p - 1$ splitters are chosen from the gathered, sorted samples and broadcast to all ranks'
+      - 'Like quicksort, it uses a single pivot in each round'
+      - 'Bitonic sort is the standard algorithm it replaces for large distributed sorts'
+      - 'Each rank sends bucket $j$ to rank $j$ (one `MPI_Alltoallv`), so the data crosses the network about once'
+    answer: [A, B, E]
+    solution: |
+      1. A, B and E are the steps the lesson describes: local sort and sampling, choosing and broadcasting splitters, then one all-to-all exchange and a final local sort or merge.
+      2. C is false: sample sort is a generalisation of quicksort with $p - 1$ pivots *at once*.
+      3. D is false: bitonic sort is used for small and medium arrays on GPUs; sample sort and its relatives win large-scale distributed sorting.
+      4. So the answer is **A, B, E**.
+
+  - id: q102
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      How many compare-exchange **stages** does a bitonic sorting network have for $n = 64$ elements?
+    options:
+      - '21'
+      - '6'
+      - '36'
+      - '64'
+    answer: A
+    solution: |
+      1. For $n = 2^k$ the network has $k(k+1)/2$ stages.
+      2. $64 = 2^6$, so $k = 6$ and there are $6 \times 7 / 2 = 21$ stages.
+      3. B is $\log_2 n$, the depth of a tree reduction. C is $k^2$. D is $n$, the number of rounds of odd-even transposition sort.
+      4. So the answer is **A**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Blelloch's scan runs on `[1, 2, 3, 4, 5, 6, 7, 8]`. What does the array hold at the end of the **up-sweep**, just before the last element is set to 0?
+    code: |
+      d = 1
+      while d < n:                                # up-sweep
+          idx = np.arange(2 * d - 1, n, 2 * d)
+          a[idx] += a[idx - d]
+          d *= 2
+    options:
+      - '`[1, 3, 6, 10, 15, 21, 28, 36]`'
+      - '`[1, 3, 3, 10, 5, 11, 7, 36]`'
+      - '`[0, 1, 3, 6, 10, 15, 21, 28]`'
+      - '`[1, 3, 3, 7, 5, 11, 7, 15]`'
+    answer: B
+    solution: |
+      1. `d = 1`: indices 1, 3, 5, 7 add their left neighbour: `[1, 3, 3, 7, 5, 11, 7, 15]`.
+      2. `d = 2`: indices 3 and 7 add the element 2 to the left: `a[3] = 7 + 3 = 10`, `a[7] = 15 + 11 = 26`: `[1, 3, 3, 10, 5, 11, 7, 26]`.
+      3. `d = 4`: index 7 adds `a[3]`: `26 + 10 = 36`: `[1, 3, 3, 10, 5, 11, 7, 36]`. Running the code prints the same.
+      4. The internal nodes of the tree now hold partial sums (10 is the left half's sum, 36 the total); the other entries are untouched inputs or pair sums.
+      5. A is the inclusive scan, the final answer of a different algorithm. C is the exclusive scan, which only appears after the down-sweep. D is the state after the first round only.
+      6. So the answer is **B**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Chunk $a$ is the single value `[1]`, summarised as $(n, \bar{x}, M_2) = (1, 1.0, 0.0)$. Chunk $b$ is `[3, 5, 7]`, summarised as $(3, 5.0, 8.0)$. What triple does the Chan-Golub-LeVeque **combine** give?
+    code: |
+      def combine(a, b):
+          na, ma, m2a = a
+          nb, mb, m2b = b
+          n = na + nb
+          delta = mb - ma
+          return (n, ma + delta * nb / n, m2a + m2b + delta ** 2 * na * nb / n)
+    options:
+      - '`(4, 3.0, 8.0)`'
+      - '`(4, 4.0, 8.0)`'
+      - '`(4, 3.0, 20.0)`'
+      - '`(4, 4.0, 20.0)`'
+    answer: D
+    solution: |
+      1. `n = 1 + 3 = 4`; `delta = 5.0 - 1.0 = 4.0`.
+      2. Mean: `1.0 + 4.0 * 3 / 4 = 1.0 + 3.0 = 4.0`.
+      3. $M_2$: `0.0 + 8.0 + 16.0 * 1 * 3 / 4 = 8.0 + 12.0 = 20.0`.
+      4. Check against the data `[1, 3, 5, 7]`: mean 4, squared deviations $9 + 1 + 1 + 9 = 20$. Running `combine` prints `(4, 4.0, 20.0)`.
+      5. A and C use the "mean of means" $(1 + 5)/2 = 3$, which is wrong for unequal counts (common mistake 1). B forgets the $\delta^2$ term that accounts for the two chunks having different means.
+      6. So the answer is **D**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      The recurrence $x_i = a_i x_{i-1} + b_i$ has $f_1 = (a_1, b_1) = (2, 1)$ and $f_2 = (3, -1)$. Composing affine maps as in the lesson, which pair represents $f_2 \circ f_1$, and what is $x_2$ when $x_0 = 5$?
+    options:
+      - '$(6, 1)$, giving $x_2 = 31$'
+      - '$(5, 0)$, giving $x_2 = 25$'
+      - '$(6, 2)$, giving $x_2 = 32$'
+      - '$(6, -1)$, giving $x_2 = 29$'
+    answer: C
+    solution: |
+      1. The lesson's rule: $(f_j \circ f_i)(x) = (a_j a_i)\,x + (a_j b_i + b_j)$.
+      2. With $j = 2$, $i = 1$: $a = 3 \times 2 = 6$; $b = 3 \times 1 + (-1) = 2$. So $f_2 \circ f_1 = (6, 2)$.
+      3. Check serially: $x_1 = 2 \times 5 + 1 = 11$, $x_2 = 3 \times 11 - 1 = 32$; and $6 \times 5 + 2 = 32$.
+      4. A keeps $b_1$ but forgets to scale it by $a_2$ and add $b_2$. B adds the $a$'s instead of multiplying them. D keeps only $b_2$.
+      5. So the answer is **C**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      Radix sort splits the keys `[5, 2, 7, 4, 1, 6]` by one bit at a time, from the least significant bit up, using scans. Which statements are correct? Select all that apply.
+    options:
+      - 'After the split on bit 0 the array is `[2, 4, 6, 5, 7, 1]`'
+      - 'The split puts keys whose bit is 1 before keys whose bit is 0'
+      - 'A key whose bit is 1 goes to position (total number of zero-bit keys) + (exclusive scan of the one-flags at that key)'
+      - 'The split is not stable: keys with the same bit may change their relative order'
+      - 'After splits on bits 0, 1 and 2 in turn, the keys are sorted'
+    answer: [A, C, E]
+    solution: |
+      1. Bit 0 of 5, 2, 7, 4, 1, 6 is 1, 0, 1, 0, 1, 0. Zeros first, in order: 2, 4, 6; then ones: 5, 7, 1. So A is true.
+      2. C is true: the zeros fill positions 0 to 2 (from the exclusive scan of the zero-flags), and each one-key is placed after all of them, at 3 + (number of one-keys before it).
+      3. E is true: an emulation gives `[2, 4, 6, 5, 7, 1]`, then `[4, 5, 1, 2, 6, 7]` after bit 1, then `[1, 2, 4, 5, 6, 7]` after bit 2.
+      4. B is false: zeros come first.
+      5. D is false: the scan preserves the original order within each group. That stability is exactly what makes the least-significant-bit-first passes work.
+      6. So the answer is **A, C, E**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Scan $n = 2^{20}$ elements on $p = 16$ processors. Using Brent's bound $T_1/p + T_\infty$ with Hillis-Steele (work $\sum_{d} (n - d)$ over $d = 1, 2, \ldots, 2^{19}$; span 20) and Blelloch (work $2(n-1)$; span 40), roughly how many times faster does the bound predict Blelloch's scan to be?
+    options:
+      - 'About 1: both have logarithmic span'
+      - 'About 9.5 times faster'
+      - 'About 20 times faster'
+      - 'About 2 times slower, because its span is twice as long'
+    answer: B
+    solution: |
+      1. Hillis-Steele work: $20n - (2^{20} - 1) \approx 19{,}922{,}945$. Bound: $19{,}922{,}945/16 + 20 \approx 1{,}245{,}204$.
+      2. Blelloch work: $2(2^{20} - 1) = 2{,}097{,}150$. Bound: $2{,}097{,}150/16 + 40 \approx 131{,}112$.
+      3. Ratio: $1{,}245{,}204 / 131{,}112 \approx 9.5$ (Python gives 9.497).
+      4. With $p \ll n$ the work term dominates, which is why the lesson says to avoid the work-inefficient scan here.
+      5. A looks only at the span. C is the ratio $\log_2 n$, ignoring Blelloch's factor of 2 in work. D looks only at the span, which barely matters when $T_1/p$ is over a hundred thousand.
+      6. So the answer is **B**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      A bitonic network sorts $n = 2^{16}$ elements. Which statements are correct? Select all that apply.
+    options:
+      - 'It has 136 stages'
+      - 'Its span is $O(\log n)$'
+      - 'Each stage does $n/2 = 32{,}768$ independent compare-exchanges'
+      - 'Its total number of comparisons is 4.25 times $n \log_2 n$'
+      - 'Which pairs are compared depends on the data'
+    answer: [A, C, D]
+    solution: |
+      1. A: $k = 16$, so $k(k+1)/2 = 16 \times 17 / 2 = 136$ stages.
+      2. C: every stage pairs each element with its partner $i \oplus j$, so $n/2$ disjoint pairs, all independent.
+      3. D: total $136 \times 32{,}768 = 4{,}456{,}448$ comparisons, against $n \log_2 n = 1{,}048{,}576$: a ratio of $(k+1)/4 = 4.25$.
+      4. B is false: 136 stages in sequence is $O(\log^2 n)$ span.
+      5. E is false: a sorting network's comparisons are fixed in advance; only whether each pair swaps depends on the data. That regularity is what makes it suit GPUs.
+      6. So the answer is **A, C, D**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      **Odd-even transposition sort** runs on `[4, 3, 2, 1]`. Round 1 compare-exchanges pairs (0,1) and (2,3); round 2 compare-exchanges pair (1,2); then the rounds alternate. What is the array after **two** rounds?
+    options:
+      - '`[3, 4, 1, 2]`'
+      - '`[1, 2, 3, 4]`'
+      - '`[1, 3, 2, 4]`'
+      - '`[3, 1, 4, 2]`'
+    answer: D
+    solution: |
+      1. Round 1: (0,1): 4 > 3, swap: `[3, 4, 2, 1]`; (2,3): 2 > 1, swap: `[3, 4, 1, 2]`.
+      2. Round 2: (1,2): 4 > 1, swap: `[3, 1, 4, 2]`.
+      3. Rounds 3 and 4 give `[1, 3, 2, 4]` and then `[1, 2, 3, 4]`: sorted after $n = 4$ rounds, as the lesson promises (a Python trace agrees).
+      4. A is the state after round 1. B is the final state after 4 rounds. C is after round 3.
+      5. So the answer is **D**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      A **blocked** inclusive scan runs on 4 processors, one block each: `[3, 1, 7, 0 | 4, 1, 6, 3 | 2, 2, 5, 1 | 0, 9, 1, 1]`. Each processor scans its block serially, the block totals are scanned, and each processor adds its offset. What is the final value at index 8 (the first element of the third block)?
+    options:
+      - '25'
+      - '2'
+      - '27'
+      - '35'
+    answer: C
+    solution: |
+      1. Block totals: $3+1+7+0 = 11$, $4+1+6+3 = 14$, $2+2+5+1 = 10$, $0+9+1+1 = 11$.
+      2. Exclusive scan of the totals gives the offsets: `[0, 11, 25, 35]`.
+      3. The third block's local inclusive scan starts with 2. Adding its offset 25 gives $25 + 2 = 27$.
+      4. A full serial `cumsum` of the 16 numbers agrees: its ninth value is 27, and the last is 46.
+      5. A is the offset alone, forgetting the element itself. B is the local value, forgetting the offset. D is the fourth block's offset.
+      6. So the answer is **C**.
