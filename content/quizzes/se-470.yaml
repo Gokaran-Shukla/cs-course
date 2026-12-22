@@ -1,0 +1,2208 @@
+module: se-470
+questions:
+  # ---------------- Lesson 1: Why research code fails ----------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: "An independent group collects its own samples, writes its own analysis code, and confirms the effect your paper reported. In the lesson's terminology, what have they shown?"
+    options:
+      - "Repeatability"
+      - "Reproducibility"
+      - "Replicability"
+      - "Provenance"
+    answer: C
+    solution: |
+      1. The lesson's table separates three properties by *who* reruns the work and *with what*.
+      2. Repeatability: the same person, same set-up, same code, data and machine. Here the people, data and code are all different, so A is wrong.
+      3. Reproducibility: anyone, but with the **authors'** code and data. Here the code and data are new, so B is wrong.
+      4. Replicability: an independent team with new data or an independent method, asking whether the scientific *claim* holds. That matches exactly: **C**.
+      5. D is wrong: provenance is the record of where a result came from, not a kind of confirmation.
+      6. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: "The lesson sorts the ways research code fails into four broad kinds. Which of these are among the four? Select all that apply."
+    options:
+      - "Wrong: it does not compute what the paper says"
+      - "Irreproducible: results differ between runs or places because of something unrecorded"
+      - "Slow: it takes too long to finish on a laptop"
+      - "Unrunnable: it no longer runs at all"
+      - "Unknowable: nobody can say which code, parameters and inputs produced a result"
+    answer: [A, B, D, E]
+    solution: |
+      1. The lesson lists four failures: **wrong**, **irreproducible**, **unrunnable** and **unknowable**, and maps later lessons onto them.
+      2. A is the first kind (bugs, wrong units, wrong formula). Correct.
+      3. B is the second kind (hidden inputs such as file order or random state). Correct.
+      4. C is not one of the four. Slowness is a cost, not a failure of trust: a slow code can still be correct, reproducible, runnable and well recorded.
+      5. D is the third kind (dependencies moved on, hard-coded folders, manual steps). Correct.
+      6. E is the fourth kind, which provenance records prevent. Correct.
+      7. So the answer is **A, B, D and E**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: "In the NMR chemical-shift story that opens the lesson, the scripts read files with `glob` and then paired them. What order does `glob.glob` promise for the names it returns?"
+    options:
+      - "Alphabetical order"
+      - "Order of creation time"
+      - "No particular order at all"
+      - "Order of file size"
+    answer: C
+    solution: |
+      1. The lesson states that `os.listdir` and `glob.glob` "promise no order at all": they pass on whatever order the file system stores the entries in.
+      2. Many file systems return names in creation order or in the order of an internal hash table, and that differs between machines. So the answer is **C**.
+      3. A is wrong: alphabetical order is what the authors happened to get on their machines, which is why the bug hid there. It is not a guarantee.
+      4. B is wrong for the same reason: some file systems behave like that, but nothing promises it.
+      5. D is wrong: nothing in `glob` looks at file sizes.
+      6. So the answer is **C**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: multi
+    q: "Which of these are *hidden* inputs of a script, in the lesson's sense? Select all that apply."
+    options:
+      - "The current working directory, when the script calls `open(\"data.csv\")`"
+      - "The input file name passed as a command-line argument and written into the output record"
+      - "The locale, when numbers are parsed with the system's decimal separator"
+      - "`datetime.now()` used to build an output file name"
+    answer: [A, C, D]
+    solution: |
+      1. An explicit input is an argument; a hidden input is anything else that can change the output and is not fixed or recorded.
+      2. A: a relative path is resolved against the current directory, so the same command reads a different file when run from another folder. Hidden. Correct.
+      3. B: passed explicitly and recorded. This is the cure, not the problem. Wrong.
+      4. C: the lesson's table lists the locale (`,` versus `.` as decimal separator) as a hidden input. Correct.
+      5. D: the clock changes on every run; the table's fix is to pass times in. Correct.
+      6. So the answer is **A, C and D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: "Which way of handling randomness does the lesson recommend for a reproducible analysis?"
+    options:
+      - "Call `np.random.seed(42)` once at the top of the main script"
+      - "Call `np.random.seed()` with no argument so that every run is independent"
+      - "Create `rng = np.random.default_rng(seed)` from a recorded seed and pass `rng` to every function that needs randomness"
+      - "Seed from the current time in microseconds and print it to the terminal"
+    answer: C
+    solution: |
+      1. The table of hidden inputs gives the fix for random state: an explicit generator `np.random.default_rng(seed)`, passed in, with the seed recorded.
+      2. Passing the generator means no function depends on global state that some other module may also draw from. So **C**.
+      3. A is the first "common mistake": a global seed works only until an imported module also draws random numbers or two calls are reordered.
+      4. B seeds from the operating system, so no two runs are the same and nothing can be repeated.
+      5. D records the seed only in a terminal that nobody keeps, and still uses global state.
+      6. So the answer is **C**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: "What does `math.fsum(xs)` guarantee that a running total built with `+=` does not?"
+    options:
+      - "It is faster for long lists"
+      - "It never overflows to infinity"
+      - "It works with integers as well as floats"
+      - "It returns the correctly rounded value of the exact sum, so the result does not depend on the order of the terms"
+    answer: D
+    solution: |
+      1. A running total rounds after every addition, and floating-point addition is not associative, so the total depends on the order of the terms.
+      2. `math.fsum` tracks the rounding errors of the partial sums and returns the correctly rounded value of the true sum. A correctly rounded value is unique, so it is the same for every order: **D**.
+      3. A is wrong: the lesson says fsum costs a little extra time ("at a modest cost").
+      4. C is irrelevant: integers can be added exactly anyway, and that is not what fsum is for.
+      5. B is wrong: if the true sum exceeds the largest float, no rounding can bring it back into range.
+      6. So the answer is **D**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: "A home-grown program swapped two columns of data, and five papers with mirror-image protein structures had to be retracted. Every rerun gave the same structure. What does the lesson use this story to show?"
+    options:
+      - "That the code was irreproducible"
+      - "That a computation can be perfectly reproducible and still be wrong"
+      - "That the authors had not used version control"
+      - "That the result could not be repeated on other machines"
+    answer: B
+    solution: |
+      1. The lesson introduces a fourth property besides the three "re-" words: being **correct**.
+      2. The program gave the *same* wrong answer every time, so it was reproducible; the error was a bug, not a hidden input. That is exactly the lesson's point: **B**.
+      3. A and D are wrong: the problem was not variation between runs or machines.
+      4. C is not what the story is about; version control would not have caught a column swap.
+      5. The lesson adds that reproducing the computation is what exposed both this error and the spreadsheet error in the debt-and-growth paper.
+      6. So the answer is **B**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "What does this code print?"
+    code: |
+      def add(xs):
+          t = 0.0
+          for v in xs:
+              t += v
+          return t
+
+      xs = [1.0, 1e16, -1e16]
+      print(add(xs), add(list(reversed(xs))))
+    lang: python
+    options:
+      - "`1.0 1.0`"
+      - "`0.0 0.0`"
+      - "`0.0 1.0`"
+      - "`1.0 0.0`"
+    answer: C
+    solution: |
+      1. Doubles near $10^{16}$ are spaced 2 apart, so adding `1.0` to `1e16` rounds back to `1e16`.
+      2. First call, order `[1.0, 1e16, -1e16]`: `t = 0.0 + 1.0 = 1.0`; then `t = 1.0 + 1e16`, which rounds to `1e16` (the 1 is lost); then `t = 1e16 - 1e16 = 0.0`. Result `0.0`.
+      3. Second call, order `[-1e16, 1e16, 1.0]`: `t = -1e16`; then `t = -1e16 + 1e16 = 0.0` exactly; then `t = 0.0 + 1.0 = 1.0`. Result `1.0`.
+      4. So the line printed is `0.0 1.0`: the same three numbers, a different order, a different total. This is the non-associativity of floating-point addition.
+      5. A would need exact arithmetic (what `math.fsum` gives). B and D get one of the two traces wrong.
+      6. So the answer is **C**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "What does this code print?"
+    code: |
+      import numpy as np
+
+      a = np.array([60000], dtype=np.int32)
+      print(a * a, a.astype(np.int64) * a)
+    lang: python
+    options:
+      - "`[3600000000] [3600000000]`"
+      - "An `OverflowError` is raised"
+      - "`[-694967296] [3600000000]`"
+      - "`[-694967296] [-694967296]`"
+    answer: C
+    solution: |
+      1. $60000^2 = 3\,600\,000\,000$, larger than the `int32` maximum $2^{31} - 1 = 2\,147\,483\,647$.
+      2. `a * a` is computed in `int32`. NumPy array arithmetic wraps round modulo $2^{32}$ silently: $3\,600\,000\,000 - 4\,294\,967\,296 = -694\,967\,296$. So the first array is `[-694967296]`.
+      3. `a.astype(np.int64) * a`: one operand is `int64`, so the product is computed in `int64`, which holds $3.6 \times 10^9$ easily: `[3600000000]`.
+      4. So the output is `[-694967296] [3600000000]`.
+      5. A ignores the overflow; B is what you might hope for, but arrays do not raise; D forgets that promotion to `int64` happens before the multiplication.
+      6. So the answer is **C**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "This reproduces the pairing logic of the buggy NMR script on one machine's directory listing. What does it print?"
+    code: |
+      listing = ["b_energy.out", "a_nmr.out", "a_energy.out", "b_nmr.out"]
+      e = [f for f in listing if f.endswith("_energy.out")]
+      s = [f for f in listing if f.endswith("_nmr.out")]
+      print(list(zip(e, s)))
+    lang: python
+    options:
+      - "`[('a_energy.out', 'a_nmr.out'), ('b_energy.out', 'b_nmr.out')]`"
+      - "`[('b_energy.out', 'b_nmr.out'), ('a_energy.out', 'a_nmr.out')]`"
+      - "`[('b_energy.out', 'a_nmr.out'), ('a_energy.out', 'b_nmr.out')]`"
+      - "`[('a_energy.out', 'b_nmr.out'), ('b_energy.out', 'a_nmr.out')]`"
+    answer: C
+    solution: |
+      1. The comprehensions keep the listing's order. Energy files in order of appearance: `e = ['b_energy.out', 'a_energy.out']`.
+      2. NMR files in order of appearance: `s = ['a_nmr.out', 'b_nmr.out']`.
+      3. `zip` pairs by position: first with first, second with second, giving `('b_energy.out', 'a_nmr.out')` and `('a_energy.out', 'b_nmr.out')`.
+      4. Both pairs are wrong: conformer b's energy meets conformer a's shift. Nothing crashes, which is why the real bug went unnoticed.
+      5. A and B are what pairing *by name* would give; nothing in the code looks at names. D reverses the energy list, which the code does not do.
+      6. So the answer is **C**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: "Welford's update is $\\delta = x_k - m_{k-1}$, $m_k = m_{k-1} + \\delta/k$, $M_k = M_{k-1} + \\delta\\,(x_k - m_k)$, starting from $m_0 = M_0 = 0$, with sample variance $M_n/(n-1)$. Apply it to the values 2, 4, 6. Which statements are true? Select all that apply."
+    options:
+      - "After the second value, $m_2 = 3$ and $M_2 = 2$"
+      - "The final mean is $m_3 = 4$"
+      - "The sample variance is $8/3$"
+      - "The sample variance is $4$"
+    answer: [A, B, D]
+    solution: |
+      1. $k = 1$, $x = 2$: $\delta = 2 - 0 = 2$, $m_1 = 0 + 2/1 = 2$, $M_1 = 0 + 2 \cdot (2 - 2) = 0$.
+      2. $k = 2$, $x = 4$: $\delta = 4 - 2 = 2$, $m_2 = 2 + 2/2 = 3$, $M_2 = 0 + 2 \cdot (4 - 3) = 2$. So A is true.
+      3. $k = 3$, $x = 6$: $\delta = 6 - 3 = 3$, $m_3 = 3 + 3/3 = 4$, $M_3 = 2 + 3 \cdot (6 - 4) = 8$. So B is true.
+      4. Sample variance $= M_3 / (3 - 1) = 8/2 = 4$. So D is true. Check: deviations from 4 are $-2, 0, 2$, squares sum to 8, divided by $n - 1 = 2$ gives 4.
+      5. C, $8/3$, divides by $n = 3$: that is the *population* variance, not the sample variance the update is asked for. False.
+      6. So the answer is **A, B and D**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: "What does this code print?"
+    code: |
+      import json
+
+      d1 = {"sigma": 0.1, "cut": 0.37}
+      d2 = {"cut": 0.37, "sigma": 0.1}
+      print(d1 == d2,
+            json.dumps(d1) == json.dumps(d2),
+            json.dumps(d1, sort_keys=True) == json.dumps(d2, sort_keys=True))
+    lang: python
+    options:
+      - "`True True True`"
+      - "`True False True`"
+      - "`False False True`"
+      - "`True False False`"
+    answer: B
+    solution: |
+      1. `d1 == d2`: dictionaries compare by their entries, not by insertion order. Same entries, so `True`.
+      2. `json.dumps(d1)` writes keys in insertion order: `{"sigma": 0.1, "cut": 0.37}`; `json.dumps(d2)` gives `{"cut": 0.37, "sigma": 0.1}`. Different strings, so `False`.
+      3. With `sort_keys=True` both become `{"cut": 0.37, "sigma": 0.1}`: `True`.
+      4. This is why the lesson serialises parameters **canonically** (sorted keys, fixed separators) before hashing: equal parameters must give equal fingerprints.
+      5. A wrongly assumes `json.dumps` sorts keys by default; C wrongly thinks dict equality depends on order; D misses the effect of `sort_keys`.
+      6. So the answer is **B**.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: "For which data sets is the textbook variance formula $\\overline{x^2} - \\bar{x}^2$, evaluated in double precision, likely to give a badly wrong answer? Select all that apply."
+    options:
+      - "Unix timestamps around $1.7 \\times 10^9$ s that vary by a few seconds"
+      - "Values drawn uniformly from $[0, 1]$"
+      - "Total energies near $-1.2 \\times 10^6$ that fluctuate by about $0.01$"
+      - "Positions centred near zero with a spread of about 1"
+    answer: [A, C]
+    solution: |
+      1. The formula subtracts two nearly equal large numbers when the **mean is large compared with the spread**. Only the digits in which they differ survive, and those are mostly rounding error: catastrophic cancellation.
+      2. A: mean about $1.7 \times 10^9$, spread a few units. $\overline{x^2} \approx 3 \times 10^{18}$, where doubles are spaced hundreds apart, far more than the true variance. Badly wrong. Correct.
+      3. B: mean 0.5, spread about 0.29; the two terms are of similar size but not nearly equal, so only a few digits are lost. Fine.
+      4. C: mean $1.2 \times 10^6$, spread $0.01$; squares near $1.4 \times 10^{12}$ are uncertain far beyond the true variance $10^{-4}$. Badly wrong. Correct. (The sign of the mean does not matter.)
+      5. D: mean near zero, so $\bar x^2$ is tiny and there is nothing to cancel. Fine.
+      6. The fix is a better algorithm: subtract the mean first (two passes) or use Welford's update.
+      7. So the answer is **A and C**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: single
+    q: "Files are named like `my_mol_x_energy.out` and `my_mol_x_nmr.out`, and conformer names may themselves contain underscores. Which key function correctly extracts the conformer name `my_mol_x` from either kind of file?"
+    options:
+      - "`name.split(\"_\")[0]`"
+      - "`name.replace(\"_energy.out\", \"\")`"
+      - "`name.split(\"_\", 1)[1]`"
+      - "`name.rsplit(\"_\", 1)[0]`"
+    answer: D
+    solution: |
+      1. The conformer name is everything before the **last** underscore, because the last part (`energy.out` or `nmr.out`) is the file type.
+      2. `rsplit("_", 1)` splits once, from the right: `"my_mol_x_energy.out"` becomes `["my_mol_x", "energy.out"]`, and `[0]` is `"my_mol_x"`. The same holds for the NMR file. So **D**.
+      3. A splits at every underscore and keeps the first piece, `"my"`: names with underscores collide.
+      4. C splits at the first underscore and keeps the rest, `"mol_x_energy.out"`: wrong, and different for the two file types.
+      5. B works for energy files only; on `"my_mol_x_nmr.out"` it returns the whole name unchanged, so the keys never match.
+      6. So the answer is **D**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: multi
+    q: "Which statements agree with the lesson's advice on the pairing bug and on provenance? Select all that apply."
+    options:
+      - "Sorting the directory listing is enough to fix a position-based pairing bug"
+      - "Pair files by a key extracted from the name, and raise an error if the two sets of keys differ"
+      - "A provenance record should identify inputs by their content hash, not only by file name"
+      - "The parameters should be serialised with sorted keys before hashing"
+    answer: [B, C, D]
+    solution: |
+      1. A is false, and the lesson lists it as a common mistake: sorting hides the symptom, but if one file is missing, the sorted lists still pair the wrong neighbours silently.
+      2. B is the lesson's fix: join on the conformer name and check that the keys match (for example with the symmetric difference `e.keys() ^ s.keys()`), turning a silent mispairing into a loud error. True.
+      3. C is true: a name can stay the same while the bytes change (`run3_final_FINAL2.dat` may have been overwritten twice); a SHA-256 changes with any change to the content.
+      4. D is true: two dictionaries with the same entries in a different order must get the same fingerprint, so they are serialised canonically first.
+      5. So the answer is **B, C and D**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: single
+    q: "A bootstrap estimate of a diffusion coefficient gives $D = 2.31$ in one run and $D = 2.29$ in another, with different, unrecorded seeds. The bootstrap standard error is $0.03$. What is the right conclusion?"
+    options:
+      - "There is a bug, because the same code on the same data must give the same number"
+      - "The average, 2.30, is exact and should be reported with no uncertainty"
+      - "The runs agree within their statistical uncertainty; the real defect is that the seed was a hidden input, so nobody could tell"
+      - "The second run is more accurate because it ran later"
+    answer: C
+    solution: |
+      1. With different seeds, the bootstrap resamples differently, so different estimates are expected.
+      2. The difference is $2.31 - 2.29 = 0.02$, smaller than one standard error ($0.03$), so the two estimates are statistically consistent.
+      3. The lesson's audit concludes exactly this: there was never a bug, "only an unrecorded hidden input that made it impossible to tell". Recording the seed (and fixing it for repeatability tests) resolves it: **C**.
+      4. A is wrong: bit-for-bit agreement is expected only with the same seed and environment.
+      5. B is wrong: averaging two runs reduces the uncertainty somewhat, but does not remove it.
+      6. D is wrong: the order of the runs has nothing to do with accuracy.
+      7. So the answer is **C**.
+
+  - id: q017
+    lesson: 1
+    level: advanced
+    type: single
+    q: "You compute a fingerprint that is meant to identify *what* was computed, so that two runs of the same computation can be recognised as the same. Which field of the provenance record must be left **out** of that fingerprint?"
+    options:
+      - "The SHA-256 of each input file"
+      - "The canonical parameters"
+      - "The code version"
+      - "The time the run was created"
+    answer: D
+    solution: |
+      1. The fingerprint should change exactly when the computation changes: different inputs, parameters, code or environment.
+      2. A, B and C each describe what was computed, so they belong in it.
+      3. The creation time changes on every run even when nothing else does. If it were hashed, no two runs would ever match. The lesson lists this as common mistake 6: record *when* in the provenance, but do not put it in a hash meant to identify *what*: **D**.
+      4. So the answer is **D**.
+
+  - id: q018
+    lesson: 1
+    level: advanced
+    type: single
+    q: "A molecular dynamics code gives bit-identical trajectories when run twice on 8 cores, but a run on 16 cores diverges from the 8-core run in the first significant digit of particle positions after a few thousand steps. Which test is appropriate for comparing the 8-core and 16-core results?"
+    options:
+      - "Assert that the trajectories are equal bit for bit"
+      - "Assert that positions agree to a relative tolerance of $10^{-12}$ at every step"
+      - "Compare time-averaged observables (energy, pressure, diffusion coefficient) within their statistical uncertainty"
+      - "No test is possible, because the 16-core run must be wrong"
+    answer: C
+    solution: |
+      1. Changing the core count changes the order of the parallel reductions, so the last bits of the forces differ.
+      2. MD is chaotic: a last-bit difference is amplified until trajectories differ completely. Both are equally valid samples.
+      3. So positions cannot agree (A and B fail on correct code). The lesson says to know which outputs agree exactly, which within a tolerance, and which only **statistically**. Here averages must agree statistically: **C**.
+      4. Bit-for-bit equality remains a good test for the *same* core count (repeatability), which this code passes.
+      5. D is wrong: divergence is expected behaviour of a chaotic system, not evidence of a bug.
+      6. So the answer is **C**.
+
+  # ---------------- Lesson 2: Reproducible environments ----------------
+  - id: q019
+    lesson: 2
+    level: basic
+    type: single
+    q: "Your script imports only `pandas`. Installing it also brings `numpy`, `python-dateutil`, `pytz`, `tzdata` and `six`. What are those extra packages called?"
+    options:
+      - "Direct dependencies"
+      - "Build dependencies"
+      - "Optional dependencies"
+      - "Transitive dependencies"
+    answer: D
+    solution: |
+      1. Direct dependencies are the packages your code names itself: here only `pandas`.
+      2. The packages that come in because your dependencies depend on them, recursively, are the **transitive** dependencies: **D**. In the lesson's lock file, `six` is there "via python-dateutil", which is there "via pandas".
+      3. A is wrong: you never named them.
+      4. C is wrong: optional dependencies (extras) are installed only on request, such as `fitkit[plot]`.
+      5. B is wrong: build dependencies are needed to *build* a package (such as `hatchling`), not to run it.
+      6. So the answer is **D**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: "Two packages your study uses both depend on a third package, but require incompatible versions of it. What is this situation called in the lesson?"
+    options:
+      - "Bit rot"
+      - "Software collapse"
+      - "The diamond dependency problem"
+      - "Content addressing"
+    answer: C
+    solution: |
+      1. Draw the graph: your project at the top, two dependencies below it, and both pointing down to one shared package. The shape is a diamond, and the conflict is the **diamond dependency** problem: **C**.
+      2. The resolver searches for one version of each package that satisfies every constraint; when none exists you are in "dependency hell", fixed by relaxing a constraint or isolating the tools.
+      3. A and B (two names for the same thing) describe code that stops working because the layers below it change over time, not a conflict at install time.
+      4. D is the idea of naming things by the hash of their content.
+      5. So the answer is **C**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which of these specifiers does NumPy version `1.26.4` satisfy? Select all that apply."
+    options:
+      - "`!=1.26.4`"
+      - "`>=1.24,<2`"
+      - "`~=1.27`"
+      - "`==1.26.*`"
+      - "`~=1.26.0`"
+    answer: [B, D, E]
+    solution: |
+      1. A: `!=1.26.4` excludes exactly this version. Not satisfied.
+      2. B: the comma means *and*; $1.26.4 \ge 1.24$ and $1.26.4 < 2$. Satisfied.
+      3. C: `~=1.27` means `>=1.27` and `==1.*`; 1.26.4 is below 1.27. Not satisfied.
+      4. D: `==1.26.*` means any version starting with 1.26. Satisfied.
+      5. E: `~=1.26.0` means `>=1.26.0` and `==1.26.*`. 1.26.4 is both. Satisfied.
+      6. So the answer is **B, D and E**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: single
+    q: "What does the compatible-release specifier `~=3.8` mean?"
+    options:
+      - "`>=3.8` and `==3.8.*`"
+      - "`==3.8` exactly"
+      - "`>=3.8` and `==3.*`"
+      - "Approximately 3.8, within one patch release either way"
+    answer: C
+    solution: |
+      1. The rule: `~=X.Y` drops the last component and requires the rest to match, plus a lower bound of `X.Y`.
+      2. For `~=3.8`, dropping `8` leaves `3`, so: `>=3.8` and `==3.*`. That allows 3.9 and 3.12 but not 4.0: **C**.
+      3. A is the meaning of `~=3.8.0` (three components, drop the last, keep `3.8`). The lesson's table shows both, and mixing them up is the usual mistake.
+      4. B is an exact pin, not a compatible release.
+      5. D is not a rule in the standard: there is no "either way"; versions below 3.8 are excluded.
+      6. So the answer is **C**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: single
+    q: "You install with `pip install --require-hashes -r requirements.txt` from a lock file that lists a SHA-256 for every package file. What does that protect against that version pins alone do not?"
+    options:
+      - "A package file that was re-uploaded or tampered with under the same version number"
+      - "Two of your dependencies needing incompatible versions of a third"
+      - "A slow network connection"
+      - "Differences in BLAS thread count between machines"
+    answer: A
+    solution: |
+      1. A version number is a promise by whoever uploaded the package; a hash is a fingerprint of the exact file.
+      2. With `--require-hashes`, pip refuses any file whose SHA-256 is not in the lock, so a file swapped under the same version, by mistake or by an attacker, is rejected: **A**.
+      3. B is a resolution problem; it is dealt with when the lock is generated, not by hashes.
+      4. C has nothing to do with hashes.
+      5. D is a run-time setting (environment variables), outside what a lock file controls.
+      6. So the answer is **A**.
+
+  - id: q024
+    lesson: 2
+    level: basic
+    type: multi
+    q: "Which of these can a conda environment file pin that a `venv` plus a pip requirements file cannot? Select all that apply."
+    options:
+      - "The version of the Python interpreter itself"
+      - "The BLAS implementation underneath NumPy"
+      - "A pure-Python package such as `six`"
+      - "The HDF5 C library"
+    answer: [A, B, D]
+    solution: |
+      1. A virtual environment adds Python packages on top of an existing interpreter; the interpreter and compiled libraries below come from the system.
+      2. Conda manages any binary package, including the interpreter, BLAS, HDF5, MPI and compilers.
+      3. A: the interpreter. Conda pins it (`python=3.12`); a venv just uses whichever interpreter created it. Correct.
+      4. B: the lesson's `environment.yml` chooses the BLAS with `libblas=*=*openblas`. A venv cannot. Correct.
+      5. C: a pure-Python package is exactly what pip pins well, so both tools can. Wrong.
+      6. D: HDF5 is a C library; conda pins it, pip's requirements cannot (h5py's wheel may bundle a copy, but you do not choose it). Correct.
+      7. So the answer is **A, B and D**.
+
+  - id: q025
+    lesson: 2
+    level: basic
+    type: single
+    q: "Why do clusters usually offer Apptainer rather than Docker for running containers?"
+    options:
+      - "Apptainer images are always smaller than Docker images"
+      - "Docker images cannot contain Python"
+      - "Apptainer can build images from a Dockerfile without any base image"
+      - "Apptainer runs images as an ordinary user, stores an image as a single file, and works with the cluster's shared file systems, MPI and GPUs"
+    answer: D
+    solution: |
+      1. The lesson describes Apptainer (formerly Singularity) as the container runtime you meet on clusters, and gives its reasons: it runs images **as an ordinary user**, stores them as **a single file**, and works with the **shared file systems, MPI and GPUs** of a cluster: **D**.
+      2. A is not a property of the tool: image size depends on what is in it.
+      3. C is false; the lesson converts a Docker archive with `apptainer build analysis.sif docker-archive:analysis.tar`, which still has a base image.
+      4. B is false: the lesson's Dockerfile starts from a Python base image.
+      5. So the answer is **D**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "Using the lesson's snapshot-diff helper, what does this print?"
+    code: |
+      def parse(v):
+          return tuple(int(x) for x in v.split("."))
+
+      def kind(old, new):
+          a, b = parse(old), parse(new)
+          if a == b:
+              return "same"
+          if b < a:
+              return "DOWNGRADE"
+          for i, label in enumerate(["MAJOR", "minor", "patch"]):
+              if a[i] != b[i]:
+                  return label
+          return "patch"
+
+      print(kind("1.26.4", "2.0.1"), kind("3.12.4", "3.11.9"),
+            kind("1.13.1", "1.13.2"), kind("3.8.4", "3.9.0"))
+    lang: python
+    options:
+      - "`MAJOR DOWNGRADE patch minor`"
+      - "`MAJOR minor patch minor`"
+      - "`MAJOR DOWNGRADE patch patch`"
+      - "`minor DOWNGRADE patch minor`"
+    answer: A
+    solution: |
+      1. `kind("1.26.4", "2.0.1")`: `(1,26,4)` versus `(2,0,1)`; not equal, and `(2,0,1) < (1,26,4)` is false. Index 0 differs (1 versus 2), so `"MAJOR"`.
+      2. `kind("3.12.4", "3.11.9")`: `(3,11,9) < (3,12,4)` is true (tuples compare element by element: 3 = 3, then 11 < 12), so `"DOWNGRADE"` is returned before any labelling.
+      3. `kind("1.13.1", "1.13.2")`: newer; indices 0 and 1 match, index 2 differs: `"patch"`.
+      4. `kind("3.8.4", "3.9.0")`: newer; index 1 differs (8 versus 9): `"minor"`.
+      5. Output: `MAJOR DOWNGRADE patch minor`.
+      6. B labels the Python change "minor", forgetting the downgrade check comes first; C mislabels the 3.8 to 3.9 change; D mislabels the NumPy 1 to 2 change.
+      7. So the answer is **A**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "What does this code print?"
+    code: |
+      def parse(v):
+          return tuple(int(p) for p in v.split("."))
+
+      print(parse("1.24") == parse("1.24.0"),
+            parse("1.10") > parse("1.9"),
+            "1.10" > "1.9")
+    lang: python
+    options:
+      - "`False True False`"
+      - "`True True False`"
+      - "`False True True`"
+      - "`True False True`"
+    answer: A
+    solution: |
+      1. `parse("1.24")` is `(1, 24)` and `parse("1.24.0")` is `(1, 24, 0)`. Tuples of different lengths are not equal, so `False`. This is why the lesson's checker pads both with zeros first (`padded`), so that `1.24 == 1.24.0`.
+      2. `parse("1.10") > parse("1.9")`: `(1, 10) > (1, 9)`, comparing 10 with 9 as integers: `True`.
+      3. `"1.10" > "1.9"` compares strings character by character: `"1" == "1"`, `"." == "."`, then `"1" < "9"`, so `"1.10" < "1.9"` and the expression is `False`. This is the classic string-comparison bug.
+      4. Output: `False True False`.
+      5. B forgets that tuples of different lengths differ; C and D treat string comparison as numeric.
+      6. So the answer is **A**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "In the lesson's content-addressed package set (`glibc`; `python` and `openblas` depending on `glibc`; `numpy` on `python` and `openblas`; `scipy` on `python`, `numpy` and `openblas`; `pandas` and `matplotlib` on `python` and `numpy`; `analysis` on `scipy`, `pandas` and `matplotlib`), the source of `python` is patched. Which packages get new hashes? Select all that apply."
+    options:
+      - "`glibc`"
+      - "`openblas`"
+      - "`numpy`"
+      - "`pandas`"
+      - "`analysis`"
+    answer: [C, D, E]
+    solution: |
+      1. A package's hash covers its own name, version and source plus the hashes of its dependencies, recursively. So a package changes exactly when it can reach `python` by following dependency arrows (or is `python` itself).
+      2. A, `glibc`: it is *below* `python` (python depends on it, not the other way round). Same hash.
+      3. B, `openblas`: depends only on `glibc`. Same hash.
+      4. C, `numpy`: depends on `python` directly. New hash.
+      5. D, `pandas`: depends on `python` directly. New hash.
+      6. E, `analysis`: depends on `scipy`, `pandas` and `matplotlib`, which all changed. New hash.
+      7. Running the lesson's `drv_hash` with the patched source confirms the changed set: python, numpy, scipy, pandas, matplotlib, analysis.
+      8. So the answer is **C, D and E**.
+
+  - id: q029
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "You are preparing the analysis code behind one paper, not a library for others. What should go into the repository to describe its environment?"
+    options:
+      - "A `requirements.in` with `numpy>=1.24` and nothing else"
+      - "Only the output of `pip list` from your laptop, pasted into the README"
+      - "Nothing: the README says \"needs NumPy and SciPy\""
+      - "A hand-written `requirements.in` of abstract needs **and** a generated lock file pinning every package of the tree exactly, with hashes"
+    answer: D
+    solution: |
+      1. The lesson's central distinction: a **library** declares the widest ranges it works with; a **study** records the exact versions of the whole tree that produced its results.
+      2. Modern tools keep both: a short hand-written file of abstract requirements, and a generated lock file of concrete ones with hashes (for example `pip-compile --generate-hashes`). That is **D**.
+      3. A is right for a library but leaves every version free to change, so the study cannot be rebuilt.
+      4. C records nothing that a machine can use.
+      5. B records versions but not hashes, and in a form that no installer reads; it may also include unrelated packages from your laptop.
+      6. So the answer is **D**.
+
+  - id: q030
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "A fitted diffusion coefficient differs in the fourth significant figure between laptop and cluster. Diffing the two environment snapshots shows the changes below. Which are plausible causes of the numerical difference? Select all that apply."
+    options:
+      - "`matplotlib` 3.9.0 on the laptop, 3.8.4 on the cluster"
+      - "OpenBLAS on the laptop, MKL on the cluster"
+      - "`numpy` 1.26.4 on the laptop, 2.0.1 on the cluster"
+      - "`scipy` 1.13.1 on both"
+    answer: [B, C]
+    solution: |
+      1. Classify each difference by whether it can change a fitted number.
+      2. A: a plotting library cannot change a fitted value. Not a cause.
+      3. B: different BLAS libraries block and order their sums differently and use different kernels, so results differ in the last bits; with a sensitive fit, that can grow. Plausible.
+      4. C: a **major** NumPy version; NumPy 2 changed type-promotion rules for scalars, which can change the precision of intermediates. Plausible.
+      5. D: the same version on both machines cannot by itself explain a difference.
+      6. The lesson adds that last-bit differences reach the fourth figure only if the fit is ill-conditioned, so the check is to rebuild the laptop's lock on the cluster and switch one package at a time.
+      7. So the answer is **B and C**.
+
+  - id: q031
+    lesson: 2
+    level: intermediate
+    type: single
+    q: "Your Dockerfile pins its base image by digest and installs from a hashed lock file, but it also runs `apt-get install -y libhdf5-dev`. To let others reproduce the paper's results years from now, what should you archive?"
+    options:
+      - "The Dockerfile alone, because it pins the base image"
+      - "The built image itself (identified by its digest), together with the Dockerfile and lock file"
+      - "Only the lock file"
+      - "A screenshot of `docker images`"
+    answer: B
+    solution: |
+      1. The lesson calls a Dockerfile a **recipe**: `apt-get install` fetches whatever is current on build day, so building it a year later gives a different image even with a pinned base.
+      2. The reproducible artefact is the **built image**, named by its digest; archive it with the paper, and keep the Dockerfile and lock as the documentation of how it was made: **B**.
+      3. A is the common mistake 5 from the lesson.
+      4. C omits the system libraries and the interpreter the image contains.
+      5. D records a name, not the content.
+      6. So the answer is **B**.
+
+  - id: q032
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: "Which environment variables, set explicitly in a job script, fix the thread counts that change the order of BLAS and OpenMP reductions? Select all that apply."
+    options:
+      - "`OMP_NUM_THREADS`"
+      - "`OPENBLAS_NUM_THREADS`"
+      - "`PYTHONHASHSEED`"
+      - "`MKL_NUM_THREADS`"
+      - "`SOURCE_DATE_EPOCH`"
+    answer: [A, B, D]
+    solution: |
+      1. A different thread count is a different summation order, so the lesson's policy is to pin `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` and record them.
+      2. A, B and D are those three variables. Correct.
+      3. C, `PYTHONHASHSEED`, fixes the randomisation of string hashes (and hence set iteration order). Useful for reproducibility, but it has nothing to do with thread counts.
+      4. E, `SOURCE_DATE_EPOCH`, fixes the timestamp embedded in build artefacts for reproducible builds. Not a thread setting.
+      5. So the answer is **A, B and D**.
+
+  - id: q033
+    lesson: 2
+    level: advanced
+    type: multi
+    q: "Building the same source twice gives archives with different SHA-256 hashes. Which of these are typical causes that the reproducible-builds movement has to remove? Select all that apply."
+    options:
+      - "Timestamps embedded in the archive"
+      - "The order in which the file system lists files when the tarball is created"
+      - "Absolute build paths compiled into debug information"
+      - "A lock file that pins every dependency with hashes"
+    answer: [A, B, C]
+    solution: |
+      1. The lesson names the "mundane" obstacles to bit-for-bit identical builds: embedded timestamps, file-system order in tarballs, and build paths in debug information.
+      2. A: fixed by setting `SOURCE_DATE_EPOCH` to a fixed time. Correct.
+      3. B: fixed by sorting file lists. Correct; it is the directory-order hidden input of lesson 1 again.
+      4. C: fixed by stripping or normalising paths. Correct.
+      5. D is a *cure* for one source of variation (dependency versions), not a cause of differing outputs.
+      6. So the answer is **A, B and C**.
+
+  - id: q034
+    lesson: 2
+    level: advanced
+    type: single
+    q: "Two machines run the same container image with the same thread settings, yet a matrix product differs in the last bit. Which explanation from the lesson fits best?"
+    options:
+      - "The container image was silently modified in transit"
+      - "The second machine has less memory"
+      - "Python's string hashing changed the order of the matrix rows"
+      - "One CPU has fused multiply-add, so the library chose a kernel that computes $a \\times b + c$ with one rounding instead of two"
+    answer: D
+    solution: |
+      1. The lesson gives three reasons numerics differ even in identical environments: thread counts, **instruction sets**, and compiler flags.
+      2. Thread counts are fixed here and the image is the same, which leaves the hardware: libraries select different kernels on different CPUs, and a CPU with **FMA** rounds once where another rounds twice: **D**.
+      3. A is ruled out by pinning images by digest; a modified image would have a different digest.
+      4. C is wrong: string hashing affects sets and dictionaries of strings, not the order of rows in an array.
+      5. B does not change the arithmetic.
+      6. So the answer is **D**.
+
+  - id: q035
+    lesson: 2
+    level: advanced
+    type: multi
+    q: "Tool P requires `scipy<1.10`; tool Q requires `scipy>=1.11`. Your study needs both. Which are sound ways forward? Select all that apply."
+    options:
+      - "Check whether P really fails on newer SciPy and, if not, relax its upper bound"
+      - "Run P and Q in two separate environments and pass data between them through files"
+      - "Pin `scipy==1.10.5` so that both are roughly satisfied"
+      - "Install both with `pip install --no-deps` and ignore the conflict"
+    answer: [A, B]
+    solution: |
+      1. This is a diamond dependency with no common solution. The lesson's two fixes are to **relax a constraint** or to **isolate** the tools in separate environments.
+      2. A is the first fix, done responsibly: test whether the bound is real before relaxing it. Sound.
+      3. B is the second fix. Sound.
+      4. C satisfies neither constraint: 1.10.5 is not `<1.10` and not `>=1.11`.
+      5. D silently installs a combination at least one tool says it cannot work with: exactly the kind of unrecorded risk the module warns against.
+      6. So the answer is **A and B**.
+
+  - id: q036
+    lesson: 2
+    level: advanced
+    type: single
+    q: "You generated a hashed lock file on 64-bit Linux. A colleague on a macOS ARM laptop runs `pip install --require-hashes -r requirements.txt` and it fails for NumPy, although the version matches. Why?"
+    options:
+      - "pip does not support macOS"
+      - "Hashes expire after a year"
+      - "The macOS ARM wheel of the same version is a different file with a different hash, which the Linux-only lock does not list"
+      - "NumPy cannot be installed with pip"
+    answer: C
+    solution: |
+      1. A hash fingerprints one exact file. The Linux x86-64 wheel and the macOS ARM wheel of NumPy 1.26.4 are different files, so they have different SHA-256s.
+      2. With `--require-hashes`, pip refuses any file whose hash is not in the lock, so the colleague's platform wheel is rejected: **C**.
+      3. The lesson's remedy: a lock file is platform-specific, and good lock tools record hashes for all the platforms you ask for.
+      4. A, B and D are false.
+      5. So the answer is **C**.
+
+  - id: q037
+    lesson: 2
+    level: advanced
+    type: single
+    q: "A study's `requirements.txt` contains exactly `numpy==1.26.4`, `scipy==1.13.1` and `pandas==2.2.2`. Rebuilt a year later, the environment gives slightly different results. What is the most likely gap?"
+    options:
+      - "The pins should have used `~=` instead of `==`"
+      - "Only the direct dependencies are pinned: transitive ones such as `tzdata` or `python-dateutil` were free to change, and there were no hashes"
+      - "`==` pins are ignored by pip"
+      - "NumPy versions are not reproducible"
+    answer: B
+    solution: |
+      1. Reproducibility means pinning the **whole** tree. The three lines pin what you typed, but pandas pulls in `python-dateutil`, `pytz`, `tzdata` and `six`, all left to float.
+      2. The lesson lists this as common mistake 1: "Pinning only your direct dependencies." The cure is a generated lock file with every package and its hash: **B**.
+      3. A would loosen the pins and make things worse.
+      4. C is false: pip honours exact pins.
+      5. D is false: a given NumPy wheel behaves the same way given the same environment around it.
+      6. So the answer is **B**.
+
+  # ---------------- Lesson 3: Testing numerical code ----------------
+  - id: q038
+    lesson: 3
+    level: basic
+    type: single
+    q: "What are the default tolerances of `math.isclose`?"
+    options:
+      - "`rel_tol=1e-9`, `abs_tol=0`"
+      - "`rel_tol=1e-5`, `abs_tol=1e-8`"
+      - "`rel_tol=0`, `abs_tol=1e-9`"
+      - "`rel_tol=1e-12`, `abs_tol=1e-12`"
+    answer: A
+    solution: |
+      1. The lesson states that `math.isclose` defaults to `rel_tol=1e-9` and `abs_tol=0`, and accepts when $|x - y| \le \max(r \cdot \max(|x|, |y|),\ a)$: **A**.
+      2. B is the default of **NumPy's** `isclose` and `allclose` ($r = 10^{-5}$, $a = 10^{-8}$), which also uses a different, asymmetric rule.
+      3. C and D are not the defaults of either function.
+      4. So the answer is **A**.
+
+  - id: q039
+    lesson: 3
+    level: basic
+    type: single
+    q: "Why does a purely relative tolerance fail when the expected value is exactly zero?"
+    options:
+      - "Because relative tolerances only work for integers"
+      - "Because Python raises an error when comparing with zero"
+      - "Because zero has no unit in the last place"
+      - "Because the allowance $r \\cdot \\max(|x|, |y|)$ shrinks to the size of the computed value itself, so only exact zero or something smaller than $r$ times itself is accepted, which in practice means exact equality"
+    answer: D
+    solution: |
+      1. A relative test accepts $|x - 0| \le r \cdot \max(|x|, 0) = r|x|$.
+      2. For $r < 1$ this holds only if $x = 0$ exactly: any non-zero result, even $10^{-17}$, fails. Near zero, a relative tolerance demands exact equality: **D**.
+      3. That is why comparisons that may involve zero also need an **absolute** tolerance chosen from the scale of the data.
+      4. A is false: relative tolerances are designed for floats. C is false (`math.ulp(0.0)` is the smallest subnormal), and irrelevant. B is false.
+      5. So the answer is **D**.
+
+  - id: q040
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Which statements about NumPy's `isclose` and `allclose` are true? Select all that apply."
+    options:
+      - "They accept when $|x - y| \\le a + r\\,|y|$, so the second argument is treated as the reference"
+      - "With default tolerances, `np.isclose(3e-12, 7e-12)` returns `True`"
+      - "They use exactly the same symmetric rule as `math.isclose`"
+      - "Their defaults are `rtol=1e-5` and `atol=1e-8`"
+    answer: [A, B, D]
+    solution: |
+      1. A: the lesson gives NumPy's rule as $|x - y| \le a + r\,|y|$: asymmetric, scaled by the second argument. True.
+      2. B: $|3 \times 10^{-12} - 7 \times 10^{-12}| = 4 \times 10^{-12}$, far below the default $a = 10^{-8}$, so it returns `True` even though the values differ by more than a factor of two. True; this is the lesson's capacitance example and common mistake 2.
+      3. C is false: `math.isclose` uses $\max(r \cdot \max(|x|,|y|), a)$, symmetric in its arguments, with different defaults.
+      4. D: those are NumPy's defaults. True.
+      5. So the answer is **A, B and D**.
+
+  - id: q041
+    lesson: 3
+    level: basic
+    type: single
+    q: "A solver you trust solves $Ax = b$ for a 12 x 12 Hilbert matrix (condition number about $10^{16}$), and the relative forward error $\\|\\hat x - x\\|/\\|x\\|$ is about $0.1$, while the relative residual is about one machine epsilon. What does this tell you?"
+    options:
+      - "The problem itself amplifies rounding by up to the condition number; the solver has done as well as double precision allows"
+      - "The solver has a bug, because the error is far above machine epsilon"
+      - "The residual must have been computed wrongly"
+      - "The test should be repeated with a looser forward-error tolerance until it passes"
+    answer: A
+    solution: |
+      1. The forward error of $Ax = b$ can be as large as about $\kappa(A)\,\varepsilon$ *even for a perfect solver*, because the problem amplifies rounding in the data. With $\kappa \approx 10^{16}$ and $\varepsilon \approx 2.2 \times 10^{-16}$, a forward error of order $0.1$ is expected.
+      2. The **backward error** (the relative residual) measures whether $\hat x$ exactly solves a nearby problem; a small multiple of $\varepsilon$ means the solver is backward stable. So **A**.
+      3. B blames the code for the problem's conditioning.
+      4. C has no basis: a tiny residual is exactly what a stable solver gives.
+      5. D is the lesson's warning: loosening a forward-error tolerance until it passes leaves a test that can no longer catch anything. Test the backward error instead.
+      6. So the answer is **A**.
+
+  - id: q042
+    lesson: 3
+    level: basic
+    type: single
+    q: "What is the method of manufactured solutions (MMS)?"
+    options:
+      - "Running the solver on measured experimental data and comparing with the measurement"
+      - "Choosing a smooth function as the solution, computing the source term and boundary values that make it exact, then checking that the solver returns that function"
+      - "Writing the solver twice in two languages and comparing the outputs"
+      - "Generating random inputs and checking that the program does not crash"
+    answer: B
+    solution: |
+      1. Real solvers handle problems with no known exact solution. MMS turns this round: **choose** a solution $u$, substitute it into the equation to manufacture the source $f$ (for $-u'' = f$, $f = -u''$), set the boundary values to $u$ at the boundary, solve, and compare with $u$: **B**.
+      2. A is **validation** (comparison with experiment), which asks whether the equations are right, not whether they are solved right.
+      3. C is a form of differential testing, not MMS.
+      4. D is fuzzing; it checks robustness, not accuracy.
+      5. So the answer is **B**.
+
+  - id: q043
+    lesson: 3
+    level: basic
+    type: multi
+    q: "Which properties should a manufactured solution have? Select all that apply."
+    options:
+      - "It is smooth"
+      - "It is a physically realistic solution of the system being modelled"
+      - "It exercises every term of the equation, so it is not, for example, a low-degree polynomial the method reproduces exactly"
+      - "It is cheap to evaluate"
+    answer: [A, C, D]
+    solution: |
+      1. The lesson lists the requirements: smooth, non-trivial (every term exercised), and cheap to evaluate; it "need not be physically meaningful".
+      2. A: smoothness keeps the discretisation error in its asymptotic $Ch^p$ form. Correct.
+      3. B is not required: $e^x \sin 3x$ in the lesson describes no physical system, and that is fine.
+      4. C: a low-degree polynomial may be solved exactly, so the convergence test sees zero error and proves nothing (common mistake 4). Correct.
+      5. D: the function is evaluated on every grid of the study. Correct.
+      6. So the answer is **A, C and D**.
+
+  - id: q044
+    lesson: 3
+    level: basic
+    type: single
+    q: "Which pair of questions distinguishes verification from validation?"
+    options:
+      - "Verification: did we solve the equations right? Validation: did we solve the right equations?"
+      - "Verification: did we solve the right equations? Validation: did we solve the equations right?"
+      - "Verification: is the code fast? Validation: is the code correct?"
+      - "Verification: does it install? Validation: does it run?"
+    answer: A
+    solution: |
+      1. **Verification** checks the code against the mathematics: exact answers, manufactured solutions, convergence orders. "Did we solve the equations right?"
+      2. **Validation** checks the mathematics against nature, by comparing with experiment. "Did we solve the right equations?" So **A**.
+      3. B swaps the two.
+      4. C and D describe other concerns (performance, installation) that neither word means.
+      5. So the answer is **A**.
+
+  - id: q045
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "A solver's maximum error is $1.6 \\times 10^{-3}$ with step $h$ and $1.0 \\times 10^{-4}$ with step $h/4$. What is the observed order of accuracy?"
+    options:
+      - "1"
+      - "16"
+      - "4"
+      - "2"
+    answer: D
+    solution: |
+      1. $p_{\text{obs}} = \log(e_1/e_2) / \log(h_1/h_2)$.
+      2. Error ratio: $1.6 \times 10^{-3} / 1.0 \times 10^{-4} = 16$. Step ratio: $h / (h/4) = 4$.
+      3. $p = \log 16 / \log 4 = 2$ (since $4^2 = 16$).
+      4. C divides by $\log 2$ instead of $\log 4$, as if the step had only halved. B is the error ratio itself. A would need an error ratio of 4.
+      5. So the answer is **D**.
+
+  - id: q046
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "No exact solution is available, so you solve with steps $h$, $h/3$ and $h/9$. The solutions differ by $|u_h - u_{h/3}| = 2.7 \\times 10^{-2}$ and $|u_{h/3} - u_{h/9}| = 1.0 \\times 10^{-3}$. Using Richardson's trick, what is the observed order?"
+    options:
+      - "2"
+      - "3"
+      - "27"
+      - "It cannot be estimated without the exact solution"
+    answer: B
+    solution: |
+      1. If $u_h = u + Ch^p$, the differences between successive solutions also shrink by $r^p$ with refinement ratio $r$, so $p = \log(|u_h - u_{h/r}| / |u_{h/r} - u_{h/r^2}|) / \log r$.
+      2. Here $r = 3$ and the ratio of differences is $2.7 \times 10^{-2} / 1.0 \times 10^{-3} = 27$.
+      3. $p = \log 27 / \log 3 = 3$, since $3^3 = 27$.
+      4. A would need a ratio of $3^2 = 9$; it is the order of many common schemes, not what these numbers show. C is the ratio, not the order. D is exactly what Richardson's trick makes unnecessary: comparing solutions with each other cancels the unknown exact answer.
+      5. So the answer is **B**.
+
+  - id: q047
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "What does this code print?"
+    code: |
+      import math
+      import numpy as np
+
+      print(math.isclose(1e-17, 0.0),
+            math.isclose(1e-17, 0.0, abs_tol=1e-12),
+            np.isclose(1.0, 1.00001, rtol=1e-5, atol=0),
+            np.isclose(1.00001, 1.0, rtol=1e-5, atol=0))
+    lang: python
+    options:
+      - "`False True True True`"
+      - "`True True True False`"
+      - "`False True True False`"
+      - "`False False True False`"
+    answer: C
+    solution: |
+      1. `math.isclose(1e-17, 0.0)`: default `abs_tol=0`, relative allowance $10^{-9} \times 10^{-17} = 10^{-26} < 10^{-17}$. `False`.
+      2. With `abs_tol=1e-12`: allowance $\max(10^{-26}, 10^{-12}) = 10^{-12} \ge 10^{-17}$. `True`.
+      3. `np.isclose(1.0, 1.00001, rtol=1e-5, atol=0)`: accept if $|x - y| \le 10^{-5} \cdot |y|$ with $y = 1.00001$. The difference is about $1.0000000000065512 \times 10^{-5}$ (0.00001 is not exact in binary) and the allowance $1.00001 \times 10^{-5}$ is larger. `True`.
+      4. Reversed, the reference is $y = 1.0$, the allowance is exactly $10^{-5}$, and the stored difference is a hair above it. `False`. Swapping the arguments changed the answer: NumPy's rule is asymmetric.
+      5. Output: `False True True False`.
+      6. A assumes symmetry; B ignores that a relative tolerance fails near zero; D ignores `abs_tol`.
+      7. So the answer is **C**.
+
+  - id: q048
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "A sampler should produce values with mean $\\mu = 0.5$ and standard deviation $\\sigma = 1$. From $N = 10\\,000$ samples the mean is $0.52$. The test rejects when $|z| > 3.9$ (a false-alarm rate of about $10^{-4}$). What happens?"
+    options:
+      - "$z = 2$; the test passes"
+      - "$z = 0.02$; the test passes"
+      - "$z = 2$; the test fails"
+      - "$z = 200$; the test fails"
+    answer: A
+    solution: |
+      1. The standard error of the mean is $\sigma/\sqrt N = 1/\sqrt{10\,000} = 0.01$.
+      2. $z = (\bar x - \mu)/(\sigma/\sqrt N) = (0.52 - 0.5)/0.01 = 2$.
+      3. $|2| < 3.9$, so the test passes. A two-standard-error deviation is not unusual enough to reject at $\alpha \approx 10^{-4}$: **A**.
+      4. B forgets to divide by the standard error. D divides by the variance of the mean ($10^{-4}$) instead of its standard deviation. C gets $z$ right but applies the threshold wrongly.
+      5. Note what this means: a real bias of $0.02$ would also pass. To detect it reliably you need $N \gtrsim (4\sigma/\delta)^2 = 40\,000$.
+      6. So the answer is **A**.
+
+  - id: q049
+    lesson: 3
+    level: intermediate
+    type: single
+    q: "A three-way choice should occur with probabilities $(0.25, 0.5, 0.25)$. In $N = 100$ draws the counts are $(30, 50, 20)$. What are Pearson's $\\chi^2$ statistic and its degrees of freedom?"
+    options:
+      - "$\\chi^2 = 2$ with 2 degrees of freedom"
+      - "$\\chi^2 = 2$ with 3 degrees of freedom"
+      - "$\\chi^2 = 50$ with 2 degrees of freedom"
+      - "$\\chi^2 = 0.5$ with 2 degrees of freedom"
+    answer: A
+    solution: |
+      1. Expected counts: $E = N p = (25, 50, 25)$.
+      2. $\chi^2 = \sum (O_i - E_i)^2 / E_i = (30-25)^2/25 + (50-50)^2/50 + (20-25)^2/25 = 1 + 0 + 1 = 2$.
+      3. With $k = 3$ categories the degrees of freedom are $k - 1 = 2$ (the counts must add to $N$). So **A**. (`scipy.stats.chisquare` gives the same statistic, with p-value about 0.37: no evidence of a problem.)
+      4. B uses $k$ instead of $k - 1$. C sums the squared differences without dividing by $E_i$. D divides by $N$ instead of each $E_i$ and gets $50/100$.
+      5. So the answer is **A**.
+
+  - id: q050
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: "A function computes the pairwise forces between particles from their positions. Which of these are valid metamorphic relations for testing it? Select all that apply."
+    options:
+      - "Doubling every position doubles every force"
+      - "Translating every particle by the same vector leaves every force unchanged"
+      - "Rotating every position by a rotation matrix rotates every force by the same matrix"
+      - "Swapping two identical particles swaps their forces"
+    answer: [B, C, D]
+    solution: |
+      1. A metamorphic relation says how outputs must change when inputs change, using only symmetries the physics guarantees.
+      2. A is not valid in general: forces depend non-linearly on distance (for example $1/r^2$), so doubling positions does not double forces.
+      3. B: forces depend only on relative positions, so a uniform translation changes nothing. Valid.
+      4. C: physics has no preferred direction, so rotating the configuration rotates the forces. Valid.
+      5. D: identical particles are interchangeable, so their results swap. Valid.
+      6. So the answer is **B, C and D**.
+
+  - id: q051
+    lesson: 3
+    level: advanced
+    type: single
+    q: "A Monte Carlo estimator has per-sample standard deviation $\\sigma = 2$. You want a test of its mean that reliably detects a bias of $\\delta = 0.1$. Using the lesson's rule of thumb, roughly how many samples does the test need?"
+    options:
+      - "About 80"
+      - "About 400"
+      - "About 1600"
+      - "About 6400"
+    answer: D
+    solution: |
+      1. A bias is detected reliably only when it is several (about four) standard errors: $\delta \gtrsim 4\sigma/\sqrt N$.
+      2. Rearranged: $N \gtrsim (4\sigma/\delta)^2 = (4 \times 2 / 0.1)^2 = 80^2 = 6400$.
+      3. So about 6400 samples: **D**.
+      4. A forgets to square. B uses $(\sigma/\delta)^2 = 400$, one standard error, which detects the bias only about half the time. C uses two standard errors, $(2\sigma/\delta)^2 = 1600$, still weak.
+      5. So the answer is **D**.
+
+  - id: q052
+    lesson: 3
+    level: advanced
+    type: single
+    q: "In a fourth-order Runge–Kutta step, the third stage is mistakenly written `k3 = f(t + h/2, y + h/2 * k1)` instead of using `k2`. Which test catches this most reliably?"
+    options:
+      - "Check that the error on the logistic equation with 20 steps is below $10^{-3}$"
+      - "Check that the result is finite"
+      - "Measure the observed order over $n = 10, 20, 40, 80, 160$ steps and assert that the last value is within 0.1 of 4"
+      - "Run it twice with the same input and compare bits"
+    answer: C
+    solution: |
+      1. With `k1` in place of `k2`, the method's Taylor expansion matches the exact solution only to second order, so its error falls like $h^2$ instead of $h^4$.
+      2. A: the lesson's opening shows the buggy method has error $4.7 \times 10^{-4}$ at 20 steps, under the threshold: the test passes on wrong code.
+      3. B: the result is finite and plausible.
+      4. C: the observed order tends to 2.00 for the buggy code and 4.00 for the correct one, so the assertion fails at once on the bug: **C**.
+      5. D tests repeatability; the buggy code is perfectly repeatable.
+      6. So the answer is **C**.
+
+  - id: q053
+    lesson: 3
+    level: advanced
+    type: single
+    q: "To pick one of four reactions with rates $w = (0.2, 0.5, 0.9, 1.2)$, code picks an index uniformly and accepts it with probability $w_i$, retrying otherwise. What is wrong, and what is the fix?"
+    options:
+      - "Nothing is wrong; rejection sampling always gives probabilities proportional to $w_i$"
+      - "The retries make the sampler biased; never retry"
+      - "Reaction 4 is over-sampled; accept with probability $w_i^2$ instead"
+      - "Reaction 4 is accepted with probability 1 instead of 1.2, so it is chosen with probability about 0.385 instead of 0.429; accept with probability $w_i / \\max w$ instead"
+    answer: D
+    solution: |
+      1. Acceptance with probability $w_i$ makes the probabilities proportional to $\min(w_i, 1)$, which equals $w_i$ only when every $w_i \le 1$.
+      2. Here the effective weights are $(0.2, 0.5, 0.9, 1.0)$, sum $2.6$, so reaction 4 gets $1/2.6 \approx 0.385$ instead of the correct $1.2/2.8 \approx 0.429$: it is **under**-sampled.
+      3. Accepting with probability $w_i / \max w$ keeps every acceptance probability at most 1 and the ratios unchanged, so the result is proportional to $w$: **D**.
+      4. A ignores the cap at probability 1. C gets the direction wrong and squaring distorts the ratios. B is wrong: retrying is what makes rejection sampling work.
+      5. So the answer is **D**.
+
+  - id: q054
+    lesson: 3
+    level: advanced
+    type: multi
+    q: "Which practices for organising a numerical test suite does the lesson recommend? Select all that apply."
+    options:
+      - "Mark convergence and statistical tests as slow and run them nightly or before a release"
+      - "When a test fails, loosen its tolerance until it passes"
+      - "Store golden results for regression tests together with their provenance record and a tolerance justified by expected environment differences"
+      - "Update a golden file on purpose only in a separate, explained commit"
+      - "Use statistical tests at $\\alpha = 0.05$ without fixing the seed"
+    answer: [A, C, D]
+    solution: |
+      1. A: the lesson's layout puts fast, exact-ish tests on every commit and marks slower convergence and statistical tests (for example with `@pytest.mark.slow`). Recommended.
+      2. B is common mistake 1: a tolerance needs a reason (rounding, conditioning, discretisation, sampling). Not recommended.
+      3. C: golden files are stored with provenance and a tolerance justified by the environment differences of lesson 2. Recommended.
+      4. D: a deliberate change to a golden result gets its own explained commit. Recommended.
+      5. E is common mistake 6: such tests fail one run in twenty and get ignored. Not recommended.
+      6. So the answer is **A, C and D**.
+
+  - id: q055
+    lesson: 3
+    level: advanced
+    type: single
+    q: "A convergence study of a second-derivative finite-difference scheme shows observed order 2.00 down to $h = 10^{-3}$, then the error *grows* as $h$ falls to $10^{-6}$. What is happening?"
+    options:
+      - "The scheme has a bug that appears only on fine grids"
+      - "Rounding error, which scales like $\\varepsilon / h^2$ (about $2 \\times 10^{-4}$ at $h = 10^{-6}$), has overtaken the discretisation error; the study should use resolutions in the asymptotic range"
+      - "The manufactured solution was a low-degree polynomial"
+      - "The test should use an $L^2$ norm instead of the maximum norm"
+    answer: B
+    solution: |
+      1. Total error is roughly discretisation error $Ch^2$ plus rounding error of order $\varepsilon/h^2$ for a second derivative.
+      2. At $h = 10^{-6}$, $\varepsilon / h^2 \approx 2.2 \times 10^{-16} / 10^{-12} \approx 2 \times 10^{-4}$, far larger than $Ch^2$. The observed order collapses, as the lesson warns.
+      3. The remedy is to use a geometric sequence of resolutions *between* the coarse range (where $Ch^p$ does not yet hold) and the rounding-dominated range, and check the last ratios there: **B**.
+      4. A: the order was correct where it should be; the growth is explained by arithmetic, not a bug. C would give zero error, not growing error. D changes the norm but not the rounding.
+      5. So the answer is **B**.
+
+  # ---------------- Lesson 4: Packaging and releasing ----------------
+  - id: q056
+    lesson: 4
+    level: basic
+    type: single
+    q: "In Python packaging, what is a **distribution**?"
+    options:
+      - "A single `.py` file"
+      - "A directory of modules with an `__init__.py`"
+      - "An archive that pip installs, containing one or more packages plus metadata such as name, version and dependencies"
+      - "A Linux operating system such as Debian"
+    answer: C
+    solution: |
+      1. The lesson defines three terms: a **module** is one `.py` file (A); a **package** is a directory of modules with an `__init__.py`, imported by name (B).
+      2. A **distribution** is what pip installs: an archive (an sdist or a wheel) with one or more packages plus **metadata**: name, version, dependencies, authors, licence. That is **C**.
+      3. D is a different meaning of the word, about operating systems, not Python packaging.
+      4. So the answer is **C**.
+
+  - id: q057
+    lesson: 4
+    level: basic
+    type: single
+    q: "What is the main reason the lesson recommends the src layout (`src/fitkit/`) over a flat layout (`fitkit/` at the top of the repository)?"
+    options:
+      - "It makes imports faster at run time"
+      - "pip cannot install flat-layout projects"
+      - "Tests run from the repository cannot import the source folder by accident, so they exercise the installed package"
+      - "It hides the source code from users"
+    answer: C
+    solution: |
+      1. Running tests from the repository puts the repository on the import path. In a flat layout, `import fitkit` then finds the source folder, so a module or data file missing from the installed package goes unnoticed.
+      2. With the code under `src/`, it cannot be imported until it is installed, so the tests use what users get: **C**.
+      3. A and D are false. B is false: pip installs both layouts.
+      4. So the answer is **C**.
+
+  - id: q058
+    lesson: 4
+    level: basic
+    type: multi
+    q: "Which of these practices does the lesson recommend when turning scripts into a package? Select all that apply."
+    options:
+      - "Read data files with `importlib.resources.files(\"fitkit\")`"
+      - "Reach sibling modules with `sys.path.append` on a hard-coded folder"
+      - "Turn `run_fit.py` into a `main()` function declared under `[project.scripts]`"
+      - "Put the tests inside the package so they ship to every user"
+      - "Install the package in editable mode (`pip install -e .`) while developing"
+    answer: [A, C, E]
+    solution: |
+      1. A: data files live inside the package and are read with `importlib.resources`, which finds them wherever the package was installed. Recommended.
+      2. B: "No `sys.path` hacks" is one of the three rules; use package-relative or absolute imports. Not recommended.
+      3. C: "Scripts become entry points." Recommended.
+      4. D: the lesson's audit flags tests inside the package as a problem, because they get installed for every user; tests go in `tests/` at the top. Not recommended.
+      5. E: editable installs link the installed package to the source so edits take effect immediately. Recommended.
+      6. So the answer is **A, C and E**.
+
+  - id: q059
+    lesson: 4
+    level: basic
+    type: single
+    q: "In `pyproject.toml`, what does the `build-backend` key under `[build-system]` say?"
+    options:
+      - "Which tool turns the source tree into a wheel and an sdist, such as `hatchling.build`"
+      - "Which Python version the package needs at run time"
+      - "Which command is installed on the user's path"
+      - "Which packages the code imports at run time"
+    answer: A
+    solution: |
+      1. `[build-system]` says *how to build* the package: `requires` lists what pip must install to build it, and `build-backend` names the tool that does the building: **A**.
+      2. B is `requires-python` under `[project]`.
+      3. C is `[project.scripts]`.
+      4. D is `dependencies` under `[project]`.
+      5. So the answer is **A**.
+
+  - id: q060
+    lesson: 4
+    level: basic
+    type: single
+    q: "What is the difference between `fitkit-0.4.0.tar.gz` and `fitkit-0.4.0-py3-none-any.whl` produced by `python -m build`?"
+    options:
+      - "The first is the source distribution, from which the package can be built; the second is a ready-built wheel that pip installs by unpacking"
+      - "The first is for Linux and the second for Windows"
+      - "The first contains only documentation"
+      - "They are identical; the names differ only for historical reasons"
+    answer: A
+    solution: |
+      1. The `.tar.gz` is the **sdist**: source plus metadata, which anyone can build from.
+      2. The `.whl` is a **wheel**: a ready-built archive installed by unpacking with no build step. Its tags `py3-none-any` say it is pure Python for any platform. So **A**.
+      3. B is wrong: this wheel runs anywhere, and an sdist is not tied to an operating system.
+      4. C and D are false.
+      5. So the answer is **A**.
+
+  - id: q061
+    lesson: 4
+    level: basic
+    type: multi
+    q: "A package at version 2.3.1 follows semantic versioning. Which of these changes require the next version to be 3.0.0? Select all that apply."
+    options:
+      - "Removing a public function"
+      - "Fixing a wrong sign in an internal calculation, with the interface unchanged"
+      - "Renaming a required parameter of a public function"
+      - "Adding a new optional keyword argument with a default that keeps the old behaviour"
+    answer: [A, C]
+    solution: |
+      1. After 1.0, a **major** release is needed for any change that can break existing callers.
+      2. A: code that calls the function stops working. Breaking: major. Correct.
+      3. B: a bug fix that keeps the interface is a **patch**: 2.3.2.
+      4. C: callers that pass the argument by name break. Breaking: major. Correct.
+      5. D: a backwards-compatible feature is a **minor** release: 2.4.0.
+      6. So the answer is **A and C**.
+
+  - id: q062
+    lesson: 4
+    level: basic
+    type: single
+    q: "Your research code has a Fortran core built with Meson, like NumPy and SciPy. Which build backend does the lesson suggest?"
+    options:
+      - "maturin"
+      - "meson-python"
+      - "flit-core"
+      - "scikit-build-core"
+    answer: B
+    solution: |
+      1. The lesson's table matches compiled code to backends: C or C++ with CMake to scikit-build-core; C, C++, Fortran or Cython with Meson to **meson-python** (as NumPy and SciPy do); Rust to maturin; small C extensions to setuptools.
+      2. A Fortran core built with Meson therefore uses **meson-python**: **B**.
+      3. A is for Rust. C is for pure Python only. D is for CMake projects.
+      4. So the answer is **B**.
+
+  - id: q063
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "This checks a library's dependency list for exact pins. What does it print?"
+    code: |
+      import re
+
+      deps = ["numpy>=1.24", "scipy==1.13.1", "matplotlib[plot]~=3.8",
+              'h5py ; python_version>"3.9"']
+      print([(re.split(r"[<>=!~;\[ ]", d, maxsplit=1)[0], "==" in d) for d in deps])
+    lang: python
+    options:
+      - "`[('numpy', False), ('scipy', True), ('matplotlib', False), ('h5py', False)]`"
+      - "`[('numpy', False), ('scipy', True), ('matplotlib[plot]', False), ('h5py', False)]`"
+      - "`[('numpy', False), ('scipy', True), ('matplotlib', True), ('h5py', True)]`"
+      - "`[('numpy>', False), ('scipy=', True), ('matplotlib', False), ('h5py ', False)]`"
+    answer: A
+    solution: |
+      1. `re.split(pattern, d, maxsplit=1)[0]` cuts each string at the first character from the set `< > = ! ~ ; [` or space, and keeps the part before it.
+      2. `"numpy>=1.24"` is cut at `>`: `"numpy"`; it contains no `==`, so `False`.
+      3. `"scipy==1.13.1"` is cut at the first `=`: `"scipy"`; it contains `==`: `True`.
+      4. `"matplotlib[plot]~=3.8"` is cut at `[`: `"matplotlib"`; `~=` is not `==`: `False`.
+      5. `'h5py ; python_version>"3.9"'` is cut at the space: `"h5py"`; no `==` anywhere: `False`.
+      6. B forgets that `[` is in the set; C treats `~=` and `>` as pins; D keeps the cut character, but `re.split` removes it.
+      7. So the answer is **A**.
+
+  - id: q064
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "What does the wheel file name `fastthing-2.0-cp39-abi3-win_amd64.whl` say?"
+    options:
+      - "It is pure Python and runs anywhere"
+      - "It is compiled for CPython 3.9 only, on 64-bit Windows"
+      - "It is compiled against CPython's stable ABI, so one build serves CPython 3.9 and later, on 64-bit Windows"
+      - "It needs Python 3.9 on 64-bit Linux"
+    answer: C
+    solution: |
+      1. The fields are `{name}-{version}-{python}-{abi}-{platform}`: here python `cp39`, abi `abi3`, platform `win_amd64`.
+      2. `abi3` is the **stable ABI**: an extension built against it with `cp39` works on CPython 3.9 and every later CPython 3. `win_amd64` is 64-bit Windows. So **C**, matching the lesson's table ("one build for many Pythons").
+      3. A would be `py3-none-any`. B would have the ABI tag `cp39`, not `abi3`. D gets the platform wrong.
+      4. So the answer is **C**.
+
+  - id: q065
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: "Under Python's version rules (PEP 440), which comparisons are true? Select all that apply."
+    options:
+      - "`1.0.dev3 < 1.0a1`"
+      - "`1.0b10 < 1.0b2`"
+      - "`1.0 == 1.0.0`"
+      - "`1.0rc1 < 1.0.post1`"
+      - "`1.0.post1 > 1.0.1`"
+    answer: [A, C, D]
+    solution: |
+      1. The lesson's ordering: `0.9.9 < 1.0.dev3 < 1.0a1.dev1 < 1.0a1 < 1.0a2 < 1.0b2 < 1.0b10 < 1.0rc1 < 1.0 < 1.0.post1 < 1.0.1`.
+      2. A: development releases come before alphas. True.
+      3. B: pre-release numbers compare as numbers, so `b2 < b10`, and the claim is false.
+      4. C: trailing zeros do not matter. True.
+      5. D: `1.0rc1 < 1.0 < 1.0.post1`. True.
+      6. E: a post-release of 1.0 is still before 1.0.1. False.
+      7. So the answer is **A, C and D**.
+
+  - id: q066
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "What does this code print?"
+    code: |
+      import warnings
+
+      def old(x):
+          warnings.warn("old is deprecated; use new", DeprecationWarning, stacklevel=2)
+          return x * 2
+
+      with warnings.catch_warnings(record=True) as caught:
+          warnings.simplefilter("always")
+          y = old(3) + old(4)
+      print(y, len(caught), caught[0].category.__name__)
+    lang: python
+    options:
+      - "`14 2 DeprecationWarning`"
+      - "`14 1 DeprecationWarning`"
+      - "`14 0 DeprecationWarning`"
+      - "`14 2 UserWarning`"
+    answer: A
+    solution: |
+      1. `old(3)` warns and returns 6; `old(4)` warns and returns 8; `y = 14`.
+      2. `simplefilter("always")` shows every warning, even repeats from the same line, and `record=True` stores each in `caught`: two warnings, so `len(caught) == 2`.
+      3. Each was raised with category `DeprecationWarning`, so the name printed is `DeprecationWarning`.
+      4. Output: `14 2 DeprecationWarning`.
+      5. B is what you would get with the default filter, which shows a warning only once per location. C would mean the warnings were hidden, which "always" prevents. D names the default category used when none is given.
+      6. So the answer is **A**.
+
+  - id: q067
+    lesson: 4
+    level: intermediate
+    type: single
+    q: "A package is at 1.4.2. Since then there has been one bug fix and one new optional argument to a public function. Nothing was removed. What should the next release be?"
+    options:
+      - "1.4.3"
+      - "1.4.2.post1"
+      - "2.0.0"
+      - "1.5.0"
+    answer: D
+    solution: |
+      1. Classify each change and take the largest: the bug fix is a patch; the new optional argument is a backwards-compatible feature, a minor change.
+      2. The largest is minor, so the minor number goes up and the patch resets: **1.5.0**, answer **D**.
+      3. A would hide a new feature in a patch release.
+      4. C would announce a break that did not happen.
+      5. B is a post-release, reserved for packaging-only fixes with no code change.
+      6. So the answer is **D**.
+
+  - id: q068
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: "Which wheels can a CPython 3.11 interpreter on 64-bit Linux (glibc 2.31) install? Select all that apply."
+    options:
+      - "`pkg-1.0-py3-none-any.whl`"
+      - "`pkg-1.0-cp311-cp311-manylinux_2_17_x86_64.whl`"
+      - "`pkg-1.0-cp39-abi3-manylinux_2_17_x86_64.whl`"
+      - "`pkg-1.0-cp312-cp312-manylinux_2_17_x86_64.whl`"
+      - "`pkg-1.0-cp311-cp311-win_amd64.whl`"
+    answer: [A, B, C]
+    solution: |
+      1. A: pure Python for any Python 3 on any platform. Installable.
+      2. B: CPython 3.11's own ABI; `manylinux_2_17` needs glibc at least 2.17, and 2.31 is newer. Installable.
+      3. C: the stable ABI from CPython 3.9 on, so 3.11 qualifies; same platform tag as B. Installable.
+      4. D: built against CPython 3.12's ABI, which 3.11 does not provide. Not installable.
+      5. E: for Windows. Not installable on Linux.
+      6. So the answer is **A, B and C**.
+
+  - id: q069
+    lesson: 4
+    level: advanced
+    type: single
+    q: "Using the lesson's wheel-ranking code, the interpreter's supported tags (best first, index 0 to 5) are: `cp312-cp312-manylinux_2_28_x86_64`, `cp312-cp312-manylinux_2_17_x86_64`, `cp312-abi3-manylinux_2_17_x86_64`, `cp311-abi3-manylinux_2_17_x86_64`, `py3-none-manylinux_2_17_x86_64`, `py3-none-any`. What rank does `fast-1.0-cp311-abi3-manylinux_2_17_x86_64.whl` get, and would pip prefer it to `fast-1.0-py3-none-any.whl`?"
+    options:
+      - "Rank 3; yes, because a lower rank is better and the pure wheel has rank 5"
+      - "Rank 2; yes"
+      - "It is not installable, because it was built for CPython 3.11"
+      - "Rank 3; no, pip always prefers pure-Python wheels"
+    answer: A
+    solution: |
+      1. The wheel's tags expand to one triple: `(cp311, abi3, manylinux_2_17_x86_64)`.
+      2. Searching the supported list, that triple is at index 3. (Index 2 is `cp312-abi3-...`, which this wheel does not have.) So its rank is 3.
+      3. `py3-none-any` matches only index 5.
+      4. pip installs the matching wheel with the best (lowest) rank, so it prefers the abi3 wheel: **A**. Running the lesson's code on these two names prints ranks 3 and 5.
+      5. B confuses the cp311 and cp312 abi3 entries. C forgets that abi3 wheels work on later Pythons. D is wrong: pip prefers the most specific compatible wheel.
+      6. So the answer is **A**.
+
+  - id: q070
+    lesson: 4
+    level: advanced
+    type: single
+    q: "A package is at 0.5.3. A function was deprecated in 0.4.0 with a warning saying it \"will be removed in 0.6.0\". The next release removes it and adds one new feature. What should it be called?"
+    options:
+      - "0.5.4"
+      - "1.0.0, because a function was removed"
+      - "0.6.0"
+      - "0.5.4, keeping the removal secret until 1.0"
+    answer: C
+    solution: |
+      1. Before 1.0, the convention is that breaking changes bump the **minor** number.
+      2. The removal is breaking, and the deprecation promised it for 0.6.0, so the release that removes it must be **0.6.0**: **C**. The promise is kept exactly.
+      3. A puts a breaking change into a patch release.
+      4. B applies the post-1.0 rule; reaching 1.0 is a separate decision about stability, not forced by one removal.
+      5. D breaks users silently in a patch release.
+      6. So the answer is **C**.
+
+  - id: q071
+    lesson: 4
+    level: advanced
+    type: multi
+    q: "Which steps of a release pipeline actually test what users will install? Select all that apply."
+    options:
+      - "Install the built wheel into a fresh virtual environment and run the tests from a directory outside the repository"
+      - "Run `pytest` from the repository root of a flat-layout project"
+      - "Run `twine check dist/*` on the built files"
+      - "Build the sdist and wheel from a clean checkout of the tag in CI"
+    answer: [A, C, D]
+    solution: |
+      1. A: this is the lesson's "test the built artefacts, not the source" step, run from `/tmp` so the source tree cannot be imported by accident. Correct.
+      2. B: in a flat layout, running from the repository root imports the source folder, not the installed package. It tests the wrong thing.
+      3. C: `twine check` validates the metadata of the files that will be uploaded. Correct.
+      4. D: building from a clean checkout of the tag avoids stray files and local state that a laptop build picks up (common mistake 6). Correct.
+      5. So the answer is **A, C and D**.
+
+  - id: q072
+    lesson: 4
+    level: advanced
+    type: single
+    q: "After moving a package to `src/fitkit/`, an old file `fitkit.py` is still at the top of the repository. A script run from the repository folder does `import fitkit`. What happens?"
+    options:
+      - "It imports the installed package from `src/`, because installed packages always take precedence"
+      - "It imports the old `fitkit.py`, because the script's folder comes first on the import path, so it shadows the installed package"
+      - "Python raises an error because two modules have the same name"
+      - "It imports both and merges them"
+    answer: B
+    solution: |
+      1. When Python runs a script, the script's directory goes first on `sys.path`.
+      2. The top-level `fitkit.py` is found there before the installed package, so `import fitkit` gets the stale file: **B**. The lesson's audit flags exactly this and says to delete it.
+      3. A is wrong: the search order is the path order, not "installed first".
+      4. C and D are wrong: Python takes the first match silently.
+      5. So the answer is **B**.
+
+  - id: q073
+    lesson: 4
+    level: advanced
+    type: single
+    q: "A package's index lists versions `0.9.2` and `1.0rc1`. A user runs `pip install fitkit` with no version specifier and no pre-release option. Which version is installed?"
+    options:
+      - "`1.0rc1`, because it is the newest"
+      - "Both, side by side"
+      - "Neither; pip asks the user"
+      - "`0.9.2`, because pip ignores pre-releases unless asked for them"
+    answer: D
+    solution: |
+      1. `1.0rc1` is newer than `0.9.2`, but it is a pre-release (a release candidate).
+      2. The lesson notes that pip ignores pre-releases unless you ask (for example with `--pre`, or a specifier that names one). So the user gets **0.9.2**: **D**.
+      3. This is what lets a project publish a release candidate for testing without reaching ordinary users.
+      4. A ignores that rule; B and C are not how pip works.
+      5. So the answer is **D**.
+
+  # ---------------- Lesson 5: Workflows and automation on clusters ----------------
+  - id: q074
+    lesson: 5
+    level: basic
+    type: single
+    q: "You ask a workflow manager for `results/figure_D_vs_T.pdf`, and it runs exactly the steps that figure needs and nothing else. What property is this?"
+    options:
+      - "It is declarative"
+      - "It is target-driven"
+      - "It is idempotent"
+      - "It is atomic"
+    answer: B
+    solution: |
+      1. The lesson names two properties of workflow managers. **Declarative**: you state what each step needs and makes, and the order is derived. **Target-driven**: asking for a file runs what that file needs and nothing else.
+      2. The question describes the second: **B**.
+      3. A is the other property, about how steps are described.
+      4. C describes a step that gives the same result when run twice.
+      5. D describes an output that is either absent or complete, never half-written.
+      6. So the answer is **B**.
+
+  - id: q075
+    lesson: 5
+    level: basic
+    type: multi
+    q: "A Make-style tool rebuilds from file timestamps. Which events lead it to a wrong decision (needless reruns, or stale results kept)? Select all that apply."
+    options:
+      - "A fresh `git clone` of the project, which gives every file the time of the clone"
+      - "Editing an input data file that is declared as an input"
+      - "Changing a threshold in a config file that the step reads but that is not declared as an input"
+      - "Restoring output files from a backup, which makes them older than their inputs"
+    answer: [A, C, D]
+    solution: |
+      1. Timestamps are wrong in both directions: they change without the content changing, and content that matters can change without any watched timestamp changing.
+      2. A: the content is unchanged, but the timestamps are arbitrary, so the tool may rebuild needlessly or skip steps. Wrong decision.
+      3. B: the input is newer than its output, so the step reruns. This is the case timestamps handle correctly.
+      4. C: the change is in a file the tool does not watch, so stale results survive. Wrong decision.
+      5. D: the outputs now look older than their inputs, so the tool reruns steps whose results are actually fine. Wrong decision.
+      6. Content-hash cache keys covering code and parameters fix all three.
+      7. So the answer is **A, C and D**.
+
+  - id: q076
+    lesson: 5
+    level: basic
+    type: single
+    q: "In the lesson's `write_atomically`, which call is what makes the output appear atomically under its final name?"
+    options:
+      - "`tempfile.mkstemp(dir=path.parent)`"
+      - "`f.flush()`"
+      - "`os.fsync(f.fileno())`"
+      - "`os.replace(tmp, path)`"
+    answer: D
+    solution: |
+      1. The pattern: write the data to a temporary file in the **same directory**, make sure it reaches the disk, then rename it to the final name.
+      2. On POSIX file systems a rename within one file system is atomic: the final name refers either to the old state or to the complete new file. That rename is `os.replace(tmp, path)`: **D**.
+      3. A creates the temporary file; putting it in the same directory is what keeps the later rename within one file system, but it does not publish anything.
+      4. B and C push the bytes out of Python's buffer and onto the disk *before* the rename, so a crash cannot leave the final name pointing at incomplete data. Necessary, but not the atomic step.
+      5. So the answer is **D**.
+
+  - id: q077
+    lesson: 5
+    level: basic
+    type: single
+    q: "Which step is **not** idempotent?"
+    options:
+      - "One that reads `traj.h5` and writes `msd.npy`, overwriting any existing `msd.npy`"
+      - "One that appends a line with its result to a shared `summary.csv` each time it runs"
+      - "One that computes a fit from its inputs and writes the result atomically"
+      - "One that checks whether its output exists with a valid record and, if so, does nothing"
+    answer: B
+    solution: |
+      1. An idempotent step gives the same result whether it runs once or twice.
+      2. A: running twice overwrites with the same content. Idempotent.
+      3. B: running twice appends two lines, so the summary double-counts. Not idempotent: **B**. The lesson lists "appending to a shared log file" as exactly what to avoid.
+      4. C: same inputs, same output. Idempotent.
+      5. D: the second run does nothing. Idempotent.
+      6. So the answer is **B**.
+
+  - id: q078
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "The lesson's `graphlib` demo is run with 3 temperatures and 4 seeds: each (T, seed) has a `simulate` step and an `msd` step that depends on it, each T has a `fit_D` step depending on its 4 `msd` steps, and one `figure` step depends on the 3 fits. How many waves are printed, and how big is the widest wave?"
+    options:
+      - "3 waves; widest 12"
+      - "4 waves; widest 12"
+      - "4 waves; widest 24"
+      - "28 waves; widest 1"
+    answer: B
+    solution: |
+      1. Each call to `get_ready()` returns the steps whose dependencies are all done; marking them done releases the next set.
+      2. Wave 1: all 12 `simulate` steps (no dependencies).
+      3. Wave 2: all 12 `msd` steps.
+      4. Wave 3: the 3 `fit_D` steps.
+      5. Wave 4: `figure`. Running the code prints wave sizes `[12, 12, 3, 1]`.
+      6. So 4 waves (the length of the critical path) and the widest wave has 12 steps (the most parallelism the study can use).
+      7. A forgets one level; C adds simulate and msd together, but msd must wait for its simulate; D would be a fully sequential run.
+      8. So the answer is **B**.
+
+  - id: q079
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "The lesson's `array_spec` function compresses indices into SLURM's range syntax. What does `array_spec([12, 3, 4, 5, 9, 11])` return?"
+    options:
+      - "`\"12,3-5,9,11\"`"
+      - "`\"3-5,9,11-12\"`"
+      - "`\"3-12\"`"
+      - "`\"3,4,5,9,11,12\"`"
+    answer: B
+    solution: |
+      1. The function first sorts: `[3, 4, 5, 9, 11, 12]`.
+      2. It starts a run at 3; 4 and 5 extend it; 9 breaks it, so `"3-5"` is emitted and a new run starts at 9.
+      3. 11 breaks the run at 9 (single value), so `"9"` is emitted; a new run starts at 11.
+      4. 12 extends it; the end marker `None` closes it as `"11-12"`.
+      5. Joined with commas: `"3-5,9,11-12"`.
+      6. A forgets the sort; C would resubmit valid runs 6 to 8 and 10; D is correct SLURM syntax but not what this function produces.
+      7. So the answer is **B**.
+
+  - id: q080
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "You have $N = 50\\,000$ tasks of $t = 10$ s each and each batch job costs $s = 40$ s of start-up. If you group $k = 100$ tasks per job, what are the efficiency and the number of jobs?"
+    options:
+      - "About 20% and 50 000 jobs"
+      - "About 96% and 5000 jobs"
+      - "About 99% and 125 jobs"
+      - "About 96% and 500 jobs"
+    answer: D
+    solution: |
+      1. Efficiency $= kt/(kt + s) = 100 \cdot 10 / (100 \cdot 10 + 40) = 1000/1040 \approx 0.962$.
+      2. Jobs $= \lceil N/k \rceil = \lceil 50\,000 / 100 \rceil = 500$.
+      3. So about 96% and 500 jobs: **D**.
+      4. A is one task per job: $10/50 = 20\%$ and 50 000 jobs. C is $k = 400$ ($4000/4040 \approx 99\%$, 125 jobs). B gets the efficiency right but divides $N$ by 10 instead of 100.
+      5. So the answer is **D**.
+
+  - id: q081
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which of these does the lesson list as workflow tools for running a computational study as a graph of steps? Select all that apply."
+    options:
+      - "cibuildwheel"
+      - "Snakemake"
+      - "Nextflow"
+      - "Lmod"
+      - "AiiDA"
+    answer: [B, C, E]
+    solution: |
+      1. The lesson's table of workflow tools includes Make, Snakemake, Nextflow, CWL and WDL, Parsl and Dask, and AiiDA, FireWorks and atomate.
+      2. A, cibuildwheel, builds wheels for many platforms in continuous integration (lesson 4). Not a workflow manager for studies.
+      3. B, Snakemake: Make-like rules in Python with wildcards and cluster executors. Correct.
+      4. C, Nextflow: dataflow processes and channels, common in genomics. Correct.
+      5. D, Lmod, provides environment modules on clusters (lesson 2). Not a workflow tool.
+      6. E, AiiDA: a database of calculations with full provenance, used in materials science. Correct.
+      7. So the answer is **B, C and E**.
+
+  - id: q082
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which of these belong in a step's content-hash cache key? Select all that apply."
+    options:
+      - "The version (or hash) of the step's code"
+      - "The step's parameters, serialised canonically"
+      - "The time the step last ran"
+      - "The keys or content hashes of the step's inputs"
+    answer: [A, B, D]
+    solution: |
+      1. The lesson's formula: key(step) $= H$(code version, canonical parameters, keys or content hashes of its inputs). Everything that determines the output, and nothing else.
+      2. A: change the code and the output may change, so it must be in the key. Correct.
+      3. B: change a parameter and the output changes. Canonical serialisation makes equal parameters give equal keys. Correct.
+      4. C: the run time does not determine the output; including it would make every key new and the cache useless.
+      5. D: including the input keys is what makes a change propagate to everything downstream. Correct.
+      6. So the answer is **A, B and D**.
+
+  - id: q083
+    lesson: 5
+    level: basic
+    type: multi
+    q: "Which of these are kinds of node in the W3C PROV vocabulary used for provenance graphs? Select all that apply."
+    options:
+      - "Wildcard"
+      - "Entity"
+      - "Activity"
+      - "Agent"
+    answer: [B, C, D]
+    solution: |
+      1. The lesson describes PROV as: **entities** (files, datasets) are *generated by* **activities** (runs of steps), which *used* other entities and were *associated with* **agents** (a person, a version of a program).
+      2. A, wildcard, is a Snakemake concept: the `{T}` and `{seed}` placeholders filled from file names. Not a PROV term.
+      3. B, C and D are the three PROV node types. Correct.
+      4. So the answer is **B, C and D**.
+
+  - id: q084
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: "A sweep is submitted with `jid=$(sbatch --parsable sweep.sh)`, where `sweep.sh` has `#SBATCH --array=0-399%50`. Which statements are true? Select all that apply."
+    options:
+      - "`sbatch --dependency=afterok:$jid analyse.sh` starts the analysis only if every array task succeeded"
+      - "With `afterany` instead, the analysis starts when all array tasks have ended, whether or not they failed"
+      - "`afterok` starts the analysis as soon as the first array task succeeds"
+      - "`%50` limits the array to at most 50 tasks running at once"
+    answer: [A, B, D]
+    solution: |
+      1. A: the lesson says `afterok` waits for every task of the array and refuses to start if any failed. True.
+      2. B: `afterany` starts regardless of how the tasks ended. True.
+      3. C is false: `afterok` on an array job id waits for *all* its tasks, not the first.
+      4. D: `0-399%50` defines 400 tasks with at most 50 running simultaneously, as the script's comment says. True.
+      5. So the answer is **A, B and D**.
+
+  - id: q085
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: "In the lesson's content-addressed `Pipeline` (tasks `sim300`, `sim350`, `sim400`, each feeding `fit300`, `fit350`, `fit400`, which all feed `figure`), after a complete run you change `steps` for `sim350` only. Which tasks are computed on the next run? Select all that apply."
+    options:
+      - "`sim300`"
+      - "`sim350`"
+      - "`fit350`"
+      - "`fit400`"
+      - "`figure`"
+    answer: [B, C, E]
+    solution: |
+      1. `key(name)` hashes the task's name, version, canonical parameters and the keys of its inputs, so a change propagates exactly along the arrows downstream.
+      2. `sim350`: its parameters changed, so its key is new. Computed.
+      3. `fit350`: one input key changed, so its key is new. Computed.
+      4. `figure`: the key of `fit350` changed, so its key is new. Computed.
+      5. `sim300`, `sim400`, `fit300` and `fit400` keep their keys, and their cached results are reused. A and D are wrong.
+      6. The lesson's run prints exactly `['sim350', 'fit350', 'figure']` for this change.
+      7. So the answer is **B, C and E**.
+
+  - id: q086
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: "The lesson computes a dataset version by hashing each file, writing sorted lines `<hash>  <path>`, and hashing those lines. Which statements are true? Select all that apply."
+    options:
+      - "Listing the same files in a different order gives the same version"
+      - "Changing one byte in one file gives a different version"
+      - "Renaming a file without changing its content leaves the version unchanged"
+      - "Adding a new file gives a different version"
+    answer: [A, B, D]
+    solution: |
+      1. A: the lines are sorted by path before hashing, so insertion order does not matter. True (the lesson's demo prints `True` for this).
+      2. B: the file's hash changes, so its line changes, so the version changes. True.
+      3. C is false: each line includes the **path**, so a rename changes a line and hence the version. Running the lesson's functions on a renamed file confirms the versions differ.
+      4. D: a new file adds a line. True.
+      5. So the answer is **A, B and D**.
+
+  - id: q087
+    lesson: 5
+    level: intermediate
+    type: single
+    q: "A referee asks where the value in the third row of Table 2 came from. Which walk through the provenance graph answers that?"
+    options:
+      - "Forwards from the raw inputs to every result that used them"
+      - "A list of all files sorted by modification time"
+      - "Backwards from the result to the activities and entities that produced it, down to the raw inputs and code"
+      - "The scheduler's accounting log"
+    answer: C
+    solution: |
+      1. The lesson distinguishes two queries. **Lineage**: where did this number come from? Walk the graph **backwards** from the result to its raw inputs.
+      2. **Impact**: which results are affected by this bad input? Walk **forwards**.
+      3. The referee's question is a lineage question: **C**.
+      4. A answers the impact question. B and D contain no information about which outputs were derived from which inputs.
+      5. So the answer is **C**.
+
+  - id: q088
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "In the lesson's recovery of the 400-job sweep, a run is valid only if its record exists, says `\"status\": \"ok\"`, and the trajectory's SHA-256 matches the recorded one. Which runs are flagged for resubmission? Select all that apply."
+    options:
+      - "A run whose record says `ok` and whose trajectory hash matches"
+      - "A run on a node that failed, which left no record at all"
+      - "A run killed at the time limit, which left a truncated trajectory"
+      - "A run that finished but whose record says `\"status\": \"diverged\"`"
+    answer: [B, C, D]
+    solution: |
+      1. A passes all three checks. Valid; not resubmitted.
+      2. B: no record, so `valid` returns `False`. The record is written last, so its absence also catches runs that died mid-way.
+      3. C: in the lesson's simulation a time-limit kill leaves no record; even if a stale record existed, the hash check would catch the truncated file. Flagged.
+      4. D: `status != "ok"`, so flagged. The lesson notes that rerunning it with the same seed is a scientific decision, since a deterministic divergence will repeat.
+      5. So the answer is **B, C and D**.
+
+  - id: q089
+    lesson: 5
+    level: advanced
+    type: single
+    q: "Why does the lesson suggest naming each run directory by a hash of its parameters (for example `runs/3f9a21c4be07/` with a `params.json` inside) instead of names like `T300_dt0.5_new2`?"
+    options:
+      - "Hashes sort faster in directory listings"
+      - "A hash name is unambiguous and stays correct however many parameters matter, while the full parameters are kept in the file beside the results"
+      - "SLURM requires hexadecimal directory names"
+      - "Hash names make the directory read-only"
+    answer: B
+    solution: |
+      1. Hand-made names encode a history ("new2") and break as soon as a third parameter matters, so two different runs can end up with confusable names.
+      2. A hash of the canonical parameters is a unique name for each parameter set, and `params.json` keeps the human-readable details next to the results: **B**.
+      3. A, C and D are not reasons the lesson gives, and C and D are false.
+      4. So the answer is **B**.
+
+  - id: q090
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "You have $N = 100\\,000$ tasks of $t = 20$ s each, a per-job overhead of $s = 30$ s, and a wall-time limit of 4 hours (14 400 s) per job. You want at least 99% efficiency and every job comfortably inside the limit. Which group sizes $k$ (tasks per job) meet both requirements? Select all that apply."
+    options:
+      - "$k = 100$"
+      - "$k = 200$"
+      - "$k = 500$"
+      - "$k = 1000$"
+    answer: [B, C]
+    solution: |
+      1. Efficiency $kt/(kt + s) \ge 0.99$ means $k \ge 0.99\,s / (0.01\,t) = 0.99 \cdot 30 / 0.2 = 148.5$, so $k \ge 149$.
+      2. Job length is $kt + s$; it must stay under 14 400 s: $20k + 30 \le 14\,400$ gives $k \le 718$.
+      3. A, $k = 100$: efficiency $2000/2030 \approx 98.5\%$. Too low.
+      4. B, $k = 200$: $4000/4030 \approx 99.3\%$, job length 4030 s (about 1.1 h). Meets both.
+      5. C, $k = 500$: $10\,000/10\,030 \approx 99.7\%$, job length 10 030 s (about 2.8 h). Meets both, with a margin.
+      6. D, $k = 1000$: job length 20 030 s, over the limit.
+      7. So the answer is **B and C**.
+
+  - id: q091
+    lesson: 5
+    level: advanced
+    type: single
+    q: "In the lesson's tiny `Pipeline`, each task's code is represented by a hand-written `version` string in the cache key. You fix a bug in the `fit` function but forget to change its version. What happens on the next run, and how do real tools avoid it?"
+    options:
+      - "Every task reruns, because the code changed"
+      - "The cache returns the old, buggy fit results, because the keys did not change; real tools hash the code itself (the script file or the function's source)"
+      - "The pipeline raises an error about a version mismatch"
+      - "Only `figure` reruns"
+    answer: B
+    solution: |
+      1. The key covers name, version string, parameters and input keys, but not the function's actual code.
+      2. With the version unchanged, every key is the same as before, so every result, including the buggy fits, comes from the cache. Nothing reruns: a stale result is reused silently.
+      3. The lesson names this as the weak point and gives the fix: hash the code itself, so any edit changes the key: **B**.
+      4. A and D would need a changed key. C: nothing in the code checks versions against anything.
+      5. So the answer is **B**.
+
+  - id: q092
+    lesson: 5
+    level: advanced
+    type: multi
+    q: "Which practices for running a workflow on a cluster does the lesson recommend? Select all that apply."
+    options:
+      - "Run the light workflow controller as a small, long job (or where site policy allows), and submit the heavy steps as separate jobs"
+      - "Submit each of 10 000 twenty-second steps as its own job"
+      - "Retry a failed step a small number of times, perhaps with a larger time or memory request"
+      - "Keep each job's log next to its output"
+      - "Write each output directly under its final name to save a rename"
+    answer: [A, C, D]
+    solution: |
+      1. A: the controller is light; the steps are not. Heavy work does not belong on a login node. Recommended.
+      2. B: tens of thousands of tiny jobs overload the scheduler and waste start-up time; group them. Not recommended.
+      3. C: retries handle transient failures (dead nodes, stalls). Recommended.
+      4. D: the lesson says to keep each job's log next to its output. Recommended.
+      5. E: a killed job would leave a half-written file under the final name, which the next run trusts. Write to a temporary name and rename. Not recommended.
+      6. So the answer is **A, C and D**.
+
+  # ---------------- Lesson 6: Documentation, licences and citation ----------------
+  - id: q093
+    lesson: 6
+    level: basic
+    type: multi
+    q: "The Diátaxis framework sorts documentation by the reader's need. Which pairings of need and kind of documentation are correct? Select all that apply."
+    options:
+      - "\"Teach me\": tutorial"
+      - "\"Help me do X\": reference"
+      - "\"Tell me exactly\": reference"
+      - "\"Help me understand\": explanation"
+    answer: [A, C, D]
+    solution: |
+      1. The four kinds are: tutorial ("teach me"), how-to guide ("help me do X"), reference ("tell me exactly") and explanation ("help me understand").
+      2. A: correct. A tutorial is a lesson that works from start to finish.
+      3. B is wrong: "help me do X" is a **how-to guide**, numbered steps for one task such as fitting with bounds.
+      4. C: correct. Reference is complete, dry, and generated from the code.
+      5. D: correct. Explanation is discussion, such as why a Voigt profile.
+      6. So the answer is **A, C and D**.
+
+  - id: q094
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which of these belong in the minimum viable README the lesson describes? Select all that apply."
+    options:
+      - "A short example that runs"
+      - "The full signature of every function in the package"
+      - "How to cite the software"
+      - "Its licence"
+      - "The complete git log"
+    answer: [A, C, D]
+    solution: |
+      1. The lesson's README answers, in order: what the software does and for whom; how to install it; a short example that runs; how to cite it; its licence; how to get help or contribute.
+      2. A, C and D are on that list. Correct.
+      3. B belongs in the **reference** documentation, generated from docstrings, not in the README.
+      4. E is not documentation for users; the changelog summarises what matters to them.
+      5. So the answer is **A, C and D**.
+
+  - id: q095
+    lesson: 6
+    level: basic
+    type: single
+    q: "In a numpydoc docstring, the lines after `>>>` in the `Examples` section can be run automatically. What checks them?"
+    options:
+      - "Sphinx's `napoleon` extension"
+      - "The REUSE tool"
+      - "`twine check`"
+      - "Python's `doctest` module, for example through `pytest --doctest-modules`"
+    answer: D
+    solution: |
+      1. The `Examples` section is a **doctest**: Python's `doctest` module runs each line after `>>>` and compares the output with the text below it. pytest runs them with `--doctest-modules`: **D**.
+      2. A: napoleon lets Sphinx read numpydoc sections when generating reference documentation; it does not execute the examples.
+      3. C checks package metadata before upload (lesson 4).
+      4. B checks that every file has licence and copyright headers.
+      5. So the answer is **D**.
+
+  - id: q096
+    lesson: 6
+    level: basic
+    type: single
+    q: "Before choosing a licence for code you wrote as a postdoc, what does the lesson say you should find out first?"
+    options:
+      - "Which licence is most popular on code-hosting sites this year"
+      - "Who owns the copyright, since many employers and funders own what their staff write in the course of their work"
+      - "Whether the code is longer than 1000 lines"
+      - "Whether the code uses NumPy"
+    answer: B
+    solution: |
+      1. Only the copyright owner may grant a licence, and the owner is often not the author: many employers and funders own what their staff write at work.
+      2. The lesson says to find out your organisation's policy before releasing code, and to record contributors so the ownership of every part is clear: **B**.
+      3. A, C and D are irrelevant to who may grant permission.
+      4. So the answer is **B**.
+
+  - id: q097
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which of these are permissive licences? Select all that apply."
+    options:
+      - "GPL-3.0-only"
+      - "MIT"
+      - "Apache-2.0"
+      - "AGPL-3.0-only"
+      - "BSD-3-Clause"
+    answer: [B, C, E]
+    solution: |
+      1. Permissive licences let anyone use, modify and redistribute, including in closed-source products, provided the notice and licence text are kept. Copyleft licences require distributed modified or combined versions to stay under the same licence.
+      2. A, GPL-3.0: strong copyleft. Not permissive.
+      3. B, MIT: permissive. Correct.
+      4. C, Apache-2.0: permissive, with an explicit patent grant. Correct.
+      5. D, AGPL-3.0: copyleft extended to network use. Not permissive.
+      6. E, BSD-3-Clause: permissive. Correct.
+      7. So the answer is **B, C and E**.
+
+  - id: q098
+    lesson: 6
+    level: basic
+    type: multi
+    q: "What does Apache-2.0 add compared with the MIT licence? Select all that apply."
+    options:
+      - "An explicit patent licence from contributors"
+      - "Termination of that patent licence for anyone who sues over patents"
+      - "A requirement to publish all modifications"
+      - "A ban on commercial use"
+    answer: [A, B]
+    solution: |
+      1. Both are permissive; the lesson says Apache-2.0 "adds an explicit patent licence from contributors and terminates it for anyone who sues over patents".
+      2. A and B are those two additions. Correct.
+      3. C is copyleft behaviour; Apache-2.0 does not require modifications to be shared.
+      4. D is false: like MIT, Apache-2.0 allows use in closed, commercial products.
+      5. So the answer is **A and B**.
+
+  - id: q099
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which keys are **required** in a `CITATION.cff` file? Select all that apply."
+    options:
+      - "`cff-version`"
+      - "`doi`"
+      - "`title`"
+      - "`authors`"
+      - "`message`"
+      - "`version`"
+    answer: [A, C, D, E]
+    solution: |
+      1. The lesson: "Its required keys are `cff-version`, `message`, `title` and `authors`."
+      2. A, C, D and E are those four. Correct.
+      3. B, `doi`, and F, `version`, appear in the lesson's example and are strongly recommended (a citation should name the version and a persistent identifier), but they are optional in the format.
+      4. So the answer is **A, C, D and E**.
+
+  - id: q100
+    lesson: 6
+    level: basic
+    type: single
+    q: "What is a project's **bus factor**?"
+    options:
+      - "The number of people who would have to leave before nobody could maintain the code"
+      - "The number of contributors who have ever committed"
+      - "The ratio of documentation lines to code lines"
+      - "The number of bugs per thousand lines"
+    answer: A
+    solution: |
+      1. The lesson defines the bus factor as the number of people who would have to leave before nobody could maintain the code: **A**. A bus factor of 1 means one departure ends the project.
+      2. It is raised by documenting *how to maintain* the code (running tests, releasing, where the hard parts are), not only how to use it.
+      3. B counts past contributors, who may no longer know the code. C and D are other metrics.
+      4. So the answer is **A**.
+
+  - id: q101
+    lesson: 6
+    level: basic
+    type: multi
+    q: "Which statements about Software Heritage identifiers (SWHIDs) are true? Select all that apply."
+    options:
+      - "They are computed from a hash of the content itself"
+      - "They must be issued by a central registry, like a DOI"
+      - "Anyone who has the files can check that an identifier matches them"
+      - "Each one names exactly one file, directory or commit"
+    answer: [A, C, D]
+    solution: |
+      1. The lesson calls a SWHID an **intrinsic** identifier: `swh:1:cnt:` followed by the Git hash of a file, or `swh:1:dir:` for a directory.
+      2. A: it is a hash of the content. True.
+      3. B is false: that describes an **extrinsic** identifier such as a DOI. A SWHID "needs no registry".
+      4. C: since it is computed from the content, anyone can recompute it. True.
+      5. D: like all content addressing, it names exactly one artefact. True.
+      6. So the answer is **A, C and D**.
+
+  - id: q102
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "Using the lesson's `msd` function, what does this return?"
+    code: |
+      import numpy as np
+
+      def msd(positions, max_lag):
+          n = positions.shape[0]
+          if max_lag >= n:
+              raise ValueError("max_lag must be less than the number of steps")
+          out = np.zeros(max_lag + 1)
+          for k in range(1, max_lag + 1):
+              d = positions[k:] - positions[:-k]
+              out[k] = np.mean(np.sum(d**2, axis=-1))
+          return out
+
+      pos = np.arange(0, 10, 2.0).reshape(5, 1, 1)
+      print(msd(pos, 2))
+    lang: python
+    options:
+      - "`[0. 2. 4.]`"
+      - "A `ValueError`"
+      - "`[0. 1. 4.]`"
+      - "`[ 0.  4. 16.]`"
+    answer: D
+    solution: |
+      1. `np.arange(0, 10, 2.0)` is `[0, 2, 4, 6, 8]`; reshaped to 5 steps, 1 particle, 1 dimension. The particle moves 2 units per step.
+      2. `n = 5`, `max_lag = 2 < 5`, so no error. `out` starts as `[0, 0, 0]`.
+      3. `k = 1`: every displacement over one step is 2, squared 4, mean 4: `out[1] = 4`.
+      4. `k = 2`: every displacement over two steps is 4, squared 16: `out[2] = 16`.
+      5. Printed: `[ 0.  4. 16.]`. This matches the docstring's example pattern, where one unit per step gave `[0, 1, 4, 9]`: MSD grows as the square of the lag for steady motion.
+      6. A forgets to square; C uses the one-unit-per-step example; B would need `max_lag >= 5`.
+      7. So the answer is **D**.
+
+  - id: q103
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "The lesson's drift checker compares `inspect.signature` with the names under the docstring's `Parameters` heading. Run on the function below, what are the two lists it prints (undocumented, then stale)?"
+    code: |
+      def smooth(signal, width=5, mode="same", *, axis=-1):
+          """Smooth a signal.
+
+          Parameters
+          ----------
+          signal : ndarray
+              Input samples.
+          window : int
+              Width of the window.
+          mode : str
+              Boundary handling.
+
+          Returns
+          -------
+          ndarray
+              Smoothed signal.
+          """
+    lang: python
+    options:
+      - "`['width', 'axis']` and `['window']`"
+      - "`['width']` and `['window']`"
+      - "`['window']` and `['width', 'axis']`"
+      - "`['width', 'axis']` and `['window', 'ndarray']`"
+    answer: A
+    solution: |
+      1. The signature's parameters, in order: `signal`, `width`, `mode`, `axis` (keyword-only parameters are still parameters).
+      2. The checker reads lines of the form `name :` while inside the `Parameters` section: `signal`, `window`, `mode`. At `Returns` (a line followed by dashes) it leaves the section, so `ndarray` under Returns is never collected.
+      3. Undocumented (in the signature but not the docstring): `width` and `axis`.
+      4. Stale (documented but not in the signature): `window`. Running the checker prints `['width', 'axis'] ['window']`.
+      5. B forgets the keyword-only `axis`; C swaps the lists; D collects a line from the Returns section, which the heading check prevents.
+      6. So the answer is **A**.
+
+  - id: q104
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "With the lesson's `apa_like` and `initials` functions, what is printed for this citation metadata?"
+    code: |
+      cff = {
+          "title": "spinlab",
+          "version": "2.1.0",
+          "date-released": "2025-03-14",
+          "doi": "10.5555/spinlab.2.1.0",
+          "authors": [{"family-names": "Okafor", "given-names": "Chidi Mary"},
+                      {"family-names": "Lund", "given-names": "Erik"}],
+      }
+      print(apa_like(cff))
+    lang: python
+    options:
+      - "`Okafor, C. M., & Lund, E. (2025). spinlab (Version 2.1.0) [Computer software]. doi:10.5555/spinlab.2.1.0`"
+      - "`Okafor, C., & Lund, E. (2025). spinlab (Version 2.1.0) [Computer software]. doi:10.5555/spinlab.2.1.0`"
+      - "`Okafor, C. M. & Lund, E. (2025-03-14). spinlab (Version 2.1.0) [Computer software]. doi:10.5555/spinlab.2.1.0`"
+      - "`C. M. Okafor, E. Lund (2025). spinlab (Version 2.1.0) [Computer software]. doi:10.5555/spinlab.2.1.0`"
+    answer: A
+    solution: |
+      1. `initials("Chidi Mary")` splits into `["Chidi", "Mary"]` and joins first letters with dots: `"C. M."`. `initials("Erik")` is `"E."`.
+      2. Names become `"Okafor, C. M."` and `"Lund, E."`.
+      3. With two names: `", ".join(names[:-1])` is `"Okafor, C. M."`, then `", & "` and the last name: `"Okafor, C. M., & Lund, E."`.
+      4. The year is `date-released[:4]`, `"2025"`; then the title, `(Version 2.1.0) [Computer software]` and `doi:...`.
+      5. Result: `Okafor, C. M., & Lund, E. (2025). spinlab (Version 2.1.0) [Computer software]. doi:10.5555/spinlab.2.1.0`.
+      6. B drops the second given name; C drops the comma before `&` and uses the whole date; D puts given names first, which the code never does.
+      7. So the answer is **A**.
+
+  - id: q105
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: "Which statements about SPDX licence identifiers and expressions are true? Select all that apply."
+    options:
+      - "`GPL-3.0-only` allows recipients to use the code under any later GPL version"
+      - "`MIT OR Apache-2.0` means the user may choose either licence"
+      - "`MIT AND BSD-3-Clause` means both licences apply, typically to different parts"
+      - "`GPL-2.0-or-later WITH Classpath-exception-2.0` adds a standard exception to the licence"
+    answer: [B, C, D]
+    solution: |
+      1. A is false: that is the meaning of `GPL-3.0-or-later`. The lesson stresses the difference between `-only` and `-or-later`.
+      2. B: `OR` is a choice (dual licensing, common in the Rust world). True.
+      3. C: `AND` means both apply, for example a BSD package containing a vendored MIT file. True.
+      4. D: `WITH` attaches a standard exception to a licence. True.
+      5. So the answer is **B, C and D**.
+
+  - id: q106
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: "Which statements about licence compatibility agree with the lesson? Select all that apply."
+    options:
+      - "GPL-3.0 code can be combined with MIT code, and the combination as a whole must then be distributed under the GPL"
+      - "GPL-2.0-only and Apache-2.0 are incompatible"
+      - "GPL-2.0-only and GPL-3.0 are compatible, since both are GPL"
+      - "Permissively licensed code can go into a project under almost any licence"
+    answer: [A, B, D]
+    solution: |
+      1. A: the lesson says GPL-3.0 code can be combined with MIT, BSD and Apache-2.0 code, with the distributed whole under the GPL; your own files can keep their permissive licence. True.
+      2. B: stated explicitly in the lesson. True.
+      3. C is false: the lesson lists GPL-2.0-only and GPL-3.0 as incompatible. A shared name does not make two licences compatible; `-only` forbids moving to version 3.
+      4. D: stated in the lesson. True.
+      5. So the answer is **A, B and D**.
+
+  - id: q107
+    lesson: 6
+    level: intermediate
+    type: single
+    q: "You run a GPL-3.0-only analysis program on your own workstation to make the figures in a paper, and you publish the paper and the figures. You do not distribute the program or any modified version of it. What does the GPL require of your own analysis scripts?"
+    options:
+      - "They must be released under GPL-3.0"
+      - "Their source must be attached to the paper"
+      - "Nothing: copyleft obligations are triggered by distributing the software (and, for the AGPL, offering it over a network), not by using it privately"
+      - "They must carry an SPDX header naming the GPL"
+    answer: C
+    solution: |
+      1. The lesson: copyleft obligations are triggered by **distribution** (and, for the AGPL, network use), not by private use, and you can run GPL software in your own analysis and publish the results with no obligations about your scripts.
+      2. Here nothing is distributed, so the GPL imposes nothing on your scripts: **C**.
+      3. A, B and D invent obligations the licence does not have. (Publishing your analysis code with the paper is still good practice, for reproducibility, under whatever licence you choose.)
+      4. So the answer is **C**.
+
+  - id: q108
+    lesson: 6
+    level: advanced
+    type: single
+    q: "How is the SPDX expression `Apache-2.0 AND MIT OR GPL-3.0-only WITH GCC-exception-3.1` grouped?"
+    options:
+      - "`Apache-2.0 AND (MIT OR (GPL-3.0-only WITH GCC-exception-3.1))`"
+      - "`((Apache-2.0 AND MIT) OR GPL-3.0-only) WITH GCC-exception-3.1`"
+      - "`(Apache-2.0 AND MIT) OR (GPL-3.0-only WITH GCC-exception-3.1)`"
+      - "`Apache-2.0 AND (MIT OR GPL-3.0-only) WITH GCC-exception-3.1`"
+    answer: C
+    solution: |
+      1. Precedence: `WITH` binds tightest, then `AND`, then `OR`.
+      2. `WITH` first: `GPL-3.0-only WITH GCC-exception-3.1` is one unit.
+      3. `AND` next: `Apache-2.0 AND MIT` is one unit.
+      4. `OR` last joins the two units: `(Apache-2.0 AND MIT) OR (GPL-3.0-only WITH GCC-exception-3.1)`. A recipient may take the code under both Apache-2.0 and MIT, or under the GPL with the exception: **C**.
+      5. A gives `OR` priority over `AND`. B and D attach the exception to more than one licence, but `WITH` applies to the single licence before it.
+      6. So the answer is **C**.
+
+  - id: q109
+    lesson: 6
+    level: advanced
+    type: multi
+    q: "Your package is BSD-3-Clause. You copy a small MIT-licensed C library into your wheel, and you offer an optional plotting back end, licensed GPL-3.0-only, that users install separately with your `plot` extra. Which actions does the lesson's analysis call for? Select all that apply."
+    options:
+      - "Include the vendored library's copyright notice and MIT licence text in what you distribute"
+      - "Declare the package's licence as `BSD-3-Clause AND MIT`"
+      - "Relicense the whole package under GPL-3.0 because of the optional back end"
+      - "Document that anyone distributing a product that combines your package with the GPL back end must follow the GPL for that combination"
+    answer: [A, B, D]
+    solution: |
+      1. The decision turns on what you **distribute**.
+      2. A: the MIT library is copied into your wheel, so you distribute it; permissive licences require keeping the notice and licence text. Correct.
+      3. B: the distributed package now contains code under two licences that both apply: `BSD-3-Clause AND MIT`. Correct.
+      4. C: the GPL back end is optional and installed separately by the user; you do not distribute it, so your own files can stay BSD. Not required.
+      5. D: the lesson says to document this for the `plot` extra and keep the dependency optional, so the permissive core stays usable everywhere. Correct.
+      6. So the answer is **A, B and D**.
+
+  - id: q110
+    lesson: 6
+    level: advanced
+    type: multi
+    q: "Which pairings of a FAIR principle with what it means for research software match the lesson? Select all that apply."
+    options:
+      - "Findable: persistent identifiers and rich metadata, such as DOIs, SWHIDs, `CITATION.cff` and `codemeta.json`"
+      - "Interoperable: the code runs fast on GPUs"
+      - "Accessible: retrievable by its identifier through open protocols, with metadata kept even if the code is withdrawn"
+      - "Reusable: a clear licence, provenance, documentation and tests"
+    answer: [A, C, D]
+    solution: |
+      1. The lesson's FAIR table (adapted for software as FAIR4RS) gives one row per principle.
+      2. A matches the Findable row. Correct.
+      3. B is wrong: Interoperable means standard formats and interfaces and qualified references to other objects (packaging standards, documented data formats). Speed is not part of FAIR.
+      4. C matches the Accessible row (archives, PyPI, conda-forge). Correct.
+      5. D matches the Reusable row. Correct.
+      6. So the answer is **A, C and D**.

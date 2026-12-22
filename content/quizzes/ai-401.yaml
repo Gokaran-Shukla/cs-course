@@ -1,0 +1,2170 @@
+module: ai-401
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Bandits and exploration
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A 3-armed bandit has true values $q_*(a) = (1.0,\ 0.7,\ 0.2)$. Over $T = 100$ steps an algorithm pulls the arms $\mathbb{E}[N_T(a)] = (80,\ 15,\ 5)$ times in expectation. What is its regret $L_T$?
+    options:
+      - '20'
+      - '11.5'
+      - '8.5'
+      - '4.5'
+    answer: C
+    solution: |
+      1. Use the regret decomposition from the lesson: $L_T = \sum_a \Delta_a\,\mathbb{E}[N_T(a)]$, where $\Delta_a = \mu^* - q_*(a)$ is the gap.
+      2. The best arm has $\mu^* = 1.0$, so the gaps are $\Delta = (0,\ 0.3,\ 0.8)$.
+      3. Regret $= 0 \cdot 80 + 0.3 \cdot 15 + 0.8 \cdot 5 = 0 + 4.5 + 4.0 = 8.5$.
+      4. Check with the definition: $T\mu^* - \mathbb{E}[\sum R_t] = 100 - (80 \cdot 1.0 + 15 \cdot 0.7 + 5 \cdot 0.2) = 100 - 91.5 = 8.5$.
+      5. A counts the bad pulls ($15 + 5$) without weighting them by their gaps. B weights the pulls by the arms' values $q_*(a)$ instead of their gaps ($0.7 \cdot 15 + 0.2 \cdot 5$). D counts only the second arm's contribution.
+      6. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      An arm's estimate starts at $Q_1 = 10$. It then pays rewards $4, 2, 6, 0$, and after each reward the estimate is updated with $Q_{n+1} = Q_n + \frac{1}{n}(R_n - Q_n)$. What is $Q_5$?
+    options:
+      - '3'
+      - '4.4'
+      - '0'
+      - '5.5'
+    answer: A
+    solution: |
+      1. With step size $1/n$, the first update has step size $1$: $Q_2 = 10 + 1 \cdot (4 - 10) = 4$. The initial value is forgotten at once.
+      2. $Q_3 = 4 + \tfrac12(2 - 4) = 3$.
+      3. $Q_4 = 3 + \tfrac13(6 - 3) = 4$.
+      4. $Q_5 = 4 + \tfrac14(0 - 4) = 3$.
+      5. This is exactly the sample average $(4 + 2 + 6 + 0)/4 = 3$, as the lesson proves for step size $1/n$.
+      6. B wrongly averages the initial value in as if it were a fifth reward: $(10 + 4 + 2 + 6 + 0)/5 = 4.4$. C is the last reward only (step size 1 every time). D has no derivation from these numbers.
+      7. So the answer is **A**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which step-size sequences $\alpha_n$ satisfy both Robbins-Monro conditions, $\sum_n \alpha_n = \infty$ and $\sum_n \alpha_n^2 < \infty$? Select all that apply.
+    options:
+      - '$\alpha_n = n^{-0.7}$'
+      - '$\alpha_n = 1/\sqrt{n}$'
+      - '$\alpha_n = 0.1$ (constant)'
+      - '$\alpha_n = 1/n^2$'
+      - '$\alpha_n = 1/n$'
+    answer: [A, E]
+    solution: |
+      1. E: $\sum 1/n$ is the harmonic series, which diverges; $\sum 1/n^2 = \pi^2/6$ is finite. Both conditions hold.
+      2. C: a constant step size has $\sum \alpha_n = \infty$ but also $\sum \alpha_n^2 = \sum 0.01 = \infty$. It fails the second condition, which is why a constant step keeps jittering (and can track a drifting arm).
+      3. B: $\sum 1/\sqrt n$ diverges, but $\sum (1/\sqrt n)^2 = \sum 1/n$ diverges too. It fails the second condition.
+      4. A: $\sum n^{-0.7}$ diverges because the exponent is at most 1; $\sum n^{-1.4}$ converges because the exponent exceeds 1. Both hold.
+      5. D: $\sum 1/n^2$ is finite, so the steps are too small to overcome an arbitrary starting value. It fails the first condition.
+      6. So the answer is **A, E**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      An $\varepsilon$-greedy agent with $\varepsilon = 0.2$ plays a 5-armed bandit and has a unique greedy arm. Exploration picks an arm uniformly at random among all 5. With what probability does it pull the greedy arm on a given step?
+    options:
+      - '0.80'
+      - '0.20'
+      - '0.96'
+      - '0.84'
+    answer: D
+    solution: |
+      1. With probability $1 - \varepsilon = 0.8$ it exploits and pulls the greedy arm.
+      2. With probability $\varepsilon = 0.2$ it explores and picks uniformly among all 5 arms, which lands on the greedy arm with probability $1/5$.
+      3. Total: $0.8 + 0.2 \times \tfrac15 = 0.8 + 0.04 = 0.84$, the formula $1 - \varepsilon + \varepsilon/k$ from the lesson's tie-breaking exercise.
+      4. A forgets that a random pick can also land on the greedy arm. B is the exploration probability itself. C adds $\varepsilon \cdot 0.8$ instead of $\varepsilon/k$.
+      5. So the answer is **D**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      A greedy agent starts every estimate at $Q_1 = 5$ on a testbed whose rewards are around 0, and uses a constant step size. Which statements about these optimistic initial values are true? Select all that apply.
+    options:
+      - 'They make the agent try every arm early on, with no random actions at all'
+      - 'They are a good way to keep exploring when the arm values drift over time'
+      - 'Their exploratory effect fades once the estimates have come down to realistic values'
+      - 'They only work if combined with $\varepsilon > 0$'
+    answer: [A, C]
+    solution: |
+      1. A is true: each arm disappoints when tried (its reward is far below 5), so its estimate drops below the untried arms' 5 and the greedy agent moves on to another arm. Exploration comes from optimism, not randomness.
+      2. C is true: once every estimate is realistic there is no more optimism to drive exploration; the lesson says it "works only at the start".
+      3. B is false: for the same reason, optimism is no help when the problem drifts later on.
+      4. D is false: the lesson's testbed runs it with $\varepsilon = 0$ (pure greedy) and it works.
+      5. So the answer is **A, C**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about Thompson sampling for Bernoulli arms with a $\mathrm{Beta}(1, 1)$ prior are true? Select all that apply.
+    options:
+      - 'After $s$ successes and $f$ failures, the posterior of an arm is $\mathrm{Beta}(1 + s,\ 1 + f)$'
+      - 'Like UCB1, it must treat unpulled arms as having an infinite bound'
+      - 'It pulls each arm with the posterior probability that this arm is the best'
+      - 'Given the same success and failure counts, it always pulls the same arm'
+    answer: [A, C]
+    solution: |
+      1. A is true: the Beta prior is conjugate to the Bernoulli likelihood, so each success adds 1 to the first parameter and each failure adds 1 to the second.
+      2. C is true: drawing one sample per posterior and taking the argmax picks each arm with exactly the probability that it is the best, which the lesson calls probability matching.
+      3. D is false: the choice depends on random posterior samples, so the same counts can lead to different arms.
+      4. B is false: an unpulled arm simply has the uniform posterior $\mathrm{Beta}(1, 1)$, from which it can be sampled like any other arm. Infinite bounds are a UCB device.
+      5. So the answer is **A, C**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      At step $t = 100$, a UCB1 agent has pulled some arm $N = 4$ times. What exploration bonus $\sqrt{2\ln t / N}$ does that arm get (to 3 decimals)?
+    options:
+      - '1.073'
+      - '1.517'
+      - '2.303'
+      - '0.707'
+    answer: B
+    solution: |
+      1. $\ln 100 = 4.605$, so $2\ln 100 = 9.210$.
+      2. Divide by $N = 4$: $9.210/4 = 2.303$.
+      3. Take the square root: $\sqrt{2.303} = 1.517$.
+      4. A forgets the factor 2 inside the root ($\sqrt{4.605/4} = 1.073$). C forgets the square root. D is $\sqrt{2/4}$, which drops the $\ln t$ term.
+      5. So the answer is **B**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      An arm's estimate is $Q_1 = 8$. It pays rewards $4, 0, 4$ and is updated with a constant step size $\alpha = 0.25$. What is $Q_4$?
+    options:
+      - '2.667'
+      - '5.25'
+      - '4.9375'
+      - '4.0'
+    answer: C
+    solution: |
+      1. Apply $Q_{n+1} = Q_n + \alpha(R_n - Q_n)$ three times.
+      2. $Q_2 = 8 + 0.25(4 - 8) = 8 - 1 = 7$.
+      3. $Q_3 = 7 + 0.25(0 - 7) = 7 - 1.75 = 5.25$.
+      4. $Q_4 = 5.25 + 0.25(4 - 5.25) = 5.25 - 0.3125 = 4.9375$.
+      5. Check with the unrolled formula: weights $0.75^3 = 0.421875$ on $Q_1$, then $0.25 \cdot 0.75^2$, $0.25 \cdot 0.75$, $0.25$ on the rewards: $0.421875 \cdot 8 + 0.140625 \cdot 4 + 0.1875 \cdot 0 + 0.25 \cdot 4 = 3.375 + 0.5625 + 0 + 1 = 4.9375$. The initial value 8 still carries weight, the bias the lesson warns about.
+      6. A is the sample average $8/3$, which a constant step does not compute. B stops after two updates. D is the last reward.
+      7. So the answer is **C**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      At step $t = 20$ a three-armed UCB1 agent has estimates $Q = (0.70,\ 0.40,\ 0.55)$ from $N = (10,\ 3,\ 7)$ pulls. Which arm does UCB1 pull next?
+    options:
+      - 'Arm 1, because its estimate is the largest'
+      - 'Arm 3, because it has the best balance of mean and count'
+      - 'Arm 1 and arm 3 tie, so it picks one at random'
+      - 'Arm 2, because its small count gives it the largest index'
+    answer: D
+    solution: |
+      1. $2\ln 20 = 5.991$.
+      2. Bonuses $\sqrt{5.991/N}$: arm 1, $\sqrt{0.599} = 0.774$; arm 2, $\sqrt{1.997} = 1.413$; arm 3, $\sqrt{0.856} = 0.925$.
+      3. Indices: arm 1, $0.70 + 0.774 = 1.474$; arm 2, $0.40 + 1.413 = 1.813$; arm 3, $0.55 + 0.925 = 1.475$.
+      4. Arm 2 has the largest index by a wide margin, although its estimate is the lowest: with only 3 pulls, a high true value cannot be ruled out.
+      5. A is what a greedy agent would pull. B and C look at arms 1 and 3, whose indices (1.474 and 1.475) are close to each other but both far below arm 2's 1.813.
+      6. So the answer is **D**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What does this code print? Every arm in fact pays reward 1.0 on every pull.
+    code: |
+      import numpy as np
+      Q = np.zeros(4)
+      counts = np.zeros(4, int)
+      for t in range(3):
+          a = int(np.argmax(Q))
+          counts[a] += 1
+          Q[a] += 0.5 * (1.0 - Q[a])
+      print(counts)
+    options:
+      - '`[1 1 1 0]`'
+      - '`[3 0 0 0]`'
+      - '`[0 0 0 3]`'
+      - '`[1 1 0 1]`'
+    answer: B
+    solution: |
+      1. Start: `Q = [0, 0, 0, 0]`. `np.argmax` returns the **first** maximum, so `a = 0`.
+      2. t = 0: `counts = [1, 0, 0, 0]`, `Q[0] = 0 + 0.5(1 - 0) = 0.5`.
+      3. t = 1: `Q = [0.5, 0, 0, 0]`, argmax is 0. `counts = [2, 0, 0, 0]`, `Q[0] = 0.5 + 0.5(0.5) = 0.75`.
+      4. t = 2: argmax is still 0. `counts = [3, 0, 0, 0]`, `Q[0] = 0.875`.
+      5. The printout is `[3 0 0 0]`. This is common mistake 1 of the lesson: with index tie-breaking and positive rewards, a greedy agent never leaves arm 0.
+      6. A and D assume the agent cycles through the arms, which would need optimistic values or random tie-breaking. C assumes argmax returns the last maximum.
+      7. So the answer is **B**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      A gradient bandit has 3 arms with preferences $H = (0, 0, 0)$, step size $\alpha = 0.3$ and baseline $\bar R = 2$. It pulls arm 1 and receives $R = 5$. After the update $H_{t+1}(a) = H_t(a) + \alpha(R - \bar R)(\mathbb{1}[a = A_t] - \pi_t(a))$ for every arm, which statements are true? Select all that apply.
+    options:
+      - 'The preferences now sum to 0.9'
+      - 'The policy is unchanged, because only differences between preferences matter'
+      - 'The new probability of arm 1 is about 0.55'
+      - '$H(2) = H(3) = -0.3$'
+      - '$H(1) = 0.6$'
+    answer: [C, D, E]
+    solution: |
+      1. Before the update every preference is 0, so $\pi = (\tfrac13, \tfrac13, \tfrac13)$.
+      2. The common factor is $\alpha(R - \bar R) = 0.3 \times 3 = 0.9$.
+      3. Arm 1 (chosen): $0 + 0.9(1 - \tfrac13) = 0.6$. E is true.
+      4. Arms 2 and 3: $0 + 0.9(0 - \tfrac13) = -0.3$. D is true.
+      5. New policy: $\pi(1) = e^{0.6}/(e^{0.6} + 2e^{-0.3}) = 1.822/(1.822 + 1.482) = 0.5515$. C is true.
+      6. A is false: $0.6 - 0.3 - 0.3 = 0$. The update term $\mathbb{1}[a = A_t] - \pi(a)$ sums to zero over the arms, so the total never changes.
+      7. B is false: the differences did change (arm 1 is now 0.9 above the others), so the softmax changed.
+      8. So the answer is **C, D, E**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A stationary arm has reward variance $\sigma^2 = 1$. It is tracked with a constant step size $\alpha = 0.1$. According to the lesson, about how large is the variance of the estimate once it has settled?
+    options:
+      - 'About 0.053'
+      - 'About 0.1'
+      - 'About 0.005'
+      - 'It shrinks to 0, like the sample average'
+    answer: A
+    solution: |
+      1. The lesson gives the steady-state variance of a constant-step estimate as about $\alpha\sigma^2/(2 - \alpha)$.
+      2. Here: $0.1 \times 1/(2 - 0.1) = 0.1/1.9 = 0.0526$.
+      3. B is $\alpha\sigma^2$, which forgets the denominator. C is roughly $\alpha^2\sigma^2/2$, which has no basis in the formula.
+      4. D is wrong: a constant $\alpha$ fails the condition $\sum\alpha_n^2 < \infty$, so the estimate never settles to a single value; it keeps jittering. That is the price of being able to track a drifting arm.
+      5. So the answer is **A**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A two-armed Bernoulli bandit has success probabilities $0.5$ (best) and $0.4$. What is the Lai-Robbins constant $c$ such that any uniformly good algorithm has $\liminf_{T\to\infty} L_T/\ln T \ge c$?
+    options:
+      - 'About 10, which is $1/\Delta$'
+      - 'About 80, which is $8/\Delta$'
+      - 'About 0.02, which is the KL divergence'
+      - 'About 5.0'
+    answer: D
+    solution: |
+      1. The bound is $c = \sum_{a:\,\Delta_a > 0}\Delta_a / \mathrm{KL}(q_*(a)\,\|\,\mu^*)$. Only the second arm has a gap, $\Delta = 0.1$.
+      2. $\mathrm{KL}(0.4\,\|\,0.5) = 0.4\ln\frac{0.4}{0.5} + 0.6\ln\frac{0.6}{0.5} = 0.4(-0.2231) + 0.6(0.1823) = -0.0893 + 0.1094 = 0.0201$.
+      3. $c = 0.1/0.0201 = 4.97 \approx 5.0$.
+      4. A uses $1/\Delta$ and ignores the KL divergence, which is what measures how hard the arms are to tell apart. B is the UCB1 upper-bound coefficient $8/\Delta$, which is much larger than the lower bound. C is the KL divergence alone, missing the gap in the numerator.
+      5. Arms with close success probabilities have a tiny KL divergence and so need many pulls to tell apart, which is why the bound blows up for hard problems.
+      6. So the answer is **D**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      On Sutton and Barto's 10-armed testbed, which statements are true? Select all that apply.
+    options:
+      - 'With $\varepsilon = 0.01$, the long-run ceiling on optimal actions is about 99.1%'
+      - 'With $\varepsilon = 0.1$, the fraction of optimal actions can never exceed about 91%'
+      - 'The regret of $\varepsilon$-greedy with fixed $\varepsilon$ grows like $\ln T$'
+      - 'Pure greedy can lock onto a suboptimal arm for ever after an unlucky early sample'
+    answer: [A, B, D]
+    solution: |
+      1. B: even with perfect estimates, $\varepsilon$-greedy picks the best arm with probability $1 - \varepsilon + \varepsilon/k = 0.9 + 0.01 = 0.91$. True.
+      2. A: likewise $0.99 + 0.01/10 = 0.991$. True.
+      3. D: the lesson's printout shows greedy settling quickly and then stopping, because an unlucky first sample can make the best arm look bad and it is never tried again. True.
+      4. C is false: a fixed $\varepsilon$ wastes a fraction $\varepsilon$ of all pulls on random arms for ever, so regret grows linearly, about $\varepsilon T\,\overline{\Delta}$.
+      5. So the answer is **A, B, D**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      UCB1's bonus comes from solving Hoeffding's tail bound $e^{-2nu^2} = t^{-4}$ for $u$. If you instead allowed failure probability $t^{-2}$, solving $e^{-2nu^2} = t^{-2}$, what bonus would you get?
+    options:
+      - '$\sqrt{\ln t / n}$'
+      - '$\sqrt{2\ln t / n}$'
+      - '$\sqrt{\ln t / (2n)}$'
+      - '$\sqrt{4\ln t / n}$'
+    answer: A
+    solution: |
+      1. Take logarithms: $-2nu^2 = -2\ln t$.
+      2. Divide by $-2n$: $u^2 = \ln t / n$, so $u = \sqrt{\ln t / n}$.
+      3. Check against the lesson's case: with $t^{-4}$, $-2nu^2 = -4\ln t$ gives $u^2 = 2\ln t/n$, the UCB1 bonus. Halving the exponent of the failure probability halves $u^2$.
+      4. B is the original UCB1 bonus (failure probability $t^{-4}$). C forgets that the exponent of $t$ also changed. D would correspond to failure probability $t^{-8}$.
+      5. So the answer is **A**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      To remove a constant step size's bias towards its initial estimate, the lesson uses the trace $o_0 = 0$, $o_n = o_{n-1} + \alpha(1 - o_{n-1})$ and step size $\beta_n = \alpha/o_n$. With $\alpha = 0.5$, which statements are true? Select all that apply.
+    options:
+      - 'The resulting estimate is the ordinary sample average of all rewards'
+      - '$\beta_2 = 2/3$'
+      - '$\beta_n \to 1$ as $n \to \infty$'
+      - '$\beta_1 = 1$, so the initial estimate $Q_1$ has no influence on any later estimate'
+    answer: [B, D]
+    solution: |
+      1. $o_1 = 0 + 0.5(1 - 0) = 0.5$, so $\beta_1 = 0.5/0.5 = 1$: $Q_2 = R_1$ and $Q_1$ is wiped out. D is true.
+      2. $o_2 = 0.5 + 0.5(1 - 0.5) = 0.75$, so $\beta_2 = 0.5/0.75 = 2/3$. B is true.
+      3. C is false: $o_n = 1 - (1 - \alpha)^n \to 1$, so $\beta_n \to \alpha = 0.5$. The method becomes an ordinary constant-step tracker.
+      4. A is false: the estimate is a **normalised exponential recency-weighted** average, with weights $(1 - \alpha)^{n-i}$ that favour recent rewards, not equal weights.
+      5. So the answer is **B, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Markov decision processes
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      An episode gives rewards $R_1 = 2$, $R_2 = 0$, $R_3 = 4$, $R_4 = 8$ and then ends. With $\gamma = 0.5$, what is $G_0$?
+    options:
+      - '14'
+      - '2'
+      - '6'
+      - '4'
+    answer: D
+    solution: |
+      1. $G_0 = R_1 + \gamma R_2 + \gamma^2 R_3 + \gamma^3 R_4$.
+      2. $= 2 + 0.5 \cdot 0 + 0.25 \cdot 4 + 0.125 \cdot 8 = 2 + 0 + 1 + 1 = 4$.
+      3. Backward check: $G_3 = 8$, $G_2 = 4 + 0.5 \cdot 8 = 8$, $G_1 = 0 + 0.5 \cdot 8 = 4$, $G_0 = 2 + 0.5 \cdot 4 = 4$.
+      4. A forgets to discount ($2 + 0 + 4 + 8$). B discounts every reward one step too many (starting with $\gamma R_1$), the off-by-one error the lesson warns about. C has no consistent derivation.
+      5. So the answer is **D**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Roughly how many steps ahead does an agent with discount factor $\gamma = 0.95$ effectively care about?
+    options:
+      - 'About 5'
+      - 'About 20'
+      - 'About 95'
+      - 'About 950'
+    answer: B
+    solution: |
+      1. The lesson defines the effective horizon as $1/(1 - \gamma)$.
+      2. $1/(1 - 0.95) = 1/0.05 = 20$.
+      3. A is $1 - \gamma$ multiplied by 100, not its reciprocal. C reads $\gamma$ as a percentage. D is off by a factor of about 50.
+      4. Another reading: the process "stops" each step with probability $1 - \gamma = 0.05$, so it lasts 20 steps on average.
+      5. So the answer is **B**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about the Markov property are true? Select all that apply.
+    options:
+      - 'In a POMDP, the belief state (posterior over hidden states) is Markov'
+      - 'MDP states must be discrete for the Markov property to hold'
+      - 'It is a property of the state description you choose, not of the world itself'
+      - 'Stacking the last four video frames, as in DQN, makes an arcade game state nearly Markov'
+    answer: [A, C, D]
+    solution: |
+      1. C is true: a ball's position alone is not Markov, but position and velocity together are. The same world, two descriptions.
+      2. D is true: a single frame hides velocities; four frames reveal them, which Mnih and colleagues used.
+      3. B is false: MDPs can have continuous states; the property is about conditional independence of the future from the past.
+      4. A is true: the lesson's aside says the belief state is Markov, though it lives in a continuous space.
+      5. So the answer is **A, C, D**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Every reward lies in $[-2, 2]$ and $\gamma = 0.9$. What is the largest possible $|G_t|$?
+    options:
+      - '18'
+      - '2'
+      - '20'
+      - 'Unbounded, because the sum is infinite'
+    answer: C
+    solution: |
+      1. The lesson's bound is $|G_t| \le R_{\max}/(1 - \gamma)$, the geometric series $R_{\max}(1 + \gamma + \gamma^2 + \dots)$.
+      2. $2/(1 - 0.9) = 2/0.1 = 20$.
+      3. A uses $\gamma R_{\max}/(1 - \gamma)$, which drops the first reward. B is a single reward. D is wrong: with $\gamma < 1$ the geometric weights keep the infinite sum finite, which is one of the three reasons for discounting.
+      4. So the answer is **C**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      In state $s$ a policy takes action $a_1$ with probability 0.3 and $a_2$ with probability 0.7. Its action values are $q_\pi(s, a_1) = 10$ and $q_\pi(s, a_2) = 2$. What is $v_\pi(s)$?
+    options:
+      - '4.4'
+      - '10'
+      - '6'
+      - '7.6'
+    answer: A
+    solution: |
+      1. $v_\pi(s) = \sum_a \pi(a\mid s)\,q_\pi(s, a)$: averaging over the first action.
+      2. $= 0.3 \cdot 10 + 0.7 \cdot 2 = 3 + 1.4 = 4.4$.
+      3. B is $\max_a q_\pi(s, a)$, the value of acting greedily once, not of following $\pi$. C is the unweighted mean. D swaps the probabilities ($0.7 \cdot 10 + 0.3 \cdot 2$).
+      4. So the answer is **A**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about terminal states in the lesson's array convention are true? Select all that apply.
+    options:
+      - 'The value of a terminal state equals the last reward received before entering it'
+      - 'Absorbing terminal states let episodic and continuing tasks use the same formulas'
+      - 'A terminal state is made absorbing: it loops to itself with reward 0'
+      - 'Undiscounted returns ($\gamma = 1$) are safe only when every policy is guaranteed to terminate'
+    answer: [B, C, D]
+    solution: |
+      1. C is true: that is how `build` and `make_gridworld` treat goal and cliff cells: `P[s, :, s] = 1` with `R[s] = 0`.
+      2. B is true: an episode becomes an infinite trajectory whose tail contributes nothing.
+      3. D is true: otherwise returns can be infinite and $I - P_\pi$ is singular.
+      4. A is false: the value of an absorbing state is 0 (all future rewards are 0). The reward for entering it belongs to the transition **into** it, `R[s, a]` of the previous state.
+      5. So the answer is **B, C, D**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A finite MDP has 6 states and 3 actions in every state. How many deterministic policies does it have?
+    options:
+      - '18'
+      - '216'
+      - '729'
+      - '6'
+    answer: C
+    solution: |
+      1. A deterministic policy picks one action in each state, independently: $|\mathcal A|^{|\mathcal S|}$ choices.
+      2. $3^6 = 729$.
+      3. A multiplies ($6 \times 3$). B computes $6^3$, with the roles of states and actions swapped. D counts states only.
+      4. This exponential count is why brute force fails beyond toy problems ($4^{15} \approx 10^9$ for the lesson's $3 \times 5$ bay).
+      5. So the answer is **C**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Action $a$ in state $s$ has expected reward $r(s, a) = 1$ and leads to $s_1$ or $s_2$ with probability $0.5$ each. With $v_\pi(s_1) = 10$, $v_\pi(s_2) = 4$ and $\gamma = 0.9$, what is $q_\pi(s, a)$?
+    options:
+      - '8.0'
+      - '7.3'
+      - '6.3'
+      - '10.0'
+    answer: B
+    solution: |
+      1. $q_\pi(s, a) = r(s, a) + \gamma\sum_{s'}P(s'\mid s, a)\,v_\pi(s')$: a one-step look-ahead.
+      2. Expected next value: $0.5 \cdot 10 + 0.5 \cdot 4 = 7$.
+      3. $q = 1 + 0.9 \cdot 7 = 1 + 6.3 = 7.3$.
+      4. A forgets the discount ($1 + 7$). C forgets the reward ($0.9 \cdot 7$). D uses only the better next state.
+      5. So the answer is **B**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A policy in a two-state MDP with $\gamma = 0.5$: from state $A$ it earns reward 2 and always moves to $B$; from $B$ it earns 0 and moves to $A$ or stays in $B$ with probability 0.5 each. What are $v_\pi(A)$ and $v_\pi(B)$?
+    options:
+      - '$v(A) = 2,\ v(B) = 0$'
+      - '$v(A) = 4,\ v(B) = 2$'
+      - '$v(A) = 2.4,\ v(B) = 1.2$'
+      - '$v(A) = 2.4,\ v(B) = 0.8$'
+    answer: D
+    solution: |
+      1. Write one Bellman equation per state: $v(A) = 2 + 0.5\,v(B)$ and $v(B) = 0 + 0.5\,(0.5\,v(A) + 0.5\,v(B))$.
+      2. The second gives $v(B) = 0.25\,v(A) + 0.25\,v(B)$, so $0.75\,v(B) = 0.25\,v(A)$ and $v(B) = v(A)/3$.
+      3. Substitute: $v(A) = 2 + v(A)/6$, so $\tfrac56 v(A) = 2$ and $v(A) = 2.4$; then $v(B) = 0.8$.
+      4. Check with the matrix form: `np.linalg.solve(np.eye(2) - 0.5 * [[0, 1], [0.5, 0.5]], [2, 0])` gives `[2.4, 0.8]`.
+      5. A ignores the future (immediate rewards only). B forgets to discount. C has the right $v(A)$ but takes $v(B) = v(A)/2$, forgetting that $B$ also loops to itself.
+      6. So the answer is **D**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      For a fixed policy in a finite MDP, the lesson writes $\mathbf v_\pi = (I - \gamma P_\pi)^{-1}\mathbf r_\pi$. Which statements are true? Select all that apply.
+    options:
+      - 'Every eigenvalue of the stochastic matrix $P_\pi$ has modulus at most 1'
+      - 'Invertibility requires $P_\pi$ to be symmetric'
+      - 'The inverse equals $\sum_{k\ge0}\gamma^kP_\pi^k$, which counts expected discounted visits to each state'
+      - 'With $\gamma < 1$, $I - \gamma P_\pi$ is always invertible'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: a row-stochastic matrix has non-negative rows summing to 1, so it cannot stretch any vector in max-norm, and its eigenvalues have modulus at most 1.
+      2. D is true: then every eigenvalue of $\gamma P_\pi$ has modulus at most $\gamma < 1$, so 1 is not an eigenvalue and $I - \gamma P_\pi$ is invertible.
+      3. C is true: this is the Neumann series, and it reads $v_\pi = \sum_k\gamma^k P_\pi^k r_\pi$, the definition of the value as a discounted sum.
+      4. B is false: no symmetry is needed (transition matrices are rarely symmetric); only row-stochasticity and $\gamma < 1$ are used.
+      5. So the answer is **A, C, D**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `all_returns`, what does this print?
+    code: |
+      import numpy as np
+
+      def all_returns(rewards, gamma):
+          G = np.zeros(len(rewards))
+          running = 0.0
+          for t in range(len(rewards) - 1, -1, -1):
+              running = rewards[t] + gamma * running
+              G[t] = running
+          return G
+
+      print(all_returns([1, 0, 2], 0.5))
+    options:
+      - '`[3.  2.  2.]`'
+      - '`[1.5 1.  2. ]`'
+      - '`[1.  0.5 1.5]`'
+      - '`[2.  1.  1.5]`'
+    answer: B
+    solution: |
+      1. The loop runs backwards, t = 2, 1, 0, starting with `running = 0.0`.
+      2. t = 2: `running = 2 + 0.5 * 0 = 2.0`, so `G[2] = 2.0`.
+      3. t = 1: `running = 0 + 0.5 * 2.0 = 1.0`, so `G[1] = 1.0`.
+      4. t = 0: `running = 1 + 0.5 * 1.0 = 1.5`, so `G[0] = 1.5`.
+      5. NumPy prints `[1.5 1.  2. ]`.
+      6. A forgets to discount (undiscounted reward-to-go). C and D come from running the recursion in the wrong direction or misplacing the discount.
+      7. So the answer is **B**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      You want a robot to reach a goal cell. Which reward designs risk the agent optimising something other than what you meant? Select all that apply.
+    options:
+      - '+1 every time the robot moves to a cell closer to the goal, and nothing for moving away'
+      - 'A shaping bonus of the potential-based form $\gamma\Phi(s'') - \Phi(s)$ added to the goal reward'
+      - '+10 for reaching the goal and -1 per step, with the episode ending at the goal'
+      - '+1 for each time the robot touches a checkpoint that reappears after being touched'
+    answer: [A, D]
+    solution: |
+      1. A is risky: stepping away costs nothing and stepping back earns +1, so a loop away and back again earns reward for ever without reaching the goal. The lesson's common mistake 4 describes exactly this.
+      2. C is the "say what, not how" design: reward the outcome and charge for time. It does not reward a method.
+      3. D is risky: it is the boat-racing example of the lesson, where an agent circled collecting respawning targets instead of finishing.
+      4. B is safe: Ng, Harada and Russell (1999) showed that potential-based shaping does not change which policies are optimal, which the lesson names as the safe form.
+      5. So the answer is **A, D**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      In a finite MDP with $\gamma < 1$, policy $\pi_1$ has a higher value than $\pi_2$ in state $x$ but a lower value in state $y$. What does the theory of the lesson guarantee?
+    options:
+      - 'Some policy has a value at least as high as both $\pi_1$ and $\pi_2$ in every state at once'
+      - 'Neither policy can be improved, since each is best somewhere'
+      - 'An optimal policy must be stochastic, mixing $\pi_1$ and $\pi_2$'
+      - 'Policies can only be compared by their value in the start state'
+    answer: A
+    solution: |
+      1. The lesson states that for finite MDPs with $\gamma < 1$ there is always an optimal policy $\pi_*$ with $v_{\pi_*}(s) \ge v_\pi(s)$ for **every** state and every policy $\pi$, so it beats both $\pi_1$ and $\pi_2$ everywhere.
+      2. The brute-force exercise checks this on instances: the best policy in one state is the best in all.
+      3. B is wrong: being best in one state does not prevent improvement in another.
+      4. C is wrong: a deterministic optimal policy always exists (greedy with respect to $q_*$).
+      5. D is wrong: the lesson compares policies state by state, $\pi \ge \pi'$ if $v_\pi(s) \ge v_{\pi'}(s)$ for every $s$.
+      6. So the answer is **A**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which of these state descriptions are Markov for the stated problem? Select all that apply.
+    options:
+      - 'A single video frame of a game with moving objects'
+      - 'Grid position plus the number of steps left, in a task with a hard time limit where the best action depends on time left'
+      - 'Position and velocity of a puck sliding on a frictionless table, for predicting where it will be next'
+      - 'Current stock on the shelf, in a shop whose orders take two days to arrive'
+    answer: [B, C]
+    solution: |
+      1. C is Markov: position and velocity determine the next position; the past adds nothing.
+      2. D is not: what arrives tomorrow depends on orders placed earlier, which the shelf level does not show. The lesson's checklist says the state needs inventory **and** outstanding orders.
+      3. B is Markov: when the right action depends on time left, time left must be in the state; with it included the future depends only on the current state and action.
+      4. A is not: one frame hides how objects are moving. Mnih and colleagues stacked four frames for this reason.
+      5. So the answer is **B, C**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A deterministic two-state cycle with $\gamma = 0.9$: from $A$ the agent earns 1 and moves to $B$; from $B$ it earns 0 and moves to $A$. What is $v(A)$ (to 3 decimals)?
+    options:
+      - '10.000'
+      - '5.000'
+      - '4.737'
+      - '5.263'
+    answer: D
+    solution: |
+      1. Bellman equations: $v(A) = 1 + 0.9\,v(B)$ and $v(B) = 0.9\,v(A)$.
+      2. Substitute: $v(A) = 1 + 0.81\,v(A)$, so $v(A) = 1/0.19 = 5.263$.
+      3. As a series: rewards $1, 0, 1, 0, \dots$ give $1 + 0.81 + 0.81^2 + \dots = 1/(1 - 0.81)$.
+      4. A is $1/(1 - \gamma)$, the value of earning 1 on **every** step. B is half of that, as if every other reward were worth the same. C is $v(B) = 0.9 \times 5.263$.
+      5. So the answer is **D**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      For a finite MDP with $\gamma < 1$, which statements are true? Select all that apply.
+    options:
+      - 'Acting greedily from $v_*$ alone, without $q_*$, requires the transition model'
+      - '$v_*$ is the same for every optimal policy'
+      - 'In a fully observed MDP, some stochastic policy can be strictly better than every deterministic policy'
+      - 'There can be several different optimal policies'
+    answer: [A, B, D]
+    solution: |
+      1. B is true: all optimal policies share the optimal value functions $v_*$ and $q_*$.
+      2. D is true: if two actions tie in $q_*$, either is optimal (the gambler's problem in lesson 3 has many tied stakes).
+      3. A is true: from $v_*$ you need $r(s, a) + \gamma\sum_{s'}P(s'\mid s, a)v_*(s')$, which needs $P$; from $q_*$ an argmax suffices.
+      4. C is false: in a fully observed finite MDP a deterministic optimal policy always exists, so no stochastic policy can beat all of them. (Stochastic policies can win when the state is only partially observed, as lesson 6's corridor shows.)
+      5. So the answer is **A, B, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Dynamic programming
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Iterative policy evaluation with $\gamma = 0.8$ starts with a max-norm error of 50. By the contraction bound $\gamma^k \cdot 50$, how many sweeps guarantee an error of at most 0.05?
+    options:
+      - '31'
+      - '30'
+      - '1000'
+      - '7'
+    answer: A
+    solution: |
+      1. We need $0.8^k \cdot 50 \le 0.05$, that is $0.8^k \le 10^{-3}$.
+      2. $k \ge \ln(10^{-3})/\ln 0.8 = (-6.908)/(-0.2231) = 30.96$, so the smallest integer is $k = 31$.
+      3. Check: $0.8^{31} \cdot 50 = 0.0495 \le 0.05$, while $0.8^{30} \cdot 50 = 0.0619 > 0.05$.
+      4. B rounds down and misses the target. C confuses the error ratio with the sweep count. D is $\ln(1000) \approx 6.9$, forgetting to divide by $\ln\gamma$.
+      5. So the answer is **A**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Value iteration with $\gamma = 0.95$ changed no value by more than 0.002 in its last sweep. What does the lesson's bound guarantee about $\|\mathbf v_{k+1} - \mathbf v_*\|_\infty$?
+    options:
+      - 'At most 0.002'
+      - 'At most 0.0019'
+      - 'At most 0.038'
+      - 'At most 0.04'
+    answer: C
+    solution: |
+      1. The bound is $\|\mathbf v_{k+1} - \mathbf v_*\|_\infty \le \frac{\gamma}{1 - \gamma}\|\mathbf v_{k+1} - \mathbf v_k\|_\infty$.
+      2. $\gamma/(1 - \gamma) = 0.95/0.05 = 19$.
+      3. $19 \times 0.002 = 0.038$.
+      4. A and B treat the last change (or $\gamma$ times it) as the error, underestimating it by the factor 19. D uses $1/(1 - \gamma) = 20$ instead of $\gamma/(1 - \gamma)$.
+      5. So the answer is **C**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      The lesson says almost every RL method is an instance of generalised policy iteration (GPI). Which of these interleave evaluation and improvement in that way? Select all that apply.
+    options:
+      - 'Value iteration'
+      - 'Monte Carlo control with $\varepsilon$-greedy improvement'
+      - 'SARSA with an $\varepsilon$-greedy policy'
+      - 'Gradient Monte Carlo prediction of $v_\pi$ for a fixed policy'
+      - 'One-step actor-critic'
+    answer: [A, B, C, E]
+    solution: |
+      1. A: value iteration does one backup per state and improves immediately; it is GPI with the shortest possible evaluation (modified policy iteration with $m = 1$).
+      2. C: SARSA estimates $q_\pi$ by TD and acts $\varepsilon$-greedily on it: sampled GPI.
+      3. E: the critic evaluates, the actor improves; lesson 6 calls it GPI again.
+      4. B: Monte Carlo control estimates $q_\pi$ from returns and improves $\varepsilon$-greedily, which lesson 4 describes as GPI with sampled evaluation.
+      5. D only evaluates a fixed policy and never improves it, so it is not GPI; it is the evaluation half alone.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What is the difference between synchronous (Jacobi) and in-place (Gauss-Seidel) policy evaluation?
+    options:
+      - 'In-place evaluation needs a model, while synchronous evaluation does not'
+      - 'Synchronous evaluation computes a whole new value vector from the old one; in-place evaluation uses each new value immediately within the same sweep'
+      - 'Synchronous evaluation always converges faster'
+      - 'In-place evaluation only works with $\gamma = 1$'
+    answer: B
+    solution: |
+      1. The lesson defines in-place (Gauss-Seidel) evaluation as using each new value as soon as it is computed, with one array; synchronous (Jacobi) keeps the old vector until the sweep ends.
+      2. Both converge, and in-place is usually faster; the sweep order then matters.
+      3. A is wrong: both are DP methods that use the model. C is wrong: in-place is usually the faster one. D is wrong: both work for $\gamma < 1$ and for proper policies with $\gamma = 1$.
+      4. So the answer is **B**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Two value vectors differ by $\|\mathbf u - \mathbf v\|_\infty = 4$. After applying the Bellman optimality operator $T$ (with $\gamma = 0.9$) three times to each, what is the largest possible max-norm distance between $T^3\mathbf u$ and $T^3\mathbf v$?
+    options:
+      - '3.6'
+      - '4'
+      - '10.8'
+      - '2.916'
+    answer: D
+    solution: |
+      1. $T$ is a $\gamma$-contraction: $\|T\mathbf u - T\mathbf v\|_\infty \le \gamma\|\mathbf u - \mathbf v\|_\infty$.
+      2. Applying it three times multiplies the bound by $\gamma^3 = 0.729$.
+      3. $4 \times 0.729 = 2.916$.
+      4. A applies the contraction once. B assumes the max makes $T$ non-contracting, which the lesson disproves. C multiplies by $3\gamma$ instead of $\gamma^3$.
+      5. So the answer is **D**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Why is dynamic programming rarely used directly on real problems? Select all that apply.
+    options:
+      - 'It needs a complete model, $P$ and $r$, which is seldom available'
+      - 'It only finds approximately optimal policies, never exact ones'
+      - 'A single sweep is impossible when there are, say, $10^{20}$ states'
+      - 'The number of states grows exponentially with the number of state variables'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: DP backups use $\sum_{s'}P(s'\mid s, a)$ and $r(s, a)$.
+      2. D is true: Bellman's curse of dimensionality; a robot arm with 7 discretised joints has $10^{28}$ states.
+      3. B is false: on small finite MDPs DP finds exactly optimal policies (policy iteration terminates at $\pi_*$; even the greedy policy from approximate values is often exactly optimal).
+      4. C is true: backgammon has about $10^{20}$ positions, so even one sweep is out of reach.
+      5. So the answer is **A, C, D**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A corridor has states 1 and 2 and a terminal state 3 on the right. The policy moves right with probability 0.75 and left with probability 0.25 (left from state 1 stays in 1). Every move costs 1, $\gamma = 1$, and $\mathbf v_0 = (0, 0)$. What is $\mathbf v_2$ after two **synchronous** sweeps?
+    options:
+      - '$(-1, -1)$'
+      - '$(-2, -1.25)$'
+      - '$(-2, -2)$'
+      - '$(-3.11, -1.78)$'
+    answer: B
+    solution: |
+      1. Backup: $v_{k+1}(s) = -1 + 0.75\,v_k(\text{right}(s)) + 0.25\,v_k(\text{left}(s))$, with $v(3) = 0$.
+      2. Sweep 1: all successors have value 0, so $\mathbf v_1 = (-1, -1)$.
+      3. Sweep 2, state 1: right is state 2, left is state 1: $-1 + 0.75(-1) + 0.25(-1) = -2$.
+      4. State 2: right is terminal, left is state 1: $-1 + 0.75 \cdot 0 + 0.25(-1) = -1.25$.
+      5. So $\mathbf v_2 = (-2, -1.25)$.
+      6. A is $\mathbf v_1$. C forgets that state 2 can reach the terminal. D is the exact fixed point $(-28/9, -16/9)$, which takes many sweeps to reach.
+      7. So the answer is **B**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Same corridor as before (states 1, 2, terminal 3; right with probability 0.75, left 0.25; cost 1 per move; $\gamma = 1$; $\mathbf v_0 = (0, 0)$). Now do **one in-place** sweep, updating state 1 first and then state 2. What is the result?
+    options:
+      - '$(-1, -1)$'
+      - '$(-2, -1.25)$'
+      - '$(-1, -1.25)$'
+      - '$(-1.25, -1)$'
+    answer: C
+    solution: |
+      1. In place, each new value is used as soon as it is computed.
+      2. State 1 first: $-1 + 0.75\,v(2) + 0.25\,v(1) = -1 + 0 + 0 = -1$. Now $v(1) = -1$.
+      3. State 2: $-1 + 0.75\,v(3) + 0.25\,v(1) = -1 + 0 + 0.25(-1) = -1.25$, using the **new** $v(1)$.
+      4. Result: $(-1, -1.25)$.
+      5. A is the synchronous sweep, where state 2 still sees the old $v(1) = 0$. B is two synchronous sweeps. D swaps the states.
+      6. So the answer is **C**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      A two-state MDP with $\gamma = 0.9$. In state $X$, action $a$ earns 1 and stays in $X$; action $b$ earns 0 and moves to $Y$. In $Y$ the only action earns 2 and stays in $Y$. Value iteration starts from $\mathbf v_0 = (0, 0)$. Which statements are true? Select all that apply.
+    options:
+      - '$v_2(X) = 1.9$'
+      - 'At sweep 2 the maximising action in $X$ (the greedy action with respect to $\mathbf v_1$) is $a$'
+      - '$v_*(X) = 18$, and the optimal action in $X$ is $b$'
+      - 'The greedy action with respect to $\mathbf v_1$ is already optimal'
+    answer: [A, B, C]
+    solution: |
+      1. Sweep 1: $v_1(X) = \max(1 + 0,\ 0 + 0) = 1$ and $v_1(Y) = 2$.
+      2. Sweep 2: in $X$, $a$ gives $1 + 0.9 \cdot 1 = 1.9$ and $b$ gives $0 + 0.9 \cdot 2 = 1.8$, so $v_2(X) = 1.9$. A is true. In $Y$, $v_2(Y) = 2 + 0.9 \cdot 2 = 3.8$.
+      3. The backup at sweep 2 uses $\mathbf v_1$, and its maximiser in $X$ is $a$ (1.9 against 1.8), so the greedy action with respect to $\mathbf v_1$ is $a$. B is true.
+      4. Exact values: $v_*(Y) = 2/(1 - 0.9) = 20$. In $X$, staying forever gives $1/(1 - 0.9) = 10$, while moving gives $0 + 0.9 \cdot 20 = 18$. So $v_*(X) = 18$ with action $b$. C is true.
+      5. D is false: that greedy action is $a$, which is not optimal. Information about the large reward in $Y$ needs more sweeps to propagate: with respect to $\mathbf v_2$ the action values in $X$ are $1 + 0.9 \cdot 1.9 = 2.71$ for $a$ and $0.9 \cdot 3.8 = 3.42$ for $b$, so the greedy choice flips to $b$ at sweep 3.
+      6. So the answer is **A, B, C**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      A deterministic policy $\pi$ takes action $a_1$ in state $s$, and $q_\pi(s, \cdot) = (3,\ 5,\ 4)$ for actions $a_1, a_2, a_3$, so $v_\pi(s) = 3$. Let $\pi'$ take $a_2$ in $s$ and agree with $\pi$ everywhere else. Which statements does the policy improvement theorem support? Select all that apply.
+    options:
+      - '$\pi$ is not optimal'
+      - '$v_{\pi''}(s) \ge 5$'
+      - '$v_{\pi''}(x) \ge v_\pi(x)$ in every state $x$'
+      - '$v_{\pi''}(s)$ is always exactly 5'
+    answer: [A, B, C]
+    solution: |
+      1. The hypothesis holds: $q_\pi(s, \pi'(s)) = 5 \ge 3 = v_\pi(s)$, and in every other state $q_\pi(x, \pi'(x)) = q_\pi(x, \pi(x)) = v_\pi(x)$.
+      2. C is the theorem's conclusion. True.
+      3. B: the proof's chain starts $v_\pi(s) \le q_\pi(s, \pi'(s)) \le \dots \le v_{\pi'}(s)$, so $v_{\pi'}(s) \ge q_\pi(s, a_2) = 5$. True.
+      4. D is false: $q_\pi(s, a_2)$ assumes $\pi$ is followed after the first step. If the agent later returns to $s$, it now takes $a_2$ again and can do even better, so $v_{\pi'}(s)$ can exceed 5.
+      5. A is true: an optimal policy satisfies $v_\pi(s) = \max_a q_\pi(s, a)$ in every state, and here $3 < 5$, so the strict improvement shows $\pi$ was not optimal.
+      6. So the answer is **A, B, C**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Lesson 2's machine: in $H$, *run* earns 2 and stays healthy with probability 0.8 (else breaks); *service* earns 1 and stays healthy with probability 0.99. In $B$, *repair* costs 1 and returns to $H$. $\gamma = 0.9$. Policy iteration starts from "service when healthy", whose values are $v(H) = 9.822$, $v(B) = 7.839$. What does the improvement step do in $H$?
+    options:
+      - 'Keeps *service*, because $q(H, \text{run}) = 9.483 < 9.822$'
+      - 'Stops: the policy is already optimal'
+      - 'Switches to *run*, because $q(H, \text{run}) = 10.483 > 9.822$'
+      - 'Switches to *run*, because run earns more immediate reward'
+    answer: C
+    solution: |
+      1. Check the given values: $v(H) = 1 + 0.9(0.99\,v(H) + 0.01\,v(B))$ and $v(B) = -1 + 0.9\,v(H)$ give $v(H) = 0.991/0.1009 = 9.822$ and $v(B) = 7.839$.
+      2. One-step look-ahead for *run*: $q(H, \text{run}) = 2 + 0.9(0.8 \cdot 9.822 + 0.2 \cdot 7.839) = 2 + 0.9(7.858 + 1.568) = 2 + 8.483 = 10.483$.
+      3. Since $10.483 > 9.822 = q(H, \text{service})$, the greedy improvement switches to *run*; the next evaluation gives lesson 2's $v(H) = 15.424$.
+      4. A forgets the immediate reward difference (uses 1 instead of 2). B is wrong because an action with a larger $q$ exists. D reaches the right action for the wrong reason: policy improvement compares $q$ values, which include the future, and a larger immediate reward alone proves nothing.
+      5. So the answer is **C**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      In the gambler's problem (goal 100, $\gamma = 1$, reward 1 only on reaching 100), suppose the coin comes up heads with probability $p_h = 0.25$. Bold play is optimal for an unfavourable coin. What is the optimal probability of winning from capital 75?
+    options:
+      - '0.4375'
+      - '0.25'
+      - '0.75'
+      - '0.5625'
+    answer: A
+    solution: |
+      1. From 50, bold play stakes everything: $v(50) = p_h = 0.25$.
+      2. From 75, stake 25: heads reaches 100, tails drops to 50. So $v(75) = 0.25 \cdot 1 + 0.75\,v(50) = 0.25 + 0.1875 = 0.4375$.
+      3. The lesson's `gambler(0.25)` value iteration gives `v[75] = 0.4375` and `v[50] = 0.25`, confirming it.
+      4. B is $v(50)$. C is the tails probability. D is $1 - 0.4375$, the probability of losing.
+      5. So the answer is **A**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      You have values $\mathbf v$ with $\|\mathbf v - \mathbf v_*\|_\infty \le 0.05$ and $\gamma = 0.9$, and you act greedily with respect to $\mathbf v$. What is the worst-case loss $\|\mathbf v_\pi - \mathbf v_*\|_\infty$ by the Singh and Yee bound?
+    options:
+      - '0.05'
+      - '0.9'
+      - '0.45'
+      - '0.09'
+    answer: B
+    solution: |
+      1. The bound is $\|\mathbf v_\pi - \mathbf v_*\|_\infty \le 2\gamma\delta/(1 - \gamma)$.
+      2. $2 \times 0.9 \times 0.05/0.1 = 0.09/0.1 = 0.9$.
+      3. A assumes the policy loses no more than the value error. C drops the factor 2. D forgets to divide by $1 - \gamma$.
+      4. The bound is a worst case: in practice the lesson's runs show the greedy policy is often exactly optimal much earlier.
+      5. So the answer is **B**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the contraction argument for dynamic programming are true? Select all that apply.
+    options:
+      - '$|\max_a f(a) - \max_a g(a)| \le \max_a |f(a) - g(a)|$ for any functions $f, g$ on a finite set'
+      - 'A $\gamma$-contraction reduces the error in every single state by exactly the factor $\gamma$ each sweep'
+      - 'Banach''s theorem gives a unique fixed point and convergence from any starting vector'
+      - 'With $\gamma = 1$, iterative evaluation of a policy that reaches a terminal state with probability 1 still converges'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: if $\max f$ is attained at $a^*$, then $\max f - \max g \le f(a^*) - g(a^*) \le \max_a|f - g|$, and symmetrically. This is the key step for the optimality operator.
+      2. C is true: a contraction has exactly one fixed point, iteration from any start converges to it, and the error shrinks like $\gamma^k$.
+      3. D is true: the lesson notes that with $\gamma = 1$, convergence comes from the policy being "proper" (reaching a terminal state with probability 1), as in the $4 \times 4$ grid.
+      4. B is false: the contraction bounds the **maximum** error, $\|T\mathbf u - T\mathbf v\|_\infty \le \gamma\|\mathbf u - \mathbf v\|_\infty$; individual states can shrink faster, and the bound is an inequality.
+      5. So the answer is **A, C, D**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      The lesson finds $v_*$ by the linear program "minimise $\sum_s v(s)$ subject to $v(s) \ge r(s, a) + \gamma\sum_{s'}P(s'\mid s, a)\,v(s')$ for all $s, a$". Why does the minimiser equal $v_*$?
+    options:
+      - 'Because the constraints force $v(s) = v_*(s)$, so every feasible point is optimal'
+      - 'Because maximising would give an unbounded problem'
+      - 'Because the objective is the Bellman expectation operator in disguise'
+      - 'Because every feasible $v$ is at least $v_*$ in every state, and $v_*$ itself is feasible'
+    answer: D
+    solution: |
+      1. A feasible $v$ satisfies $v \ge Tv$ componentwise ($T$ the optimality operator). Since $T$ is monotone, $v \ge Tv \ge T^2v \ge \dots \to v_*$, so $v \ge v_*$ everywhere: every feasible point is an upper bound.
+      2. $v_*$ satisfies $v_*(s) = \max_a[\dots] \ge$ every action's backup, so it is feasible.
+      3. Minimising the sum over upper bounds that include $v_*$ itself returns $v_*$.
+      4. A is false: there are many feasible points (any large enough $v$). B is not the reason (maximising would indeed be unbounded, but that does not explain why minimising gives $v_*$). C is false: the objective is just a sum; the max is encoded by having one constraint per action.
+      5. So the answer is **D**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about variants of dynamic programming are true? Select all that apply.
+    options:
+      - 'Modified policy iteration with $m = \infty$ is policy iteration'
+      - 'The number of sweeps value iteration needs is essentially independent of $\gamma$'
+      - 'Asynchronous DP, backing up states in any order, converges as long as no state is starved for ever'
+      - 'Modified policy iteration with $m = 1$ evaluation sweep per improvement is value iteration'
+    answer: [A, C, D]
+    solution: |
+      1. D and A are the two ends of the spectrum the lesson describes.
+      2. B is false: value iteration's sweep count grows like $\ln(1/\varepsilon)/(1 - \gamma)$; the lesson's random MDP needed about ten times more sweeps for each extra 9 in $\gamma$.
+      3. C is true: asynchronous DP needs only that every state keeps being backed up.
+      4. So the answer is **A, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Temporal-difference learning
+  # ------------------------------------------------------------------
+  - id: q049
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      $V(s) = 3$ and $V(s') = 5$. The agent moves from $s$ to $s'$ with reward $-1$. With $\gamma = 0.9$ and $\alpha = 0.2$, what is $V(s)$ after one TD(0) update?
+    options:
+      - '3.5'
+      - '3.1'
+      - '2.2'
+      - '3.2'
+    answer: B
+    solution: |
+      1. TD target: $R + \gamma V(s') = -1 + 0.9 \cdot 5 = 3.5$.
+      2. TD error: $\delta = 3.5 - 3 = 0.5$.
+      3. Update: $V(s) = 3 + 0.2 \cdot 0.5 = 3.1$.
+      4. A is the target itself (step size 1). C forgets the bootstrap term ($3 + 0.2(-1 - 3)$). D forgets the discount: target $-1 + 5 = 4$, error 1, so $3 + 0.2 = 3.2$.
+      5. So the answer is **B**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which of these methods **bootstrap**, that is, update an estimate using another estimate? Select all that apply.
+    options:
+      - 'Monte Carlo prediction'
+      - 'Q-learning'
+      - 'Dynamic programming (iterative policy evaluation)'
+      - 'TD(0)'
+    answer: [B, C, D]
+    solution: |
+      1. C bootstraps: each backup uses the current values $V(s')$ of the successors.
+      2. A does not: its target is the actual return $G_t$, built only from observed rewards.
+      3. D bootstraps: its target $R_{t+1} + \gamma V(S_{t+1})$ uses the estimate of the next state.
+      4. B bootstraps: its target uses $\max_{a'}Q(S_{t+1}, a')$, a current estimate.
+      5. So the answer is **B, C, D**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      In one episode, state $s$ is visited at $t = 0$ and again at $t = 2$. The returns following those visits are $G_0 = 5$ and $G_2 = 3$. What is the every-visit Monte Carlo sample-average estimate of $V(s)$ from this episode alone?
+    options:
+      - '5'
+      - '3'
+      - '4'
+      - '8'
+    answer: C
+    solution: |
+      1. Every-visit MC uses the return after **each** visit: 5 and 3.
+      2. Their average is $(5 + 3)/2 = 4$.
+      3. A is the first-visit estimate, which uses only the return after the first visit. B uses only the last visit. D adds the returns instead of averaging.
+      4. So the answer is **C**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about SARSA are true? Select all that apply.
+    options:
+      - 'In the tabular case it converges to $q_*$ under the GLIE conditions'
+      - 'It is on-policy: it learns the value of the policy it is following, exploration included'
+      - 'Its target uses the largest action value in the next state'
+      - 'Its name lists the quantities each update uses: $S_t, A_t, R_{t+1}, S_{t+1}, A_{t+1}$'
+    answer: [A, B, D]
+    solution: |
+      1. B is true: its target $R + \gamma Q(S', A')$ uses the action actually taken next.
+      2. C is false: the max belongs to Q-learning's target.
+      3. D is true: the five letters name the transition tuple.
+      4. A is true: with every pair visited infinitely often and the policy becoming greedy in the limit, SARSA converges to $q_*$.
+      5. So the answer is **A, B, D**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      For SARSA with an $\varepsilon$-greedy policy, which exploration schedules satisfy the GLIE conditions (greedy in the limit, with infinite exploration)? Select all that apply.
+    options:
+      - '$\varepsilon_t = 1/\sqrt t$'
+      - '$\varepsilon_t = 1/t$'
+      - '$\varepsilon_t = 0$ from the start'
+      - '$\varepsilon_t = 0.1$ for ever'
+    answer: [A, B]
+    solution: |
+      1. B: $\varepsilon_t \to 0$ (greedy in the limit) and $\sum_t 1/t = \infty$, so exploratory actions keep happening infinitely often. This is the lesson's example.
+      2. D never becomes greedy: one action in ten stays random for ever.
+      3. C never explores, so some actions may never be tried and their values never learnt.
+      4. A: $1/\sqrt t \to 0$ and $\sum 1/\sqrt t = \infty$, so it satisfies both conditions too (it just decays more slowly).
+      5. So the answer is **A, B**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about off-policy learning are true? Select all that apply.
+    options:
+      - 'Off-policy methods can learn from old data or from a human demonstrator'
+      - 'Q-learning can learn $q_*$ from data collected by an exploratory behaviour policy'
+      - 'The behaviour policy chooses the actions; the target policy is the one being learnt'
+      - 'SARSA is off-policy because it uses an $\varepsilon$-greedy behaviour policy'
+    answer: [A, B, C]
+    solution: |
+      1. B is true: the max in its target makes it learn the greedy policy's values whatever the behaviour, provided every action keeps being tried.
+      2. C is true: that is the definition the lesson gives.
+      3. D is false: SARSA learns the value of the very $\varepsilon$-greedy policy it follows; behaviour and target coincide, so it is on-policy.
+      4. A is true: the lesson lists old data, demonstrators and other agents as uses of off-policy learning.
+      5. So the answer is **A, B, C**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      $Q(s, a) = 0$, $\gamma = 0.9$, $\alpha = 0.1$. The agent takes $a$, receives $r = 2$ and lands in $s'$ with $Q(s', \cdot) = (4,\ -2,\ 1)$. Its $\varepsilon$-greedy policy then picks the second action (value $-2$) as $A'$. What is $Q(s, a)$ after a **Q-learning** update?
+    options:
+      - '0.56'
+      - '0.02'
+      - '5.6'
+      - '0.29'
+    answer: A
+    solution: |
+      1. Q-learning uses $\max_{a'}Q(s', a') = 4$, whatever $A'$ turns out to be.
+      2. Target: $2 + 0.9 \cdot 4 = 5.6$.
+      3. Update: $0 + 0.1(5.6 - 0) = 0.56$.
+      4. B is the SARSA update, whose target uses the exploratory action: $2 + 0.9(-2) = 0.2$, giving $0.02$. C is the target itself (step size 1). D uses the mean of $Q(s', \cdot)$, which is neither algorithm's target.
+      5. So the answer is **A**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Same idea with expected SARSA: $r = 2$, $\gamma = 0.9$, and $Q(s', \cdot) = (4,\ -2,\ 1,\ 3)$ over 4 actions. The policy is $\varepsilon$-greedy with $\varepsilon = 0.2$ (random actions uniform over all 4). What is the expected SARSA **target**?
+    options:
+      - '5.6'
+      - '3.5'
+      - '4.97'
+      - '5.15'
+    answer: D
+    solution: |
+      1. Policy at $s'$: the greedy action (value 4) has probability $0.8 + 0.2/4 = 0.85$; each other action has $0.05$.
+      2. Expected next value: $0.85 \cdot 4 + 0.05(-2 + 1 + 3) = 3.4 + 0.1 = 3.5$.
+      3. Target: $2 + 0.9 \cdot 3.5 = 5.15$.
+      4. A is the Q-learning target ($2 + 0.9 \cdot 4$). B is the expected next value without the reward and discount. C gives the greedy action probability $1 - \varepsilon = 0.8$, forgetting that a random pick can also land on it: $0.8 \cdot 4 + 0.05(-2 + 1 + 3) = 3.3$ and $2 + 0.9 \cdot 3.3 = 4.97$; those weights sum to only 0.95.
+      5. So the answer is **D**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      $V(A) = 0.2$, $V(B) = 0.6$, $\gamma = 1$, $\alpha = 0.5$. One episode: $A$, reward 0, $B$, reward 1, terminal. Which statements are true? Select all that apply.
+    options:
+      - 'After TD(0) updates, $V(B) = 0.8$'
+      - 'After TD(0) updates, $V(A) = 0.4$'
+      - 'After every-visit MC updates, $V(A) = 0.4$'
+      - 'After every-visit MC updates, $V(A) = 0.6$'
+    answer: [A, B, D]
+    solution: |
+      1. TD, step 1 ($A \to B$, reward 0): $\delta = 0 + 0.6 - 0.2 = 0.4$, so $V(A) = 0.2 + 0.5 \cdot 0.4 = 0.4$. B is true.
+      2. TD, step 2 ($B \to$ terminal, reward 1): $\delta = 1 + 0 - 0.6 = 0.4$, so $V(B) = 0.8$. A is true.
+      3. MC: both returns equal 1. $V(A) = 0.2 + 0.5(1 - 0.2) = 0.6$ and $V(B) = 0.6 + 0.5(1 - 0.6) = 0.8$. D is true, so C is false.
+      4. TD moved $V(A)$ only part of the way because it trusted the old estimate of $B$; MC credited $A$ with the final reward at once.
+      5. So the answer is **A, B, D**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Rewards $R_1 = 1$, $R_2 = 0$, $R_3 = 2$ are observed from $S_0$, and $V(S_3) = 4$. With $\gamma = 0.5$, what is the 3-step return $G_{0:3}$?
+    options:
+      - '1.5'
+      - '3.0'
+      - '2.0'
+      - '7.0'
+    answer: C
+    solution: |
+      1. $G_{0:3} = R_1 + \gamma R_2 + \gamma^2 R_3 + \gamma^3 V(S_3)$.
+      2. $= 1 + 0.5 \cdot 0 + 0.25 \cdot 2 + 0.125 \cdot 4 = 1 + 0 + 0.5 + 0.5 = 2.0$.
+      3. A leaves out the bootstrap term. B discounts the bootstrap by $\gamma^2$ instead of $\gamma^3$. D does not discount at all.
+      4. So the answer is **C**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      What does this code print? (State 1 is terminal, but its row of `Q` was filled in by mistake.)
+    code: |
+      import numpy as np
+      Q = np.zeros((2, 2))
+      Q[1] = [5.0, 3.0]
+      s, a, r, s2, done = 0, 1, 1.0, 1, True
+      alpha, gamma = 0.5, 0.9
+      target = r + gamma * Q[s2].max()
+      Q[s, a] += alpha * (target - Q[s, a])
+      print(Q[0, 1])
+    options:
+      - '`0.5`'
+      - '`2.75`'
+      - '`5.5`'
+      - '`1.0`'
+    answer: B
+    solution: |
+      1. `Q[s2].max()` is `max(5.0, 3.0) = 5.0`.
+      2. `target = 1.0 + 0.9 * 5.0 = 5.5`.
+      3. `Q[0, 1] = 0 + 0.5 * (5.5 - 0) = 2.75`, which is printed.
+      4. This is the lesson's common mistake 1: the code ignores `done`. The correct target is `r + gamma * (1 - done) * Q[s2].max() = 1.0`, which would give `0.5` (option A). Value has leaked in from a terminal state.
+      5. C is the target, not the updated value. D is the correct target, not the updated value.
+      6. So the answer is **B**.
+
+  - id: q060
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Double Q-learning updates $Q_1$ on a transition with $r = 0$, $\gamma = 1$, and next-state values $Q_1(s', \cdot) = (2,\ 5,\ 1)$ and $Q_2(s', \cdot) = (4,\ 3,\ 6)$. Which statements are true? Select all that apply.
+    options:
+      - 'A plain Q-learning target computed from $Q_1$ alone would be 5'
+      - 'The double Q-learning target is 6, the largest value in $Q_2$'
+      - 'The double Q-learning target is 3'
+      - '$Q_1$ selects the next action and $Q_2$ evaluates it'
+    answer: [A, C, D]
+    solution: |
+      1. Selection with $Q_1$: $\arg\max_{a'}Q_1(s', a')$ is the second action (value 5). D is true.
+      2. Evaluation with $Q_2$: $Q_2(s', \text{second}) = 3$, so the target is $0 + 1 \cdot 3 = 3$. C is true.
+      3. Plain Q-learning on $Q_1$ takes $\max Q_1 = 5$. A is true; the gap between 5 and 3 shows how one table's noise inflates its own max.
+      4. B is false: maximising $Q_2$ would be ordinary Q-learning on $Q_2$, with the same maximisation bias.
+      5. So the answer is **A, C, D**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Two actions are both truly worth 0. Each estimate is independently $+1$ or $-1$ with probability $\tfrac12$. What is the expected value of $\max_a Q(s, a)$, the quantity Q-learning bootstraps from?
+    options:
+      - '0.5'
+      - '0'
+      - '1'
+      - '0.25'
+    answer: A
+    solution: |
+      1. The four equally likely outcomes are $(+1, +1), (+1, -1), (-1, +1), (-1, -1)$, with maxima $1, 1, 1, -1$.
+      2. Expected maximum: $(1 + 1 + 1 - 1)/4 = 0.5$.
+      3. Although each estimate is unbiased (mean 0), their maximum is biased upwards by 0.5: the **maximisation bias**.
+      4. B is the true value of the best action, which the max over noisy estimates does not estimate without bias. C would need both estimates always high. D is the probability that both are $-1$, not an expectation.
+      5. So the answer is **A**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      TD($\lambda$) with accumulating traces, $\gamma = 1$, $\lambda = 0.5$, all traces 0 at the start. The agent visits $s_1$, then $s_2$, then $s_3$ (each once). At the third step the TD error is $\delta = 2$, with $\alpha = 0.1$. By how much does $V(s_1)$ change at that step?
+    options:
+      - '0.2'
+      - '0'
+      - '0.1'
+      - '0.05'
+    answer: D
+    solution: |
+      1. Trace update: $\mathbf z_t = \gamma\lambda\,\mathbf z_{t-1} + \mathbf e_{S_t}$.
+      2. After visiting $s_1$: $z(s_1) = 1$. After $s_2$: $z(s_1) = 0.5$, $z(s_2) = 1$. After $s_3$: $z(s_1) = 0.25$, $z(s_2) = 0.5$, $z(s_3) = 1$.
+      3. Update: $\Delta V(s_1) = \alpha\,\delta\,z(s_1) = 0.1 \cdot 2 \cdot 0.25 = 0.05$.
+      4. A is the change for $s_3$ (trace 1). C is the change for $s_2$ (trace 0.5). B is what TD(0) ($\lambda = 0$) would do: only the current state changes.
+      5. So the answer is **D**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      A batch of 8 episodes ($\gamma = 1$): one episode is $A$, reward 0, $B$, reward 0, end; six episodes are $B$, reward 1, end; one is $B$, reward 0, end. Both methods are trained on this batch until convergence. Which statements are true? Select all that apply.
+    options:
+      - 'Batch TD gives $V(A) = 0.75$'
+      - 'Batch MC and batch TD both give $V(B) = 0.75$'
+      - 'Batch TD gives $V(A) = 0$, the same as MC'
+      - 'Batch MC gives $V(A) = 0$'
+    answer: [A, B, D]
+    solution: |
+      1. $B$ was visited 8 times with returns 0 (episode 1), 1 (six times) and 0 (once): average $6/8 = 0.75$. Both methods agree on $V(B)$. B is true.
+      2. Batch MC averages the observed returns from $A$: there is one, and it is 0. D is true.
+      3. Batch TD converges to the certainty-equivalence estimate: in the fitted model, $A$ always moves to $B$ with reward 0, so $V(A) = 0 + V(B) = 0.75$. A is true, so C is false.
+      4. TD uses the Markov structure ($A$ leads to $B$, and $B$ is worth 0.75); MC minimises error on the training returns. When the Markov property holds, TD's answer generalises better.
+      5. So the answer is **A, B, D**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      The $\lambda$-return is $G_t^\lambda = (1 - \lambda)\sum_{n\ge1}\lambda^{n-1}G_{t:t+n}$ (for a long episode). With $\lambda = 0.8$, what weight does the 3-step return $G_{t:t+3}$ receive?
+    options:
+      - '0.512'
+      - '0.16'
+      - '0.128'
+      - '0.2'
+    answer: C
+    solution: |
+      1. The weight of $G_{t:t+n}$ is $(1 - \lambda)\lambda^{n-1}$.
+      2. For $n = 3$: $0.2 \cdot 0.8^2 = 0.2 \cdot 0.64 = 0.128$.
+      3. A is $\lambda^3$ (no normalising factor and the wrong power). B is the weight of $G_{t:t+2}$ ($0.2 \cdot 0.8$). D is the weight of the one-step return.
+      4. The weights $0.2, 0.16, 0.128, \dots$ sum to 1, so $G_t^\lambda$ is an average of the $n$-step returns.
+      5. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Function approximation and deep Q-networks
+  # ------------------------------------------------------------------
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Linear values $\hat v(s) = \mathbf w^\top\mathbf x(s)$ with $\mathbf x(s) = (1, 2)$, $\mathbf x(s') = (1, 0)$, $\mathbf w = (0.5, 0.25)$, $\gamma = 0.9$, $\alpha = 0.1$. The agent moves from $s$ to $s'$ with reward 0. What is $\mathbf w$ after one semi-gradient TD(0) update?
+    options:
+      - '$(0.445,\ 0.14)$'
+      - '$(0.555,\ 0.36)$'
+      - '$(0.445,\ 0.25)$'
+      - '$(0.45,\ 0.15)$'
+    answer: A
+    solution: |
+      1. $\hat v(s) = 0.5 + 2 \cdot 0.25 = 1.0$; $\hat v(s') = 0.5 + 0 = 0.5$.
+      2. TD error: $\delta = 0 + 0.9 \cdot 0.5 - 1.0 = -0.55$.
+      3. The gradient of a linear value is the feature vector, so $\mathbf w \leftarrow \mathbf w + \alpha\delta\,\mathbf x(s) = (0.5, 0.25) + 0.1(-0.55)(1, 2) = (0.5 - 0.055,\ 0.25 - 0.11) = (0.445, 0.14)$.
+      4. B has the sign of $\delta$ flipped. C updates only the first weight (as if the gradient were $(1, 0)$, the features of $s'$). D uses $\delta = -0.5$, forgetting the discount.
+      5. So the answer is **A**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A tile coder uses 16 tilings. Following the lesson, you want one update to move the value of the visited state by a fraction $\alpha = 0.5$ of the error. What step size should each active weight receive?
+    options:
+      - '0.5'
+      - '0.03125'
+      - '8'
+      - '0.0625'
+    answer: B
+    solution: |
+      1. Each state activates exactly one tile per tiling, so 16 weights are active and the value is their sum.
+      2. Adding $\beta \cdot \text{error}$ to each of 16 weights changes the value by $16\beta \cdot \text{error}$. For a change of $0.5 \cdot \text{error}$, $\beta = 0.5/16 = 0.03125$.
+      3. A would move the value by $16 \times 0.5 = 8$ times the error, overshooting wildly. C multiplies instead of dividing. D divides by 8 tilings instead of 16.
+      4. So the answer is **B**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which feature constructions give **sparse binary** feature vectors (a few ones, all other entries zero)? Select all that apply.
+    options:
+      - 'State aggregation'
+      - 'A Fourier basis $\cos(\pi\,\mathbf c^\top\mathbf s)$'
+      - 'Gaussian radial basis functions'
+      - 'Tile coding'
+    answer: [A, D]
+    solution: |
+      1. D: each tiling contributes exactly one active tile, so the vector is binary with one 1 per tiling.
+      2. A: each state belongs to exactly one group, so the vector is one-hot.
+      3. B: cosines are real-valued and generally nonzero everywhere, so the vector is dense.
+      4. C: Gaussian bumps take continuous values in $(0, 1]$, nonzero for every centre.
+      5. So the answer is **A, D**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Which of these is **not** a reason DQN trains on random mini-batches from an experience-replay buffer?
+    options:
+      - 'Consecutive transitions are strongly correlated, and SGD assumes roughly independent samples'
+      - 'Each transition can be reused for many updates'
+      - 'Sampling from many past behaviours smooths the training distribution'
+      - 'Replay makes Q-learning on-policy, which removes the deadly triad'
+    answer: D
+    solution: |
+      1. A, B and C are the three benefits the lesson lists for experience replay (Lin, 1992).
+      2. D is false: replayed data comes from older policies, so learning from it is even more off-policy. DQN still has all three triad ingredients; replay and target networks reduce, not remove, the danger.
+      3. So the answer is **D**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which ingredients make up the deadly triad? Select all that apply.
+    options:
+      - 'A discount factor close to 1'
+      - 'Function approximation'
+      - 'Bootstrapping'
+      - 'Off-policy training'
+      - '$\varepsilon$-greedy exploration'
+    answer: [B, C, D]
+    solution: |
+      1. Sutton and Barto's deadly triad is function approximation, bootstrapping and off-policy training: all three together can diverge; any two are safe.
+      2. E is not one of them: exploration matters for off-policy-ness only through the mismatch between behaviour and target distributions, which is ingredient D.
+      3. A is not one of them: a large $\gamma$ slows convergence and loosens error bounds, but it is not part of the triad.
+      4. So the answer is **B, C, D**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      DQN uses the Huber loss with threshold 1. For one sample the TD error $\hat q(s, a) - y$ is $-2.5$. What derivative of the loss with respect to $\hat q(s, a)$ does the lesson's code use (before dividing by the batch size)?
+    options:
+      - '$-2.5$'
+      - '$-6.25$'
+      - '$-1$'
+      - '$0$'
+    answer: C
+    solution: |
+      1. The Huber loss is quadratic for small errors and linear for large ones, so its derivative is the error clipped to $[-1, 1]$.
+      2. The lesson's code computes `np.clip(err, -1, 1)`: $\operatorname{clip}(-2.5) = -1$.
+      3. A is the squared-loss derivative (unclipped). B squares the error, mixing up the loss and its derivative. D would ignore the sample altogether.
+      4. So the answer is **C**.
+
+  - id: q071
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A sampled transition has $r = 0.5$, $d = 0$, $\gamma = 0.9$. For the next state the online network outputs $\hat q(s', \cdot\,; \theta) = (1.0,\ 4.0,\ 2.0)$ and the target network $\hat q(s', \cdot\,; \theta^-) = (3.0,\ 2.0,\ 5.0)$. What is the **double-DQN** target?
+    options:
+      - '5.0'
+      - '2.3'
+      - '4.1'
+      - '0.5'
+    answer: B
+    solution: |
+      1. Double DQN selects with the online network: $\arg\max(1.0, 4.0, 2.0)$ is the second action.
+      2. It evaluates that action with the target network: $\hat q(s', \text{second}; \theta^-) = 2.0$.
+      3. $y = 0.5 + 0.9 \cdot 2.0 = 2.3$.
+      4. A is the plain DQN target ($0.5 + 0.9 \cdot \max(3, 2, 5)$). C evaluates with the online network ($0.5 + 0.9 \cdot 4$), which bootstraps from the network being trained. D is the target only if $d = 1$.
+      5. So the answer is **B**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      On $[0, 1]$, use 3 tilings of tile width 0.2. Tiling $t$ is shifted left by $t/3$ of a tile, so the tile index is $\lfloor x/0.2 + t/3\rfloor$. How many active features do $x = 0.45$ and $x = 0.52$ share?
+    options:
+      - '2'
+      - '3'
+      - '1'
+      - '0'
+    answer: A
+    solution: |
+      1. $x = 0.45$: $0.45/0.2 = 2.25$. Tilings 0, 1, 2: $\lfloor 2.25\rfloor = 2$, $\lfloor 2.583\rfloor = 2$, $\lfloor 2.917\rfloor = 2$.
+      2. $x = 0.52$: $0.52/0.2 = 2.6$. Tilings: $\lfloor 2.6\rfloor = 2$, $\lfloor 2.933\rfloor = 2$, $\lfloor 3.267\rfloor = 3$.
+      3. They agree in tilings 0 and 1 and differ in tiling 2: 2 shared features out of 3.
+      4. B would need the points to be within the same tile of every tiling. C and D underestimate: points only 0.07 apart (less than a tile width) share most tiles.
+      5. So the answer is **A**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements correctly describe the lesson's NumPy DQN on the room with a wall? Select all that apply.
+    options:
+      - 'The gradient of the loss flows through the target $y$ as well as through $\hat q(s, a)$'
+      - 'Only the output for the action actually taken receives a nonzero loss gradient'
+      - 'The target network is a copy of the online network refreshed every 250 steps'
+      - 'An episode cut off at 100 steps is stored with `done = False`, so its last transition still bootstraps'
+    answer: [B, C, D]
+    solution: |
+      1. B is true: `g = np.zeros_like(q)` and only `g[rows, A[idx]]` is filled, as the common mistake about "updating every action's output" requires.
+      2. C is true: `if t % target_every == 0: target.load(net)` with `target_every=250`.
+      3. D is true: `D[i] = done` records only reaching the goal; the time limit resets the episode without marking the transition terminal, which is the correct treatment of truncation.
+      4. A is false: `y` is computed from the target network and used as a constant; the backward pass starts from `g` on the online network's output only.
+      5. So the answer is **B, C, D**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A single feature per state: $x(s_1) = 1$, $x(s_2) = 2$, $x(\text{terminal}) = 0$. Every episode goes $s_1 \to s_2$ (reward 0), then $s_2 \to$ terminal (reward 1); $\gamma = 1$, so the true values are $v(s_1) = v(s_2) = 1$, and $\mu = (0.5, 0.5)$. Using $A = \mathbb E[x_t(x_t - \gamma x_{t+1})]$ and $b = \mathbb E[R_{t+1}x_t]$, where does linear semi-gradient TD(0) converge?
+    options:
+      - '$w = 1$'
+      - '$w = 0.6$'
+      - '$w = 0.5$'
+      - '$w = 2/3$'
+    answer: D
+    solution: |
+      1. $A = 0.5 \cdot 1 \cdot (1 - 2) + 0.5 \cdot 2 \cdot (2 - 0) = -0.5 + 2 = 1.5$.
+      2. $b = 0.5 \cdot 0 \cdot 1 + 0.5 \cdot 1 \cdot 2 = 1$.
+      3. TD fixed point: $w_{\mathrm{TD}} = b/A = 1/1.5 = 2/3$, giving values $(0.667, 1.333)$.
+      4. B is the best fit in $\overline{\mathrm{VE}}$, which gradient MC finds: minimise $0.5(w - 1)^2 + 0.5(2w - 1)^2$, so $(w - 1) + 2(2w - 1) = 0$ and $w = 0.6$. TD's fixed point differs from it, as the lesson's bound allows.
+      5. A cannot fit both true values with one weight (it would give $v(s_2) = 2$). C fits $s_2$ exactly but ignores $s_1$.
+      6. So the answer is **D**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which symptom-diagnosis pairs match the lesson's table for deep Q-learning? Select all that apply.
+    options:
+      - 'Works on one seed only: a bug in the replay buffer that must be fixed before anything else'
+      - 'Return rises, then collapses: catastrophic forgetting as the buffer fills with good-policy data'
+      - 'Q-values far above any achievable return: maximisation bias, try double DQN'
+      - 'Q-values grow without bound: divergence; slow the target updates and check `(1 - done)`'
+    answer: [B, C, D]
+    solution: |
+      1. C matches the table's second row.
+      2. B matches the third row; remedies are a larger buffer, a lower learning rate and some exploration.
+      3. A is wrong: the table attributes single-seed success to ordinary variance and recommends running 5 or more seeds, not hunting for a bug.
+      4. D matches the first row.
+      5. So the answer is **B, C, D**.
+
+  - id: q076
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      For on-policy linear semi-gradient TD, $\overline{\mathrm{VE}}(\mathbf w_{\mathrm{TD}}) \le \frac{1}{1 - \gamma}\min_{\mathbf w}\overline{\mathrm{VE}}(\mathbf w)$. If the best linear fit has $\overline{\mathrm{VE}} = 0.02$ and $\gamma = 0.95$, what is the guaranteed bound on the TD fixed point's error?
+    options:
+      - '0.02'
+      - '0.021'
+      - '0.4'
+      - '0.019'
+    answer: C
+    solution: |
+      1. $1/(1 - 0.95) = 20$.
+      2. Bound: $20 \times 0.02 = 0.4$.
+      3. A claims TD reaches the best fit, which only Monte Carlo guarantees. B uses $1 + (1 - \gamma)$. D multiplies by $\gamma$.
+      4. The factor 20 shows why bootstrapping with a biased representation hurts most when $\gamma$ is close to 1.
+      5. So the answer is **C**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about Baird's counterexample, as run in the lesson, are true? Select all that apply.
+    options:
+      - 'The divergence is caused by noise in the sampled rewards'
+      - 'The true value function is zero and the features can represent it exactly'
+      - 'The **expected** semi-gradient TD update, with no sampling noise at all, still diverges'
+      - 'With tabular (one-hot) features and the same update, the weights converge'
+    answer: [B, C, D]
+    solution: |
+      1. B is true: all rewards are 0, so $v = 0$, which $\mathbf w = \mathbf 0$ represents.
+      2. C is true: the code applies the expected update over the uniform state distribution, and the weight norm still blows up.
+      3. D is true: the spectral radius of the update is below 1 for tabular features, so the weights converge (slowly) to zero.
+      4. A is false: there are no random rewards (all are 0) and no sampling; the cause is the combination of generalisation, bootstrapping and the off-policy state weighting.
+      5. So the answer is **B, C, D**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      An expected linear update has the form $\mathbf w \leftarrow M\mathbf w$ with $M = \begin{pmatrix}0.9 & 0.5\\ 0 & 0.95\end{pmatrix}$. Its max-norm (largest absolute row sum) is 1.4. What happens to $\mathbf w$ over many updates?
+    options:
+      - 'It diverges, because a norm of $M$ exceeds 1'
+      - 'It converges to $\mathbf 0$, because every eigenvalue of $M$ has modulus below 1'
+      - 'It oscillates for ever with constant size'
+      - 'It converges to an eigenvector with eigenvalue 1'
+    answer: B
+    solution: |
+      1. $M$ is upper triangular, so its eigenvalues are the diagonal entries, 0.9 and 0.95. The spectral radius is 0.95 < 1.
+      2. The lesson states that the linear update converges if and only if every eigenvalue has modulus below 1. So $M^k\mathbf w \to \mathbf 0$ (checked numerically: after 200 steps, $(1, 1)$ shrinks to about $(3.5 \times 10^{-4}, 3.5 \times 10^{-5})$).
+      3. A is the trap: a norm above 1 allows temporary growth but does not decide the long-run fate; the spectral radius does.
+      4. C would need an eigenvalue of modulus exactly 1. D would need an eigenvalue equal to 1.
+      5. So the answer is **B**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which of these are among the six components that Rainbow (Hessel and colleagues, 2018) combines? Select all that apply.
+    options:
+      - 'Distributional RL, learning the distribution of returns'
+      - 'Prioritised replay, sampling transitions with large TD error more often'
+      - 'PPO''s clipped objective'
+      - 'Tile coding of the input'
+      - 'Dueling networks, $\hat q = \hat v + \hat a - \operatorname{mean}\hat a$'
+    answer: [A, B, E]
+    solution: |
+      1. Rainbow combines double DQN, prioritised replay, dueling networks, $n$-step returns, distributional RL and noisy networks.
+      2. B, E and A are on that list.
+      3. C is a policy-gradient method of lesson 6, not part of Rainbow.
+      4. D is a classic linear feature construction; Rainbow uses deep networks on pixels.
+      5. So the answer is **A, B, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Policy gradients and actor-critic
+  # ------------------------------------------------------------------
+  - id: q080
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      In the lesson's short corridor, the agent cannot tell its three cells apart, and in the middle cell the controls are reversed. What kind of policy is optimal?
+    options:
+      - 'A stochastic policy going right with probability about 0.59'
+      - 'Always right'
+      - 'Always left'
+      - 'Right and left with probability 0.5 each'
+    answer: A
+    solution: |
+      1. With one shared choice in all cells, the value $J(p)$ can be computed exactly for each probability $p$ of going right; it is maximised at $p = 2 - \sqrt 2 \approx 0.586$ with $J \approx -11.66$.
+      2. B is disastrous: the agent bounces between the first two cells for ever. C never leaves the first cell. Both give infinitely negative return.
+      3. D is a stochastic policy, but not the best one: at $p = 0.5$, $J = -12$.
+      4. No greedy policy derived from action values can represent the optimum, which is why a parameterised stochastic policy is needed.
+      5. So the answer is **A**.
+
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A softmax policy over three actions uses one-hot features, so the score is $\nabla\ln\pi(a\mid s) = \mathbf e_a - \boldsymbol\pi(\cdot\mid s)$. With $\boldsymbol\pi(\cdot\mid s) = (0.2,\ 0.5,\ 0.3)$ and the **second** action taken, what is the score?
+    options:
+      - '$(0,\ 1,\ 0)$'
+      - '$(0.2,\ -0.5,\ 0.3)$'
+      - '$(-0.2,\ 0.5,\ -0.3)$'
+      - '$(-0.2,\ 0.5,\ 0.7)$'
+    answer: C
+    solution: |
+      1. The softmax score is "features of the action taken minus the average features": $\mathbf x(s, a) - \sum_b\pi(b\mid s)\mathbf x(s, b)$.
+      2. With one-hot features, $\mathbf x(s, \text{second}) = (0, 1, 0)$ and the average is $\boldsymbol\pi = (0.2, 0.5, 0.3)$.
+      3. Score $= (0 - 0.2,\ 1 - 0.5,\ 0 - 0.3) = (-0.2, 0.5, -0.3)$. Its entries sum to 0, as every softmax score must.
+      4. A forgets to subtract the average. B has the sign flipped (a step along it would make the chosen action **less** likely). D subtracts the probabilities from the wrong entries.
+      5. So the answer is **C**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which are reasons the lesson gives for learning a parameterised policy directly instead of deriving it from action values? Select all that apply.
+    options:
+      - 'The optimal policy may be stochastic, for example under partial observability'
+      - 'The policy changes smoothly with the parameters, unlike an $\varepsilon$-greedy policy that flips when two action values cross'
+      - 'Its gradient estimates always have lower variance than Q-learning updates'
+      - 'It handles continuous actions, where a max over actions is itself an optimisation problem'
+    answer: [A, B, D]
+    solution: |
+      1. A is the short-corridor argument.
+      2. D: a Gaussian policy outputs torques or angles directly.
+      3. B: the lesson notes that $\varepsilon$-greedy policies change abruptly while parameterised ones change smoothly.
+      4. C is false: the lesson says the cost of policy-gradient methods is that gradient estimates are **noisy**, which most of the lesson works to fix.
+      5. So the answer is **A, B, D**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A Gaussian policy has mean $\mu = 1$ and standard deviation $\sigma = 0.5$. The sampled action is $a = 1.5$. What is $\partial\ln\pi(a)/\partial\mu$?
+    options:
+      - '1'
+      - '0.5'
+      - '-2'
+      - '2'
+    answer: D
+    solution: |
+      1. For a Gaussian, $\partial\ln\pi/\partial\mu = (a - \mu)/\sigma^2$.
+      2. $(1.5 - 1)/0.25 = 0.5/0.25 = 2$.
+      3. A divides by $\sigma$ instead of $\sigma^2$. B forgets to divide at all. C has the sign flipped; the score points from the mean towards the sampled action.
+      4. If this action had a positive advantage, the update would move the mean towards 1.5.
+      5. So the answer is **D**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      In REINFORCE, $\boldsymbol\theta \leftarrow \boldsymbol\theta + \alpha(G_t - b)\nabla\ln\pi_\theta(A_t\mid S_t)$. Which choices of $b$ leave the expected gradient unchanged? Select all that apply.
+    options:
+      - 'An estimate $\hat q(S_t, A_t)$ of the action taken'
+      - 'A constant, such as 3'
+      - 'A learnt state-value estimate $\hat v(S_t)$'
+      - 'A running average of past episode returns'
+    answer: [B, C, D]
+    solution: |
+      1. The key identity is $\mathbb E_{A\sim\pi}[b\,\nabla\ln\pi(A\mid s)] = b\,\nabla\sum_a\pi(a\mid s) = b\,\nabla 1 = 0$, valid whenever $b$ does not depend on the action $A$.
+      2. B, C and D depend at most on the state (or on past data), not on the action now being chosen, so they keep the gradient unbiased.
+      3. A depends on the action, so $b$ cannot be pulled out of the expectation over $A$; the lesson's common mistake 2 says such a baseline in general biases the gradient.
+      4. So the answer is **B, C, D**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about PPO's clipped objective are true? Select all that apply.
+    options:
+      - 'It uses the probability ratio $r_t = \pi_\theta(A_t\mid S_t)/\pi_{\text{old}}(A_t\mid S_t)$'
+      - 'PPO enforces an explicit KL-divergence constraint solved with a natural-gradient step, while TRPO clips the ratio'
+      - 'It makes it reasonably safe to run several epochs of updates on the same batch'
+      - 'Taking the min makes it a pessimistic bound: clipping can remove an improvement, never add one'
+    answer: [A, C, D]
+    solution: |
+      1. A is the importance-sampling ratio of the surrogate objective.
+      2. D is the lesson's reading of the $\min$.
+      3. C: samples whose ratio has moved past the boundary in the direction their advantage favours stop contributing, so many epochs do not run away.
+      4. B swaps the two methods: TRPO uses the KL trust region and natural gradient; PPO uses the clipped, first-order objective.
+      5. So the answer is **A, C, D**.
+
+  - id: q086
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A softmax-linear policy has two actions with features $\mathbf x(s, \text{L}) = (1, 0)$, $\mathbf x(s, \text{R}) = (0, 1)$ and $\boldsymbol\theta = (0, 0)$. The agent took L, the return-to-go was $G = 2$, the baseline is $b = 4$, and $\alpha = 0.5$. What is $\pi(\text{L}\mid s)$ after the REINFORCE update?
+    options:
+      - 'About 0.269'
+      - 'About 0.731'
+      - '0.5'
+      - 'About 0.378'
+    answer: A
+    solution: |
+      1. Before the update $\pi = (0.5, 0.5)$.
+      2. Score for L: $(1, 0) - (0.5, 0.5) = (0.5, -0.5)$.
+      3. Update: $\alpha(G - b)\cdot\text{score} = 0.5 \cdot (2 - 4) \cdot (0.5, -0.5) = (-0.5, 0.5)$, so $\boldsymbol\theta = (-0.5, 0.5)$.
+      4. $\pi(\text{L}) = e^{-0.5}/(e^{-0.5} + e^{0.5}) = 1/(1 + e^{1}) = 0.269$.
+      5. The return fell short of the baseline, so L became less likely. B is what happens if the baseline is ignored (or the sign flipped): L becomes more likely. C assumes no change. D halves the step.
+      6. So the answer is **A**.
+
+  - id: q087
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Three steps with rewards $(0, 0, 1)$, critic values $\hat v(S_0), \hat v(S_1), \hat v(S_2) = (0.5,\ 0.6,\ 0.8)$, and the episode terminates after the third step. With $\gamma = 0.9$ and $\lambda = 0.8$, what is the GAE advantage $\hat A_0$ (to 3 decimals)?
+    options:
+      - '0.040'
+      - '0.360'
+      - '0.230'
+      - '0.264'
+    answer: C
+    solution: |
+      1. TD errors $\delta_t = r_t + \gamma\hat v(S_{t+1}) - \hat v(S_t)$ with $\hat v(\text{terminal}) = 0$: $\delta_0 = 0 + 0.54 - 0.5 = 0.04$; $\delta_1 = 0 + 0.72 - 0.6 = 0.12$; $\delta_2 = 1 + 0 - 0.8 = 0.2$.
+      2. Backward recursion $\hat A_t = \delta_t + \gamma\lambda\hat A_{t+1}$ with $\gamma\lambda = 0.72$: $\hat A_2 = 0.2$; $\hat A_1 = 0.12 + 0.72 \cdot 0.2 = 0.264$; $\hat A_0 = 0.04 + 0.72 \cdot 0.264 = 0.230$.
+      3. A is $\delta_0$ alone (GAE with $\lambda = 0$). B is $\delta_0 + \delta_1 + \delta_2$, undiscounted. D is $\hat A_1$.
+      4. So the answer is **C**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      PPO with $\epsilon = 0.2$. Which of these samples contribute a nonzero gradient to $L^{\mathrm{CLIP}}$? Select all that apply.
+    options:
+      - 'Advantage $< 0$, ratio $0.7$'
+      - 'Advantage $> 0$, ratio $0.7$'
+      - 'Advantage $> 0$, ratio $1.0$'
+      - 'Advantage $< 0$, ratio $1.3$'
+      - 'Advantage $> 0$, ratio $1.3$'
+    answer: [B, C, D]
+    solution: |
+      1. For each sample, compare $r\hat A$ with $\operatorname{clip}(r, 0.8, 1.2)\hat A$ and keep the smaller.
+      2. E: $\hat A > 0$, $r = 1.3$: $\min(1.3\hat A, 1.2\hat A) = 1.2\hat A$, a constant. No gradient: the action is already made more likely enough.
+      3. B: $\hat A > 0$, $r = 0.7$: $\min(0.7\hat A, 0.8\hat A) = 0.7\hat A$, the unclipped term. Gradient flows, pushing the good action back up.
+      4. A: $\hat A < 0$, $r = 0.7$: $0.7\hat A = -0.7|\hat A|$ and $0.8\hat A = -0.8|\hat A|$; the min is the clipped constant $0.8\hat A$. No gradient.
+      5. D: $\hat A < 0$, $r = 1.3$: $1.3\hat A$ is smaller than $1.2\hat A$, so the unclipped term is kept and gradient flows, pushing the bad action back down.
+      6. C: $r = 1$ is inside the clip range, so the term is $r\hat A$ with its usual gradient.
+      7. This matches the lesson's code: `clipped = ((ratio > 1 + clip) & (adv > 0)) | ((ratio < 1 - clip) & (adv < 0))` zeroes only E and A.
+      8. So the answer is **B, C, D**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      One-step tabular actor-critic, $\gamma = 1$: $V(s) = 2$, $V(s') = 3$, and the transition earns $r = 0.5$. The actor's softmax gave the chosen action probability $\pi(a\mid s) = 0.25$. With actor step size $\alpha_\theta = 0.1$, by how much does the chosen action's preference $H(s, a)$ change?
+    options:
+      - '0.15'
+      - '0.0375'
+      - '0.05'
+      - '0.1125'
+    answer: D
+    solution: |
+      1. TD error: $\delta = r + \gamma V(s') - V(s) = 0.5 + 3 - 2 = 1.5$.
+      2. The softmax score for the chosen action's own preference is $1 - \pi(a\mid s) = 0.75$ (the lesson's code: `score = -p; score[a] += 1`).
+      3. Change: $\alpha_\theta\,\delta\,(1 - \pi) = 0.1 \cdot 1.5 \cdot 0.75 = 0.1125$.
+      4. A forgets the score factor. B uses $\pi$ instead of $1 - \pi$. C uses the reward 0.5 instead of the TD error.
+      5. So the answer is **D**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which steps of the policy gradient theorem's derivation are correct? Select all that apply.
+    options:
+      - '$\mathbb E_{A\sim\pi_\theta}[\nabla\ln\pi_\theta(A\mid s)] = 0$'
+      - '$\nabla\ln p_\theta(\tau) = \sum_t\nabla\ln\pi_\theta(A_t\mid S_t)$, because the dynamics terms do not depend on $\boldsymbol\theta$'
+      - 'Evaluating the gradient requires knowing the transition probabilities $p(s'', r\mid s, a)$'
+      - 'Rewards received before time $t$ can be dropped from the term for $A_t$ without changing the expected gradient'
+    answer: [A, B, D]
+    solution: |
+      1. B is the step where "the model disappears": the log of the trajectory probability is a sum, and $\nabla\ln p(S_{t+1}, R_{t+1}\mid S_t, A_t) = 0$.
+      2. A: $\sum_a\pi\,\nabla\pi/\pi = \nabla\sum_a\pi = \nabla 1 = 0$.
+      3. D follows from A: a past reward is fixed given the history, so its product with the score has zero expectation. This gives the reward-to-go form.
+      4. C is false, and is exactly what B shows: the gradient is estimated from sampled trajectories alone.
+      5. So the answer is **A, B, D**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      What does this GAE code print?
+    code: |
+      import numpy as np
+      delta = np.array([1.0, -0.5, 2.0])
+      gamma, lam = 0.9, 0.5
+      adv, run = np.zeros(3), 0.0
+      for t in range(2, -1, -1):
+          run = delta[t] + gamma * lam * run
+          adv[t] = run
+      print(adv.round(3))
+    options:
+      - '`[1.18 0.4  2.  ]`'
+      - '`[2.5 1.5 2. ]`'
+      - '`[1.  -0.5  2. ]`'
+      - '`[2.  0.4  1.18]`'
+    answer: A
+    solution: |
+      1. $\gamma\lambda = 0.45$. The loop runs t = 2, 1, 0 with `run` starting at 0.
+      2. t = 2: `run = 2.0 + 0.45 * 0 = 2.0`, `adv[2] = 2.0`.
+      3. t = 1: `run = -0.5 + 0.45 * 2.0 = 0.4`, `adv[1] = 0.4`.
+      4. t = 0: `run = 1.0 + 0.45 * 0.4 = 1.18`, `adv[0] = 1.18`.
+      5. Printed: `[1.18 0.4  2.  ]`.
+      6. B sums the TD errors with no discounting ($\lambda = 1$, $\gamma = 1$). C is $\lambda = 0$, the raw TD errors. D has the right numbers stored in reversed positions.
+      7. So the answer is **A**.
+
+  - id: q092
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      With $\gamma < 1$, most implementations update with $\sum_t G_t\nabla\ln\pi_\theta(A_t\mid S_t)$. What does the lesson say about this compared with the exact gradient of the discounted objective $J = \mathbb E[G_0]$?
+    options:
+      - 'It is the exact gradient; discounting is already inside $G_t$'
+      - 'The exact gradient has an extra factor $\gamma^t$ on the term for time $t$; dropping it gives a biased gradient that works well in practice'
+      - 'Dropping $\gamma^t$ makes the gradient unbiased but higher-variance'
+      - 'The extra factor is $\gamma^{-t}$, which implementations omit for numerical stability'
+    answer: B
+    solution: |
+      1. The lesson's note on discounting: the exact gradient carries $\gamma^t$ on the term for time $t$, because a state reached at time $t$ contributes to $G_0$ only through a factor $\gamma^t$.
+      2. Almost every implementation drops it, giving a biased gradient (Thomas, 2014) that behaves well, effectively treating $\gamma$ as a variance-reduction device.
+      3. A is wrong: $G_t$ discounts rewards after $t$ relative to $t$, not relative to time 0. C reverses the effect (dropping the factor introduces bias). D has the wrong power.
+      4. So the answer is **B**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A Gaussian policy has $\mu = 1$, $\sigma = 2$, and samples $a = 0$. The advantage of this action is positive. What is $\partial\ln\pi/\partial\ln\sigma$, and what does a policy-gradient step do to $\sigma$?
+    options:
+      - '$0.25$; it widens the distribution'
+      - '$-0.5$; it narrows the distribution'
+      - '$-0.75$; it narrows the distribution'
+      - '$0.75$; it widens the distribution'
+    answer: C
+    solution: |
+      1. The score with respect to $\ln\sigma$ is $(a - \mu)^2/\sigma^2 - 1$.
+      2. $(0 - 1)^2/4 - 1 = 0.25 - 1 = -0.75$.
+      3. A positive advantage times a negative score decreases $\ln\sigma$: the distribution narrows. The good action lay close to the mean (within one $\sigma$), so the policy becomes more concentrated there.
+      4. A forgets the $-1$. B divides by $\sigma$ instead of $\sigma^2$: $1/2 - 1 = -0.5$. D flips the sign.
+      5. So the answer is **C**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which practices does the lesson recommend for training policy-gradient agents? Select all that apply.
+    options:
+      - 'In CartPole with a 500-step cap, bootstrap from the critic when the cap is reached instead of treating it as a failure'
+      - 'Normalise advantages over the whole batch, not per episode'
+      - 'Feed $J$ directly into a minimiser, since gradient descent and ascent are interchangeable'
+      - 'Treat advantages and PPO''s old probabilities as constants (detach them) in the actor''s loss'
+    answer: [A, B, D]
+    solution: |
+      1. B: per-episode normalisation erases the difference between good and bad episodes (common mistake 4).
+      2. D: backpropagating into the advantage changes the objective (common mistake 3).
+      3. A: reaching the cap is success, a truncation, not a terminal state (common mistake 5).
+      4. C is false: policy gradients **ascend** $J$; with a minimiser you must minimise $-J$, or the agent learns to fail (common mistake 1).
+      5. So the answer is **A, B, D**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      In the short corridor, the exact value of the start state for $p = \pi(\text{right})$ is found by solving three linear Bellman equations. What is $J(0.5)$, and how does it compare with the optimum?
+    options:
+      - '$J(0.5) = -6$, better than the optimum'
+      - '$J(0.5) = -11.66$, exactly the optimum'
+      - '$J(0.5) = -\infty$, because the episode never ends'
+      - '$J(0.5) = -12$, slightly worse than the optimum $-11.66$ at $p \approx 0.586$'
+    answer: D
+    solution: |
+      1. The lesson's `corridor_values(p)` solves $v_0 = -1 + p v_1 + (1 - p)v_0$, $v_1 = -1 + p v_0 + (1 - p)v_2$, $v_2 = -1 + (1 - p)v_1$.
+      2. At $p = 0.5$ it returns $(v_0, v_1, v_2) = (-12, -10, -6)$, so $J(0.5) = v_0 = -12$.
+      3. The optimum is at $p = 2 - \sqrt2 \approx 0.586$ with $J \approx -11.66$, so the fair coin is slightly worse.
+      4. A is $v_2$, the value of the last cell, not the start. B is the optimum's value. C is true only for the deterministic extremes $p = 0$ and $p = 1$.
+      5. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Model-based RL and planning
+  # ------------------------------------------------------------------
+  - id: q096
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      Action $a$ in state $s$ was tried 5 times: twice it led to $s_1$ with reward 1, and three times to $s_2$ with reward $-1$. What is the maximum-likelihood expected reward $\hat r(s, a)$?
+    options:
+      - '$-0.2$'
+      - '$0$'
+      - '$-1$'
+      - '$0.4$'
+    answer: A
+    solution: |
+      1. $\hat r(s, a) = \frac{1}{n(s, a)}\sum_i r_i = (1 + 1 - 1 - 1 - 1)/5 = -1/5 = -0.2$.
+      2. (The transition estimates are $\hat P(s_1\mid s, a) = 0.4$ and $\hat P(s_2\mid s, a) = 0.6$.)
+      3. B averages the two distinct reward values without weighting them by frequency. C is the most frequent reward. D is $\hat P(s_1\mid s, a)$, not a reward.
+      4. So the answer is **A**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about distribution models and sample models are true? Select all that apply.
+    options:
+      - 'Dynamic programming needs a distribution model, $\hat P(s''\mid s, a)$ and $\hat r(s, a)$'
+      - 'TD learning and Monte Carlo tree search need only a sample model'
+      - 'Sample models can only represent deterministic environments'
+      - 'A simulator that returns one random next state per query is a sample model'
+    answer: [A, B, D]
+    solution: |
+      1. A: DP backups sum over all next states with their probabilities.
+      2. D: a simulator produces one plausible outcome per call.
+      3. B: sampling methods work from individual outcomes, which is all a sample model gives.
+      4. C is false: a simulator of a stochastic system returns different outcomes on different calls; it is still a sample model.
+      5. So the answer is **A, B, D**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A Dyna-Q agent uses $n = 50$ planning steps. How many Q-learning updates does it make per real environment step?
+    options:
+      - '50'
+      - '1'
+      - '51'
+      - '100'
+    answer: C
+    solution: |
+      1. Each real step does one direct-RL update from the real transition.
+      2. Then it does $n = 50$ planning updates from model-generated transitions.
+      3. Total: $1 + 50 = 51$, which the lesson's common mistake 5 cites when warning to report computation as well as real interactions.
+      4. A forgets the direct update. B counts only the direct update. D doubles the planning steps.
+      5. So the answer is **C**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      In what order are the four phases of one Monte Carlo tree search simulation carried out?
+    options:
+      - 'Expansion, selection, backup, simulation'
+      - 'Simulation, selection, expansion, backup'
+      - 'Selection, simulation, expansion, backup'
+      - 'Selection, expansion, simulation (rollout), backup'
+    answer: D
+    solution: |
+      1. **Selection**: descend from the root with the tree policy (UCT) until a node with untried actions.
+      2. **Expansion**: add one new child for an untried action.
+      3. **Simulation**: roll out from the new node to the end with a fast default policy.
+      4. **Backup**: add the outcome to $W$ and 1 to $N$ along the path.
+      5. A, B and C put the phases in orders that cannot work: you cannot expand before reaching a leaf, roll out before choosing where, or back up before there is an outcome.
+      6. So the answer is **D**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about the optimisers used in model-predictive control are true? Select all that apply.
+    options:
+      - 'Random shooting and CEM need only forward simulation of the model'
+      - 'CEM needs gradients of the model with respect to the actions'
+      - 'The cross-entropy method refits its sampling Gaussian to the best few sequences (the elites) and repeats'
+      - 'Random shooting samples many action sequences and keeps the best'
+    answer: [A, C, D]
+    solution: |
+      1. C is CEM's loop: sample, keep the elites, refit, repeat.
+      2. A is true: both evaluate sequences by simulating them, so they work with any model, including neural networks, and parallelise across samples.
+      3. D is the definition of random shooting.
+      4. B is false: CEM is gradient-free, which is exactly why it works with arbitrary models.
+      5. So the answer is **A, C, D**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about Dyna and its extensions are true? Select all that apply.
+    options:
+      - 'Dyna-Q''s tabular model stores the average of all outcomes seen for each state-action pair'
+      - 'Planning steps cost computation but no interaction with the environment'
+      - 'Prioritised sweeping backs up first the state-action pairs whose values are most likely to change'
+      - 'Dyna-Q+ adds a bonus $\kappa\sqrt\tau$ to simulated transitions not tried for $\tau$ real steps'
+    answer: [B, C, D]
+    solution: |
+      1. D is true: an exploration bonus for staleness, encouraging the agent to re-check old assumptions.
+      2. C is true: it keeps a priority queue and works backwards from where values just changed.
+      3. A is false: Dyna-Q's model simply remembers the **last** reward and next state for each pair seen, which is exact in a deterministic world.
+      4. B is true: that is the trade Dyna makes.
+      5. So the answer is **B, C, D**.
+
+  - id: q102
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      A learnt model gives $\hat P(s_1\mid s, a) = 0.4$, $\hat P(s_2\mid s, a) = 0.6$ and $\hat r(s, a) = -0.2$. Current estimates are $\max_{a'}Q(s_1, a') = 5$ and $\max_{a'}Q(s_2, a') = 10$, with $\gamma = 0.9$. What is the certainty-equivalence (expected) backup for $Q(s, a)$?
+    options:
+      - '7.0'
+      - '7.2'
+      - '6.55'
+      - '8.8'
+    answer: A
+    solution: |
+      1. Expected next value: $0.4 \cdot 5 + 0.6 \cdot 10 = 2 + 6 = 8$.
+      2. Backup: $\hat r + \gamma \cdot 8 = -0.2 + 0.9 \cdot 8 = -0.2 + 7.2 = 7.0$.
+      3. B forgets the reward. C weights the next states equally ($-0.2 + 0.9 \cdot 7.5$). D uses only the better next state ($-0.2 + 0.9 \cdot 10$).
+      4. So the answer is **A**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      A node has been visited $N = 30$ times. Its children have $(W, N) = (5, 8)$, $(9, 15)$ and $(2, 7)$. UCT uses $c = 1$. Which statements are true? Select all that apply.
+    options:
+      - 'Child 2 has the highest mean value'
+      - 'UCT selects child 1 next'
+      - 'Child 3 has the largest exploration bonus'
+      - 'If the search stopped now, the move played would be child 2'
+    answer: [B, C, D]
+    solution: |
+      1. $\ln 30 = 3.401$. Means: $5/8 = 0.625$, $9/15 = 0.600$, $2/7 = 0.286$.
+      2. Bonuses $\sqrt{3.401/N}$: child 1, $\sqrt{0.425} = 0.652$; child 2, $\sqrt{0.227} = 0.476$; child 3, $\sqrt{0.486} = 0.697$. C is true (fewest visits, largest bonus).
+      3. Scores: $0.625 + 0.652 = 1.277$; $0.600 + 0.476 = 1.076$; $0.286 + 0.697 = 0.983$. UCT selects child 1. B is true.
+      4. The final move is the root child with the **most visits**: child 2 with 15. D is true.
+      5. A is false: child 1's mean (0.625) is higher than child 2's (0.600).
+      6. So the answer is **B, C, D**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      In a Dyna-Q planning step, $Q(s, a) = 4$. The model returns $(r, s') = (2, s')$ with $\max_{a'}Q(s', a') = 6$. With $\gamma = 0.9$ and $\alpha = 0.25$, what is $Q(s, a)$ after the planning update?
+    options:
+      - '7.4'
+      - '5.0'
+      - '4.85'
+      - '4.35'
+    answer: C
+    solution: |
+      1. A planning step is an ordinary Q-learning update on a simulated transition.
+      2. Target: $2 + 0.9 \cdot 6 = 7.4$.
+      3. Update: $4 + 0.25(7.4 - 4) = 4 + 0.85 = 4.85$.
+      4. A is the target itself (step size 1). B forgets the discount ($4 + 0.25(8 - 4)$). D forgets the reward: target $0.9 \cdot 6 = 5.4$, so $4 + 0.25(5.4 - 4) = 4.35$.
+      5. So the answer is **C**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      The lesson collects a fixed budget of random transitions in the slippery bay and compares certainty-equivalence planning, one-pass Q-learning and Q-learning replayed 50 times. Which conclusions does it draw? Select all that apply.
+    options:
+      - 'Using each transition once, Q-learning learns little'
+      - 'By 3,000 transitions the model-based agent has found the optimal policy'
+      - 'Certainty-equivalence planning is immune to errors in the estimated model'
+      - 'With very few transitions, untried pairs default to zero-reward self-loops that look better than the true $-1$ per step, so the planner may choose to stand still'
+    answer: [A, B, D]
+    solution: |
+      1. A: one update per sample propagates information one step and then the sample is gone.
+      2. D: the lesson's warning about unexplored actions: defaults are optimistic by accident.
+      3. B: the printout shows the model-based agent optimal by 3,000 transitions, which neither Q-learner reaches.
+      4. C is false: it plans as though the estimated model were true, so it inherits every error in it, as D itself illustrates.
+      5. So the answer is **A, B, D**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      In MCTS for a two-player game such as tic-tac-toe, how is a rollout's outcome added to the nodes on the path during backup?
+    options:
+      - 'From the root player''s point of view at every node'
+      - 'From the point of view of the player who moved at each node'
+      - 'Only to the root node'
+      - 'Only to the newly expanded leaf'
+    answer: B
+    solution: |
+      1. At each node, UCT picks the child that is best for the player to move there. So each node's statistics must measure the outcome for the player who made the move into it.
+      2. The lesson states this: add the outcome along the path "from the point of view of the player who moved at each node".
+      3. A would make the opponent's nodes choose moves that help the root player, which a real opponent never does. C and D would leave the rest of the path with no statistics, so selection could not use them.
+      4. So the answer is **B**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      A learnt model adds a one-step error of $\varepsilon = 0.01$ each step, and the unstable dynamics double any existing error: $e_{k+1} = 2e_k + 0.01$, $e_0 = 0$. What is the error after a 5-step imagined rollout?
+    options:
+      - '0.05'
+      - '0.32'
+      - '0.16'
+      - '0.31'
+    answer: D
+    solution: |
+      1. Iterate: $e_1 = 0.01$, $e_2 = 0.03$, $e_3 = 0.07$, $e_4 = 0.15$, $e_5 = 0.31$.
+      2. In closed form, $e_k = \varepsilon(2^k - 1) = 0.01 \cdot 31 = 0.31$.
+      3. A adds the errors without growth ($5 \times 0.01$), which is what happens only for stable dynamics. B is $0.01 \cdot 2^5$, off by one $\varepsilon$. C is $e_4$ plus one $\varepsilon$.
+      4. This geometric growth is the **compounding error** that makes long rollouts with imperfect models drift into fantasy, and why MBPO keeps rollouts short.
+      5. So the answer is **D**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      Which statements about modern model-based methods are true? Select all that apply.
+    options:
+      - 'Dreamer agents learn a latent dynamics model from images and train an actor-critic in imagination'
+      - 'MuZero trains its model to reconstruct the next observation pixel by pixel'
+      - 'MBPO branches only short model rollouts from real states to limit compounding error'
+      - 'PETS plans with CEM-based MPC over an ensemble of probabilistic networks, using their disagreement to flag unknown states'
+    answer: [A, C, D]
+    solution: |
+      1. D, C and A match the lesson's aside.
+      2. B is false: MuZero's model is **value-equivalent**: it is trained to predict rewards, values and policies, not observations, because it only needs to be right about what matters for planning.
+      3. So the answer is **A, C, D**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      After an MCTS search, root child X has 2 visits with mean value 0.9, and child Y has 200 visits with mean value 0.7. Which move should be played, and why?
+    options:
+      - 'Y, because the visit count is the more reliable signal; X''s high mean rests on two lucky samples'
+      - 'X, because its mean value is higher'
+      - 'X, because UCT would select it next for exploration'
+      - 'Either, because UCT guarantees both converge to the same value'
+    answer: A
+    solution: |
+      1. The lesson recommends playing the root child with the **most visits**, and lists choosing the most valuable child as a common mistake.
+      2. A mean from 2 rollouts is very noisy; Y's mean from 200 is reliable, and the search chose to spend its simulations on Y because it kept looking good.
+      3. B is the mistake itself. C confuses the tree policy (which may explore X) with the final move choice. D is false: the children are different moves with different values.
+      4. So the answer is **A**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      A door that was closed has opened, creating a shortcut that a Dyna-Q+ agent has not tried for $\tau = 400$ real steps. With $\kappa = 0.01$ and a true reward of 0 on that transition, what reward does a planning step use for it?
+    options:
+      - '0'
+      - '0.2'
+      - '4'
+      - '0.01'
+    answer: B
+    solution: |
+      1. Dyna-Q+ adds $\kappa\sqrt\tau$ to the reward of simulated transitions not tried for $\tau$ real steps.
+      2. $0.01 \times \sqrt{400} = 0.01 \times 20 = 0.2$, so the planning step uses $0 + 0.2 = 0.2$.
+      3. Over time this bonus makes stale transitions attractive in planning, so the agent goes back to test them and discovers the shortcut; plain Dyna-Q (option A) never would.
+      4. C uses $\kappa\tau$ without the square root. D uses $\kappa$ alone, forgetting the $\sqrt\tau$ factor that grows with staleness.
+      5. So the answer is **B**.

@@ -1,0 +1,2317 @@
+module: sci-400
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Sparse matrices
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A tight-binding Hamiltonian has $n = 10^6$ sites. How much memory would it take to store it as a **dense** matrix of 8-byte doubles?
+    options:
+      - '8 MB'
+      - '8 GB'
+      - '8 TB'
+      - '8 PB'
+    answer: C
+    solution: |
+      1. A dense $n \times n$ matrix stores $n^2$ entries, whether they are zero or not.
+      2. $n^2 = (10^6)^2 = 10^{12}$ entries, each 8 bytes: $8 \times 10^{12}$ bytes.
+      3. $8 \times 10^{12}$ bytes is 8 terabytes, far more than a laptop (or most single nodes) holds.
+      4. A (8 MB) is $8n$ bytes, the size of one vector of length $n$, not of the matrix.
+      5. B (8 GB) is $8 \times 10^9$, which would be the dense size for $n \approx 3 \times 10^4$.
+      6. D (8 PB) is a factor 1000 too large.
+      7. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A square CSR matrix has $n = 1000$ rows and $\text{nnz} = 5000$ stored entries. What are the lengths of its three arrays `indptr`, `indices` and `data`?
+    options:
+      - '`indptr`: 5000, `indices`: 5000, `data`: 5000'
+      - '`indptr`: 1000, `indices`: 1000, `data`: 5000'
+      - '`indptr`: 5001, `indices`: 5000, `data`: 1000'
+      - '`indptr`: 1001, `indices`: 5000, `data`: 5000'
+    answer: D
+    solution: |
+      1. `data` holds one value per stored entry: length nnz $= 5000$.
+      2. `indices` holds one column index per stored entry: also length $5000$.
+      3. `indptr` holds where each row starts, plus one final entry marking the end of the last row: length $n + 1 = 1001$. Row $i$ is the slice `indptr[i]:indptr[i+1]`.
+      4. A gives `indptr` the length of a COO `row` array; CSR replaces that long array by a short pointer array.
+      5. B forgets that there is one column index per non-zero, not per row, and drops the extra end pointer.
+      6. C mixes up rows and non-zeros.
+      7. So the answer is **D**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about sparse storage formats are true? Select all that apply.
+    options:
+      - 'COO sums duplicate `(row, col)` entries when it is converted to CSR, which is what finite-element assembly needs'
+      - 'Inserting a new non-zero into an existing CSR matrix is cheap, because only one entry is added'
+      - 'CSC is the CSR layout of the transpose, and sparse direct solvers such as SuperLU like it'
+      - 'DIA is a good format for an irregular graph such as a road network'
+      - 'BSR stores small dense blocks, which suits several unknowns per node (orbitals, spins, displacements)'
+    answer: [A, C, E]
+    solution: |
+      1. A is true: contributions from many elements to the same entry are appended as separate triplets and summed on conversion.
+      2. B is false: inserting into CSR shifts the `indices` and `data` arrays after the insertion point, an $O(\text{nnz})$ operation; doing it in a loop costs $O(\text{nnz}^2)$.
+      3. C is true: CSC compresses by columns, which is the same as CSR of $A^T$; SuperLU works on CSC.
+      4. D is false: DIA stores a few full diagonals, which is efficient only for banded stencils on regular grids; an irregular graph would need hundreds of mostly empty diagonals.
+      5. E is true: one column index per $m \times m$ block instead of per entry, and a small dense kernel inside.
+      6. So the answer is **A, C, E**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A node has 100 GB/s of memory bandwidth and a dense peak of 2 Tflop/s. Using the lesson's estimate of the arithmetic intensity of CSR SpMV (about $2/12 \approx 0.17$ flop per byte), roughly what flop rate should you expect for a large SpMV?
+    options:
+      - 'About 2 Tflop/s, the peak'
+      - 'About 17 Gflop/s'
+      - 'About 600 Gflop/s'
+      - 'About 1.7 Gflop/s'
+    answer: B
+    solution: |
+      1. Per non-zero, CSR SpMV loads an 8-byte value and a 4-byte index and does 2 flops: at most $2/12 \approx 0.17$ flop/byte.
+      2. The machine balance here is $2 \times 10^{12} / 10^{11} = 20$ flop/byte, far above 0.17, so the kernel is **bandwidth-bound** (roofline model).
+      3. Rate $\approx$ bandwidth $\times$ intensity $= 100 \times 10^9 \times 0.17 \approx 1.7 \times 10^{10}$ flop/s, about 17 Gflop/s.
+      4. A assumes the kernel is compute-bound, which it is not.
+      5. C has no basis: it would need an intensity of 6 flop/byte.
+      6. D is ten times too small (a slipped decimal point).
+      7. So the answer is **B**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In shift-invert Lanczos with shift $\sigma$, an eigenvalue $\lambda$ of $H$ becomes which eigenvalue of the operator that Lanczos actually sees?
+    options:
+      - '$1/(\lambda - \sigma)$'
+      - '$\lambda - \sigma$'
+      - '$\lambda/\sigma$'
+      - '$1/\lambda - \sigma$'
+    answer: A
+    solution: |
+      1. Shift-invert applies Lanczos to $(H - \sigma I)^{-1}$.
+      2. If $H\mathbf v = \lambda\mathbf v$, then $(H - \sigma I)\mathbf v = (\lambda - \sigma)\mathbf v$, so $(H - \sigma I)^{-1}\mathbf v = \frac{1}{\lambda - \sigma}\mathbf v$.
+      3. Eigenvalues closest to $\sigma$ therefore become the largest in magnitude, which is what Lanczos finds first.
+      4. B is only the shift, without the inversion: the interior eigenvalues would still be in the interior.
+      5. C and D are not what $(H - \sigma I)^{-1}$ does to an eigenvector.
+      6. So the answer is **A**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about the number of non-zeros per row of matrices from physics are true? Select all that apply.
+    options:
+      - 'The 5-point finite-difference Laplacian in 2D has at most 5 non-zeros per row'
+      - 'The 7-point Laplacian in 3D has at most 7 non-zeros per row'
+      - 'A dense row is typical for a finite-element stiffness matrix, because every basis function overlaps every other'
+      - 'A nearest-neighbour graphene Hamiltonian with an on-site term has about 4 non-zeros per row (3 neighbours plus the diagonal)'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the point itself plus its 4 neighbours.
+      2. B is true: the point plus 6 neighbours (two per direction).
+      3. C is false: a finite-element basis function is non-zero only on the elements touching its node, so it overlaps only a few others; rows have 7 to 80 entries, independent of $n$.
+      4. D is true: each carbon atom couples to its 3 nearest neighbours, plus the diagonal on-site entry.
+      5. All of these follow from **locality** of physics, which makes $\text{nnz} = O(n)$.
+      6. So the answer is **A, B, D**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A phonon dynamical matrix has 3 displacements per atom, so it is naturally made of $3 \times 3$ blocks. By what factor does BSR storage with $3 \times 3$ blocks cut the number of **column indices** stored, compared with scalar CSR?
+    options:
+      - '3'
+      - '6'
+      - '9'
+      - '27'
+    answer: C
+    solution: |
+      1. Scalar CSR stores one column index per non-zero entry.
+      2. BSR stores one column index per $m \times m$ block, and each block holds $m^2$ entries.
+      3. With $m = 3$, one index replaces $m^2 = 9$ indices: index storage falls by a factor of 9.
+      4. A uses $m$ instead of $m^2$ (that would be the saving of a row-only blocking).
+      5. B has no basis; D uses $m^3$.
+      6. So the answer is **C**.
+
+  - id: q008
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What does this code print for `C.indptr`?
+    code: |
+      import numpy as np
+      import scipy.sparse as sp
+      row  = np.array([0, 2, 1, 0, 2, 1])
+      col  = np.array([2, 0, 1, 2, 2, 0])
+      data = np.array([1., 3., 4., 5., 6., 2.])
+      C = sp.coo_matrix((data, (row, col)), shape=(3, 3)).tocsr()
+      C.sum_duplicates()
+      print(C.indptr)
+    lang: python
+    options:
+      - '`[0 2 4 6]`'
+      - '`[0 1 3 5]`'
+      - '`[0 2 3 5]`'
+      - '`[0 1 2 3]`'
+    answer: B
+    solution: |
+      1. List the triplets by row. Row 0: $(0,2)=1$ and $(0,2)=5$. Row 1: $(1,1)=4$ and $(1,0)=2$. Row 2: $(2,0)=3$ and $(2,2)=6$.
+      2. Row 0 has a duplicate at column 2: it is summed to a single entry $1 + 5 = 6$. So row 0 has **1** stored entry.
+      3. Row 1 has two different columns (0 and 1): **2** entries.
+      4. Row 2 has two different columns (0 and 2): **2** entries.
+      5. `indptr` is the running total starting at 0: $[0, 1, 1+2, 3+2] = [0, 1, 3, 5]$. Running the code prints `[0 1 3 5]`.
+      6. A forgets that the duplicate is merged (it counts 2 entries in row 0).
+      7. C swaps the counts of rows 0 and 1 in the wrong order; D counts one entry per row.
+      8. So the answer is **B**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      For $N = 10$, how many stored non-zeros does the 2D Laplacian `sp.kron(E, T) + sp.kron(T, E)` have, where `T = sp.diags([-1., 2., -1.], [-1, 0, 1], shape=(N, N))` and `E = sp.identity(N)`?
+    options:
+      - '500'
+      - '480'
+      - '400'
+      - '460'
+    answer: D
+    solution: |
+      1. The matrix has $n = N^2 = 100$ rows, one per grid point, with the 5-point stencil.
+      2. An interior row has 5 non-zeros. A point on an edge of the grid is missing one neighbour, and a corner point is missing two.
+      3. Count the missing neighbours: on each of the 4 sides of the square, $N$ points lack the neighbour across that side, so $4N = 40$ entries are missing in total.
+      4. nnz $= 5N^2 - 4N = 500 - 40 = 460$. Running the code confirms `nnz = 460`.
+      5. A assumes every row is complete.
+      6. B subtracts only $2N$, as if only two sides of the grid were missing neighbours; C subtracts 100, as if every row lost one entry.
+      7. So the answer is **D**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      What does this code print?
+    code: |
+      import numpy as np
+      import scipy.sparse as sp
+      B = sp.csr_array(np.array([[1., 2.], [0., 3.]]))
+      print((B * B).toarray())
+    lang: python
+    options:
+      - '`[[1. 8.] [0. 9.]]`'
+      - '`[[1. 4.] [0. 9.]]`'
+      - '`[[1. 2.] [0. 3.]]`'
+      - 'An error, because `*` is not defined for sparse arrays'
+    answer: B
+    solution: |
+      1. `B` is a `csr_array`, one of the newer `sp.*_array` classes.
+      2. For these classes `*` is **element-wise**, like for NumPy arrays: each entry is squared. $[[1, 2], [0, 3]] \to [[1, 4], [0, 9]]$.
+      3. Running the code prints `[[1. 4.] [0. 9.]]` (on two lines).
+      4. A is the **matrix product** $B @ B$: $[1 \cdot 1 + 2 \cdot 0,\ 1 \cdot 2 + 2 \cdot 3] = [1, 8]$ and $[0, 9]$. That is what the legacy `csr_matrix` class gives for `*`, which is exactly why the lesson says to always write `@`.
+      5. C would be the matrix unchanged; D is false, `*` is defined.
+      6. So the answer is **B**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      An SpMV on a single socket already saturates its memory bandwidth. Which changes can make it noticeably faster? Select all that apply.
+    options:
+      - 'Store column indices as 32-bit instead of 64-bit integers'
+      - 'Use BSR for a matrix with $4 \times 4$ orbital blocks'
+      - 'Run on more cores of the same socket'
+      - 'Replace a constant-coefficient stencil matrix by a matrix-free operator'
+      - 'Renumber a randomly ordered mesh with reverse Cuthill-McKee'
+    answer: [A, B, D, E]
+    solution: |
+      1. A bandwidth-bound kernel gets faster only by moving fewer bytes or by moving them more efficiently.
+      2. A is true: each non-zero then costs 12 bytes instead of 16.
+      3. B is true: one index per block of 16 entries instead of one per entry cuts index traffic, and the inner kernel becomes a small dense product.
+      4. C is false: the memory bus is already full; extra cores wait for the same memory.
+      5. D is true: a matrix-free operator loads no matrix values or indices at all, only the vectors.
+      6. E is true: with a random numbering the gathers `x[indices[p]]` miss the cache; RCM puts neighbours at nearby indices, so cache lines of `x` are reused.
+      7. So the answer is **A, B, D, E**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A Hamiltonian has eigenvalues $-2,\ -0.5,\ 0.3,\ 1,\ 3$. You run shift-invert Lanczos with $\sigma = 0.2$. Which eigenvalue of $H$ does it find **second**, after $0.3$?
+    options:
+      - '$1$'
+      - '$3$'
+      - '$-0.5$'
+      - '$-2$'
+    answer: C
+    solution: |
+      1. Shift-invert Lanczos sees $\mu = 1/(\lambda - \sigma)$ and finds the $\mu$ of largest magnitude first.
+      2. Compute: $\lambda = -2 \to 1/(-2.2) = -0.455$; $-0.5 \to 1/(-0.7) = -1.429$; $0.3 \to 1/0.1 = 10$; $1 \to 1/0.8 = 1.25$; $3 \to 1/2.8 = 0.357$.
+      3. Ordered by $|\mu|$: $10$ (from 0.3), then $1.429$ (from $-0.5$), then $1.25$ (from 1).
+      4. So the second eigenvalue is $-0.5$, which is at distance 0.7 from the shift, closer than $1$ (distance 0.8).
+      5. A is the third one: it is a little farther from $\sigma$. B and D are farthest from the shift and come last.
+      6. So the answer is **C**.
+
+  - id: q013
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      For a 3D grid problem with $n$ unknowns, a sparse direct solver with nested dissection does about $O(n^2)$ work. You double the number of grid points in **each** direction. By about what factor does the factorisation work grow?
+    options:
+      - '8'
+      - '16'
+      - '64'
+      - '512'
+    answer: C
+    solution: |
+      1. Doubling the points in each of three directions multiplies $n$ by $2^3 = 8$.
+      2. With work $\propto n^2$, the work grows by $8^2 = 64$.
+      3. This harsh growth (and the fill growing like $n^{4/3}$) is why large 3D problems move from direct solvers to Krylov methods.
+      4. A is the growth of $n$ itself, which is what an $O(n)$ method such as multigrid would cost.
+      5. B uses $n^{4/3}$, the fill, not the work ($8^{4/3} = 16$).
+      6. D uses $n^3$, the cost of a dense factorisation.
+      7. So the answer is **C**.
+
+  - id: q014
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      The inverse participation ratio of a normalised eigenvector is $\text{IPR} = \sum_i |\psi_i|^4$. Which statements are true? Select all that apply.
+    options:
+      - 'A state spread evenly over all $n$ sites has $\text{IPR} = 1/n$'
+      - 'A state spread evenly over exactly 4 sites has $\text{IPR} = 1/4$'
+      - 'A larger IPR means a more extended state'
+      - 'A state localised on a single site has $\text{IPR} = 1$'
+    answer: [A, B, D]
+    solution: |
+      1. For a state spread evenly over $m$ sites, $|\psi_i|^2 = 1/m$ on those sites, so $|\psi_i|^4 = 1/m^2$ and the sum over $m$ sites is $m \cdot 1/m^2 = 1/m$.
+      2. A: $m = n$ gives $1/n$. True.
+      3. B: $m = 4$ gives $1/4$. True.
+      4. D: $m = 1$ gives $1$. True.
+      5. C is backwards: the IPR is small ($\sim 1/n$) for extended states and of order 1 for localised ones. That is why the lesson's Anderson-model states, with IPR about four times $1/n$, were called partly localised.
+      6. So the answer is **A, B, D**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A **completely full** $10 \times 10$ matrix is stored in CSR with 8-byte values and 4-byte indices and pointers. What is the ratio (dense storage)/(CSR storage), and what does it tell you?
+    options:
+      - 'About 1.0: both formats cost the same for a full matrix'
+      - 'About 0.64: the dense format is cheaper for a full matrix'
+      - 'About 1.5: CSR is still cheaper even for a full matrix'
+      - 'About 0.5: CSR always doubles the storage'
+    answer: B
+    solution: |
+      1. Dense: $100$ values $\times 8 = 800$ bytes.
+      2. CSR: values $100 \times 8 = 800$, column indices $100 \times 4 = 400$, row pointers $(10 + 1) \times 4 = 44$, total $1244$ bytes.
+      3. Ratio $800/1244 \approx 0.643$: below 1, so dense storage is cheaper.
+      4. Every stored value carries a 4-byte index, so sparse storage only pays once the matrix is sparse enough (density below roughly 60 percent).
+      5. A ignores the index arrays; C reverses the ratio; D overstates the overhead (indices are 4 bytes, not 8).
+      6. So the answer is **B**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the Lanczos algorithm and its use in `eigsh` are true? Select all that apply.
+    options:
+      - 'It needs only products $H\mathbf v$, never the entries of $H$ directly'
+      - 'Its Ritz values converge first to eigenvalues in the middle of the spectrum'
+      - 'In floating point its basis loses orthogonality as Ritz values converge, so production codes restart and reorthogonalise'
+      - 'For symmetric $H$, a three-term recurrence builds the basis, and $H$ becomes tridiagonal in that basis'
+      - 'Each step costs a dense $O(n^2)$ orthogonalisation in exact arithmetic'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: Lanczos is a Krylov method and needs only matrix-vector products, which is why it works for million-site Hamiltonians.
+      2. B is false: Ritz values converge first to the **extreme** eigenvalues; interior ones need shift-invert.
+      3. C is true: that is why ARPACK uses implicit restarts and reorthogonalisation.
+      4. D is true: $\beta_j\mathbf q_{j+1} = H\mathbf q_j - \alpha_j\mathbf q_j - \beta_{j-1}\mathbf q_{j-1}$, giving the tridiagonal $T_k$.
+      5. E is false: in exact arithmetic the three-term recurrence costs one SpMV plus $O(n)$ vector work per step; full reorthogonalisation against $k$ vectors costs $O(nk)$, not $O(n^2)$.
+      6. So the answer is **A, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Krylov methods and preconditioning
+  # ------------------------------------------------------------------
+  - id: q017
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      With starting residual $\mathbf r_0$, what is the Krylov subspace $\mathcal K_3(A, \mathbf r_0)$?
+    options:
+      - '$\text{span}\{\mathbf r_0, A^{-1}\mathbf r_0, A^{-2}\mathbf r_0\}$'
+      - '$\text{span}\{A\mathbf r_0, A^2\mathbf r_0, A^3\mathbf r_0\}$'
+      - '$\text{span}\{\mathbf r_0, \mathbf r_1, \mathbf r_2\}$ for any three random vectors'
+      - '$\text{span}\{\mathbf r_0, A\mathbf r_0, A^2\mathbf r_0\}$'
+    answer: D
+    solution: |
+      1. The lesson defines $\mathcal K_k(A, \mathbf r_0) = \text{span}\{\mathbf r_0, A\mathbf r_0, \dots, A^{k-1}\mathbf r_0\}$.
+      2. For $k = 3$ that is $\{\mathbf r_0, A\mathbf r_0, A^2\mathbf r_0\}$: building it costs two matrix-vector products beyond $\mathbf r_0$.
+      3. A uses inverses, which is what a Krylov method avoids (it needs only products with $A$).
+      4. B starts one power too high and leaves out $\mathbf r_0$ itself.
+      5. C is not a Krylov space: the vectors must come from repeated multiplication by $A$.
+      6. So the answer is **D**.
+
+  - id: q018
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A stationary iteration $\mathbf x_{k+1} = \mathbf x_k + M^{-1}(\mathbf b - A\mathbf x_k)$ converges for every starting guess exactly when...
+    options:
+      - 'the spectral radius of $A$ is below 1'
+      - 'the spectral radius of $G = I - M^{-1}A$ is below 1'
+      - '$M$ is the diagonal of $A$'
+      - 'the condition number of $A$ is below 1'
+    answer: B
+    solution: |
+      1. Subtract the iteration from the exact solution: the error obeys $\mathbf e_{k+1} = (I - M^{-1}A)\mathbf e_k = G\mathbf e_k$.
+      2. So $\mathbf e_k = G^k\mathbf e_0$, which goes to zero for every $\mathbf e_0$ if and only if the spectral radius $\rho(G) < 1$; the error shrinks per step by about $\rho(G)$.
+      3. A is about $A$, not the iteration matrix.
+      4. C names one particular choice (Jacobi), which is neither necessary nor sufficient.
+      5. D is impossible: every condition number is at least 1.
+      6. So the answer is **B**.
+
+  - id: q019
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      A Helmholtz problem $-\nabla^2 u - k^2 u = f$ gives a **symmetric indefinite** sparse matrix. Which Krylov methods are appropriate for it? Select all that apply.
+    options:
+      - 'CG'
+      - 'MINRES'
+      - 'GMRES'
+      - 'Jacobi iteration'
+    answer: [B, C]
+    solution: |
+      1. Symmetric but indefinite (both positive and negative eigenvalues) rules out CG, which needs symmetric **positive definite**: $\mathbf p^T A\mathbf p$ can be zero or negative, and CG can break down. So A is wrong.
+      2. B is right: MINRES minimises the residual norm with short recurrences for symmetric indefinite matrices; the lesson's table lists it as the first choice.
+      3. C is right: GMRES works for any non-singular matrix, symmetric or not, at the price of a basis that grows with the iterations (or restarts).
+      4. D is wrong: Jacobi converges only for special matrices (for example diagonally dominant ones), and slowly even then.
+      5. So the answer is **B, C**.
+
+  - id: q020
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      What does one iteration of (unpreconditioned) conjugate gradients cost? Select all that apply.
+    options:
+      - 'One sparse matrix-vector product'
+      - 'Two dot products'
+      - 'Orthogonalisation of the new vector against all previous search directions'
+      - 'Three vector updates (AXPY operations) and storage of about four vectors'
+    answer: [A, B, D]
+    solution: |
+      1. Look at the recurrences: $A\mathbf p_k$ (one SpMV), $\mathbf p_k^T A\mathbf p_k$ and $\mathbf r_{k+1}^T\mathbf r_{k+1}$ (two dot products), and updates of $\mathbf x$, $\mathbf r$, $\mathbf p$ (three AXPYs). Storage: $\mathbf x$, $\mathbf r$, $\mathbf p$, $A\mathbf p$.
+      2. A, B and D are therefore true.
+      3. C is false: thanks to $A$-conjugacy, CG uses **short recurrences**; orthogonalising against all previous vectors is what GMRES (Arnoldi) does, at a cost growing with $k$.
+      4. So the answer is **A, B, D**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about preconditioned CG (PCG) with preconditioner $M$ are true? Select all that apply.
+    options:
+      - 'It computes $\mathbf z = M^{-1}\mathbf r$ and uses $\mathbf r^T\mathbf z$ in place of $\mathbf r^T\mathbf r$'
+      - 'Its convergence is governed by $\kappa(M^{-1}A)$ instead of $\kappa(A)$'
+      - 'It replaces $A$ by $M$ in every matrix-vector product'
+      - '$M$ must be symmetric positive definite'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the lesson says the algorithm changes in only two lines, applying $M^{-1}$ to the residual and using $\mathbf r^T\mathbf z$; the new direction is built from $\mathbf z$.
+      2. B is true: that is the whole point, a smaller condition number means fewer iterations.
+      3. C is false: the products must still be with $A$, otherwise you would solve a different system.
+      4. D is true: PCG is CG in an inner product defined by $M$, which needs $M$ SPD.
+      5. So the answer is **A, B, D**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about one multigrid V-cycle are true? Select all that apply.
+    options:
+      - 'It pre-smooths with a few Jacobi or Gauss-Seidel sweeps so that the remaining error is smooth'
+      - 'It restricts the current approximate **solution** to the coarse grid and solves the original equation there'
+      - 'It restricts the **residual**, solves the coarse error equation and adds the interpolated correction'
+      - 'A common coarse operator is the Galerkin product $A_c = P^T A P$'
+      - 'It post-smooths to remove roughness introduced by interpolation'
+    answer: [A, C, D, E]
+    solution: |
+      1. A is step 1: smoothing removes the rough (high-frequency) part of the error.
+      2. C is steps 2 to 4: $\mathbf r_c = R\mathbf r$, solve $A_c\mathbf e_c = \mathbf r_c$, then $\mathbf x \leftarrow \mathbf x + P\mathbf e_c$.
+      3. D is true: with $R = P^T$, the Galerkin operator keeps the cycle symmetric.
+      4. E is step 5.
+      5. B is false: the coarse grid solves for the **error** (correction) driven by the residual, not for the solution of the original equation.
+      6. So the answer is **A, C, D, E**.
+
+  - id: q023
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      For the 1D Laplacian, weighted Jacobi multiplies sine mode $k$ of the error by $1 - 2\omega\sin^2(k\pi h/2)$ per sweep. With $\omega = 2/3$, what is the factor for the mode with $kh = 1/2$ (halfway up the spectrum)?
+    options:
+      - '$2/3$'
+      - '$-1/3$'
+      - '$0$'
+      - '$1/3$'
+    answer: D
+    solution: |
+      1. With $kh = 1/2$: $\sin^2(k\pi h/2) = \sin^2(\pi/4) = 1/2$.
+      2. Factor $= 1 - 2 \cdot \tfrac23 \cdot \tfrac12 = 1 - \tfrac23 = \tfrac13$.
+      3. So this mid-frequency mode shrinks by a factor 3 per sweep, while the smoothest mode ($k = 1$) shrinks only by $1 - O(h^2)$.
+      4. A is $\omega$ itself. B is the factor for the highest modes, where $\sin^2 \to 1$: $1 - 4/3 = -1/3$. C would need $\sin^2 = 3/4$.
+      5. So the answer is **D**.
+
+  - id: q024
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Using the CG bound $2\left(\frac{\sqrt\kappa - 1}{\sqrt\kappa + 1}\right)^k \le \varepsilon$, what is the smallest $k$ that guarantees an energy-norm error reduction of $\varepsilon = 10^{-8}$ when $\kappa = 10^4$?
+    options:
+      - '100'
+      - '956'
+      - '1842'
+      - '9556'
+    answer: B
+    solution: |
+      1. $\sqrt\kappa = 100$, so the ratio is $99/101$.
+      2. Solve $(99/101)^k \le \varepsilon/2 = 5 \times 10^{-9}$: $k \ge \ln(5 \times 10^{-9}) / \ln(99/101)$.
+      3. $\ln(5 \times 10^{-9}) \approx -19.11$ and $\ln(99/101) \approx -0.0200$, so $k \ge 955.66$; the smallest integer is **956**. (The rule of thumb $\tfrac12\sqrt\kappa\ln(2/\varepsilon) = 50 \times 19.11 \approx 956$ agrees.)
+      4. A is $\sqrt\kappa$ alone, without the logarithmic factor.
+      5. C uses $\sqrt\kappa \ln(1/\varepsilon)$ without the factor $\tfrac12$.
+      6. D is ten times too large (as if $\sqrt\kappa$ were 1000).
+      7. So the answer is **B**.
+
+  - id: q025
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Plain CG solves a 3D Poisson problem on an $N^3$ grid. You halve the grid spacing (so $2N$ points per direction). By about what factor does the **total** work of the solve grow?
+    options:
+      - '2'
+      - '8'
+      - '16'
+      - '32'
+    answer: C
+    solution: |
+      1. Iterations scale like $\sqrt\kappa \propto 1/h$: halving $h$ doubles the iteration count.
+      2. Work per iteration is proportional to the number of unknowns: in 3D, halving $h$ multiplies it by $2^3 = 8$.
+      3. Total work grows by $2 \times 8 = 16$.
+      4. A counts only the iterations; B only the work per iteration.
+      5. D uses $\kappa \propto 1/h^2$ instead of $\sqrt\kappa$ for the iterations: $4 \times 8 = 32$.
+      6. So the answer is **C**.
+
+  - id: q026
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this Jacobi iteration print on its last line? (The exact solution is $x = (1, 1)$.)
+    code: |
+      import numpy as np
+      A = np.array([[4.0, -1.0], [-1.0, 4.0]])
+      b = np.array([3.0, 3.0])
+      x = np.zeros(2)
+      D = np.diag(A)
+      for _ in range(2):
+          x = x + (b - A @ x) / D
+          print(x)
+    lang: python
+    options:
+      - '`[0.75 0.75]`'
+      - '`[1. 1.]`'
+      - '`[0.9375 0.9375]`'
+      - '`[0.875 0.875]`'
+    answer: C
+    solution: |
+      1. `D = [4, 4]`. Start with $x = (0, 0)$.
+      2. Sweep 1: $b - Ax = (3, 3)$, divided by 4 gives $(0.75, 0.75)$; $x = (0.75, 0.75)$. First print.
+      3. Sweep 2: $Ax = (4 \cdot 0.75 - 0.75,\ -0.75 + 4 \cdot 0.75) = (2.25, 2.25)$; $b - Ax = (0.75, 0.75)$; divided by 4 gives $0.1875$; $x = 0.75 + 0.1875 = 0.9375$ in each entry. Second print: `[0.9375 0.9375]`.
+      4. The error went from 1 to 0.25 to 0.0625: a factor $\rho(G) = 1/4$ per sweep, since $G = I - D^{-1}A$ has eigenvalues $\pm 1/4$.
+      5. A is the first line, not the last. B would need infinitely many sweeps. D is the average of the two iterates.
+      6. So the answer is **C**.
+
+  - id: q027
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about GMRES and BiCGSTAB are true? Select all that apply.
+    options:
+      - 'GMRES minimises $\|\mathbf b - A\mathbf x_k\|_2$ over $\mathbf x_0 + \mathcal K_k$, so its residual norm never increases'
+      - 'The work and memory of GMRES iteration $k$ grow like $k$, which is why it is restarted as GMRES($m$)'
+      - 'Restarted GMRES($m$) can never need more matrix-vector products than unrestarted GMRES'
+      - 'BiCGSTAB uses short recurrences, does two matrix-vector products per iteration, and its residual can jump around'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: GMRES is defined by residual minimisation over a growing subspace.
+      2. B is true: Arnoldi orthogonalises each new vector against all previous ones.
+      3. C is false, and backwards: the unrestarted subspace contains all restarted iterates, so **unrestarted** GMRES never needs more products; restarting can stagnate.
+      4. D is true: BiCGSTAB gives up optimality for cheap, fixed-size recurrences.
+      5. So the answer is **A, B, D**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      In 2D a V-cycle costs about $1 + \tfrac14 + \tfrac1{16} + \dots = \tfrac43$ times the fine-grid work. About how much does it cost in **3D**, where each coarse grid has one eighth of the points?
+    options:
+      - '$8/7 \approx 1.14$ times the fine-grid work'
+      - '$4/3$ times the fine-grid work'
+      - '$2$ times the fine-grid work'
+      - '$\log_2 n$ times the fine-grid work'
+    answer: A
+    solution: |
+      1. The work per level is proportional to its number of points: $1, \tfrac18, \tfrac1{64}, \dots$ of the fine grid.
+      2. The geometric series sums to $1/(1 - \tfrac18) = 8/7 \approx 1.14$.
+      3. So a 3D V-cycle costs only about 14 percent more than the fine-grid smoothing alone: $O(n)$.
+      4. B is the 2D value. C would be the 1D value ($1/(1 - \tfrac12)$). D would mean the levels cost equal amounts, which is not true for coarsening by 2 in each direction.
+      5. So the answer is **A**.
+
+  - id: q029
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      This CG stops when the relative residual is below $10^{-12}$. The SPD matrix is $6 \times 6$ but has only three **distinct** eigenvalues. How many iterations does it print?
+    code: |
+      import numpy as np
+      def cg(A, b, rtol=1e-12, maxiter=100):
+          x = np.zeros_like(b); r = b.copy(); p = r.copy(); rs = r @ r
+          for k in range(1, maxiter + 1):
+              Ap = A @ p; alpha = rs / (p @ Ap)
+              x += alpha * p; r -= alpha * Ap
+              rs_new = r @ r
+              if np.sqrt(rs_new) <= rtol * np.linalg.norm(b):
+                  return x, k
+              p = r + (rs_new / rs) * p; rs = rs_new
+          return x, maxiter
+      A = np.diag([1.0, 1.0, 2.0, 2.0, 5.0, 5.0])
+      print(cg(A, np.ones(6))[1])
+    lang: python
+    options:
+      - '1'
+      - '3'
+      - '6'
+      - '100'
+    answer: B
+    solution: |
+      1. CG's iterate is the best point of $\mathbf x_0 + \mathcal K_k$, i.e. the error is $q_k(A)\mathbf e_0$ for the best polynomial $q_k$ of degree $k$ with $q_k(0) = 1$.
+      2. With eigenvalues $\{1, 2, 5\}$ only, the polynomial $q_3(t) = (1 - t)(1 - t/2)(1 - t/5)$ vanishes on the whole spectrum, so after 3 iterations the error is zero (in exact arithmetic).
+      3. Running the code prints `3` (and the same happens after any orthogonal change of basis, because only the eigenvalues matter).
+      4. A would need a single distinct eigenvalue (a multiple of the identity).
+      5. C is the general worst case $k \le n$, but CG adapts to the actual spectrum.
+      6. D would mean CG failed, which it does not on an SPD matrix.
+      7. So the answer is **B**.
+
+  - id: q030
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A Krylov solver stops when $\|\mathbf r\|/\|\mathbf b\| \le 10^{-8}$. The matrix has $\kappa(A) = 10^6$. What is the best **guaranteed** bound on the relative error $\|\mathbf e\|/\|\mathbf x\|$?
+    options:
+      - '$10^{-8}$'
+      - '$10^{-14}$'
+      - '$10^{-4}$'
+      - '$10^{-2}$'
+    answer: D
+    solution: |
+      1. The residual is not the error: $\mathbf e = A^{-1}\mathbf r$, so $\|\mathbf e\| \le \|A^{-1}\|\,\|\mathbf r\|$.
+      2. Also $\|\mathbf b\| \le \|A\|\,\|\mathbf x\|$. Dividing: $\|\mathbf e\|/\|\mathbf x\| \le \|A\|\|A^{-1}\| \cdot \|\mathbf r\|/\|\mathbf b\| = \kappa \cdot 10^{-8}$.
+      3. $10^6 \times 10^{-8} = 10^{-2}$: a small residual can hide a 1 percent error.
+      4. A assumes residual and error are the same size.
+      5. B divides by $\kappa$ instead of multiplying.
+      6. C would correspond to $\kappa = 10^4$; it is not what the bound gives here (and $\sqrt\kappa$, which governs CG's iteration count, would give $10^{-5}$, also not the bound).
+      7. So the answer is **D**.
+
+  - id: q031
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      A CG solve for a pure-Neumann heat problem stagnates, or its residual drops and then rises. Which of these are plausible causes? Select all that apply.
+    options:
+      - 'The right-hand side is not orthogonal to the constant null-space vector, so the singular system is inconsistent'
+      - 'The preconditioner is non-symmetric, for example a multigrid cycle with different pre- and post-smoothing'
+      - 'The matrix is not positive definite, for example because of a sign error in assembly'
+      - 'The solver tolerance is relative to $\|\mathbf b\|$'
+      - 'The matrix is stored in CSR rather than CSC'
+    answer: [A, B, C]
+    solution: |
+      1. A: a pure-Neumann problem has the constant vector in its null space; Krylov methods cope only if $\mathbf b$ is consistent (orthogonal to it). Otherwise they stagnate.
+      2. B: CG's theory needs an SPD preconditioner; a non-symmetric one is a classic cause of stagnation.
+      3. C: a residual that falls and then rises in CG is the lesson's sign that $A$ is not SPD.
+      4. D is the normal stopping rule; it does not cause stagnation (it can hide poor resolution if $\mathbf b$ is badly scaled, but that is a different issue).
+      5. E is irrelevant: the storage format does not change the matrix.
+      6. So the answer is **A, B, C**.
+
+  - id: q032
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A colleague preconditions CG with a multigrid V-cycle that does 3 Gauss-Seidel sweeps before the coarse correction and none after. Iteration counts are erratic. What is the best fix?
+    options:
+      - 'Increase the number of pre-smoothing sweeps to 6'
+      - 'Make the cycle symmetric (the same sweeps after, in reverse order), or switch to flexible GMRES'
+      - 'Lower the solver tolerance'
+      - 'Replace CG by plain Jacobi iteration'
+    answer: B
+    solution: |
+      1. PCG needs $M^{-1}$ symmetric positive definite. A V-cycle is symmetric only with symmetric smoothing (matching pre- and post-smoothing, with Gauss-Seidel sweeps in reverse order after) and $R = P^T$.
+      2. With only pre-smoothing the preconditioner is non-symmetric, which breaks CG's theory: the lesson's common mistake 2.
+      3. The cures are a symmetric cycle, or a Krylov method that tolerates a non-symmetric (or varying) preconditioner, such as flexible GMRES.
+      4. A keeps the asymmetry. C does nothing about the cause. D throws away both the Krylov acceleration and the multigrid.
+      5. So the answer is **B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Finite differences
+  # ------------------------------------------------------------------
+  - id: q033
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What is the leading truncation error of the central second difference $\dfrac{u(x+h) - 2u(x) + u(x-h)}{h^2}$ as an approximation of $u''(x)$?
+    options:
+      - '$\tfrac{h}{2}u^{(3)}(x)$'
+      - '$\tfrac{h^2}{6}u^{(3)}(x)$'
+      - '$\tfrac{h^2}{12}u^{(4)}(x)$'
+      - '$h^4 u^{(6)}(x)$'
+    answer: C
+    solution: |
+      1. Add the Taylor expansions of $u(x + h)$ and $u(x - h)$: the odd terms cancel, leaving $2u + h^2u'' + \tfrac{h^4}{12}u^{(4)} + O(h^6)$.
+      2. Subtract $2u$ and divide by $h^2$: $u'' + \tfrac{h^2}{12}u^{(4)} + O(h^4)$.
+      3. So the leading error is $\tfrac{h^2}{12}u^{(4)}$ and the stencil is second-order accurate.
+      4. A is a first-order term with an odd derivative, which cancels for a central stencil.
+      5. B has the wrong derivative and constant (the $u^{(3)}$ terms cancel).
+      6. D is the size of the next term, not the leading one.
+      7. So the answer is **C**.
+
+  - id: q034
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A fourth-order accurate stencil has an error of $8 \times 10^{-5}$ at spacing $h$. What error do you expect at spacing $h/2$ (asymptotically)?
+    options:
+      - '$4 \times 10^{-5}$'
+      - '$2 \times 10^{-5}$'
+      - '$1 \times 10^{-5}$'
+      - '$5 \times 10^{-6}$'
+    answer: D
+    solution: |
+      1. Order $p$ means error $\approx Ch^p$, so halving $h$ divides the error by $2^p$.
+      2. For $p = 4$: $2^4 = 16$, and $8 \times 10^{-5}/16 = 5 \times 10^{-6}$.
+      3. A divides by 2 (first order); B by 4 (second order); C by 8 (third order).
+      4. So the answer is **D**.
+
+  - id: q035
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Which weights $w_j$ on the offsets $s = 0, 1, 2$ give a second-order one-sided approximation $\sum_j w_j u(x + s_j h) \approx h\,u'(x)$, for use at a boundary?
+    options:
+      - '$(-1, 1, 0)$'
+      - '$(-\tfrac32, 2, -\tfrac12)$'
+      - '$(1, -2, 1)$'
+      - '$(-\tfrac12, 0, \tfrac12)$'
+    answer: B
+    solution: |
+      1. Match Taylor coefficients: $\sum w_j = 0$ (no $u$ term), $\sum w_j s_j = 1$ (one $h u'$), $\sum w_j s_j^2/2 = 0$ (no $h^2 u''$ term).
+      2. Check B: $-\tfrac32 + 2 - \tfrac12 = 0$; $0 + 2 - 1 = 1$; $(0 + 2 \cdot 1 - \tfrac12 \cdot 4)/2 = 0$. All three hold. The lesson's `fd_weights([0, 1, 2], 1)` prints exactly these weights.
+      3. A is the first-order forward difference: its $u''$ term does not cancel.
+      4. C approximates $h^2u''$ (it has zero first moment: $0 - 2 + 2 = 0$).
+      5. D uses offsets $-1, 0, 1$, which do not exist at the boundary; on offsets $0, 1, 2$ its first moment is $0 + 0 + 1 = 1$ but its second is $(0 + 0 + 2)/2 = 1 \ne 0$.
+      6. So the answer is **B**.
+
+  - id: q036
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A second-order code imposes the Neumann condition $u'(0) = q$ with the one-sided formula $(u_1 - u_0)/h = q$. What happens to the accuracy of the **whole** solution?
+    options:
+      - 'It drops to first order everywhere'
+      - 'Only the boundary value becomes first order; the interior stays second order'
+      - 'Nothing: boundary conditions do not affect the order'
+      - 'The scheme becomes unstable'
+    answer: A
+    solution: |
+      1. The one-sided difference has an $O(h)$ truncation error, and that error at the boundary feeds into the whole solution of an elliptic problem.
+      2. The lesson warns that this "silently makes the whole solution first-order"; the cure is a ghost point $u_{-1}$ eliminated with the central difference $(u_1 - u_{-1})/(2h) = q$.
+      3. B is the tempting but wrong belief that errors stay local in an elliptic problem.
+      4. C is false, as MMS would show immediately.
+      5. D is false: the scheme is still stable, just less accurate.
+      6. So the answer is **A**.
+
+  - id: q037
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which activities are **verification** (solving the equations right) rather than validation? Select all that apply.
+    options:
+      - 'Measuring the observed order of convergence with a manufactured solution'
+      - 'Comparing the computed junction depth with a measured dopant profile'
+      - 'Checking that a conservative scheme conserves total heat to rounding'
+      - 'Comparing with an exact solution on a sequence of grids'
+    answer: [A, C, D]
+    solution: |
+      1. Verification asks whether the code is a correct, converged discretisation of the mathematical model: a mathematical activity.
+      2. A is the method of manufactured solutions: verification.
+      3. C checks a property the discrete equations must have: verification.
+      4. D is a convergence study against an exact solution: verification.
+      5. B compares the model with reality (experiment): that is **validation**, and it must come after verification.
+      6. So the answer is **A, C, D**.
+
+  - id: q038
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about the convergence of finite-difference schemes for linear problems are true? Select all that apply.
+    options:
+      - 'By the Lax equivalence theorem, consistency plus stability is equivalent to convergence'
+      - 'Every consistent scheme converges'
+      - 'For the flux-form Laplacian, the error in the solution has the same order as the truncation error, $O(h^2)$'
+      - 'Forward Euler for the heat equation is consistent for every $r$, but stable only for $r \le \tfrac12$'
+    answer: [A, C, D]
+    solution: |
+      1. A is the Lax equivalence theorem: consistency (truncation error goes to zero) and stability (the inverse of the discrete operator stays bounded as $h \to 0$) together are equivalent to convergence.
+      2. B is false: it drops stability. Forward Euler above $r = \tfrac12$ is consistent but blows up.
+      3. C is true: the lesson says both conditions hold for the flux-form Laplacian, so the solution error is $O(h^2)$.
+      4. D is true, and it is exactly the counterexample to B.
+      5. So the answer is **A, C, D**.
+
+  - id: q039
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A scheme gives a maximum error of $8.1 \times 10^{-3}$ on a grid with $h = 0.1$ and $9.0 \times 10^{-4}$ on a grid with $h = 0.1/3$. What is the observed order?
+    options:
+      - '1'
+      - '2'
+      - '3'
+      - '9'
+    answer: B
+    solution: |
+      1. Use the general formula $p = \ln(e_1/e_2)/\ln(h_1/h_2)$, valid for any refinement ratio.
+      2. Error ratio: $8.1 \times 10^{-3}/9.0 \times 10^{-4} = 9$. Spacing ratio: 3.
+      3. $p = \ln 9/\ln 3 = 2$.
+      4. A would need an error ratio of 3; C a ratio of 27.
+      5. D is the error ratio itself, not the order; using $\log_2$ (as if $h$ halved) would also be wrong here, giving about 3.17.
+      6. So the answer is **B**.
+
+  - id: q040
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Forward Euler (FTCS) for $u_t = Du_{xx}$ has amplification factor $G(\theta) = 1 - 4r\sin^2(\theta/2)$ with $r = D\Delta t/h^2$. For which values of $r$ is it stable? Select all that apply.
+    options:
+      - '$r = 0.1$'
+      - '$r = 0.5$'
+      - '$r = 0.55$'
+      - '$r = 1.0$'
+      - '$r = 0.45$'
+    answer: [A, B, E]
+    solution: |
+      1. Stability needs $|G(\theta)| \le 1$ for every $\theta$. The worst case is $\theta = \pi$, where $\sin^2 = 1$ and $G = 1 - 4r$.
+      2. $|1 - 4r| \le 1$ means $0 \le r \le \tfrac12$.
+      3. A: $G(\pi) = 0.6$. Stable.
+      4. B: $G(\pi) = -1$. On the boundary: $|G| = 1$, so nothing grows. Stable.
+      5. E: $G(\pi) = -0.8$. Stable.
+      6. C: $G(\pi) = -1.2$. The highest-frequency mode grows by 1.2 per step: unstable (the lesson's run reached about $10^{54}$).
+      7. D: $G(\pi) = -3$. Violently unstable.
+      8. So the answer is **A, B, E**.
+
+  - id: q041
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Boron diffuses with $D = 10^{-4}$ (in the units of the grid), and you use forward Euler with $h = 10^{-3}$. What is the largest stable time step?
+    options:
+      - '$5 \times 10^{-3}$'
+      - '$10^{-2}$'
+      - '$5 \times 10^{-6}$'
+      - '$2.5 \times 10^{-3}$'
+    answer: A
+    solution: |
+      1. FTCS is stable for $r = D\Delta t/h^2 \le \tfrac12$, i.e. $\Delta t \le h^2/(2D)$.
+      2. $h^2 = 10^{-6}$ and $2D = 2 \times 10^{-4}$, so $\Delta t \le 10^{-6}/(2 \times 10^{-4}) = 5 \times 10^{-3}$.
+      3. B forgets the factor $\tfrac12$ (it is the limit for $r \le 1$).
+      4. C multiplies by $D$ instead of dividing ($h^2 \times D/2 \ne h^2/(2D)$).
+      5. D halves the correct limit once more ($r \le \tfrac14$, which is stricter than needed).
+      6. So the answer is **A**.
+
+  - id: q042
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `fd_weights` (which matches Taylor coefficients), what is the **centre** weight of the five-point stencil for the second derivative, `fd_weights([-2, -1, 0, 1, 2], 2)[2]`?
+    code: |
+      import numpy as np
+      from math import factorial
+
+      def fd_weights(offsets, d):
+          s = np.asarray(offsets, dtype=float)
+          m = len(s)
+          V = np.array([s**p / factorial(p) for p in range(m)])
+          rhs = np.zeros(m); rhs[d] = 1.0
+          return np.linalg.solve(V, rhs)
+
+      print(fd_weights([-2, -1, 0, 1, 2], 2))
+    lang: python
+    options:
+      - '$-2$'
+      - '$-30$'
+      - '$4/3$'
+      - '$-5/2$'
+    answer: D
+    solution: |
+      1. The code prints `[-0.08333333  1.33333333 -2.5  1.33333333 -0.08333333]`, i.e. the weights $(-\tfrac1{12}, \tfrac43, -\tfrac52, \tfrac43, -\tfrac1{12})$.
+      2. Check: the weights sum to $-\tfrac16 + \tfrac83 - \tfrac52 = 0$, so a constant gives zero second derivative; the second moment is $\tfrac12\sum w_js_j^2 = \tfrac12(2 \cdot \tfrac43 - 2 \cdot \tfrac4{12}) = \tfrac12 \cdot 2 = 1$, as required for $h^2u''$.
+      3. So the centre weight is $-5/2$, and this stencil is fourth-order accurate.
+      4. A is the centre weight of the three-point stencil.
+      5. B is the centre weight after multiplying through by 12 (the common form $(-1, 16, -30, 16, -1)/12$), not the weight itself.
+      6. C is the weight of the nearest neighbours.
+      7. So the answer is **D**.
+
+  - id: q043
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A convection-diffusion problem has velocity $|v| = 1$, diffusivity $D = 10^{-3}$ and grid spacing $h = 10^{-2}$. What is the cell Péclet number, and what does it imply for central differencing of $v\,\partial_x u$?
+    options:
+      - '5; central differences will oscillate, so use upwind differences or refine the grid'
+      - '0.2; central differences are fine'
+      - '10; the explicit scheme violates the CFL condition'
+      - '0.05; the problem is diffusion-dominated'
+    answer: A
+    solution: |
+      1. The cell Péclet number is $|v|h/(2D) = 1 \times 10^{-2}/(2 \times 10^{-3}) = 5$.
+      2. The lesson says central differences for the convection term oscillate when it exceeds 1, which is why convection codes use **upwind** differences (or a finer grid, to bring it below 1).
+      3. B inverts the ratio.
+      4. C forgets the factor 2 and confuses the Péclet number with the CFL number $|v|\Delta t/h$, which involves the time step, not $D$.
+      5. D has no basis.
+      6. So the answer is **A**.
+
+  - id: q044
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about implicit time stepping for $u_t = Du_{xx}$ are true? Select all that apply.
+    options:
+      - 'Backward Euler and Crank-Nicolson are unconditionally stable: $|G| \le 1$ for every $r$'
+      - 'For very large $r$, the Crank-Nicolson factor of the stiffest modes tends to $-1$, so sharp initial data leaves slowly decaying grid-scale oscillations'
+      - 'Each implicit step needs a new sparse factorisation, because the matrix changes every step'
+      - 'Two backward-Euler start-up steps before Crank-Nicolson damp those oscillations'
+      - 'Crank-Nicolson is only first-order accurate in time'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: $G_{\text{BE}} = 1/(1 + 4r\sin^2)$ and $G_{\text{CN}} = (1 - 2r\sin^2)/(1 + 2r\sin^2)$ both have $|G| \le 1$.
+      2. B is true: as $r \to \infty$, $G_{\text{CN}} \to -1$ for the highest modes; CN is not L-stable.
+      3. D is true: backward Euler damps stiff modes strongly ($G \to 0$), so it is the lesson's cure.
+      4. C is false: for constant coefficients the matrix is the same every step, so you factorise once (`splu`) and reuse the factors.
+      5. E is false: Crank-Nicolson (the trapezoidal rule) is second order in time.
+      6. So the answer is **A, B, D**.
+
+  - id: q045
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      The 1D Dirichlet second-difference matrix $T/h^2$ with $N$ interior points has eigenvalues $\lambda_k = \tfrac{4}{h^2}\sin^2(k\pi h/2)$, $h = 1/(N+1)$. For $N = 3$, what is the **smallest** eigenvalue (to 3 significant figures)?
+    options:
+      - '$\pi^2 \approx 9.87$'
+      - '$8.00$'
+      - '$32.0$'
+      - '$9.37$'
+    answer: D
+    solution: |
+      1. $N = 3$ gives $h = 1/4$, so $4/h^2 = 64$.
+      2. $k = 1$: $64\sin^2(\pi/8) = 64 \times 0.14645 = 9.373$. (The others are $64\sin^2(\pi/4) = 32$ and $64\sin^2(3\pi/8) = 54.63$; `np.linalg.eigvalsh` of the matrix gives exactly these.)
+      3. A is the eigenvalue $\pi^2$ of the continuous operator $-d^2/dx^2$; the discrete one is slightly smaller, because $\sin x < x$.
+      4. B is not an eigenvalue of this matrix: the three eigenvalues are 9.37, 32 and 54.63.
+      5. C is the middle eigenvalue, $k = 2$.
+      6. So the answer is **D**.
+
+  - id: q046
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Two neighbouring cells of a flux-form scheme have conductivities $k = 1$ and $k = 1000$. Which statements are true? Select all that apply.
+    options:
+      - 'The harmonic mean $2k_1k_2/(k_1 + k_2) \approx 2.0$ is the right face conductivity for layers in series'
+      - 'The arithmetic mean, about 500, overestimates the flux across the face by roughly a factor of 250'
+      - 'Expanding $-\nabla\cdot(k\nabla u)$ into $-k\nabla^2u - \nabla k\cdot\nabla u$ and differencing each term gives the same, conservative scheme'
+      - 'The flux-form scheme gives a symmetric positive definite matrix'
+    answer: [A, B, D]
+    solution: |
+      1. A: $2 \times 1 \times 1000/1001 \approx 1.998$. For resistances in series the effective conductivity is the harmonic mean, dominated by the poor conductor.
+      2. B: $(1 + 1000)/2 = 500.5$, and $500.5/1.998 \approx 250$: the arithmetic mean lets heat through the insulating side far too easily.
+      3. C is false: the expanded form is not conservative, breaks symmetry and gives wrong fluxes at the jump (common mistake 1).
+      4. D is true: differencing fluxes at faces gives what leaves one cell entering its neighbour, and an SPD matrix.
+      5. So the answer is **A, B, D**.
+
+  - id: q047
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      The total error of a diffusion code is about $C_1h^2 + C_2\Delta t$ (second order in space, backward Euler in time), and the two terms are currently balanced. You halve $h$. What should you do with $\Delta t$ to keep the errors balanced?
+    options:
+      - 'Keep it the same, because backward Euler is unconditionally stable'
+      - 'Halve it'
+      - 'Divide it by 4'
+      - 'Divide it by 16'
+    answer: C
+    solution: |
+      1. Halving $h$ divides the spatial error $C_1h^2$ by 4.
+      2. To keep $C_2\Delta t$ equal to it, the time error must also fall by 4: with a first-order method that means dividing $\Delta t$ by 4.
+      3. A confuses stability with accuracy: the scheme stays stable, but the time error would then dominate and the grid refinement would be wasted.
+      4. B would be right for a method that is second order in time with $C_2\Delta t^2$ (Crank-Nicolson).
+      5. D over-resolves in time, the opposite mistake.
+      6. So the answer is **C**.
+
+  - id: q048
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about fast transform (DST/FFT) Poisson solvers are true? Select all that apply.
+    options:
+      - 'With Dirichlet boundaries on a rectangle, discrete sine modes are exact eigenvectors of the five-point Laplacian, so transform-divide-transform solves the discrete system to rounding'
+      - 'They cost $O(n\log n)$ and need no iterations'
+      - 'With periodic boundaries the FFT plays the same role, and with Neumann boundaries the discrete cosine transform'
+      - 'They solve variable-coefficient problems $-\nabla\cdot(k\nabla u) = f$ exactly, as long as $k$ is smooth'
+      - 'On a cluster they need all-to-all transposes, i.e. global data movement'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is the lesson's key fact: in the sine basis the operator is diagonal with eigenvalues $\lambda_j + \lambda_k$.
+      2. B is true: two transforms of $O(n\log n)$ and one division.
+      3. C is true: the right transform depends on the boundary conditions.
+      4. D is false: with variable $k$ the sine modes are no longer eigenvectors; the fast solver then only serves as a good **preconditioner**.
+      5. E is true: distributed FFTs transpose data across the machine (lesson 6).
+      6. So the answer is **A, B, C, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Finite elements
+  # ------------------------------------------------------------------
+  - id: q049
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Multiplying $-\nabla\cdot(k\nabla u) = f$ by a test function and integrating by parts gives the weak form $\int_\Omega k\nabla u\cdot\nabla v\,d\mathbf x = \int_\Omega fv\,d\mathbf x + \dots$. Which statements are true? Select all that apply.
+    options:
+      - 'Only first derivatives of $u$ appear, so $u$ only needs a square-integrable gradient (it lives in $H^1$)'
+      - 'A piecewise-linear "tent" function is not allowed, because its second derivative does not exist'
+      - 'For symmetric $a$, the weak form is the condition for $u$ to minimise the energy $J(u) = \tfrac12 a(u, u) - \ell(u)$'
+      - 'Across a jump in $k$, $\nabla u$ may jump too, and the weak form still makes sense'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: integration by parts moved one derivative from $u$ to $v$, so $u$ needs to be continuous with square-integrable gradient.
+      2. B is false: tent functions have kinks but are in $H^1$; $u''$ need not exist. They are exactly the P1 basis functions.
+      3. C is true: this is the Ritz (variational) principle; for elasticity $J$ is the potential energy.
+      4. D is true: this is why FEM handles material interfaces gracefully.
+      5. So the answer is **A, C, D**.
+
+  - id: q050
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about boundary conditions in the finite element method are true? Select all that apply.
+    options:
+      - 'A Dirichlet condition is **essential**: it is imposed on the function space'
+      - 'A Neumann (flux) condition needs a ghost point outside the domain, as in finite differences'
+      - 'A Neumann condition is **natural**: it appears by itself as a boundary integral in $\ell(v)$'
+      - 'An insulated wall ($k\,\partial u/\partial n = 0$) needs no code at all'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: $u = g$ on $\Gamma_D$ is built into the trial space, and test functions vanish there.
+      2. C is true: integration by parts produces $\int_{\Gamma_N} k\,\partial_n u\,v\,ds$, which is replaced by the given flux $q$.
+      3. D follows from C: with $q = 0$ the boundary integral vanishes.
+      4. B is false: ghost points are a finite-difference device; FEM gets flux conditions for free.
+      5. So the answer is **A, C, D**.
+
+  - id: q051
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What is the element stiffness matrix of a 1D linear element of length $h_e = 0.5$ with conductivity $k_e = 2$?
+    options:
+      - '$\begin{pmatrix} 4 & -4 \\ -4 & 4 \end{pmatrix}$'
+      - '$\begin{pmatrix} 1 & -1 \\ -1 & 1 \end{pmatrix}$'
+      - '$\begin{pmatrix} 1/6 & 1/12 \\ 1/12 & 1/6 \end{pmatrix}$'
+      - '$\begin{pmatrix} 4 & 4 \\ 4 & 4 \end{pmatrix}$'
+    answer: A
+    solution: |
+      1. On one element the two hat functions have slopes $\mp 1/h_e$, so $\int k\varphi_i'\varphi_j' = \frac{k_e}{h_e}\begin{pmatrix} 1 & -1 \\ -1 & 1 \end{pmatrix}$.
+      2. $k_e/h_e = 2/0.5 = 4$, giving $\begin{pmatrix} 4 & -4 \\ -4 & 4 \end{pmatrix}$.
+      3. B is $k_eh_e$ times the pattern (multiplying instead of dividing by $h$).
+      4. C is the element **mass** matrix $\frac{h}{6}\begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}$ for $h = 0.5$.
+      5. D has the wrong signs: the off-diagonal entries are negative, and each row must sum to zero (constants have zero gradient).
+      6. So the answer is **A**.
+
+  - id: q052
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What is the consistent mass matrix $M_{ij} = \int\varphi_i\varphi_j$ of a 1D P1 element of length $h = 0.3$?
+    options:
+      - '$\begin{pmatrix} 0.15 & 0 \\ 0 & 0.15 \end{pmatrix}$'
+      - '$\begin{pmatrix} 0.3 & -0.3 \\ -0.3 & 0.3 \end{pmatrix}$'
+      - '$\begin{pmatrix} 0.2 & 0.1 \\ 0.1 & 0.2 \end{pmatrix}$'
+      - '$\begin{pmatrix} 0.1 & 0.05 \\ 0.05 & 0.1 \end{pmatrix}$'
+    answer: D
+    solution: |
+      1. The lesson gives $M^{(e)} = \frac{h}{6}\begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}$.
+      2. $h/6 = 0.05$, so $M^{(e)} = \begin{pmatrix} 0.1 & 0.05 \\ 0.05 & 0.1 \end{pmatrix}$. Its entries sum to $0.3 = h$, the integral of $1 = \varphi_0 + \varphi_1$ over the element, as they must.
+      3. A is the **lumped** mass matrix (row sums on the diagonal), not the consistent one.
+      4. B has the pattern of a stiffness matrix.
+      5. C uses $h/3$ instead of $h/6$: its entries sum to $0.6$, twice the element length.
+      6. So the answer is **D**.
+
+  - id: q053
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      For a smooth solution, which convergence rates of Lagrange finite elements are correct? Select all that apply.
+    options:
+      - 'Linear elements: $O(h)$ in the $H^1$ norm (gradients)'
+      - 'Linear elements: $O(h^2)$ in the $L^2$ norm'
+      - 'Quadratic elements: $O(h^2)$ in the $H^1$ norm'
+      - 'Quadratic elements: $O(h^4)$ in the $L^2$ norm'
+    answer: [A, B, C]
+    solution: |
+      1. The lesson gives $\|u - u_h\|_{H^1} = O(h^p)$ and $\|u - u_h\|_{L^2} = O(h^{p+1})$ for degree $p$ (the second by the Aubin-Nitsche duality argument).
+      2. A: $p = 1$, $H^1$: $O(h)$. True.
+      3. B: $p = 1$, $L^2$: $O(h^2)$. True.
+      4. C: $p = 2$, $H^1$: $O(h^2)$. True.
+      5. D is false: $p = 2$ in $L^2$ gives $O(h^3)$; duality adds one order, it does not double it.
+      6. So the answer is **A, B, C**.
+
+  - id: q054
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      What is **Galerkin orthogonality** for the exact solution $u$ and the finite-element solution $u_h \in V_h$?
+    options:
+      - '$a(u - u_h, v_h) = 0$ for every $v_h \in V_h$'
+      - '$u_h$ is orthogonal to $u$ in $L^2$'
+      - 'The basis functions $\varphi_i$ are orthogonal to each other'
+      - 'The residual $f + \nabla\cdot(k\nabla u_h)$ is zero at every node'
+    answer: A
+    solution: |
+      1. The exact $u$ satisfies $a(u, v) = \ell(v)$ for every test function, in particular for every $v_h \in V_h$. The discrete $u_h$ satisfies $a(u_h, v_h) = \ell(v_h)$ for every $v_h$.
+      2. Subtracting: $a(u - u_h, v_h) = 0$: the error is orthogonal to $V_h$ in the energy inner product.
+      3. B is not what the method gives; $u_h$ is close to $u$, not orthogonal to it.
+      4. C is false: neighbouring hat functions overlap, which is why $K$ and $M$ have off-diagonal entries.
+      5. D is a collocation idea; for P1 elements $\nabla\cdot(k\nabla u_h)$ is not even defined pointwise.
+      6. So the answer is **A**.
+
+  - id: q055
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Three linear elements of equal length split $[0, 1]$, with $k = 1$. The code assembles the global stiffness matrix with COO. What does it print?
+    code: |
+      import numpy as np
+      import scipy.sparse as sp
+      n_el = 3
+      x = np.linspace(0, 1, n_el + 1); h = np.diff(x); e = np.arange(n_el); k = np.ones(n_el)
+      vals = np.concatenate([k / h, -k / h, -k / h, k / h])
+      rows = np.concatenate([e, e, e + 1, e + 1]); cols = np.concatenate([e, e + 1, e, e + 1])
+      K = sp.coo_matrix((vals, (rows, cols)), shape=(4, 4)).toarray()
+      print(K[1])
+    lang: python
+    options:
+      - '`[-3.  3.  0.  0.]`'
+      - '`[-3.  6. -3.  0.]`'
+      - '`[-1.  2. -1.  0.]`'
+      - '`[ 0.  3. -3.  0.]`'
+    answer: B
+    solution: |
+      1. $h = 1/3$, so every element matrix is $3\begin{pmatrix} 1 & -1 \\ -1 & 1 \end{pmatrix}$.
+      2. Node 1 is shared by element 0 (as its right node) and element 1 (as its left node).
+      3. Element 0 contributes $K_{10} = -3$ and $K_{11} = 3$; element 1 contributes $K_{11} = 3$ and $K_{12} = -3$. COO sums the duplicate $(1, 1)$ entries: $K_{11} = 6$.
+      4. Row 1 is therefore $[-3, 6, -3, 0]$, which is what the code prints.
+      5. A is element 0's contribution alone (no summation). C forgets the factor $k/h = 3$. D is element 1's contribution alone.
+      6. So the answer is **B**.
+
+  - id: q056
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      With 4 equal linear elements on $[0, 1]$ and $f = 1$, the trapezoidal element loads $F^{(e)} = \tfrac{h}{2}(f(x_e), f(x_{e+1}))$ are assembled into a global load vector of length 5. What is it?
+    options:
+      - '$(0.25, 0.25, 0.25, 0.25, 0.25)$'
+      - '$(0.125, 0.125, 0.125, 0.125, 0.125)$'
+      - '$(0.125, 0.25, 0.25, 0.25, 0.125)$'
+      - '$(0, 0.25, 0.25, 0.25, 0)$'
+    answer: C
+    solution: |
+      1. $h = 0.25$, so each element adds $h/2 = 0.125$ to each of its two nodes.
+      2. The end nodes belong to one element each: $0.125$.
+      3. Each interior node belongs to two elements: $0.125 + 0.125 = 0.25$.
+      4. So $\mathbf F = (0.125, 0.25, 0.25, 0.25, 0.125)$; the entries sum to $1 = \int_0^1 f$, a good check.
+      5. A counts every node as interior (sum 1.25). B forgets to add the two contributions at interior nodes (sum 0.625). D zeroes the boundary entries, which happens only after Dirichlet elimination, not in assembly.
+      6. So the answer is **C**.
+
+  - id: q057
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A P1 triangle has vertices $\mathbf p_0 = (0, 0)$, $\mathbf p_1 = (2, 0)$, $\mathbf p_2 = (0, 1)$ and $k = 1$. What is the diagonal entry $K^{(T)}_{00} = |T|\,\nabla\lambda_0\cdot\nabla\lambda_0$?
+    options:
+      - '$1$'
+      - '$0.25$'
+      - '$2.5$'
+      - '$1.25$'
+    answer: D
+    solution: |
+      1. Area: $|T| = \tfrac12 \times 2 \times 1 = 1$ (also $\tfrac12|\det B|$ with $\det B = 2$).
+      2. $\lambda_0$ is 1 at $(0, 0)$ and 0 at the other two vertices: $\lambda_0 = 1 - x/2 - y$, so $\nabla\lambda_0 = (-\tfrac12, -1)$.
+      3. $K_{00} = 1 \times (\tfrac14 + 1) = 1.25$. Inverting $B$ and forming $|T|\,GG^T$ in NumPy gives the full matrix $\begin{pmatrix} 1.25 & -0.25 & -1 \\ -0.25 & 0.25 & 0 \\ -1 & 0 & 1 \end{pmatrix}$.
+      4. A is $K_{22}$ (for $\lambda_2 = y$). B is $K_{11}$ (for $\lambda_1 = x/2$). C doubles the answer by using $\det B$ instead of $\tfrac12|\det B|$ for the area.
+      5. So the answer is **D**.
+
+  - id: q058
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      For $-u'' = \lambda u$ on $(0, 1)$ with $u(0) = u(1) = 0$ (exact $\lambda_1 = \pi^2 \approx 9.870$), 4 linear elements give $\lambda_1 \approx 9.373$ with the lumped mass matrix and $\lambda_1 \approx 10.387$ with the consistent one. Which statements are true? Select all that apply.
+    options:
+      - 'The consistent-mass eigenvalue is an upper bound, as Rayleigh-Ritz guarantees'
+      - 'Lumping the mass matrix keeps the upper-bound property'
+      - 'In 1D, the lumped P1 system is exactly the finite-difference matrix, whose eigenvalues lie below the true ones'
+      - 'The average of the two, about 9.880, is much closer to $\pi^2$ than either'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: Galerkin with the consistent mass matrix minimises the Rayleigh quotient over a subspace, so $10.387 > 9.870$.
+      2. B is false: $9.373 < 9.870$; lumping breaks the variational argument.
+      3. C is true: $9.373 = 64\sin^2(\pi/8)$, exactly the smallest eigenvalue of the finite-difference matrix with $h = 1/4$.
+      4. D is true: $(9.373 + 10.387)/2 = 9.880$, an error of 0.010 instead of about 0.5; the lesson calls this average fourth-order accurate in 1D.
+      5. So the answer is **A, C, D**.
+
+  - id: q059
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Linear elements give an $L^2$ error of $4 \times 10^{-4}$ for a smooth solution on a mesh of size $h$. What $L^2$ error do you expect on a mesh of size $h/4$?
+    options:
+      - '$1 \times 10^{-4}$'
+      - '$2.5 \times 10^{-5}$'
+      - '$6.25 \times 10^{-6}$'
+      - '$2 \times 10^{-4}$'
+    answer: B
+    solution: |
+      1. For P1 elements the $L^2$ error is $O(h^2)$.
+      2. Dividing $h$ by 4 divides the error by $4^2 = 16$: $4 \times 10^{-4}/16 = 2.5 \times 10^{-5}$.
+      3. A is the first-order rate, which applies to the **gradient** ($H^1$) error.
+      4. C divides by 64, a third-order rate.
+      5. D divides by $\sqrt4 = 2$, as if the error were $O(h^{1/2})$.
+      6. So the answer is **B**.
+
+  - id: q060
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Near a re-entrant corner of interior angle $\omega$ the solution of Laplace's equation behaves like $r^{\pi/\omega}$. For a **crack** ($\omega = 2\pi$) and a uniform mesh, what energy-norm convergence rate do you expect, whatever the polynomial degree?
+    options:
+      - '$O(h^{1/2})$'
+      - '$O(h^{2/3})$'
+      - '$O(h)$'
+      - '$O(h^{2})$'
+    answer: A
+    solution: |
+      1. With $\omega = 2\pi$, the singular behaviour is $r^{\pi/(2\pi)} = r^{1/2}$.
+      2. As for the L-shape (where $r^{2/3}$ gives $O(h^{2/3})$), the energy-norm rate on a uniform mesh equals the exponent: $O(h^{1/2})$, independent of $p$.
+      3. B is the rate for the 270-degree L-shaped corner ($\omega = 3\pi/2$).
+      4. C is the smooth-solution rate of P1, which the singularity destroys.
+      5. D is the smooth rate of P2 elements, also lost.
+      6. Local refinement towards the crack tip (or adaptivity) restores the optimal rate in terms of the number of unknowns.
+      7. So the answer is **A**.
+
+  - id: q061
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      In the lesson's two-layer wall ($k = 1$ then $k = 10$, interface at $x = 0.5$), meshes with an odd number of elements put the interface inside an element. The maximum nodal error is about $2.0 \times 10^{-3}$ with 41 elements. About what is it with 401 elements?
+    options:
+      - 'About $2 \times 10^{-5}$'
+      - 'Rounding level, about $10^{-15}$'
+      - 'About $6 \times 10^{-4}$'
+      - 'About $2 \times 10^{-4}$'
+    answer: D
+    solution: |
+      1. When the interface cuts an element, that element gets a wrong, averaged conductivity, and the lesson says the error then falls only like $h$.
+      2. Going from 41 to 401 elements divides $h$ by about 9.8, so the error falls to about $2.0 \times 10^{-3}/9.8 \approx 2 \times 10^{-4}$. Running the lesson's `fem_1d(401)` gives $2.08 \times 10^{-4}$.
+      3. A assumes second-order convergence ($h^2$), which a misaligned interface destroys.
+      4. B is what happens when the interface is **on** a node (even element counts): nodal values are then exact in 1D.
+      5. C assumes an $h^{1/2}$ rate.
+      6. So the answer is **D**.
+
+  - id: q062
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Consider the P1 stiffness matrix $K$ of $-\nabla^2 u$ assembled on a triangle mesh **before** any boundary condition is applied. Which statements are true? Select all that apply.
+    options:
+      - '$K$ is symmetric'
+      - 'Every row of $K$ sums to zero'
+      - '$K$ is positive definite'
+      - 'After the Dirichlet nodes are eliminated (rows and columns), the remaining matrix is symmetric positive definite (for a connected mesh with at least one Dirichlet node)'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: $K_{ij} = \int\nabla\varphi_i\cdot\nabla\varphi_j$ is symmetric in $i$ and $j$.
+      2. B is true: the hat functions sum to 1 everywhere, and $\nabla 1 = 0$, so $\sum_j K_{ij} = \int\nabla\varphi_i\cdot\nabla(\sum_j\varphi_j) = 0$. (The example element matrix in the triangle question has rows $1.25 - 0.25 - 1 = 0$, and so on.)
+      3. C is false: by B the constant vector is in the null space, so $K$ is only positive **semi**-definite (a pure-Neumann problem is singular).
+      4. D is true: fixing values removes the constant from the space, and $a(v, v) > 0$ for every other non-zero $v$.
+      5. So the answer is **A, B, D**.
+
+  - id: q063
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      A mesh file lists one triangle clockwise, so $\det B = -2$ for it. The assembly code computes the area as `0.5 * np.linalg.det(B)` without `np.abs`. What goes wrong?
+    options:
+      - 'Nothing: the gradients from $B^{-1}$ change sign too, so the product is unchanged'
+      - 'The barycentric gradients are wrong, so the matrix is no longer symmetric'
+      - 'The assembly crashes because $B$ is singular'
+      - 'That element gets area $-1$, so its whole element matrix enters with the wrong sign and the global matrix is wrong'
+    answer: D
+    solution: |
+      1. Reordering the vertices permutes the rows of $B$, which flips the sign of $\det B$ but not the geometry: the true area is $\tfrac12|\det B| = 1$.
+      2. The gradients from $B^{-1}$ are still correct (they are just listed in the new vertex order), and $\nabla\lambda_i\cdot\nabla\lambda_j$ is unchanged.
+      3. Only the area factor changes sign, so $K^{(T)} = k|T|GG^T$ is negated for that element; the assembled matrix is wrong (and may lose definiteness). This is common mistake 2.
+      4. A is wrong because the area factor is not affected by the gradients; B is wrong because a negated symmetric matrix is still symmetric; C is wrong because $\det B = -2 \ne 0$.
+      5. So the answer is **D**.
+
+  - id: q064
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      For a symmetric coercive problem, the best approximation of $u$ in $V_h$ has energy-norm error $\|u - v_h^\star\|_a = 0.01$. By Céa's lemma, what is the largest possible energy-norm error $\|u - u_h\|_a$ of the Galerkin solution?
+    options:
+      - '0.01'
+      - '$0.01\,M/\alpha$, which can be much larger'
+      - '0.02'
+      - '$0.01^2$'
+    answer: A
+    solution: |
+      1. Céa's lemma bounds the $H^1$ error by $\frac{M}{\alpha}$ times the best approximation error.
+      2. In the **energy norm** $\|v\|_a = \sqrt{a(v, v)}$ of a symmetric problem, the constant is exactly 1: $u_h$ is the best approximation itself (Galerkin orthogonality is Pythagoras in that inner product).
+      3. So $\|u - u_h\|_a = 0.01$ at most (in fact exactly, since $u_h = v_h^\star$).
+      4. B is the constant for the $H^1$ norm, not the energy norm.
+      5. C has no basis. D would be a squared error, which the lemma does not give.
+      6. So the answer is **A**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Monte Carlo methods
+  # ------------------------------------------------------------------
+  - id: q065
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      $N = 10^4$ independent samples have mean $2.40$ and sample standard deviation $s = 0.5$. What is the approximate 95 percent confidence interval?
+    options:
+      - '$2.40 \pm 0.98$'
+      - '$2.40 \pm 0.005$'
+      - '$2.40 \pm 0.0098$'
+      - '$2.40 \pm 0.5$'
+    answer: C
+    solution: |
+      1. Standard error $= s/\sqrt N = 0.5/100 = 0.005$.
+      2. The 95 percent interval from the central limit theorem is $\pm 1.96 \times 0.005 = \pm 0.0098$.
+      3. A uses $1.96\,s$, the spread of single samples, not of their mean.
+      4. B is one standard error, about a 68 percent interval.
+      5. D is the sample standard deviation itself.
+      6. So the answer is **C**.
+
+  - id: q066
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A tensor-product quadrature rule uses only $m = 2$ points per direction for an integral in $d = 20$ dimensions. About how many function evaluations does it need?
+    options:
+      - 'About $10^6$'
+      - '40'
+      - '400'
+      - 'About $10^{20}$'
+    answer: A
+    solution: |
+      1. A tensor-product rule needs $m^d$ points: $2^{20} = 1{,}048{,}576 \approx 10^6$.
+      2. With any more than 2 points per direction it explodes further ($3^{20} \approx 3.5 \times 10^9$).
+      3. Monte Carlo's error $\sigma/\sqrt N$ does not depend on $d$, which is why it wins in high dimensions.
+      4. B is $m \times d$, C is $d^2$: both treat the directions as independent sums rather than a product grid.
+      5. D is $10^d$, i.e. 10 points per direction.
+      6. So the answer is **A**.
+
+  - id: q067
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      In a Metropolis simulation at inverse temperature $\beta = 0.5$, a proposed move raises the energy by $\Delta E = 2$. With what probability is it accepted?
+    options:
+      - '0'
+      - '1'
+      - '$e^{-4} \approx 0.018$'
+      - '$e^{-1} \approx 0.368$'
+    answer: D
+    solution: |
+      1. Metropolis accepts with probability $\min(1, e^{-\beta\Delta E})$.
+      2. $\beta\Delta E = 0.5 \times 2 = 1$, so the probability is $e^{-1} \approx 0.368$.
+      3. A would forbid all uphill moves, which is energy minimisation, not sampling: the chain would not reach the Boltzmann distribution.
+      4. B is the acceptance for a downhill move ($\Delta E \le 0$).
+      5. C multiplies $\beta$ and $\Delta E$ wrongly ($\beta\Delta E^2$).
+      6. So the answer is **D**.
+
+  - id: q068
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      In the 2D Ising model ($J = 1$), spin $s_i = +1$ has four neighbours: three up and one down. What is the energy change $\Delta E = 2Js_i\sum_{j\in\text{nn}(i)}s_j$ for flipping it?
+    options:
+      - '$-4$'
+      - '$4$'
+      - '$2$'
+      - '$8$'
+    answer: B
+    solution: |
+      1. The neighbour sum is $1 + 1 + 1 - 1 = 2$.
+      2. $\Delta E = 2 \times 1 \times (+1) \times 2 = 4$: flipping a spin that agrees with most of its neighbours costs energy.
+      3. A has the wrong sign. C forgets the factor 2 (each of the bonds changes from $-J s_is_j$ to $+J s_is_j$, a change of $2J$). D assumes all four neighbours are up.
+      4. The only possible values are $-8, -4, 0, 4, 8$, so the acceptance probabilities can be tabulated.
+      5. So the answer is **B**.
+
+  - id: q069
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A Markov chain of $N = 2 \times 10^5$ samples has integrated autocorrelation time $\tau_{\text{int}} = 10$. How many effectively independent samples does it contain?
+    options:
+      - '$2 \times 10^5$'
+      - '$2 \times 10^4$'
+      - '$10^4$'
+      - '$2 \times 10^3$'
+    answer: C
+    solution: |
+      1. The effective sample size is $N/(2\tau_{\text{int}}) = 2 \times 10^5/20 = 10^4$.
+      2. Equivalently the true standard error is $\sqrt{2\tau_{\text{int}}} = \sqrt{20} \approx 4.5$ times the naive $\sigma/\sqrt N$.
+      3. A ignores the correlation. B forgets the factor 2. D divides by $\tau^2 = 100$.
+      4. So the answer is **C**.
+
+  - id: q070
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about variance reduction are true? Select all that apply.
+    options:
+      - 'Importance sampling draws from a density $q$ and reweights each sample by $p/q$'
+      - 'A control variate $h$ with known mean reduces the variance by the factor $1 - \rho^2$, where $\rho$ is the correlation of $g$ and $h$'
+      - 'Quasi-Monte Carlo replaces random points by low-discrepancy sequences such as Sobol points'
+      - 'Variance reduction changes the $1/\sqrt N$ rate of plain Monte Carlo into $1/N$ for every integrand'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: $I = \mathbb E_q[g(X)p(X)/q(X)]$.
+      2. B is true, with the optimal coefficient $c = \text{Cov}(g, h)/\text{Var}(h)$.
+      3. C is true: Sobol and Halton sequences fill space more evenly.
+      4. D is false: importance sampling and control variates shrink the constant $\sigma$, not the rate; only QMC improves the rate, to about $(\log N)^d/N$, and only for integrands of bounded variation.
+      5. So the answer is **A, B, C**.
+
+  - id: q071
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which ways of giving random numbers to 1000 parallel Monte Carlo workers are sound? Select all that apply.
+    options:
+      - 'Spawn child seeds from one recorded root seed with `np.random.SeedSequence(root).spawn(1000)`'
+      - 'Use a counter-based generator such as Philox, where number $k$ of stream $s$ is a pure function of $(s, k)$'
+      - 'Give every worker the same seed, since they run on different cores'
+      - 'Seed each worker with the current time in seconds'
+    answer: [A, B]
+    solution: |
+      1. A is the lesson's recommendation: statistically independent, reproducible child streams.
+      2. B is true: counter-based generators need no shared state (cuRAND and JAX use this design).
+      3. C is wrong: identical seeds give identical streams, so all workers produce the same samples and the error bar shrinks for nothing.
+      4. D is wrong: workers started in the same second collide, and the run cannot be reproduced.
+      5. So the answer is **A, B**.
+
+  - id: q072
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A control variate has correlation $\rho = 0.9$ with the quantity you estimate. With the optimal coefficient, by what factor does the **standard error** shrink at the same $N$?
+    options:
+      - 'To about 0.44 of its value'
+      - 'To 0.19 of its value'
+      - 'To 0.1 of its value'
+      - 'To 0.81 of its value'
+    answer: A
+    solution: |
+      1. The variance falls by the factor $1 - \rho^2 = 1 - 0.81 = 0.19$.
+      2. The standard error is the square root of the variance (over $N$), so it falls by $\sqrt{0.19} \approx 0.436$.
+      3. B is the variance factor, not the standard-error factor.
+      4. C is $1 - \rho$, which is not the formula.
+      5. D is $\rho^2$, the fraction of variance **removed**, not kept.
+      6. So the answer is **A**.
+
+  - id: q073
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A measured series behaves like an AR(1) process with $\phi = 0.9$, for which $\tau_{\text{int}} = \frac{1 + \phi}{2(1 - \phi)}$. By about what factor is the naive error bar $\sigma/\sqrt N$ too small?
+    options:
+      - '1.9'
+      - '9.5'
+      - '4.4'
+      - '19'
+    answer: C
+    solution: |
+      1. $\tau_{\text{int}} = 1.9/(2 \times 0.1) = 9.5$.
+      2. The true error is $\sigma\sqrt{2\tau_{\text{int}}/N}$, so the naive error must be multiplied by $\sqrt{2\tau_{\text{int}}} = \sqrt{19} \approx 4.36$.
+      3. A is $1 + \phi$, part of the formula. B is $\tau_{\text{int}}$ itself. D is $2\tau_{\text{int}}$, the variance factor, not the error factor.
+      4. A blocking analysis of such a series would show the error estimates rising and levelling off at about 4.4 times the block-size-1 value.
+      5. So the answer is **C**.
+
+  - id: q074
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Two workers return their sufficient statistics `(n, sum, sum of squares)` of 0/1 hit indicators. What does the reduction print?
+    code: |
+      import numpy as np
+      stats = np.array([[4, 3, 3], [4, 1, 1]])
+      n, s1, s2 = stats.sum(axis=0)
+      mean = s1 / n
+      err = np.sqrt((s2 / n - mean**2) / (n - 1))
+      print(mean, round(err, 4))
+    lang: python
+    options:
+      - '`0.5 0.25`'
+      - '`0.5 0.189`'
+      - '`0.625 0.189`'
+      - '`0.5 0.0625`'
+    answer: B
+    solution: |
+      1. `stats.sum(axis=0)` adds the columns: $n = 8$, $s_1 = 4$, $s_2 = 4$.
+      2. `mean` $= 4/8 = 0.5$.
+      3. `s2 / n - mean**2` $= 0.5 - 0.25 = 0.25$ (the variance of the hits).
+      4. `err` $= \sqrt{0.25/7} = \sqrt{0.0357} = 0.18898$, rounded to `0.189`. The code prints `0.5 0.189`.
+      5. A prints the variance instead of the standard error. C miscounts the hits as 5 of 8; the total is $3 + 1 = 4$. D squares the variance ($0.25^2 = 0.0625$) instead of dividing by $n - 1$ and taking the square root.
+      6. The point of the design: three numbers per worker, combined exactly in one reduction in any order.
+      7. So the answer is **B**.
+
+  - id: q075
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      The unit ball in $d = 20$ dimensions fills a fraction of about $2.5 \times 10^{-8}$ of the cube $[-1, 1]^{20}$. You estimate its volume with $N = 10^6$ uniform points in the cube. What do you expect?
+    options:
+      - 'An accurate estimate, because the Monte Carlo rate does not depend on dimension'
+      - 'About 25 hits and a relative error of about 20 percent'
+      - 'About 2500 hits'
+      - 'Most likely zero hits, so the estimate is 0: the rate is dimension-free but the constant $\sigma/I$ is huge'
+    answer: D
+    solution: |
+      1. Expected hits $= N \times 2.5 \times 10^{-8} = 0.025$: most runs see none at all, and the estimate is 0.
+      2. The rate $N^{-1/2}$ is dimension-free, but the relative error $\sigma/(I\sqrt N) \approx 1/\sqrt{N p}$ with $p = 2.5 \times 10^{-8}$ is about 6 here: making $\sigma$ small relative to $I$ is the art of Monte Carlo.
+      3. A forgets the constant. B would need $N = 10^9$. C would need $N = 10^{11}$.
+      4. So the answer is **D**.
+
+  - id: q076
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about Markov chain Monte Carlo are true? Select all that apply.
+    options:
+      - 'Metropolis needs only ratios $p(\mathbf s'')/p(\mathbf s)$, so the partition function $Z$ cancels'
+      - 'Detailed balance plus ergodicity make $p$ the long-run distribution of the chain'
+      - 'When a move is rejected, the current state is counted again in the averages'
+      - 'An asymmetric proposal is fine without any correction'
+      - 'Samples from the initial equilibration (burn-in) segment should be discarded'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: $p(\mathbf s')/p(\mathbf s) = e^{-\beta\Delta E}$, with no $Z$.
+      2. B is true: detailed balance makes $p$ stationary and ergodicity makes the chain converge to it.
+      3. C is true: the rejected step repeats the old state; dropping repeats biases the averages.
+      4. D is false: asymmetric proposals need the Metropolis-Hastings factor $q(\mathbf s \mid \mathbf s')/q(\mathbf s' \mid \mathbf s)$.
+      5. E is true: early states remember the starting configuration.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q077
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A convection coefficient is lognormal, $h = 25\,e^{0.3Z}$ with $Z$ standard normal (median 25, 30 percent spread). The fin's heat $Q$ is nearly proportional to $h$. Compared with $Q$ evaluated at the median input, the **mean** of $Q$ is about...
+    options:
+      - 'the same, because the median is the typical value'
+      - '4.6 percent higher'
+      - '30 percent higher'
+      - '4.6 percent lower'
+    answer: B
+    solution: |
+      1. For a lognormal $e^{\mu + \sigma Z}$, the mean is $e^{\mu + \sigma^2/2}$, i.e. the median times $e^{\sigma^2/2}$.
+      2. With $\sigma = 0.3$: $e^{0.045} \approx 1.046$, so $\mathbb E[h] \approx 26.15$, 4.6 percent above the median 25.
+      3. If $Q \propto h$, the mean of $Q$ is also about 4.6 percent above $Q(\text{median})$: the lesson's fin example found about 4 percent.
+      4. A is the trap the lesson warns about: plugging in typical values is not averaging the output.
+      5. C confuses the spread with the shift of the mean. D has the wrong sign: the long right tail of the lognormal pulls the mean up.
+      6. So the answer is **B**.
+
+  - id: q078
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      For the Ishigami function $f = \sin x_1 + 7\sin^2 x_2 + 0.1x_3^4\sin x_1$, the first-order Sobol indices are $S_1 \approx 0.314$, $S_2 \approx 0.442$, $S_3 = 0$. Which statements are true? Select all that apply.
+    options:
+      - '$S_i = \text{Var}(\mathbb E[Y \mid X_i])/\text{Var}(Y)$ is the fraction of the output variance explained by $X_i$ alone'
+      - '$S_3 = 0$ proves that $x_3$ has no effect on the output'
+      - 'The first-order indices sum to about 0.76, so interactions explain about a quarter of the variance'
+      - 'If the first-order indices summed to nearly 1, interactions between inputs would be weak'
+    answer: [A, C, D]
+    solution: |
+      1. A is the lesson's definition.
+      2. B is false: $x_3$ enters only through the product $0.1x_3^4\sin x_1$. Averaging over $x_1$ for fixed $x_3$ gives zero ($\sin x_1$ has mean 0), so $\mathbb E[Y \mid X_3]$ is constant and $S_3 = 0$, yet $x_3$ changes the output through its interaction with $x_1$.
+      3. C is true: $0.314 + 0.442 = 0.756$, so about $0.244$ of the variance comes from interactions (here between $x_1$ and $x_3$).
+      4. D is true: that is how the lesson read the fin example (indices summing to nearly 1).
+      5. So the answer is **A, C, D**.
+
+  - id: q079
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      At the critical point of the 2D Ising model, local Metropolis updates have $\tau \propto L^{z}$ with $z \approx 2.17$. You double the lattice side $L$. By about what factor does the autocorrelation time grow (and what would a cluster algorithm with $z \approx 0.25$ give)?
+    options:
+      - '2 (and 2)'
+      - '4 (and 1)'
+      - '4.5 (and about 1.2)'
+      - '8.7 (and about 1.7)'
+    answer: C
+    solution: |
+      1. $\tau_{2L}/\tau_L = 2^{z} = 2^{2.17} \approx 4.50$.
+      2. For a Wolff or Swendsen-Wang cluster algorithm, $2^{0.25} \approx 1.19$.
+      3. On top of that, each sweep of the doubled lattice costs 4 times as much, so critical slowing down makes local Metropolis about $4 \times 4.5 = 18$ times more expensive per independent sample.
+      4. A uses $z = 1$. B rounds $z$ to 2 and treats the cluster method as perfect. D uses $z \approx 3.1$ and $0.8$.
+      5. So the answer is **C**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      You estimate $\mathbb E_p[X^2]$ for $p = \mathcal N(0, 1)$ by importance sampling with a proposal $q$. Which proposal gives an **unbiased estimator with finite variance**?
+    options:
+      - '$q = \mathcal N(0, 0.5^2)$'
+      - '$q$ uniform on $[-3, 3]$'
+      - '$q = \mathcal N(0, 2^2)$'
+      - '$q = \mathcal N(1, 0.5^2)$'
+    answer: C
+    solution: |
+      1. The estimator averages $w\,g = \frac{p(x)}{q(x)}x^2$ over $x \sim q$. Its variance is finite only if $\int \frac{p(x)^2}{q(x)}x^4\,dx < \infty$.
+      2. For $q = \mathcal N(0, s^2)$: $p^2/q \propto \exp\big(-x^2 + \tfrac{x^2}{2s^2}\big)$, integrable only if $1 - \tfrac1{2s^2} > 0$, i.e. $s^2 > \tfrac12$.
+      3. C: $s^2 = 4 > \tfrac12$. The proposal has heavier tails than the target: finite variance.
+      4. A: $s^2 = 0.25 < \tfrac12$. The weights have infinite variance: the estimate converges erratically while reporting small error bars (common mistake 4).
+      5. D: also $s^2 = 0.25$, shifted; the same tail problem.
+      6. B is not even unbiased: $q = 0$ outside $[-3, 3]$, so the part of the integral there is never sampled. The proposal must cover the target.
+      7. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Parallel numerical algorithms
+  # ------------------------------------------------------------------
+  - id: q081
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A solver takes 120 s on 1 core and 5 s on 32 cores. What is its parallel efficiency on 32 cores?
+    options:
+      - '24%'
+      - '96%'
+      - '4%'
+      - '75%'
+    answer: D
+    solution: |
+      1. Speed-up $S = T(1)/T(p) = 120/5 = 24$.
+      2. Efficiency $E = S/p = 24/32 = 0.75$, i.e. 75 percent.
+      3. A writes the speed-up as if it were a percentage.
+      4. B has no basis (it would need a run time of about 3.9 s).
+      5. C is $T(p)/T(1)$, the inverse of the speed-up.
+      6. So the answer is **D**.
+
+  - id: q082
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about strong and weak scaling are true? Select all that apply.
+    options:
+      - 'Strong scaling keeps the problem size fixed and adds processes'
+      - 'Weak scaling keeps the work per process ($n/p$) fixed while $p$ grows'
+      - 'In ideal weak scaling the time per iteration stays constant'
+      - 'In strong scaling the parallel efficiency $T(1)/(p\,T(p))$ usually stays at 100 percent for any $p$'
+    answer: [A, B, C]
+    solution: |
+      1. A and B are the definitions.
+      2. C is true: each process does the same work as $p$ grows; the slow $\log p$ growth of reductions, and any growth in the iteration count, are the enemies.
+      3. D is false: in strong scaling the local work shrinks like $1/p$ while the halo and reduction terms do not, so efficiency eventually collapses (the lesson's model drops to about 11 percent at 32,768 cores for $256^3$ unknowns).
+      4. So the answer is **A, B, C**.
+
+  - id: q083
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      In the standard row-distributed layout of a sparse matrix (as in PETSc), which statements are true? Select all that apply.
+    options:
+      - 'Each process owns a contiguous block of rows and the matching entries of the vectors'
+      - 'Ghost (halo) entries are the entries of $\mathbf x$ that a process needs for its rows but that other processes own'
+      - 'Ghost values are exchanged before each SpMV, then the local product runs as in serial'
+      - 'Every process stores a full copy of the matrix so that it can compute any row'
+    answer: [A, B, C]
+    solution: |
+      1. A describes the layout.
+      2. B is the definition of ghosts: the columns touched by a process's rows that it does not own.
+      3. C is the algorithm: exchange ghosts, then multiply the local matrix whose columns are "owned entries, then ghosts".
+      4. D is false: the matrix is distributed by rows, so memory per process shrinks as $p$ grows; a full copy would defeat the purpose.
+      5. So the answer is **A, B, C**.
+
+  - id: q084
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      A $1024^3$ FFT is distributed with a **slab** decomposition (each process owns whole planes). What is the largest number of processes it can use?
+    options:
+      - '1024'
+      - '$1024^2$'
+      - '$1024^3$'
+      - '32'
+    answer: A
+    solution: |
+      1. A slab decomposition splits along one direction only, so each process needs at least one whole plane.
+      2. There are $N = 1024$ planes, so at most 1024 processes.
+      3. B is the limit of a **pencil** decomposition, which splits two directions and needs two all-to-alls in sub-communicators.
+      4. C would give each process a single grid point, which no transpose method allows.
+      5. D is $\sqrt{1024}$, with no basis.
+      6. So the answer is **A**.
+
+  - id: q085
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which cost estimates for $N$-particle methods are correct? Select all that apply.
+    options:
+      - 'A cell list for short-range forces: $O(N)$'
+      - 'Plain Ewald summation with the optimal splitting parameter: $O(N^{3/2})$'
+      - 'Particle-mesh Ewald (PME) or P3M: $O(N\log N)$'
+      - 'Barnes-Hut tree code: $O(N)$'
+      - 'Fast multipole method: $O(N)$'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: each particle checks only its own and the 26 neighbouring cells, a bounded number of particles.
+      2. B is true: that is the cost the lesson gives for plain Ewald at the optimal $\alpha$.
+      3. C is true: the reciprocal sum becomes an FFT on a grid.
+      4. D is false: Barnes-Hut uses only the multipole step and costs $O(N\log N)$.
+      5. E is true: FMM adds local expansions passed down the tree and reaches $O(N)$.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q086
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about a dot product of distributed vectors in parallel CG are true? Select all that apply.
+    options:
+      - 'It is a local partial sum followed by an `MPI_Allreduce`'
+      - 'Its latency grows like $\alpha\log p$'
+      - 'It synchronises all processes, so one slow process delays everyone'
+      - 'It is expensive because it moves a lot of data'
+      - 'Standard CG needs two of them per iteration'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is how it is computed.
+      2. B is true: the reduction tree has depth about $\log_2 p$, each level costing a latency.
+      3. C is true, and it is often the worse problem: load imbalance and operating-system noise stall every process.
+      4. D is false: an allreduce of one number moves only 8 bytes; its cost is latency and synchronisation, not bandwidth.
+      5. E is true: $\mathbf p^T A\mathbf p$ and $\mathbf r^T\mathbf r$.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q087
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A code reaches a speed-up of $S = 50$ on $p = 64$ processes. What is its Karp-Flatt experimentally determined serial fraction $e = \dfrac{1/S - 1/p}{1 - 1/p}$?
+    options:
+      - 'About 0.22'
+      - 'About 0.0044'
+      - 'About 0.78'
+      - 'About 0.044'
+    answer: B
+    solution: |
+      1. $1/S = 0.02$ and $1/p = 0.015625$, so the numerator is $0.004375$.
+      2. The denominator is $1 - 1/64 = 0.984375$.
+      3. $e = 0.004375/0.984375 \approx 0.00444$.
+      4. If $e$ grows when you measure at larger $p$, the losses come from parallel overhead (communication, imbalance) rather than a fixed serial part.
+      5. A is $1 - E$ with $E = 50/64 = 0.78$, the lost efficiency, not the serial fraction. C is the efficiency itself. D is ten times too large.
+      6. So the answer is **B**.
+
+  - id: q088
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A $100 \times 100 \times 100$ grid (not periodic) is split into $2 \times 2 \times 2$ equal boxes, with one layer of ghost cells across every internal face. Each cut plane of $N^2$ cells gives $N^2$ ghost cells to the subdomains on **each** side. How many ghost cells are there in total?
+    options:
+      - '30,000'
+      - '80,000'
+      - '60,000'
+      - '120,000'
+    answer: C
+    solution: |
+      1. Splitting a direction into $p_x$ parts makes $p_x - 1$ cut planes. Here there is one cut plane per direction: 3 planes in total.
+      2. Each cut plane has $N^2 = 10^4$ cells and creates $N^2$ ghosts on each side: $2N^2 = 2 \times 10^4$ ghosts per plane.
+      3. Total: $3 \times 2 \times 10^4 = 60{,}000$, i.e. $2N^2(p_x - 1 + p_y - 1 + p_z - 1)$.
+      4. A counts only one side of each plane. B multiplies by the 8 boxes as if each had one plane of ghosts. D counts each plane twice on each side.
+      5. So the answer is **C**.
+
+  - id: q089
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Global reductions dominate a CG solver at $10^5$ processes. Which changes address that cost? Select all that apply.
+    options:
+      - 'Pipelined CG, which overlaps a single fused non-blocking `MPI_Iallreduce` with the SpMV and preconditioner'
+      - 'Fusing $\mathbf r^T\mathbf r$ and $\mathbf r^T\mathbf z$ into one `Allreduce` of a 2-vector'
+      - 'Chebyshev iteration with known spectral bounds, which needs no dot products'
+      - 'Printing the residual norm at every iteration for monitoring'
+      - '$s$-step (communication-avoiding) Krylov methods, one reduction per $s$ steps'
+    answer: [A, B, C, E]
+    solution: |
+      1. A hides the latency behind useful work, at the price of a few extra vector operations.
+      2. B halves the number of synchronisations.
+      3. C removes reductions entirely, if $[\lambda_{\min}, \lambda_{\max}]$ is known (popular as a multigrid smoother at scale).
+      4. E batches the orthogonalisation of $s$ basis vectors (with a well-conditioned Newton or Chebyshev basis).
+      5. D is the opposite: each norm is another global reduction (common mistake 4); check convergence every few iterations instead.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q090
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A $1024 \times 1024$ grid with the 5-point stencil is shared by 64 processes. How many ghost values does an **interior** process need with $8 \times 8$ square blocks, compared with horizontal strips?
+    options:
+      - 'Blocks: 512; strips: 2048'
+      - 'Blocks: 128; strips: 1024'
+      - 'Blocks: 2048; strips: 512'
+      - 'Blocks: 1024; strips: 1024'
+    answer: A
+    solution: |
+      1. Blocks: each block is $128 \times 128$; an interior block needs one row or column of 128 values from each of its 4 neighbours: $4 \times 128 = 512$.
+      2. Strips: each strip is $16 \times 1024$; an interior strip needs a full row of 1024 values from the strip above and from the strip below: $2 \times 1024 = 2048$.
+      3. Blocks need 4 times fewer ghosts here, and the advantage grows with $p$ (blocks scale like $N/\sqrt p$, strips stay at $2N$).
+      4. B counts only one edge of a block and one side of a strip. C swaps the two. D has no basis.
+      5. So the answer is **A**.
+
+  - id: q091
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about domain-decomposition preconditioners are true? Select all that apply.
+    options:
+      - 'Block Jacobi with exact local solves needs no communication inside the preconditioner'
+      - 'With one-level methods, information crosses about one subdomain per iteration, so iteration counts grow with the number of subdomains'
+      - 'Overlap between subdomains removes the growth in iteration count completely'
+      - 'Adding a coarse space makes the condition number $O(1 + H/\delta)$, independent of the number of subdomains'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: each process applies $A_i^{-1}$ to its own part of the residual.
+      2. B is true: a source in one corner needs about $\sqrt p$ iterations (in 2D) to reach the opposite corner; the theory gives $O(1/(Hh))$.
+      3. C is false: in the lesson's experiment overlapping Schwarz grows more slowly than block Jacobi, but it still grows.
+      4. D is true: the two-level method stayed near 20 iterations from 4 to 1024 subdomains.
+      5. So the answer is **A, B, D**.
+
+  - id: q092
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A $512^3$ grid is split into $p = 512$ cubic subdomains. One ghost layer of 8-byte values is exchanged across each of the 6 faces of a subdomain. About how many bytes does a process send per halo exchange?
+    options:
+      - 'About 3.1 KB'
+      - 'About 2.1 MB'
+      - 'About 197 KB'
+      - 'About 33 KB'
+    answer: C
+    solution: |
+      1. Each subdomain has $n/p = 512^3/512 = 512^2 = 262{,}144$ points, so its side is $m = (n/p)^{1/3} = 64$.
+      2. One face has $m^2 = 4096$ values; 6 faces give $24{,}576$ values.
+      3. At 8 bytes each: $196{,}608$ bytes, about 197 KB. This $(n/p)^{2/3}$ surface term is the halo term of the performance model.
+      4. A forgets to square the side (uses $6m \times 8$). B uses the whole subdomain volume ($m^3 \times 8$), as if every point were a ghost. D counts one face only ($4096 \times 8 = 32{,}768$ bytes).
+      5. So the answer is **C**.
+
+  - id: q093
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's performance model (5 GB/s of bandwidth per core, 160 bytes per unknown, $\alpha = 2\,\mu$s, 10 GB/s links, two allreduces per iteration each costing $2\alpha\log_2 p$), the $256^3$ problem on $p = 32{,}768$ cores takes about 149 $\mu$s per iteration. Which term dominates, and what is the parallel efficiency?
+    options:
+      - 'Local work (about 80 percent); efficiency about 90 percent'
+      - 'Halo exchange (about 80 percent); efficiency about 50 percent'
+      - 'All three terms are about equal; efficiency about 33 percent'
+      - 'Global reductions (about 80 percent); efficiency about 11 percent'
+    answer: D
+    solution: |
+      1. Local work: $256^3 \times 160/(5 \times 10^9 \times 32768) \approx 16.4\,\mu$s.
+      2. Reductions: $2 \times 2 \times 2\,\mu\text{s} \times \log_2 32768 = 8 \times 15 = 120\,\mu$s.
+      3. Halo: subdomain side $(256^3/32768)^{1/3} = 8$, so $6(2\,\mu\text{s} + 8 \times 64 \times 8 / 10^{10}\,\text{s}) \approx 12.3\,\mu$s.
+      4. Total $\approx 148.7\,\mu$s, of which reductions are about 81 percent. Serial time is $256^3 \times 160/(5 \times 10^9) \approx 53.7$ ms, so $E = 53.7\,\text{ms}/(32768 \times 148.7\,\mu\text{s}) \approx 0.11$. Running the lesson's model gives these numbers.
+      5. Each core owns only 512 unknowns: the iteration is almost pure latency. A describes the situation at 64 cores (99 percent work). B and C misjudge which term the latency hits.
+      6. So the answer is **D**.
+
+  - id: q094
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about Ewald summation are true? Select all that apply.
+    options:
+      - 'It splits $1/r$ into $\text{erfc}(\alpha r)/r$, summed in real space, and $\text{erf}(\alpha r)/r$, summed in reciprocal space'
+      - 'The exact total energy does not depend on $\alpha$, which gives a built-in verification test'
+      - 'The self-energy term $-\frac{\alpha}{\sqrt\pi}\sum_i q_i^2$ does not depend on $\alpha$'
+      - 'If $\alpha$ is raised while the reciprocal cutoff $k_{\max}$ stays fixed, the reciprocal sum is truncated too early and the answer drifts'
+      - 'The formula as given assumes an overall neutral cell'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is the splitting: the real-space part decays fast, the long-range part is smooth and converges fast in $\mathbf k$-space.
+      2. B is true: in the Madelung example, $\alpha$ from 1 to 2.5 all gave $M = 1.7475646$ although the three terms changed a lot.
+      3. C is false: the self term is proportional to $\alpha$, and it grows as $\alpha$ grows.
+      4. D is true: a larger $\alpha$ makes the reciprocal Gaussians $e^{-k^2/4\alpha^2}$ wider, so more $\mathbf k$ vectors are needed.
+      5. E is true: the lesson states overall neutrality as an assumption.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q095
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Why do codes avoid parallel FFTs on the largest machines when they can? Select all that apply.
+    options:
+      - 'In the all-to-all transpose every rank sends almost all of its data to other ranks'
+      - 'The total traffic is the whole array, and it crosses the network bisection, so global bandwidth limits it'
+      - 'A local FFT on each rank is more expensive than the matching multigrid smoothing'
+      - 'Multigrid for the Poisson equation communicates only locally (between neighbours), which scales better'
+      - 'PME codes put the FFT on a subset of the processes to limit this cost'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is what the lesson's simulated 2D FFT shows: each rank sends $(p - 1)/p$ of its slab.
+      2. B is the consequence: parallel FFTs are limited by global network bandwidth rather than latency or local compute.
+      3. C is false: local FFTs are cheap, $O(m\log m)$ for $m$ local points; the problem is the communication, not the computation.
+      4. D is the lesson's alternative for the Poisson equation.
+      5. E is the lesson's remark on particle-mesh Ewald codes.
+      6. So the answer is **A, B, D, E**.
+
+  # ------------------------------------------------------------------
+  # Lesson 7: Differentiable simulation with JAX
+  # ------------------------------------------------------------------
+  - id: q096
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      With dual numbers ($\epsilon^2 = 0$), what is $(3 + 2\epsilon)(4 + \epsilon)$?
+    options:
+      - '$12 + 2\epsilon$'
+      - '$12 + 11\epsilon$'
+      - '$12 + 11\epsilon + 2\epsilon^2$'
+      - '$12 + 3\epsilon$'
+    answer: B
+    solution: |
+      1. Multiply out: $3 \cdot 4 + 3\epsilon + 2\epsilon \cdot 4 + 2\epsilon^2 = 12 + 3\epsilon + 8\epsilon + 2\epsilon^2$.
+      2. Since $\epsilon^2 = 0$: $12 + 11\epsilon$. This is the product rule: $(ab)^\cdot = \dot a b + a\dot b = 2 \cdot 4 + 3 \cdot 1 = 11$.
+      3. A multiplies the derivative parts ($2 \times 1$), which is not the product rule.
+      4. C keeps the $\epsilon^2$ term, which is zero by definition.
+      5. D keeps only $a\dot b$.
+      6. So the answer is **B**.
+
+  - id: q097
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about forward-mode and reverse-mode automatic differentiation are true? Select all that apply.
+    options:
+      - 'Forward mode gives a Jacobian-vector product $J\mathbf v$ in one pass'
+      - 'Reverse mode gives a vector-Jacobian product $\bar{\mathbf y}^TJ$ in one backward sweep'
+      - 'For one scalar output and $n$ inputs, forward mode needs about $n$ passes for the full gradient'
+      - 'Reverse mode needs no memory beyond the inputs and outputs'
+      - 'Both compute derivatives of the program exactly, up to rounding'
+    answer: [A, B, C, E]
+    solution: |
+      1. A and B are the definitions of the two modes.
+      2. C is true: one directional derivative per pass, so $n$ passes for $n$ inputs; forward mode suits few inputs and many outputs.
+      3. D is false: the backward pass needs the intermediate values of the forward pass, so reverse mode stores them (or recomputes them with checkpointing).
+      4. E is true: AD applies the chain rule to each elementary operation, with no step size.
+      5. So the answer is **A, B, C, E**.
+
+  - id: q098
+    lesson: 7
+    level: basic
+    type: single
+    q: |
+      A central difference $(J(p+h) - J(p-h))/(2h)$ has truncation error about $h^2|J'''|/6$ and rounding error about $\varepsilon|J|/h$ with $\varepsilon \approx 10^{-16}$. Roughly what step size $h$ is best, and how many correct digits does it give?
+    options:
+      - '$h \approx 10^{-16}$; all 16 digits'
+      - '$h \approx 10^{-8}$; about 16 digits'
+      - '$h \approx 5 \times 10^{-6}$ (about $\varepsilon^{1/3}$); about 10 digits'
+      - '$h \approx 0.1$; about 2 digits'
+    answer: C
+    solution: |
+      1. Balance the two errors: $h^2 \sim \varepsilon/h$ gives $h \sim \varepsilon^{1/3} \approx (2.2 \times 10^{-16})^{1/3} \approx 6 \times 10^{-6}$.
+      2. The total error is then about $\varepsilon^{2/3} \approx 10^{-10}$: about ten correct digits, never full precision.
+      3. A makes rounding error dominate completely: $J(p + h) = J(p - h)$ in floating point, and the difference is 0 or noise.
+      4. B is the optimum for the one-sided **forward** difference ($\sqrt\varepsilon$), and even that gives only about 8 digits, not 16.
+      5. D leaves a large truncation error.
+      6. So the answer is **C**.
+
+  - id: q099
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which pairings of a JAX transformation with what it does are correct? Select all that apply.
+    options:
+      - '`jax.grad(f)`: the gradient of a scalar-valued `f`, by reverse mode'
+      - '`jax.jit(f)`: `f` compiled with XLA, fusing array operations into kernels'
+      - '`jax.vmap(f)`: `f` vectorised over a batch axis'
+      - '`jax.lax.scan`: a compiled loop with a carried state, used for time stepping'
+      - '`jax.vmap(f)`: the Jacobian of `f` by forward mode'
+    answer: [A, B, C, D]
+    solution: |
+      1. A, B, C and D are exactly the lesson's table.
+      2. E is false: Jacobians come from `jax.jacfwd` (forward mode) or `jax.jacrev` (reverse mode); `vmap` only maps a function over a batch.
+      3. The transformations compose: `jax.jit(jax.vmap(jax.grad(energy)))` computes forces for a batch of structures.
+      4. So the answer is **A, B, C, D**.
+
+  - id: q100
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements about writing JAX code are true? Select all that apply.
+    options:
+      - 'JAX arrays are immutable: write `a = a.at[i].set(v)` instead of `a[i] = v`'
+      - 'By default JAX computes in 32-bit floats; scientific code usually enables `jax_enable_x64`'
+      - 'Random numbers come from explicit keys that you pass and `split`, not from a global state'
+      - 'Inside `jit`, a Python `if x > 0:` on a traced array works as in NumPy'
+      - 'Each new input shape triggers a recompilation of a jitted function'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: transformations need pure functions; `.at[].set()` returns a new array.
+      2. B is true: without x64, a gradient check against float64 finite differences fails for reasons unrelated to your code.
+      3. C is true: `jax.random.PRNGKey` and `jax.random.split` give reproducible, counter-based streams.
+      4. D is false: a traced value has no concrete value at trace time; use `jnp.where` or `jax.lax.cond`.
+      5. E is true, which is why the lesson says to keep shapes fixed.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q101
+    lesson: 7
+    level: basic
+    type: multi
+    q: |
+      Which statements follow from the **cheap gradient principle** of reverse-mode AD? Select all that apply.
+    options:
+      - 'The whole gradient of a scalar output costs at most a small constant (about 3 to 5) times one function evaluation'
+      - 'This cost does not depend on the number of inputs'
+      - 'The gradient of a misfit with respect to a million conductivities costs about a million simulations'
+      - 'Backpropagation in neural networks is an instance of it'
+    answer: [A, B, D]
+    solution: |
+      1. A is the principle (Baur and Strassen; Griewank).
+      2. B is its striking consequence: a billion weights cost no more passes than ten.
+      3. C is false: that is the cost of finite differences (or forward mode), which the principle avoids; reverse mode or the adjoint method costs about one extra simulation.
+      4. D is true: backpropagation is reverse-mode AD.
+      5. So the answer is **A, B, D**.
+
+  - id: q102
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `Var` class for reverse-mode AD (shown in short), what does this print?
+    code: |
+      class Var:
+          def __init__(self, val, parents=()):
+              self.val, self.parents, self.grad = val, parents, 0.0
+          def __add__(self, o):
+              return Var(self.val + o.val, [(self, 1.0), (o, 1.0)])
+          def __mul__(self, o):
+              return Var(self.val * o.val, [(self, o.val), (o, self.val)])
+          def backward(self):
+              order, seen = [], set()
+              def visit(v):
+                  if id(v) not in seen:
+                      seen.add(id(v))
+                      for p, _ in v.parents:
+                          visit(p)
+                      order.append(v)
+              visit(self)
+              self.grad = 1.0
+              for v in reversed(order):
+                  for p, local in v.parents:
+                      p.grad += v.grad * local
+
+      x, y = Var(2.0), Var(3.0)
+      f = x * y + x * x
+      f.backward()
+      print(f.val, x.grad, y.grad)
+    lang: python
+    options:
+      - '`10.0 5.0 2.0`'
+      - '`10.0 3.0 2.0`'
+      - '`10.0 7.0 2.0`'
+      - '`10.0 4.0 3.0`'
+    answer: C
+    solution: |
+      1. Forward pass: `x * y` $= 6$ with parents $(x, 3), (y, 2)$; `x * x` $= 4$ with parents $(x, 2), (x, 2)$; their sum $f = 10$ with local derivatives 1 and 1.
+      2. Backward pass: $\bar f = 1$; both products get $\bar{} = 1$.
+      3. From `x * y`: $\bar x \mathrel{+}= 1 \times 3 = 3$ and $\bar y \mathrel{+}= 1 \times 2 = 2$.
+      4. From `x * x`: $x$ appears twice as a parent, so $\bar x \mathrel{+}= 2$ twice: $\bar x = 3 + 2 + 2 = 7$.
+      5. Check by hand: $\partial f/\partial x = y + 2x = 7$ and $\partial f/\partial y = x = 2$. The code prints `10.0 7.0 2.0`.
+      6. A counts only one of the two contributions of `x * x` (as if gradients were not accumulated with `+=`). B keeps only the `x * y` path. D keeps only the `x * x` path for $x$ ($2 + 2 = 4$) and reports $y$'s own value 3 instead of $\partial f/\partial y = x = 2$.
+      7. So the answer is **C**.
+
+  - id: q103
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      A finite-element model has 1000 conductivity parameters and one scalar misfit $J(\mathbf u)$, with $A(\mathbf p)\mathbf u = \mathbf f$. How many linear solves does the adjoint method need for the full gradient $dJ/d\mathbf p$?
+    options:
+      - '1000'
+      - '2: one forward solve with $A$ and one adjoint solve with $A^T$'
+      - '2000, two per parameter'
+      - '1001: one forward solve and one per parameter'
+    answer: B
+    solution: |
+      1. The forward solve gives $\mathbf u$.
+      2. One adjoint solve $A^T\boldsymbol\lambda = \nabla_{\mathbf u}J$ gives $\boldsymbol\lambda$.
+      3. Then every derivative is $dJ/dp_i = -\boldsymbol\lambda^T(\partial_i A)\mathbf u$, just a sparse product, with no further solve.
+      4. D is the **direct** (forward sensitivity) approach: solve $A\,\partial_i\mathbf u = -(\partial_iA)\mathbf u$ for each $i$. A drops the forward solve from it.
+      5. C is central finite differences (two simulations per parameter).
+      6. So the answer is **B**.
+
+  - id: q104
+    lesson: 7
+    level: intermediate
+    type: single
+    q: |
+      Reverse-mode differentiation of $N = 10^4$ explicit time steps would naively store all $10^4$ states. With $\sqrt N$ checkpointing, about how many states are stored, and what is the extra cost?
+    options:
+      - 'About $2\sqrt N = 200$ states (100 checkpoints plus one recomputed segment), for roughly one extra forward run'
+      - 'About 14 states, for no extra work'
+      - 'About 5000 states, for half a forward run'
+      - 'About 200 states, for about 100 extra forward runs'
+    answer: A
+    solution: |
+      1. Store $\sqrt N = 100$ checkpoints. During the backward sweep, recompute each segment of $\sqrt N = 100$ steps from its checkpoint and hold its 100 states while sweeping back through it: at most about $100 + 100 = 200$ states, i.e. $O(\sqrt N)$ memory instead of $10^4$.
+      2. Each step is recomputed once, so the extra work is about one more forward run.
+      3. B confuses this with binomial (Revolve) checkpointing, which reaches $O(\log N)$ memory ($\log_2 10^4 \approx 13$), but at the price of $O(N\log N)$ work, not for free.
+      4. C has no basis. D overstates the recomputation: each segment is recomputed once, not every segment for every step.
+      5. So the answer is **A**.
+
+  - id: q105
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      A pair potential uses `1 / r`, with `r = 0` for padded (non-existent) pairs. Which ways of writing it give finite gradients everywhere in JAX? Select all that apply.
+    options:
+      - '`jnp.where(r > 0, 1 / r, 0.0)`'
+      - '`r_safe = jnp.where(r > 0, r, 1.0)` and then `jnp.where(r > 0, 1 / r_safe, 0.0)`'
+      - 'Multiplying the result of `1 / r` by a mask that is 0 for padded pairs'
+      - 'Replacing padded pairs by a large distance before the division (a safe input), then masking the result'
+    answer: [B, D]
+    solution: |
+      1. The rule: mask the **input** before the singular operation, not the output after it.
+      2. A is the lesson's warning: `jnp.where` still differentiates `1 / r` at $r = 0$, and $0 \times \infty$ in the backward pass gives `nan`.
+      3. B is the lesson's fix: the division never sees 0, so its derivative is finite, and the outer `where` sets the value to 0.
+      4. C has the same problem as A: the derivative of `1 / r` at 0 is infinite, and multiplying by 0 in the chain rule gives `nan`.
+      5. D is the same idea as B with another safe value: any non-zero input works.
+      6. So the answer is **B, D**.
+
+  - id: q106
+    lesson: 7
+    level: intermediate
+    type: multi
+    q: |
+      A time-stepping simulation $\mathbf u_{n+1} = \Phi(\mathbf u_n, \mathbf p)$ has objective $L(\mathbf u_N)$. Which statements about its adjoint (backward) sweep are true? Select all that apply.
+    options:
+      - 'It starts from $\boldsymbol\lambda_N = \nabla L(\mathbf u_N)$'
+      - 'It applies $\boldsymbol\lambda_n = (\partial\Phi/\partial\mathbf u|_{\mathbf u_n})^T\boldsymbol\lambda_{n+1}$, visiting the states in reverse order'
+      - '$\boldsymbol\lambda_0$ is the gradient with respect to the initial state, which is what 4D-Var data assimilation uses'
+      - 'For a chaotic system, the adjoint of a long run stays as well behaved as for diffusion'
+    answer: [A, B, C]
+    solution: |
+      1. A and B are the lesson's recurrence; the parameter gradient is $\sum_n \boldsymbol\lambda_{n+1}^T\,\partial\Phi/\partial\mathbf p|_{\mathbf u_n}$.
+      2. C is true: weather centres find the initial atmosphere most consistent with a day of observations this way.
+      3. D is false: for chaotic systems (turbulence, long molecular dynamics) the adjoint grows exponentially and long-time gradients are dominated by noise; dissipative systems such as diffusion are the well-behaved case.
+      4. So the answer is **A, B, C**.
+
+  - id: q107
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      Let $A(p) = \begin{pmatrix} 2 + p & 1 \\ 0 & 3 \end{pmatrix}$, $\mathbf f = (1, 1)$, $A\mathbf u = \mathbf f$ and $J = u_1 + u_2$. Using the adjoint method at $p = 0$, what is $dJ/dp$? (A colleague solved $A\boldsymbol\lambda = \nabla J$ instead of $A^T\boldsymbol\lambda = \nabla J$.)
+    options:
+      - '$-1/9$, as the colleague found'
+      - '$+1/6$'
+      - '$-1/6$'
+      - '$0$, since $u_2$ does not depend on $p$'
+    answer: C
+    solution: |
+      1. Forward solve at $p = 0$: $3u_2 = 1 \Rightarrow u_2 = 1/3$; $2u_1 + u_2 = 1 \Rightarrow u_1 = 1/3$.
+      2. Adjoint solve $A^T\boldsymbol\lambda = \nabla_{\mathbf u}J = (1, 1)$ with $A^T = \begin{pmatrix} 2 & 0 \\ 1 & 3 \end{pmatrix}$: $\lambda_1 = 1/2$, then $\lambda_1 + 3\lambda_2 = 1 \Rightarrow \lambda_2 = 1/6$.
+      3. $\partial A/\partial p = \begin{pmatrix} 1 & 0 \\ 0 & 0 \end{pmatrix}$, so $dJ/dp = -\boldsymbol\lambda^T(\partial_pA)\mathbf u = -\lambda_1u_1 = -\tfrac12 \cdot \tfrac13 = -\tfrac16$.
+      4. Check directly: $u_2 = 1/3$ and $u_1 = (1 - 1/3)/(2 + p)$, so $J' = -\tfrac23/(2 + p)^2 = -1/6$ at $p = 0$; a central difference in NumPy gives $-0.1666667$.
+      5. A is the result of forgetting the transpose: $A\boldsymbol\lambda = (1, 1)$ gives $\lambda = (1/3, 1/3)$ and $-1/9$, a silent bug for non-symmetric matrices (common mistake 3).
+      6. B has the wrong sign. D ignores that $u_1$ depends on $p$.
+      7. So the answer is **C**.
+
+  - id: q108
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      To keep a conductivity positive, an optimiser works with $q = \log k$. At $k = 5$ the adjoint method gives $dJ/dk = 0.4$. What gradient should be passed to the optimiser?
+    options:
+      - '$dJ/dq = 2.0$'
+      - '$dJ/dq = 0.08$'
+      - '$dJ/dq = 0.4$'
+      - '$dJ/dq = \log 0.4$'
+    answer: A
+    solution: |
+      1. Chain rule: $k = e^q$, so $dk/dq = e^q = k$.
+      2. $dJ/dq = (dJ/dk)(dk/dq) = 0.4 \times 5 = 2.0$. This is the lesson's line `dJdk * np.exp(logk)`.
+      3. B divides by $k$ instead of multiplying.
+      4. C forgets the chain rule: L-BFGS would then get the wrong gradient and stall.
+      5. D takes the logarithm of the gradient, which has no meaning.
+      6. So the answer is **A**.
+
+  - id: q109
+    lesson: 7
+    level: advanced
+    type: multi
+    q: |
+      You need gradients of an objective through a CG solve inside a simulation. Why is the implicit (adjoint) rule better than letting AD record every CG iteration? Select all that apply.
+    options:
+      - 'Recording iterations costs memory that grows with the number of iterations'
+      - 'Recording iterations differentiates the algorithm, including its stopping tolerance, rather than the solution'
+      - 'The implicit rule needs only one extra solve with the transposed matrix'
+      - 'The implicit rule gives exact gradients even when the forward solve has not converged at all'
+      - 'In JAX it is available through `jax.lax.custom_linear_solve` and `jax.custom_vjp`'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: reverse mode would store each iterate.
+      2. B is true: the derivative of "CG stopped after 37 iterations" is not the derivative of the exact solution.
+      3. C is true: the implicit function theorem gives $A\,\partial_i\mathbf u = -(\partial_iA)\mathbf u$, and one adjoint solve serves all parameters.
+      4. D is false: the implicit rule assumes the forward equation holds; if $\mathbf u$ is far from the solution, the gradient is of the wrong point too.
+      5. E is true: JAX's sparse `cg` and `gmres` are differentiated this way, and `custom_vjp` attaches an adjoint rule to any function.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q110
+    lesson: 7
+    level: advanced
+    type: single
+    q: |
+      In the lesson's coating example, the adjoint gradients were checked to seven digits and the data had only 0.2 percent noise, yet one layer's conductivity came out 27 percent too high. What is the best explanation?
+    options:
+      - 'The adjoint gradient was wrong, so L-BFGS stopped too early'
+      - 'L-BFGS needs exact Hessians to recover the parameters'
+      - 'The temperatures depend mainly on the layers'' combined thermal resistance, so the problem is ill-posed and small noise becomes large parameter errors; it needs regularisation'
+      - 'Finite elements cannot represent layered conductivities'
+    answer: C
+    solution: |
+      1. Raising one layer's conductivity while lowering a neighbour's leaves the combined resistance, and so the temperatures, almost unchanged: many parameter sets fit the data equally well.
+      2. That is **ill-posedness**: small data errors become large parameter errors. An accurate gradient does not cure it; regularisation (a roughness penalty or prior) and uncertainty quantification do.
+      3. A is ruled out by the gradient check (agreement to about seven digits).
+      4. B is false: L-BFGS builds its own approximation from gradients.
+      5. D is false: the model represents each layer exactly, element by element.
+      6. So the answer is **C**.

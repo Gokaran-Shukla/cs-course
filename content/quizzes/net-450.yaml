@@ -1,0 +1,2315 @@
+module: net-450
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: Software-defined networking
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Which part of a switch looks at every packet's headers, finds a matching table entry and sends the packet out of a port, in nanoseconds?
+    options:
+      - 'The management plane'
+      - 'The control plane'
+      - 'The data plane'
+      - 'The northbound API'
+    answer: C
+    solution: |
+      1. The lesson splits a switch's work by speed. The **data plane** (forwarding plane) handles each packet: look at the headers, match a table entry, send the packet out, perhaps after rewriting a header. It must run at nanosecond speed, so it lives in hardware.
+      2. A is wrong: the management plane is the slow, human-facing layer (command lines, configuration files, monitoring).
+      3. B is wrong: the control plane decides *what goes in* the tables, on a timescale of milliseconds to seconds; it does not touch every packet.
+      4. D is wrong: the northbound API is the interface a controller offers to applications, not a part of the switch.
+      5. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which of these are parts of an OpenFlow flow entry, as the lesson describes it? Select all that apply.
+    options:
+      - 'A **match** on some header fields, where an omitted field is a wildcard'
+      - 'A **priority** that decides between several matching entries'
+      - 'The **AS path** of the route the entry was learned from'
+      - '**Counters** of the packets and bytes that matched'
+    answer: [A, B, D]
+    solution: |
+      1. The lesson's table lists five parts of a flow entry: match, priority, actions, counters and timeouts.
+      2. A is a part: the match names values for some fields; a field left out is a wildcard.
+      3. B is a part: when several entries match, the highest priority wins.
+      4. D is a part: counters record the packets and bytes that matched, and the controller can read them.
+      5. C is wrong: an AS path is a BGP route attribute (lesson 6), not something stored in an OpenFlow flow entry.
+      6. So the answer is **A, B, D**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In an SDN architecture, what is the interface between the controller and the switches it programs called?
+    options:
+      - 'The northbound API'
+      - 'The southbound API'
+      - 'The management plane'
+      - 'The east-west API'
+    answer: B
+    solution: |
+      1. The lesson's diagram puts applications on top, the controller in the middle and switches at the bottom.
+      2. The interface *down* to the switches, over which the controller writes forwarding state (OpenFlow, P4Runtime), is the **southbound API**.
+      3. A is wrong: the northbound API is the interface *up* to applications such as routing, firewalls and traffic engineering.
+      4. C is wrong: the management plane is how humans configure devices, not a controller-switch protocol.
+      5. D is wrong: "east-west" in this module describes server-to-server traffic in a datacenter (lesson 3), not this interface.
+      6. So the answer is **B**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A packet arrives at an OpenFlow switch and matches none of the ordinary flow entries. What usually decides what happens to it?
+    options:
+      - 'The entry with the longest prefix that partly matches'
+      - 'The switch floods it out of every port'
+      - 'A table-miss entry of priority 0 that matches everything, usually sending the packet to the controller as a packet-in'
+      - 'The switch always forwards it out of port 1'
+    answer: C
+    solution: |
+      1. The lesson says: if no entry matches, a **table-miss** entry (priority 0, match everything) decides.
+      2. Usually that entry sends the packet to the controller in a **packet-in** message; the controller answers with a flow-mod and often a packet-out.
+      3. A is wrong: OpenFlow does not use longest-prefix match between entries, and an entry that only "partly" matches does not match at all.
+      4. B is wrong: flooding is something a learning-switch controller may *choose*; it is not the switch's built-in miss behaviour.
+      5. D is wrong: port 1 has no special meaning; the lesson's default-route example installed such a rule on purpose.
+      6. So the answer is **C**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      An SDN controller is described as "logically centralised". Which statements follow from what the lesson says? Select all that apply.
+    options:
+      - 'Applications see one consistent view of the network'
+      - 'The controller runs as a single process on one machine, so it cannot be replicated'
+      - 'The controller is usually a replicated service using consensus, so one server failing does not take down the network''s brain'
+      - 'The controller learns the topology and computes forwarding state for the whole network'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: "logically centralised" means applications see *one* consistent view of the network.
+      2. C is true: physically the controller is replicated with the consensus techniques of dist-301; Onix and ONOS are examples.
+      3. D is true: the controller learns the topology, computes the forwarding state for the whole network and writes it into the switches.
+      4. B is wrong: it confuses logical with physical centralisation. The lesson's note is titled "Centralised does not mean a single machine", and its last common mistake warns against exactly this.
+      5. So the answer is **A, C, D**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Real switches implement wildcard flow entries in TCAM. Why does TCAM limit a switch to thousands or tens of thousands of wildcard entries?
+    options:
+      - 'TCAM is slow, so large tables would miss the line rate'
+      - 'TCAM compares the key against every entry in parallel, which makes it fast but expensive and power-hungry'
+      - 'TCAM can only store exact matches'
+      - 'OpenFlow limits each table to 4,096 entries'
+    answer: B
+    solution: |
+      1. TCAM (ternary content-addressable memory) compares a key against **every** entry at once, in one clock cycle.
+      2. That parallel comparison is what makes it fast, and also what makes each entry costly in chip area and power, so only thousands to tens of thousands fit.
+      3. A is wrong: TCAM is fast, not slow.
+      4. C is wrong: "ternary" means each bit can be 0, 1 or don't-care, which is exactly what wildcards need.
+      5. D is wrong: the lesson names no such protocol limit; the limit is the hardware.
+      6. So the answer is **B**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements describe **proactive** rule installation? Select all that apply.
+    options:
+      - 'Rules are computed from topology and policy and installed before any traffic arrives'
+      - 'The first packet of every new flow waits for a round trip to the controller'
+      - 'Rules must cover all traffic that might occur, which costs table space'
+      - 'Most production deployments use it, with coarse per-prefix rules'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: proactive control computes all the rules in advance.
+      2. C is true: because nothing is installed on demand, the rules must cover all traffic that *might* occur, which uses table space.
+      3. D is true: the lesson says most production deployments are proactive, with coarse rules per destination prefix rather than per flow.
+      4. B is wrong: the first-packet round trip to the controller is the cost of **reactive** installation, where a miss triggers a packet-in.
+      5. So the answer is **A, C, D**.
+
+  - id: q008
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about flow-entry timeouts are correct? Select all that apply.
+    options:
+      - 'An idle timeout removes the entry after a period with no matching packets'
+      - 'A hard timeout removes the entry after a fixed time, whether or not packets keep matching'
+      - 'In a reactive design, a shorter idle timeout means fewer rules sit in the tables on average'
+      - 'A timeout lowers the entry''s priority instead of removing it'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the idle timeout removes an entry after a quiet period.
+      2. B is true: the hard timeout removes it after a fixed time.
+      3. C is true: by Little's law (rules present = arrival rate × lifetime), a shorter lifetime means fewer rules. The lesson's worked example notes that cutting the idle timeout from 10 s to 1 s leaves a quarter as many rules.
+      4. D is wrong: timeouts remove entries; nothing in OpenFlow lowers a priority on expiry.
+      5. So the answer is **A, B, C**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      This code uses the lesson's `FlowTable` class (entries are kept sorted by descending priority; a field not in the match is a wildcard; a miss returns `["controller"]`). What does it print?
+    code: |
+      t = FlowTable()
+      t.add(10, {"ip_dst": "10.0.0.2"}, ["output:2"])
+      t.add(5, {"ip_dst": "10.0.0.2", "tcp_dst": 22}, ["drop"])
+      t.add(1, {}, ["output:1"])
+      for pkt in [{"ip_dst": "10.0.0.2", "tcp_dst": 22},
+                  {"ip_dst": "10.0.0.3", "tcp_dst": 22},
+                  {"tcp_dst": 22}]:
+          print(t.lookup(pkt))
+      print([e["packets"] for e in t.entries])
+    options:
+      - '`[''drop'']`, `[''output:1'']`, `[''output:1'']`, then `[0, 1, 2]`'
+      - '`[''output:2'']`, `[''output:1'']`, `[''output:1'']`, then `[1, 0, 2]`'
+      - '`[''output:2'']`, `[''output:1'']`, `[''controller'']`, then `[1, 0, 1]`'
+      - '`[''drop'']`, `[''controller'']`, `[''controller'']`, then `[0, 1, 0]`'
+    answer: B
+    solution: |
+      1. After the three `add` calls the entries are sorted by priority: 10 (`ip_dst=10.0.0.2 -> output:2`), 5 (`ip_dst=10.0.0.2, tcp_dst=22 -> drop`), 1 (`{} -> output:1`).
+      2. Packet 1 (`10.0.0.2`, port 22): the priority-10 entry is checked first; its only field, `ip_dst`, matches. It returns `['output:2']` and its counter becomes 1. The more specific "drop" entry is never reached because its priority (5) is lower.
+      3. Packet 2 (`10.0.0.3`): priority 10 needs `10.0.0.2`, no; priority 5 also no; priority 1 has an empty match, which `all(...)` accepts, so `['output:1']`, counter 1.
+      4. Packet 3 has no `ip_dst`: `pkt.get("ip_dst")` is `None`, so entries 10 and 5 fail; the empty match catches it: `['output:1']`, counter 2.
+      5. The counters, in priority order, are `[1, 0, 2]`. Running the code prints exactly these four lines.
+      6. A and D assume the more specific rule wins, which is longest-prefix thinking; OpenFlow trusts priority.
+      7. C forgets that the empty match is a wildcard for every field, so it catches packet 3 instead of missing.
+      8. So the answer is **B**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A reactive controller installs an exact-match rule with an idle timeout of 5 s on every switch along a new flow's path, all at once. The network sees 20,000 new flows per second; each flow crosses 5 switches and lasts 3 s. On average, how many rules are in the network's tables in total?
+    options:
+      - '100,000'
+      - '160,000'
+      - '300,000'
+      - '800,000'
+    answer: D
+    solution: |
+      1. Use Little's law, $L = \lambda W$: the number of rules present equals the rate at which rules are created times how long each lives.
+      2. Rules are created at $20{,}000 \times 5 = 100{,}000$ per second (one per switch on each new flow's path).
+      3. A rule lives for the flow's 3 s plus the 5 s idle timeout after its last packet: $W = 8$ s.
+      4. $L = 100{,}000 \times 8 = 800{,}000$ rules in total. The controller handles only 20,000 packet-ins per second, because it installs each whole path at once.
+      5. A (100,000) is the creation rate per second, not the number present.
+      6. B (160,000) forgets that each flow installs 5 rules: $20{,}000 \times 8$.
+      7. C (300,000) forgets the idle timeout: $100{,}000 \times 3$.
+      8. So the answer is **D**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A proactive shortest-path controller like the lesson's installs one rule per (switch, destination host). The network has 200 switches and 5,000 hosts, in 125 racks of 40 hosts each. How many rules does it install, and how many would it need with one rule per (switch, rack prefix) instead?
+    options:
+      - '1,000,000 per host; 25,000 per rack prefix'
+      - '5,200 per host; 325 per rack prefix'
+      - '1,000,000 per host; 1,000,000 per rack prefix, because each host still needs its own rule'
+      - '25,000 per host; 1,000,000 per rack prefix'
+    answer: A
+    solution: |
+      1. Per host: every switch gets one entry per host, $|S| \times |H| = 200 \times 5{,}000 = 1{,}000{,}000$ rules.
+      2. Per rack prefix: every switch gets one entry per rack, $200 \times 125 = 25{,}000$ rules, forty times fewer.
+      3. B adds the counts instead of multiplying them.
+      4. C is wrong: a prefix rule covers every address in the rack's subnet, which is exactly why real designs route on prefixes and use hierarchical addressing.
+      5. D swaps the two results.
+      6. So the answer is **A**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Three demands of 9, 6 and 12 Gb/s all go to node T. T has four incoming links: three of 10 Gb/s and one of 30 Gb/s. Assuming the rest of the network allows any split, what is the lowest possible maximum link utilisation?
+    options:
+      - '0.45'
+      - '0.675'
+      - '0.9'
+      - '1.2'
+    answer: A
+    solution: |
+      1. All $9 + 6 + 12 = 27$ Gb/s must cross the links into T, whose total capacity is $3 \times 10 + 30 = 60$ Gb/s.
+      2. If every link into T ran at utilisation $U$, together they would carry $60U$, so $60U \ge 27$ and $U \ge 27/60 = 0.45$.
+      3. Splitting each link's share in proportion to its capacity (4.5 Gb/s on each 10 Gb/s link, 13.5 Gb/s on the 30 Gb/s link) reaches the bound, which the path-based LP can find.
+      4. B (0.675) divides by 40, as if the large link were 10 Gb/s.
+      5. C (0.9) ignores the 30 Gb/s link: $27/30$.
+      6. D (1.2) is what one unsplit 12 Gb/s demand does to a 10 Gb/s link.
+      7. So the answer is **A**.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Traffic to D follows `A -> B -> C -> D`. The new configuration is `A -> C -> B -> D`. Switches are updated one at a time. Which update orders never create a loop or a blackhole for a packet starting at any switch, at any step? Select all that apply.
+    options:
+      - 'C, then B, then A'
+      - 'B, then C, then A'
+      - 'A, then B, then C'
+      - 'C, then A, then B'
+    answer: [B, C]
+    solution: |
+      1. Old next hops: A→B, B→C, C→D. New: A→C, C→B, B→D.
+      2. B (order B, C, A): after B, B→D, so B and everything that reaches B is delivered (A→B→D, C→D). After C, C→B→D. After A, A→C→B→D. Every state is safe.
+      3. C (order A, B, C): after A, A→C→D (C still old) and B→C→D. After B, B→D. After C, C→B→D and A→C→B→D. Every state is safe, because C, the switch that points "backwards", is updated last.
+      4. A (C first) is wrong: after updating C, C→B while B still points to C (old rule), so packets bounce between B and C: a transient loop.
+      5. D (C first again) fails at the same first step.
+      6. The safe orders follow one rule: update a switch only when its new next hop already forwards by a rule that reaches D. B's new hop is D itself; A's new hop C reaches D under C's old rule.
+      7. So the answer is **B, C**.
+
+  - id: q014
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Using the lesson's `classify(nexthop, dst)` exercise, with destination `"D"`, a switch absent from the dict has no rule. Which verdicts are correct for this state? Select all that apply.
+    code: |
+      state = {"A": "B", "B": "C", "C": "B", "E": "A",
+               "F": "G", "H": "D", "J": "H"}
+      r = classify(state, "D")
+    options:
+      - '`r["A"] == "loop"`'
+      - '`r["E"] == "blackhole"`'
+      - '`r["G"] == "blackhole"`'
+      - '`r["J"] == "delivered"`'
+    answer: [A, C, D]
+    solution: |
+      1. Walk from each switch until reaching D (delivered), a switch with no rule (blackhole) or a switch already on this walk (loop).
+      2. A: A→B→C→B, and B repeats, so A is a loop (A is correct).
+      3. E: E→A, then the walk joins A's loop, so E is `"loop"`, not `"blackhole"` (B is wrong). Every switch that leads into a cycle gets the cycle's verdict.
+      4. G appears only as a value, so it has no rule: `"blackhole"` (C is correct). F, which leads to it, is a blackhole too.
+      5. J: J→H→D, delivered (D is correct). H is delivered as well.
+      6. Running the exercise solution gives A, B, C, E: loop; F, G: blackhole; H, J: delivered.
+      7. So the answer is **A, C, D**.
+
+  - id: q015
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      In a two-phase update with version tags, the new rules (matching tag 2) have been installed and every switch has confirmed. What is the next step?
+    options:
+      - 'Delete the old rules (matching tag 1) everywhere'
+      - 'Flip the ingress switches to stamp new packets with tag 2'
+      - 'Rewrite the tag of packets already in flight from 1 to 2'
+      - 'Raise the priority of the tag-2 rules above the tag-1 rules'
+    answer: B
+    solution: |
+      1. Phase 1 installs the new rules, matching only tag 2; nothing changes because no packet carries tag 2.
+      2. Once every switch confirms, phase 2 flips the **ingress** switches to stamp new packets with tag 2. From then on, new packets use only the new configuration.
+      3. A is the *last* step: old rules may be deleted only after packets stamped 1 have drained (a few maximum path delays).
+      4. C would break per-packet consistency: a packet's tag is set once at ingress and never changed in the network.
+      5. D is unnecessary and would not help: the rules are told apart by the tag they match, not by priority.
+      6. So the answer is **B**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      Old forwarding tree towards T: `a -> b`, `b -> c`, `c -> T`. New tree: `a -> T`, `b -> a`, `c -> b`. All three switches change. Which update order keeps every switch's packets delivered at every step?
+    options:
+      - 'c, b, a'
+      - 'b, a, c'
+      - 'a, b, c'
+      - 'a, c, b'
+    answer: C
+    solution: |
+      1. The lesson's `safe_order` runs a BFS over the *reversed new tree* from T: T's new child is a, a's is b, b's is c, giving the order a, b, c.
+      2. Check C: after a, a→T; b→c→T and c→T still use old rules. After b, b→a→T. After c, c→b→a→T. No loop or blackhole at any step.
+      3. A (c first): after c, c→b, but b still points to c (old): loop between b and c.
+      4. B (b first): after b, b→a, but a still points to b (old): loop between a and b.
+      5. D (a, c, b): after a it is fine, but then c→b while b still points to c: loop.
+      6. Running all six orders through the exercise's checker confirms that only a, b, c is safe: every new next hop must already be updated (or be T) when a switch moves.
+      7. So the answer is **C**.
+
+  - id: q017
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the two-phase update ("Abstractions for Network Update") are correct? Select all that apply.
+    options:
+      - 'Each packet is forwarded entirely by the old configuration or entirely by the new one'
+      - 'Any property that holds of both configurations, such as loop freedom, holds during the update'
+      - 'It needs switches that apply flow-mods to all switches atomically'
+      - 'For a while each switch holds both rule sets, which costs table space'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: this is **per-packet consistency**. The tag is set once at ingress, and every switch matches on it.
+      2. B is true: since no packet ever sees a mixture, any property true of both the old and the new configuration (loop freedom, waypointing) holds throughout.
+      3. D is true: the price of the scheme is that both rule sets live in the tables until the old packets drain.
+      4. C is wrong: the scheme exists precisely *because* updates to different switches are not atomic; it only needs to wait for confirmations and for old packets to drain.
+      5. So the answer is **A, B, D**.
+
+  - id: q018
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      The lesson's greedy traffic-engineering exercise places demands largest first, splitting each into `chunks` equal pieces and putting each piece on the path that minimises its worst link. On the lesson's network (demands 12, 6 and 6 Gb/s to C over 10 Gb/s links, LP optimum 0.8), what maximum utilisations does it give for 1, 4 and 8 chunks?
+    options:
+      - '0.8, 0.8 and 0.8'
+      - '1.8, 1.2 and 0.9'
+      - '1.2, 0.9 and 0.825'
+      - '1.2, 0.8 and 0.8'
+    answer: C
+    solution: |
+      1. With 1 chunk the 12 Gb/s demand cannot be split, so whatever path it takes, one 10 Gb/s link carries at least 12 Gb/s: utilisation 1.2.
+      2. With finer chunks the heuristic approaches the LP's 0.8, but greedy placement is myopic: early pieces take the best paths without knowing what later demands need. Running the solution gives 0.9 with 4 chunks and 0.825 with 8.
+      3. A and D claim the heuristic reaches the optimum; it does not, because it never revisits earlier choices.
+      4. B (1.8 first) is the *shortest-path* result, which piles 18 Gb/s on link B-C; greedy placement with 1 chunk already avoids that.
+      5. So the answer is **C**.
+
+  - id: q019
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      A controller solves the path-based traffic-engineering LP (minimise maximum link utilisation $U$). Which statements are correct? Select all that apply.
+    options:
+      - 'All constraints and the objective are linear, so an LP solver finds the exact optimum'
+      - 'There may be many optimal solutions; the solver returns one vertex of the feasible region'
+      - 'The LP always sends each demand on a single path'
+      - 'Switches approximate fractional splits by hashing flows onto paths with weights'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: demand constraints, link-capacity constraints ($\text{load} \le U c_e$) and the objective $\min U$ are all linear.
+      2. B is true: the lesson's "Reading the LP's answer" example notes that several equally good solutions exist; real systems add a second objective, such as short paths, to choose.
+      3. D is true: switches cannot split by arbitrary real numbers, so weighted ECMP hashes flows onto paths, which approximates the fraction when there are many flows.
+      4. C is wrong: the variables $x_{k,p}$ allow any split, and in the example every demand was split; a 12 Gb/s demand on one path would overload a 10 Gb/s link.
+      5. So the answer is **A, B, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Programmable data planes with P4
+  # ------------------------------------------------------------------
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What are the three parts of the PISA (protocol-independent switch architecture) model, in the order a packet passes through them?
+    options:
+      - 'Deparser, match-action stages, parser'
+      - 'Parser, match-action stages, deparser'
+      - 'Control plane, data plane, management plane'
+      - 'Parser, controller, flow table'
+    answer: B
+    solution: |
+      1. A PISA switch has a programmable **parser** (a state machine that extracts headers), a pipeline of **match-action stages**, and a **deparser** that writes the headers back in front of the payload.
+      2. A lists the right parts in reverse order: the deparser comes last because it serialises the headers on the way out.
+      3. C names SDN's planes, not the parts of a pipeline.
+      4. D mixes in a controller, which is outside the switch, and OpenFlow's flow table.
+      5. So the answer is **B**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      What does the packet header vector (PHV) hold as a packet moves through a PISA pipeline? Select all that apply.
+    options:
+      - 'The header fields the parser extracted'
+      - 'Metadata such as the input port or a computed hash'
+      - 'The table entries the control plane installed'
+      - 'The entire payload of the packet'
+    answer: [A, B]
+    solution: |
+      1. The parser's output is the PHV: a fixed set of registers holding the parsed fields **plus metadata**, data that travels with the packet but is not part of it, such as the input port or a computed hash.
+      2. A and B are therefore correct.
+      3. C is wrong: table entries live in the stages' SRAM and TCAM, filled by the control plane; the PHV is the per-packet data used as a key.
+      4. D is wrong: the payload is not parsed into the PHV; the deparser puts the headers back in front of it.
+      5. So the answer is **A, B**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which of these are hard constraints of a PISA pipeline running at line rate? Select all that apply.
+    options:
+      - 'A fixed number of match-action stages'
+      - 'No loops in the match-action pipeline'
+      - 'Each stateful memory is touched at most once per packet, in one stage'
+      - 'Each stage may run an unbounded amount of work for a packet'
+    answer: [A, B, C]
+    solution: |
+      1. A is a constraint: each stage is physical hardware, so there are around a dozen to twenty.
+      2. B is a constraint: a packet visits each stage once, in order, so iteration must be unrolled.
+      3. C is a constraint: the next packet arrives one cycle later, so a register array allows one read-modify-write per packet.
+      4. D is the opposite of the rule: work per stage is *bounded*, because the ALUs must finish within the stage's cycles.
+      5. So the answer is **A, B, C**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A P4 program declares a table `ipv4_lpm` with a key, a list of actions and a default action, but no entries. Who adds the entries, and how?
+    options:
+      - 'The P4 compiler, from routes listed in the program'
+      - 'The parser, as it extracts each new destination address'
+      - 'The control plane at run time, through P4Runtime'
+      - 'Nobody: a table without entries always runs its default action'
+    answer: C
+    solution: |
+      1. The program defines table **shapes**; the **control plane** fills them at run time through **P4Runtime**, a gRPC API that succeeds OpenFlow's flow-mods. Each entry names a key, an action and the action's parameters.
+      2. A is wrong: p4c maps the program onto a target; it does not invent table contents.
+      3. B is wrong: tables are read by packets, not written by them; packets write only registers, counters and meters.
+      4. D describes an empty table correctly (misses run the default action) but is wrong about "nobody": filling the table is the control plane's job.
+      5. So the answer is **C**.
+
+  - id: q024
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      Which P4 match kind matches when `key & mask == value & mask`, picks the highest-priority entry among several matches, and is typically stored in TCAM?
+    options:
+      - '`exact`'
+      - '`lpm`'
+      - '`ternary`'
+      - '`range`'
+    answer: C
+    solution: |
+      1. The lesson's table: `ternary` matches with a value and mask, the highest priority wins, and it lives in TCAM.
+      2. A is wrong: `exact` needs the key to equal the value and uses an SRAM hash table.
+      3. B is wrong: `lpm` picks the longest matching prefix, not by priority (it is stored in TCAM or tries).
+      4. D is not one of the three match kinds the lesson presents; ranges must be expanded into ternary entries.
+      5. So the answer is **C**.
+
+  - id: q025
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which statements about P4 programs are correct, according to the lesson? Select all that apply.
+    options:
+      - 'A header is valid only once it has been extracted or explicitly set valid'
+      - 'The deparser emits only valid headers'
+      - '`apply` blocks may contain `while` loops as long as they terminate'
+      - 'A table declares a default action that runs when no entry matches'
+    answer: [A, B, D]
+    solution: |
+      1. A is correct: headers become valid when extracted or after `setValid()`; adding a tunnel header is `setValid()` plus filling its fields.
+      2. B is correct: in the example, `pkt.emit(hdr.ipv4)` writes nothing for a packet that has no valid IPv4 header.
+      3. D is correct: `ipv4_lpm` declares `default_action = drop();` for misses.
+      4. C is wrong: `apply` blocks contain straight-line code and `if`s, but no loops, because the pipeline has no loops.
+      5. So the answer is **A, B, D**.
+
+  - id: q026
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A PISA pipeline has 12 stages and a clock of 1 GHz; each stage takes one cycle. About how many packets per second can it process, and what does adding more stages change?
+    options:
+      - 'About 1 billion per second; more stages add latency, not throughput loss'
+      - 'About 83 million per second, because each packet needs 12 cycles'
+      - 'About 12 billion per second, because 12 stages work in parallel'
+      - 'About 1 billion per second; more stages reduce the throughput proportionally'
+    answer: A
+    solution: |
+      1. The pipeline is a production line: a new packet enters every clock cycle, and each stage works on a different packet.
+      2. So throughput is one packet per cycle, about $10^9$ packets per second at 1 GHz, whatever the number of stages.
+      3. Each packet still spends 12 cycles inside, so more stages add **latency** only.
+      4. B divides by the number of stages, as if only one packet could be in the pipeline at a time.
+      5. C multiplies by the stages, but only one packet *enters* per cycle.
+      6. D is wrong about the effect of extra stages.
+      7. So the answer is **A**.
+
+  - id: q027
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      In Maglev hashing, backend $i$ prefers table slots in the order $(\text{offset}_i + j \cdot \text{skip}_i) \bmod M$ for $j = 0, 1, 2, \dots$, with $1 \le \text{skip}_i \le M - 1$. Why must the table size $M$ be prime?
+    options:
+      - 'So that every skip value visits every slot exactly once'
+      - 'So that hash collisions between backends are impossible'
+      - 'So that each backend gets exactly the same number of slots'
+      - 'Because switch SRAM is organised in prime-sized blocks'
+    answer: A
+    solution: |
+      1. The sequence $\text{offset} + j \cdot \text{skip} \bmod M$ visits every slot exactly once when skip and $M$ share no factor. With $M$ prime, every skip from 1 to $M-1$ qualifies.
+      2. That guarantees each backend's preference list is a full permutation, so a backend always finds an empty slot while any remain.
+      3. B is wrong: two backends can still prefer the same slot; turn-taking decides who gets it.
+      4. C is wrong: counts differ by at most one (for example 35 or 36 with 7 backends and 251 slots), and that comes from turn-taking, not primality.
+      5. D has no basis.
+      6. So the answer is **A**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      A ternary entry on a 16-bit port field has value `0x0040` and mask `0xFFC0`. Which ports match it? Select all that apply.
+    options:
+      - '64'
+      - '100'
+      - '127'
+      - '128'
+    answer: [A, B, C]
+    solution: |
+      1. The mask `0xFFC0` keeps the top 10 bits and ignores the low 6. A port matches when its top 10 bits equal those of `0x0040`, that is, when `port & 0xFFC0 == 0x0040`.
+      2. The low 6 bits cover 0 to 63, so the entry matches the aligned block 64 to 127.
+      3. 64 = `0x0040`: matches (A). 100 = `0x0064`, and `0x0064 & 0xFFC0 = 0x0040`: matches (B). 127 = `0x007F`, and `0x007F & 0xFFC0 = 0x0040`: matches (C).
+      4. 128 = `0x0080`, and `0x0080 & 0xFFC0 = 0x0080 ≠ 0x0040`: no match (D).
+      5. Checking with Python, `p & 0xFFC0 == 0x0040` is `True` for 64, 100, 127 and `False` for 128.
+      6. So the answer is **A, B, C**.
+
+  - id: q029
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      What does this code print? (`ternary_match` is the exercise solution from the lesson.)
+    code: |
+      def ternary_match(key, entries):
+          hits = [e for e in entries if key & e[2] == e[1] & e[2]]
+          return max(hits, key=lambda e: e[0])[3] if hits else None
+
+      acl = [(10, 22, 0xFFFF, "drop"), (5, 0, 0xFC00, "privileged"), (1, 0, 0, "allow")]
+      print([ternary_match(k, acl) for k in (22, 80, 1023, 1024)])
+    options:
+      - '`[''drop'', ''privileged'', ''privileged'', ''privileged'']`'
+      - '`[''drop'', ''privileged'', ''allow'', ''allow'']`'
+      - '`[''drop'', ''privileged'', ''privileged'', ''allow'']`'
+      - '`[''privileged'', ''privileged'', ''privileged'', ''allow'']`'
+    answer: C
+    solution: |
+      1. Key 22: entry 10 matches exactly; entry 5 matches (22 < 1024); entry 1 (mask 0) matches everything. The highest priority is 10: `'drop'`.
+      2. Key 80 = `0x0050`: not 22; `0x0050 & 0xFC00 = 0`, so entry 5 matches; entry 1 too. Highest: 5, `'privileged'`.
+      3. Key 1023 = `0x03FF`: `0x03FF & 0xFC00 = 0`, so entry 5 matches again: `'privileged'`.
+      4. Key 1024 = `0x0400`: `0x0400 & 0xFC00 = 0x0400 ≠ 0`, so only the mask-0 default matches: `'allow'`.
+      5. Running it prints `['drop', 'privileged', 'privileged', 'allow']`.
+      6. A treats 1024 as privileged (an off-by-one on the block 0 to 1023).
+      7. B treats 1023 as outside the block; its top six bits are zero, so it is inside.
+      8. D lets the lower-priority entry win for port 22, ignoring priority.
+      9. So the answer is **C**.
+
+  - id: q030
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      An `LPMTable` (from the lesson's exercise) holds `0.0.0.0/0 -> "default"`, `10.0.0.0/8 -> "A"`, `10.1.0.0/16 -> "B"`, `10.1.2.0/24 -> "C"` and `10.1.2.3/32 -> "host"`. What does `lookup("10.1.3.4")` return?
+    options:
+      - '`"A"`'
+      - '`"B"`'
+      - '`"C"`'
+      - '`"default"`'
+    answer: B
+    solution: |
+      1. The table tries prefix lengths from longest to shortest and returns the first hit.
+      2. /32: `10.1.3.4` is not `10.1.2.3`. /24: masked to `10.1.3.0`, which is not `10.1.2.0`. /16: masked to `10.1.0.0`, which is in the table: `"B"`.
+      3. A (`"A"`) also matches (the /8), but it is shorter than the /16.
+      4. C is wrong: `10.1.3.4` is not in `10.1.2.0/24` (the third byte differs).
+      5. D matches every address but is the shortest prefix of all.
+      6. So the answer is **B**.
+
+  - id: q031
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A load balancer maps connections to 8 servers with `hash % 8`. One server fails and the list shrinks to 7, so the mapping becomes `hash % 7` over the survivors. Roughly what fraction of *all* connections end up on a different server?
+    options:
+      - 'About 12.5%'
+      - 'About 50%'
+      - 'About 87.5%'
+      - 'Exactly 100%'
+    answer: C
+    solution: |
+      1. For a random hash, the server picked by `hash % 8` and the one picked by `hash % 7` over the shortened list agree only about one time in eight.
+      2. So about $7/8 = 87.5\%$ of connections move, including most of those on servers that did not fail. A simulation of 20,000 hashed connections in the lesson's style gives 87.5%.
+      3. A (12.5%) is the failed server's share, the minimum any scheme must move; Maglev tables get close to it.
+      4. B has no basis.
+      5. D is wrong: some connections do keep their server by coincidence.
+      6. So the answer is **C**.
+
+  - id: q032
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      A P4 compiler places tables A and B in pipeline stages. In which situations must B go in a strictly later stage than A? Select all that apply.
+    options:
+      - 'B''s key reads a metadata field that A''s action writes'
+      - 'A''s and B''s actions both write the same field, and only one should win'
+      - 'A and B read and write completely different fields'
+      - 'B runs only if A hits, and the chip can run B speculatively and discard its result'
+    answer: [A, B]
+    solution: |
+      1. A is a **match dependency**: B cannot look up its key until A's action has written the field, and that happens only after A's stage.
+      2. B is an **action dependency**: both write the same field, so B goes later to win.
+      3. C is wrong: with no data flow between them, the tables can share a stage.
+      4. D is wrong: this is a **control (successor) dependency**, and the lesson says chips can often run B speculatively in the same stage and discard its result, so it costs less.
+      5. So the answer is **A, B**.
+
+  - id: q033
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A program has tables t1 to t6 with dependencies (t1, t2), (t2, t3), (t1, t4), (t4, t5), (t5, t6), where (a, b) means b must be in a later stage than a. With unlimited tables per stage, what is the minimum number of stages?
+    options:
+      - '3'
+      - '4'
+      - '5'
+      - '6'
+    answer: B
+    solution: |
+      1. Without capacity limits, each table's stage is 1 plus the latest stage of its predecessors, and the answer is the length of the longest dependency chain.
+      2. Stages: t1 = 1; t2 = 2, t3 = 3; t4 = 2, t5 = 3, t6 = 4.
+      3. The critical path is t1 → t4 → t5 → t6: 4 stages.
+      4. A (3) follows only the chain t1 → t2 → t3.
+      5. C (5) counts the edges (5) instead of the longest chain of tables.
+      6. D (6) gives every table its own stage, which is needed only with one table per stage.
+      7. So the answer is **B**.
+
+  - id: q034
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      The lesson builds a Maglev table of $M = 251$ slots for 7 backends. How many slots does each backend own?
+    options:
+      - 'Each owns exactly 251/7 slots'
+      - 'One owns 35 slots and six own 36'
+      - 'Anywhere from about 20 to about 50, depending on the hashes'
+      - 'Six own 35 slots and one owns 41'
+    answer: B
+    solution: |
+      1. Backends take turns: each round gives every backend exactly one slot, until all 251 are filled, possibly in the middle of a round.
+      2. $251 = 7 \times 35 + 6$, so after 35 full rounds six more slots go to the first six backends in the turn order: six backends own 36, one owns 35.
+      3. Running the lesson's code prints `slots per backend: [35, 36, 36, 36, 36, 36, 36]`.
+      4. A is impossible: 251/7 is not a whole number.
+      5. C describes plain random hashing into slots, not Maglev's turn-taking.
+      6. D sums to 251 but breaks the "differ by at most one" property.
+      7. So the answer is **B**.
+
+  - id: q035
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A switch load balancer must pin 5 million IPv4 connections. A naive connection-table entry stores the 13-byte five-tuple and a 4-byte DIP. A compact entry stores a 16-bit digest of the five-tuple and an 8-bit pool version. How much memory do the two designs need?
+    options:
+      - 'Naive 65 MB; compact 10 MB'
+      - 'Naive 85 MB; compact 15 MB'
+      - 'Naive 85 MB; compact 120 MB'
+      - 'Naive 17 MB; compact 3 MB'
+    answer: B
+    solution: |
+      1. Naive: $13 + 4 = 17$ bytes per entry; $5 \times 10^6 \times 17 = 85 \times 10^6$ bytes, 85 MB.
+      2. Compact: $16 + 8 = 24$ bits $= 3$ bytes per entry; $5 \times 10^6 \times 3 = 15$ MB.
+      3. Switch chips have tens of megabytes of SRAM in total, so only the compact design is within reach. These are the two SilkRoad tricks: digests instead of keys, versions instead of values.
+      4. A forgets the DIP in the naive entry (65 MB) and miscounts the compact one.
+      5. C treats the 24 bits as 24 bytes.
+      6. D forgets to multiply by the number of connections (and mixes up units).
+      7. So the answer is **B**.
+
+  - id: q036
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which of these register-based designs fit the PISA rule for stateful memory at line rate? Select all that apply.
+    options:
+      - 'Read a register in stage 3, decide in stage 5, write it back in stage 7'
+      - 'Flowlet switching with two register arrays indexed by a five-tuple hash: last-seen time and current path, each updated once per packet'
+      - 'A per-flow packet counter: one atomic read-modify-write that adds 1'
+      - 'A loop that walks a register array until it finds an empty slot'
+    answer: [B, C]
+    solution: |
+      1. The rule: each register array lives in one stage, and each packet performs **one** atomic read-modify-write on it.
+      2. B fits: the lesson's flowlet code reads and updates `last_seen` once and `path_reg` once per packet, each in its own array.
+      3. C fits: adding 1 is a single read-modify-write.
+      4. A does not fit: between stage 3 and stage 7 the next packets would read stale values, so "read here, decide later, write back" does not compile.
+      5. D does not fit: there are no loops in the pipeline, and it touches the array many times.
+      6. So the answer is **B, C**.
+
+  - id: q037
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A ternary table must match TCP destination ports 1000 to 2000 inclusive. Each ternary entry can express only an aligned block (a power-of-two size starting at a multiple of that size). What is the smallest number of entries needed?
+    options:
+      - '1'
+      - '2'
+      - '8'
+      - '1001'
+    answer: C
+    solution: |
+      1. Cover the range greedily with the largest aligned blocks that fit:
+      2. 1000–1007 (8 ports, since 1000 is a multiple of 8 but not 16), 1008–1023 (16), 1024–1535 (512), 1536–1791 (256), 1792–1919 (128), 1920–1983 (64), 1984–1999 (16), 2000 (1).
+      3. That is **8** entries, and a range-to-prefix computation in Python confirms it.
+      4. A and B would need the range to be one or two aligned blocks; 1000 and 2000 are not aligned to large powers of two.
+      5. D (1001, one entry per port) is a valid but wasteful cover.
+      6. This is the "range expansion" the lesson warns about (up to about $2w$ entries for a $w$-bit field).
+      7. So the answer is **C**.
+
+  - id: q038
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      A router decrements an IPv4 TTL from 64 to 63. The 16-bit word holding TTL and protocol (TCP, 6) changes from `0x4006` to `0x3F06`. The old header checksum is `0xB861`. Using the incremental update $HC' = \lnot(\lnot HC + \lnot m + m')$ in one's-complement arithmetic, what is the new checksum?
+    options:
+      - '`0xB761`'
+      - '`0xB862`'
+      - '`0xB961`'
+      - '`0x469E`'
+    answer: C
+    solution: |
+      1. $\lnot HC = \lnot$`0xB861` $=$ `0x479E`. $\lnot m = \lnot$`0x4006` $=$ `0xBFF9`.
+      2. One's-complement add: `0x479E + 0xBFF9 = 0x10797`; fold the carry: `0x0797 + 1 = 0x0798`.
+      3. Add $m'$: `0x0798 + 0x3F06 = 0x469E` (no carry).
+      4. Complement: $\lnot$`0x469E` $=$ `0xB961`. The exercise's `update_checksum(0xB861, 0x4006, 0x3F06)` returns `0xb961`.
+      5. Sanity check: the word fell by `0x0100`, so the sum fell by `0x0100` and its complement, the checksum, rose by `0x0100`: `0xB861 + 0x0100 = 0xB961`.
+      6. A moves the checksum the wrong way (as if the sum had risen).
+      7. B adds 1, as if the TTL were the low byte of the word; it is the high byte.
+      8. D is the intermediate sum before the final complement.
+      9. So the answer is **C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Datacenter networks
+  # ------------------------------------------------------------------
+  - id: q039
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Why is most traffic in a datacenter "east-west"?
+    options:
+      - 'Because users connect to the datacenter from the east and west coasts'
+      - 'Because one user request fans out into many internal requests, storage is replicated across racks, and distributed jobs shuffle data among workers'
+      - 'Because north-south links are always oversubscribed'
+      - 'Because ECMP sends traffic sideways between pods'
+    answer: B
+    solution: |
+      1. **East-west** traffic is server to server, inside the building; **north-south** is between the building and the internet.
+      2. The lesson gives the reasons: one user request fans out into many internal requests, storage is replicated across racks, and distributed computations (MPI, MapReduce) shuffle data among their workers.
+      3. A takes the compass directions literally; they describe the direction in network diagrams, not geography.
+      4. C confuses a design property with the cause of traffic patterns.
+      5. D is wrong: ECMP spreads traffic over equal-cost paths; it does not create the traffic.
+      6. So the answer is **B**.
+
+  - id: q040
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A rack switch connects 48 servers at 25 Gb/s and has 4 uplinks of 100 Gb/s. What is its oversubscription ratio?
+    options:
+      - '1:1'
+      - '2:1'
+      - '3:1'
+      - '12:1'
+    answer: C
+    solution: |
+      1. Capacity facing down: $48 \times 25 = 1{,}200$ Gb/s. Capacity facing up: $4 \times 100 = 400$ Gb/s.
+      2. Oversubscription is down over up: $1{,}200 / 400 = 3$, so **3:1**. If every server sends out of the rack at once, each gets a third of its line rate.
+      3. A would need 1,200 Gb/s of uplinks.
+      4. B would be right with 6 uplinks (600 Gb/s), as in the lesson's example.
+      5. D divides servers by uplinks (48/4) and ignores the link speeds.
+      6. So the answer is **C**.
+
+  - id: q041
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A fat-tree is built from 8-port switches ($k = 8$). How many hosts and switches does it have, and how many shortest paths join two hosts in different pods?
+    options:
+      - '512 hosts, 80 switches, 16 paths'
+      - '128 hosts, 64 switches, 4 paths'
+      - '128 hosts, 80 switches, 4 paths'
+      - '128 hosts, 80 switches, 16 paths'
+    answer: D
+    solution: |
+      1. Hosts: $k^3/4 = 512/4 = 128$.
+      2. Switches: $5k^2/4 = 5 \times 64 / 4 = 80$ (32 edge, 32 aggregation, 16 core).
+      3. Paths between pods: choose one of $k/2 = 4$ aggregation switches, then one of the 4 core switches in its column: $(k/2)^2 = 16$. The lesson's code prints `128 hosts, 80 switches` for $k = 8$.
+      4. A forgets to divide $k^3$ by 4.
+      5. B counts only $k^2$ switches and $k/2$ paths.
+      6. C has the right counts but forgets that the core choice multiplies the aggregation choice.
+      7. So the answer is **D**.
+
+  - id: q042
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      ECMP hashes a packet's five-tuple to choose among equal-cost next hops. Which fields are part of the five-tuple? Select all that apply.
+    options:
+      - 'Source IP address'
+      - 'Destination port'
+      - 'Protocol'
+      - 'Time-to-live (TTL)'
+      - 'Packet length'
+    answer: [A, B, C]
+    solution: |
+      1. The lesson defines the five-tuple as source and destination address, protocol, and source and destination port.
+      2. A, B and C are three of those five fields.
+      3. D is wrong: the TTL changes at every hop, so hashing it would scatter a flow's packets; it is not part of the five-tuple.
+      4. E is wrong: packet length varies within a flow, so hashing it would also reorder packets.
+      5. The point of hashing the five-tuple is that every packet of a flow gets the same hash, so the flow stays on one path.
+      6. So the answer is **A, B, C**.
+
+  - id: q043
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which ingredients produce **incast**, as the lesson describes it? Select all that apply.
+    options:
+      - 'Shallow switch buffers shared among many ports'
+      - 'Many workers in a partition-aggregate job replying to one front end at the same instant'
+      - 'A TCP minimum retransmission timeout of hundreds of milliseconds'
+      - 'Too many equal-cost paths between the workers and the front end'
+    answer: [A, B, C]
+    solution: |
+      1. A: switch buffers are shallow (a few megabytes shared among dozens of ports), because fast on-chip memory is expensive.
+      2. B: in partition-aggregate workloads 100 workers reply at once, the replies converge on one switch port and overflow its buffer.
+      3. C: the lost replies wait for TCP's retransmission timeout, so a 1 ms request takes 200 ms. Shortening the timeout alone helps a lot.
+      4. D is wrong: the replies collide at the *last* hop, the port towards the front end, which no number of paths can bypass.
+      5. So the answer is **A, B, C**.
+
+  - id: q044
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which of these are parts of DCTCP's design? Select all that apply.
+    options:
+      - 'The switch marks packets with ECN when its instantaneous queue exceeds a threshold $K$'
+      - 'The receiver echoes each mark back exactly, so the sender learns the fraction of marked packets'
+      - 'The sender cuts its window by the factor $1 - \alpha/2$, where $\alpha$ estimates the marked fraction'
+      - 'The switch drops every packet that arrives while the queue is above $K$'
+    answer: [A, B, C]
+    solution: |
+      1. A is step 1 of DCTCP: mark (not drop) above a small threshold $K$, much smaller than the buffer.
+      2. B is step 2: exact echoing gives the sender the *fraction* $F$ of marked packets.
+      3. C is step 3: $\alpha \leftarrow (1-g)\alpha + gF$ and $\text{cwnd} \leftarrow \text{cwnd}(1 - \alpha/2)$, a gentle cut for mild congestion and a halving when $\alpha \to 1$.
+      4. D is wrong: DCTCP's whole point is to signal congestion with marks *before* the buffer overflows, instead of losing packets.
+      5. So the answer is **A, B, C**.
+
+  - id: q045
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about datacenter topologies are correct? Select all that apply.
+    options:
+      - 'Clos networks come from a 1953 design for building large telephone switches from small ones'
+      - 'In a leaf-spine fabric, every leaf (rack) switch connects to every spine switch'
+      - 'A $k$-ary fat-tree needs core switches with more ports than its edge switches'
+      - 'Jellyfish wires switches as a random regular graph'
+    answer: [A, B, D]
+    solution: |
+      1. A is correct: Charles Clos's 1953 paper showed how to build a large non-blocking telephone switch in stages from small switches.
+      2. B is correct: leaf-spine is the two-layer generalisation used at smaller sites.
+      3. D is correct: Jellyfish uses a random regular graph, supporting more servers at full rate for the same equipment, at the cost of irregular routing and cabling.
+      4. C is wrong: the fat-tree's selling point is that **every** switch has the same $k$ ports, so it is built from identical commodity switches.
+      5. So the answer is **A, B, D**.
+
+  - id: q046
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      An edge switch has 3 uplinks, and 3 elephant flows leave it at once. ECMP hashes each flow to an uplink uniformly at random, independently. What is the probability that no two flows share an uplink?
+    options:
+      - '$6/27 \approx 22\%$'
+      - '$1/3 \approx 33\%$'
+      - '$1/27 \approx 4\%$'
+      - '$(2/3)^3 \approx 30\%$'
+    answer: A
+    solution: |
+      1. Total assignments: $3^3 = 27$, all equally likely.
+      2. Collision-free assignments give each flow a different uplink: $3! = 6$.
+      3. Probability: $6/27 = 2/9 \approx 22.2\%$. So more than three times in four, at least two elephants share a link.
+      4. B has no derivation; it is the chance that one particular flow lands on one particular uplink.
+      5. C is the chance of one specific assignment, not of all six collision-free ones.
+      6. D is the chance that a given uplink is **idle** (all three flows miss it), a different event.
+      7. So the answer is **A**.
+
+  - id: q047
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Four flows share two links under max-min fairness. Flow 1 uses link A only; flow 2 uses A and B; flows 3 and 4 use B only. Link A has capacity 10, link B capacity 6. What rates does water-filling give?
+    options:
+      - 'All four flows get 4'
+      - 'Flow 1: 5; flows 2, 3, 4: 2'
+      - 'Flow 1: 5; flow 2: 5; flows 3 and 4: 0.5'
+      - 'Flow 1: 8; flows 2, 3, 4: 2'
+    answer: D
+    solution: |
+      1. Start with all flows active. Fair shares: link A has 10 for 2 flows (5 each); link B has 6 for 3 flows (2 each). The smallest level is 2, on B.
+      2. Freeze flows 2, 3 and 4 at 2. Subtract: B has 0 left, A has $10 - 2 = 8$ left.
+      3. Only flow 1 is active, alone on A: share 8. Freeze it at 8.
+      4. Rates: 8, 2, 2, 2. The exercise's `waterfill` returns `[8.0, 2.0, 2.0, 2.0]`.
+      5. A is not feasible: flows 2, 3 and 4 would put 12 on link B, whose capacity is 6.
+      6. B stops after the first level and does not give flow 1 the capacity flow 2 leaves unused on A.
+      7. C splits A equally first, then leaves too little on B; flows 3 and 4 could grow without hurting anyone slower, so it is not max-min fair.
+      8. So the answer is **D**.
+
+  - id: q048
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      What does this code print? (It is the DCTCP control law from the lesson's exercise.)
+    code: |
+      def dctcp_round(alpha, cwnd, marked, sent, g=1/16):
+          F = marked / sent if sent else 0.0
+          alpha = (1 - g) * alpha + g * F
+          if marked > 0:
+              cwnd = cwnd * (1 - alpha / 2)
+          else:
+              cwnd = cwnd + 1
+          return alpha, max(1.0, cwnd)
+
+      print(dctcp_round(0.0, 40, 8, 40))
+    options:
+      - '`(0.0125, 39.75)`'
+      - '`(0.2, 36.0)`'
+      - '`(0.0125, 41)`'
+      - '`(0.2, 20.0)`'
+    answer: A
+    solution: |
+      1. `F = 8 / 40 = 0.2`.
+      2. `alpha = (1 - 1/16) * 0.0 + (1/16) * 0.2 = 0.0125`. The moving average starts from 0, so one round moves it only a sixteenth of the way to 0.2.
+      3. `marked > 0`, so `cwnd = 40 * (1 - 0.0125 / 2) = 40 * 0.99375 = 39.75`.
+      4. `max(1.0, 39.75)` is 39.75; the code prints `(0.0125, 39.75)`.
+      5. B uses $F$ itself as $\alpha$ (forgetting the moving average): $40 \times 0.9 = 36$.
+      6. C applies additive increase, which happens only when no packet was marked.
+      7. D halves the window as Reno would, and also skips the average.
+      8. So the answer is **A**.
+
+  - id: q049
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      Two layers of switches both hash flows with the same function and the same seed. Flows that chose uplink 0 at layer 1 all choose uplink 0 again at layer 2, and the other layer-2 uplinks get none of them. Which changes fix this hash polarisation? Select all that apply.
+    options:
+      - 'Give each switch its own hash seed (salt)'
+      - 'Hash different bit ranges of the hash result at different layers'
+      - 'Switch both layers to a different hash function, still identical at both layers'
+      - 'Make every switch use exactly the same default seed'
+    answer: [A, B]
+    solution: |
+      1. Polarisation happens because layer 2 recomputes the very hash layer 1 computed, so its choice is fully determined by layer 1's.
+      2. A fixes it: with different salts the choices at successive layers are independent. The exercise's `layer2_spread` shows equal salts give one uplink and different salts spread the flows.
+      3. B fixes it: the lesson names hashing different bit ranges at different layers as the other way switch chips avoid it.
+      4. C does not fix it: whatever the function, if both layers compute the same hash of the same fields, the flows that agreed at layer 1 agree again at layer 2.
+      5. D is the cause, not the cure: the lesson says the bug appears when all switches ship with the same default seed.
+      6. So the answer is **A, B**.
+
+  - id: q050
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      A rack switch connects 48 servers at 25 Gb/s and has 6 uplinks of 100 Gb/s. If every server sends out of the rack at once, sharing the uplinks equally, what rate does each server get?
+    options:
+      - '25 Gb/s'
+      - '2 Gb/s'
+      - '50 Gb/s'
+      - '12.5 Gb/s'
+    answer: D
+    solution: |
+      1. Uplink capacity: $6 \times 100 = 600$ Gb/s, shared by 48 servers: $600/48 = 12.5$ Gb/s each.
+      2. No server can exceed its own 25 Gb/s link, so the rate is $\min(25, 12.5) = 12.5$ Gb/s. The switch is 2:1 oversubscribed ($1{,}200/600$), and each server gets half its line rate.
+      3. A is the line rate, achievable only with 1:1 oversubscription.
+      4. B is the oversubscription ratio, mistaken for a rate.
+      5. C ignores the cap at the server's own link and divides the wrong way.
+      6. So the answer is **D**.
+
+  - id: q051
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      You must connect 20,000 servers at full bisection bandwidth using 48-port switches. Does one 48-ary fat-tree suffice, and how many switches does it use?
+    options:
+      - 'Yes: it holds 27,648 hosts using 2,880 switches, with 24 servers per rack'
+      - 'No: it holds only 13,824 hosts'
+      - 'Yes: it holds 110,592 hosts using 2,880 switches, with 48 servers per rack'
+      - 'Yes: it holds 27,648 hosts using 2,304 switches, with 24 servers per rack'
+    answer: A
+    solution: |
+      1. Hosts: $k^3/4 = 48^3/4 = 110{,}592/4 = 27{,}648 \ge 20{,}000$. One fat-tree suffices.
+      2. Switches: $5k^2/4 = 5 \times 2{,}304/4 = 2{,}880$ (1,152 edge, 1,152 aggregation, 576 core). The lesson's code prints `27648 hosts, 2880 switches` for $k = 48$.
+      3. Each edge switch gives $k/2 = 24$ ports to hosts, so racks hold 24 servers.
+      4. B divides by 8 instead of 4.
+      5. C forgets the division by 4 and gives every edge port to hosts.
+      6. D counts $k^2$ switches, missing the core's $(k/2)^2 = 576$.
+      7. So the answer is **A**.
+
+  - id: q052
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A DCTCP deployment has a bandwidth-delay product of 140 packets and a switch buffer of 300 packets per port. Which marking threshold $K$ follows the lesson's advice?
+    options:
+      - '10 packets'
+      - '300 packets'
+      - '250 packets'
+      - '25 packets'
+    answer: D
+    solution: |
+      1. The lesson's rule: $K$ should be a small fraction of the buffer, but above roughly $\text{BDP}/7$, or the link idles after each window cut.
+      2. $\text{BDP}/7 = 140/7 = 20$ packets, so $K$ must exceed about 20.
+      3. 25 packets is above 20 and a small fraction of 300: the queue then hovers around 25 packets at full throughput. D is right.
+      4. A (10) is below $\text{BDP}/7$: after a cut the queue drains completely and the link goes idle.
+      5. B (300) equals the buffer, so DCTCP would behave like loss-based TCP and keep the buffer full.
+      6. C (250) keeps throughput but leaves a queue of about 250 packets, losing the low latency that is DCTCP's purpose.
+      7. So the answer is **D**.
+
+  - id: q053
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about load-balancing schemes beyond ECMP are correct? Select all that apply.
+    options:
+      - 'CONGA carries congestion feedback between leaf switches and handles asymmetric topologies better than ECMP'
+      - 'LetFlow re-hashes flows at random at every flowlet gap, without measuring congestion'
+      - 'DRILL sprays individual packets, so it needs reordering-tolerant receivers or transport changes'
+      - 'Hedera-style central scheduling reacts within microseconds, fast enough for most flows'
+    answer: [A, B, C]
+    solution: |
+      1. A is correct: CONGA's leaves know how loaded each path to every other leaf is, so after a link failure they stop sending an equal share into the damaged part of the network, which ECMP keeps doing.
+      2. B is correct: LetFlow is "oblivious": congestion naturally shortens flowlets on bad paths, so random re-hashing at gaps balances load.
+      3. C is correct: per-packet spraying reorders packets, and TCP reads reordering as loss (common mistake 4).
+      4. D is wrong: central scheduling reacts in seconds or slower, too slow for most flows, which last milliseconds; Hedera schedules only the elephants.
+      5. So the answer is **A, B, C**.
+
+  - id: q054
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      Eight elephant flows leave an edge switch that has 8 uplinks, each flow hashed uniformly at random. What is the expected number of idle uplinks?
+    options:
+      - 'About 2.75 (each uplink is idle with probability $(7/8)^8 \approx 0.344$)'
+      - '0, because there are as many flows as uplinks'
+      - '1, because exactly one collision is expected'
+      - 'About 0.34'
+    answer: A
+    solution: |
+      1. An uplink is idle when all 8 flows miss it: probability $(1 - 1/8)^8 = (7/8)^8 \approx 0.344$.
+      2. By linearity of expectation, the expected number of idle uplinks is $8 \times 0.344 \approx 2.75$, so over a third of the capacity is wasted while other uplinks carry two or more flows.
+      3. This matches the lesson's balls-in-bins result: about $e^{-1} \approx 37\%$ idle when $m = n$, approached from below for small $n$.
+      4. B assumes hashing spreads flows perfectly; it does not look at load.
+      5. C has no derivation behind it.
+      6. D gives the probability for one uplink, not the expected count over eight.
+      7. So the answer is **A**.
+
+  - id: q055
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      The lesson's round-by-round model runs two Reno flows or two DCTCP flows through one bottleneck (BDP 100 packets, $K = 20$). With a **30-packet** buffer, what does it report?
+    options:
+      - 'Reno keeps a mean queue of about 8 packets but uses only about 91% of the link; DCTCP keeps about 15 packets and uses 100%'
+      - 'Both keep the link fully used; Reno''s queue is about 200 packets'
+      - 'DCTCP loses throughput because its queue is limited to $K$'
+      - 'Reno and DCTCP behave identically, because the buffer is too small for marks to matter'
+    answer: A
+    solution: |
+      1. Running the lesson's cell prints, for the 30-packet buffer: Reno mean queue 7.7, link utilisation 0.91; DCTCP mean queue 15.0, utilisation 1.00.
+      2. Reno grows until the small buffer overflows, then halves; after halving its window is below the BDP, so the link idles for a while.
+      3. DCTCP's cuts are proportional to the fraction of marks, so it never drops far below the BDP and keeps the link busy with a short queue.
+      4. B describes the **300-packet** buffer, where Reno's sawtooth runs between half and all of the buffer (mean about 200).
+      5. C is backwards: DCTCP keeps full utilisation in both cases.
+      6. D is wrong: the marks at $K = 20$ happen well before the 30-packet buffer overflows, so DCTCP reacts first.
+      7. So the answer is **A**.
+
+  - id: q056
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about later datacenter transports are correct? Select all that apply.
+    options:
+      - 'pFabric has switches serve packets in order of their flow''s remaining size'
+      - 'Homa lets receivers grant permission to send, using switch priority queues'
+      - 'HPCC reads exact queue lengths and link loads that switches write into packets (in-band telemetry)'
+      - 'Swift relies only on ECN marks and ignores delay'
+    answer: [A, B, C]
+    solution: |
+      1. A is correct: pFabric approximates shortest-remaining-time-first scheduling inside the switches.
+      2. B is correct: Homa is receiver-driven and uses network priorities.
+      3. C is correct: HPCC uses in-band network telemetry (lesson 5) for precise congestion control, aimed at RDMA networks.
+      4. D is wrong: Swift is the opposite, using precisely measured **delay** instead of marks ("Delay is Simple and Effective").
+      5. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: QUIC and modern transport
+  # ------------------------------------------------------------------
+  - id: q057
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Why does QUIC run over UDP instead of being a new protocol directly over IP?
+    options:
+      - 'Because UDP gives reliable delivery that QUIC builds on'
+      - 'Because UDP headers are encrypted'
+      - 'Because UDP is faster than any protocol with acknowledgements'
+      - 'Because middleboxes pass UDP with little inspection, while a new IP protocol or TCP extension would be blocked or rewritten'
+    answer: D
+    solution: |
+      1. TCP's wire format had **ossified**: middleboxes inspect and rewrite TCP headers and drop packets with unknown options, and a brand-new IP protocol number would not get through many of them either.
+      2. UDP passes through with little inspection, so QUIC uses it as an envelope and implements streams, reliability and congestion control itself.
+      3. A is wrong: UDP is unreliable; QUIC adds reliability on top.
+      4. B is wrong: QUIC encrypts its own packets; UDP headers are in the clear.
+      5. C is wrong: QUIC has acknowledgements and congestion control too; UDP is chosen for deployability, not raw speed.
+      6. So the answer is **D**.
+
+  - id: q058
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which problems with TCP does the lesson say QUIC was built to escape? Select all that apply.
+    options:
+      - 'Head-of-line blocking: one lost packet stalls every request multiplexed on the connection'
+      - 'Handshake latency: TCP plus TLS takes two or three round trips before the first request'
+      - 'Ossification: middleboxes and slow kernel updates freeze TCP''s design'
+      - 'TCP cannot carry more than 64 KB in one connection'
+    answer: [A, B, C]
+    solution: |
+      1. A: HTTP/2 multiplexes requests over one ordered byte stream, so one loss stalls them all.
+      2. B: a TCP handshake (1 RTT) plus TLS (1 RTT for 1.3, 2 for 1.2) delays the first request, which matters on 100 ms mobile paths.
+      3. C: middleboxes drop unknown options, and kernels update slowly, so extensions and new congestion controllers struggle to deploy.
+      4. D is false: 64 KB is the largest *unscaled* window field, not a limit on a connection's total data, and window scaling removed even that.
+      5. So the answer is **A, B, C**.
+
+  - id: q059
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A phone moves from mobile data to Wi-Fi and its IP address changes. Why can a QUIC connection carry on, when a TCP connection would die?
+    options:
+      - 'QUIC names connections by connection IDs chosen by the endpoints, not by addresses and ports'
+      - 'QUIC keeps the old IP address through a tunnel'
+      - 'QUIC reconnects with a fresh full handshake so quickly that the user does not notice'
+      - 'QUIC uses the phone''s hardware address to identify the connection'
+    answer: A
+    solution: |
+      1. TCP names a connection by its four addresses and ports, so a new address means a new connection.
+      2. QUIC identifies a connection by **connection IDs**: each endpoint chooses the IDs its peer puts in packets sent to it. The ID does not depend on the address, so the connection survives **migration** (and NAT rebinding).
+      3. The server still checks the new path with PATH_CHALLENGE and PATH_RESPONSE, which costs one round trip and nothing else.
+      4. B is wrong: no tunnel is involved.
+      5. C is wrong: the point is that no new handshake is needed.
+      6. D is wrong: hardware addresses are not visible across the internet and play no part.
+      7. So the answer is **A**.
+
+  - id: q060
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about QUIC's two header forms are correct? Select all that apply.
+    options:
+      - 'Long headers are used during the handshake and carry the version and both connection IDs'
+      - 'Short headers carry only the destination connection ID and a packet number, to save bytes'
+      - 'Initial, Handshake, 0-RTT and Retry packets use long headers'
+      - 'Short headers carry the source connection ID so the receiver can reply'
+    answer: [A, B, C]
+    solution: |
+      1. A is correct: long headers carry the version and both connection IDs, which the handshake needs.
+      2. B is correct: after the handshake, short headers keep only what is necessary.
+      3. C is correct: those are the four long-header packet types.
+      4. D is wrong: short headers carry only the **destination** connection ID; each side already knows which IDs to use for the other.
+      5. So the answer is **A, B, C**.
+
+  - id: q061
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      How many bytes does QUIC's variable-length integer encoding use for the value 1,000?
+    options:
+      - '1'
+      - '2'
+      - '4'
+      - '8'
+    answer: B
+    solution: |
+      1. The top two bits of the first byte give the length, leaving 6, 14, 30 or 62 bits for the value in 1, 2, 4 or 8 bytes.
+      2. 1,000 does not fit in 6 bits (limit 63) but fits in 14 bits (limit 16,383), so it takes **2** bytes.
+      3. The lesson's `encode_varint(1000)` returns `43e8`: prefix `01`, then 1,000 = `0x3E8`.
+      4. A is wrong: one byte holds at most 63.
+      5. C and D are valid but longer encodings; the encoder chooses the shortest.
+      6. So the answer is **B**.
+
+  - id: q062
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which QUIC frames are matched with the right purpose? Select all that apply.
+    options:
+      - '`STREAM`: bytes of one stream, with stream ID, offset and length'
+      - '`ACK`: ranges of packet numbers received, plus the receiver''s ACK delay'
+      - '`CRYPTO`: TLS handshake messages'
+      - '`PATH_CHALLENGE`: flow-control credit for a stream'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C match the lesson's frame table exactly.
+      2. D is wrong: `PATH_CHALLENGE` (with `PATH_RESPONSE`) checks that a new path works and belongs to the peer. Flow-control credit is carried by `MAX_DATA`, `MAX_STREAM_DATA` and `MAX_STREAMS`.
+      3. So the answer is **A, B, C**.
+
+  - id: q063
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      On a path with a 50 ms round-trip time, how long after the client starts connecting does the first byte of the response arrive with TCP plus TLS 1.3? (The server answers instantly and the response fits in one packet.)
+    options:
+      - '50 ms'
+      - '100 ms'
+      - '200 ms'
+      - '150 ms'
+    answer: D
+    solution: |
+      1. TCP's handshake takes 1 round trip and TLS 1.3 adds 1: 2 round trips before the request may be sent.
+      2. The request and its response take 1 more round trip: $(2 + 1) \times 50 = 150$ ms.
+      3. A (50 ms) is QUIC with 0-RTT, where the request goes in the first flight.
+      4. B (100 ms) is a fresh QUIC connection (1 handshake round trip plus 1).
+      5. C (200 ms) is TCP plus TLS 1.2 (3 handshake round trips plus 1).
+      6. So the answer is **D**.
+
+  - id: q064
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A receiver has packets 0, 1, 2, 3, 4, 5, 8, 9 and 12. What does the lesson's `ack_ranges` return, in the form `(largest, first_range, [(gap, length), ...])`?
+    options:
+      - '`(12, 0, [(1, 1), (1, 5)])`'
+      - '`(12, 1, [(2, 2), (2, 6)])`'
+      - '`(12, 0, [(2, 1), (2, 5)])`'
+      - '`(12, 0, [(1, 2), (1, 6)])`'
+    answer: A
+    solution: |
+      1. Group from the top: ranges 12–12, 9–8, 5–0.
+      2. Largest 12; the first range covers $12 - 12 = 0$ packets below it.
+      3. Next range: missing packets are 11 and 10 (two), and the gap value is one less: `prev_lo - hi - 2 = 12 - 9 - 2 = 1`. Length `9 - 8 = 1`.
+      4. Next: missing 7 and 6 (two), gap `8 - 5 - 2 = 1`; length `5 - 0 = 5`.
+      5. Result `(12, 0, [(1, 1), (1, 5)])`, which is what the function returns.
+      6. B adds one to every field (counting packets instead of using QUIC's "minus one" encoding).
+      7. C writes the gaps as the number of missing packets, forgetting to subtract one.
+      8. D writes the lengths as packet counts; a range of length $L$ covers $L + 1$ packets.
+      9. So the answer is **A**.
+
+  - id: q065
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      An ACK frame says `largest = 20`, `first_range = 2`, then ranges `[(0, 3), (2, 1)]` as `(gap, length)` pairs. Which packet numbers does it acknowledge? Select all that apply.
+    options:
+      - '17'
+      - '16'
+      - '12'
+      - '9'
+      - '8'
+    answer: [B, D, E]
+    solution: |
+      1. First range: from $20 - 2 = 18$ up to 20, so 18, 19, 20. Current low end: 18.
+      2. Pair `(0, 3)`: the next range's high end is `18 - 0 - 2 = 16` (one packet, 17, is missing), and its low end is `16 - 3 = 13`: packets 13 to 16.
+      3. Pair `(2, 1)`: high end `13 - 2 - 2 = 9` (three packets, 10 to 12, missing), low end `9 - 1 = 8`: packets 8 and 9.
+      4. The exercise's `decode_ack` returns `[8, 9, 13, 14, 15, 16, 18, 19, 20]`.
+      5. B (16), D (9) and E (8) are acknowledged. A (17) is the one-packet gap; C (12) falls in the three-packet gap.
+      6. So the answer is **B, D, E**.
+
+  - id: q066
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A client sends a 1,250-byte Initial. The server's handshake response is 6,000 bytes. Before it has validated the client's address, how much may the server send?
+    options:
+      - 'All 6,000 bytes, since the client started the connection'
+      - '1,250 bytes'
+      - '2,500 bytes'
+      - '3,750 bytes; the rest must wait until more client bytes arrive or the address is validated'
+    answer: D
+    solution: |
+      1. Before validation a server may send at most three times the bytes it has received: $3 \times 1{,}250 = 3{,}750$ bytes.
+      2. $6{,}000 > 3{,}750$, so the server sends 3,750 bytes and waits. The client's next packets raise the budget, and a Handshake packet from the client validates the address outright. The handshake then takes about two round trips instead of one.
+      3. A ignores the anti-amplification rule; source addresses on UDP can be forged.
+      4. B and C use factors of 1 and 2 instead of 3.
+      5. So the answer is **D**.
+
+  - id: q067
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A QUIC sender's first RTT sample is 100 ms. The second sample has `latest_rtt` = 140 ms and the peer reports `ack_delay` = 20 ms. Using RFC 9002's rules, what are `smoothed_rtt` and `rttvar` after the second sample?
+    options:
+      - '`smoothed_rtt` 102.5 ms, `rttvar` 42.5 ms'
+      - '`smoothed_rtt` 105 ms, `rttvar` 47.5 ms'
+      - '`smoothed_rtt` 102.5 ms, `rttvar` 41.9 ms'
+      - '`smoothed_rtt` 120 ms, `rttvar` 20 ms'
+    answer: A
+    solution: |
+      1. First sample: `smoothed_rtt = 100`, `rttvar = 100 / 2 = 50`, `min_rtt = 100`.
+      2. Second sample: `min_rtt = min(100, 140) = 100`. `140 - 20 = 120 >= 100`, so the ack delay is subtracted: `adjusted = 120`.
+      3. `rttvar = 0.75 * 50 + 0.25 * |100 - 120| = 37.5 + 5 = 42.5`, using the *old* `smoothed_rtt`.
+      4. `smoothed_rtt = 0.875 * 100 + 0.125 * 120 = 87.5 + 15 = 102.5`. The lesson's estimator gives the same.
+      5. B forgets to subtract the ack delay (adjusted 140).
+      6. C updates `smoothed_rtt` first and then uses the new value in `rttvar`: $0.75 \times 50 + 0.25 \times |102.5 - 120| = 37.5 + 4.375 \approx 41.9$. RFC 9002 updates `rttvar` with the old `smoothed_rtt`.
+      7. D simply takes the adjusted sample and the ack delay.
+      8. So the answer is **A**.
+
+  - id: q068
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Packets 3 to 9 were sent at 6, 8, 10, 12, 14, 16 and 18 ms. Earlier ACKs covered everything below 3. At $t = 90$ ms an ACK newly acknowledges packets 5 and 7. With `smoothed_rtt` = 70 ms and `latest_rtt` = 76 ms, which packets does RFC 9002 declare lost now (packet threshold 3, time threshold 9/8)? Select all that apply.
+    options:
+      - 'Packet 3'
+      - 'Packet 4'
+      - 'Packet 6'
+      - 'Packet 8'
+    answer: [A, B]
+    solution: |
+      1. Largest acknowledged: 7. Only unacknowledged packets **below** 7 can be judged: 3, 4 and 6. Packets 8 and 9 may still be in flight, so D is wrong.
+      2. Time threshold: $\tfrac98 \max(70, 76) = 85.5$ ms.
+      3. Packet 3: $7 - 3 = 4 \ge 3$, lost by the packet threshold (A).
+      4. Packet 4: $7 - 4 = 3 \ge 3$, lost by the packet threshold (B).
+      5. Packet 6: $7 - 6 = 1$; it has been outstanding $90 - 12 = 78$ ms $< 85.5$ ms, so not yet (C is wrong). A loss timer is armed for $12 + 85.5 = 97.5$ ms.
+      6. The exercise's `detect_losses` returns `([3, 4], 0.0975)`.
+      7. So the answer is **A, B**.
+
+  - id: q069
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A QUIC sender has `smoothed_rtt` = 80 ms, `rttvar` = 10 ms and `max_ack_delay` = 25 ms. What is its probe timeout (PTO)?
+    options:
+      - '145 ms'
+      - '105 ms'
+      - '120 ms'
+      - '290 ms'
+    answer: A
+    solution: |
+      1. $\text{PTO} = \text{smoothed\_rtt} + \max(4 \cdot \text{rttvar}, 1\,\text{ms}) + \text{max\_ack\_delay}$.
+      2. $= 80 + \max(40, 1) + 25 = 145$ ms.
+      3. B (105) forgets the factor 4 on `rttvar`.
+      4. C (120) forgets `max_ack_delay`.
+      5. D (290) is the timeout after one expiry, when the PTO doubles; the question asks for the first.
+      6. So the answer is **A**.
+
+  - id: q070
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Packets 2, 3 and 4 are outstanding, sent at 10, 12 and 14 ms; packet 2 is lost in the network and the sender has nothing more to send. At $t = 70$ ms an ACK for packets 3 and 4 arrives. `smoothed_rtt` is 60 ms and `latest_rtt` is 80 ms. What happens to packet 2?
+    options:
+      - 'It is declared lost now by the packet threshold'
+      - 'It is declared lost now by the time threshold'
+      - 'Nothing yet; a loss timer is armed for 77.5 ms'
+      - 'Nothing yet; a loss timer is armed for 100 ms'
+    answer: D
+    solution: |
+      1. Largest acknowledged is 4, and $4 - 2 = 2 < 3$: the packet threshold does not fire (there are not enough later packets, the tail-loss case).
+      2. The time threshold uses the **larger** of the two RTTs: $\tfrac98 \times 80 = 90$ ms. Packet 2 has been outstanding $70 - 10 = 60$ ms, less than 90, so it is not lost yet.
+      3. The sender arms a loss timer for $10 + 90 = 100$ ms; when it fires, packet 2 is declared lost. The exercise's `detect_losses` returns `([], 0.1)`.
+      4. A and B are wrong for the reasons in steps 1 and 2.
+      5. C uses `smoothed_rtt` alone: $\tfrac98 \times 60 = 67.5$, plus 10 = 77.5 ms. RFC 9002 takes the maximum of `smoothed_rtt` and `latest_rtt`.
+      6. So the answer is **D**.
+
+  - id: q071
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about BBR version 1 are correct? Select all that apply.
+    options:
+      - 'At start-up its pacing gain is $2/\ln 2 \approx 2.885$, doubling the rate each round'
+      - 'It leaves start-up after three rounds in which the bandwidth estimate fails to grow by 25%'
+      - 'ProbeRTT cuts data in flight to four packets for 200 ms to measure RTprop afresh'
+      - 'It caps data in flight at exactly one bandwidth-delay product'
+    answer: [A, B, C]
+    solution: |
+      1. A is correct: start-up paces at $2/\ln 2$ times the estimate, which doubles the delivery rate every round.
+      2. B is correct: when the estimate stops growing by 25% for three rounds, BBR enters Drain to remove the queue start-up built.
+      3. C is correct: every ten seconds without a new minimum RTT, ProbeRTT drops to four packets in flight for 200 ms.
+      4. D is wrong: BBR caps data in flight at **2 ×** BDP; pacing at the estimated bottleneck rate, not the cap, keeps the queue small.
+      5. So the answer is **A, B, C**.
+
+  - id: q072
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's `startup_exit_round` exercise (leave start-up at the third consecutive round whose estimate has not grown by at least 25% over the last estimate that did; `>=` counts as growth), what does it return for these per-round estimates?
+    code: |
+      print(startup_exit_round([10, 20, 40, 80, 95, 99, 100, 101]))
+    options:
+      - '`6`'
+      - '`4`'
+      - '`7`'
+      - '`None`'
+    answer: D
+    solution: |
+      1. Start with `full_bw = 0`, `stalled = 0`.
+      2. Rounds 0 to 3 (10, 20, 40, 80): each is at least 1.25 times the last growing estimate, so `full_bw` becomes 80 and `stalled = 0`.
+      3. Round 4 (95): $95 < 1.25 \times 80 = 100$, so `stalled = 1`. Round 5 (99): `stalled = 2`.
+      4. Round 6 (100): $100 \ge 100$ counts as growth, so `full_bw = 100` and `stalled = 0`.
+      5. Round 7 (101): $101 < 125$, so `stalled = 1`. The list ends without three stalls in a row: the function returns `None`.
+      6. A (6) would be right if 100 were not counted as growth (with `>` instead of `>=`).
+      7. B (4) is the first stalled round, not the third.
+      8. C (7) restarts the count incorrectly.
+      9. So the answer is **D**.
+
+  - id: q073
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      A server accepts QUIC 0-RTT data but keeps no anti-replay state. Which request is it reasonable to process when it arrives in 0-RTT data?
+    options:
+      - 'A GET request for a public news article'
+      - 'A POST request that transfers money between accounts'
+      - 'A request that places an order in an online shop'
+      - 'A request that deletes a file'
+    answer: A
+    solution: |
+      1. 0-RTT data can be **replayed** by an attacker who captured it, so the server may see the same request twice.
+      2. A GET for a public article is idempotent: repeating it changes nothing.
+      3. B, C and D change state; a replay would repeat the transfer, the order or the deletion. A server must reject them in 0-RTT (asking the client to retry after the handshake) or keep anti-replay state.
+      4. So the answer is **A**.
+
+  - id: q074
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      The lesson's fluid model runs Reno and a simplified BBR through a 1,000-packet/s bottleneck with a 40 ms base RTT. Which statements match its results and explanation? Select all that apply.
+    options:
+      - 'Alone with a 200-packet buffer, Reno keeps well over a hundred packets queued'
+      - 'Alone, BBR keeps only about ten packets queued while still filling the link'
+      - 'Sharing a 20-packet buffer, BBR takes over 90% of the link because it ignores loss while Reno keeps halving'
+      - 'Sharing a 20-packet buffer, the two flows split the link about evenly'
+    answer: [A, B, C]
+    solution: |
+      1. Running the cell prints: Reno alone, mean queue 163.4 packets; BBR alone, 10.8 packets; Reno + BBR with a 20-packet buffer, link shares 0.07 and 0.93.
+      2. A matches: Reno pushes until the buffer overflows, so it operates with the buffer largely full (bufferbloat).
+      3. B matches: BBR paces at its bandwidth estimate and keeps the queue small.
+      4. C matches: in a shallow buffer Reno sees constant losses, while BBR v1 does not react to loss.
+      5. D contradicts the 0.07 / 0.93 split. BBR v2 and v3 respond to loss and ECN to limit this unfairness.
+      6. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Network measurement
+  # ------------------------------------------------------------------
+  - id: q075
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Which of these is an **active** measurement?
+    options:
+      - 'Reading packet counters on a switch port'
+      - 'Collecting NetFlow records from routers'
+      - 'Reading the RTT a QUIC endpoint already computes'
+      - 'Sending ping probes and timing the replies'
+    answer: D
+    solution: |
+      1. Active measurement sends probe traffic and observes what happens to it; ping, traceroute and packet trains are the lesson's examples.
+      2. A, B and C are **passive**: they observe existing traffic through counters, flow records or the transport's own measurements.
+      3. So the answer is **D**.
+
+  - id: q076
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about passive measurement are correct? Select all that apply.
+    options:
+      - 'It sees what users really experience'
+      - 'It works only where you have a vantage point'
+      - 'It can raise privacy questions'
+      - 'It adds probe load to the network'
+    answer: [A, B, C]
+    solution: |
+      1. A: passive measurement observes real traffic, so it reflects real experience.
+      2. B: you can observe only where you have a vantage point (a switch, a router, an endpoint).
+      3. C: observing real traffic raises privacy questions, which the lesson notes.
+      4. D is a drawback of **active** measurement: probes add load and may be treated differently from real traffic.
+      5. So the answer is **A, B, C**.
+
+  - id: q077
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      How does traceroute learn the address of the third router on a path?
+    options:
+      - 'It sends a probe with TTL 3; the router where the TTL reaches zero drops it and replies with an ICMP "time exceeded" message from its own address'
+      - 'It asks the destination for the list of routers it passed'
+      - 'It sends a probe with the record-route option and reads the third entry'
+      - 'It sends three probes and times the third reply'
+    answer: A
+    solution: |
+      1. Traceroute exploits the IP **TTL** field: probes go out with TTL 1, 2, 3 and so on.
+      2. The router at which the TTL reaches zero drops the probe and sends an ICMP "time exceeded" message; the responding address at TTL $h$ is the $h$-th hop.
+      3. B is wrong: the destination does not know the routers on the path.
+      4. C describes a different IP option that traceroute does not rely on.
+      5. D confuses the number of probes with the TTL.
+      6. So the answer is **A**.
+
+  - id: q078
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements describe Paris traceroute? Select all that apply.
+    options:
+      - 'It keeps every header field that load balancers hash constant across a trace'
+      - 'It matches replies to probes using fields load balancers ignore, such as the UDP checksum or the ICMP sequence number'
+      - 'Each run shows one real path'
+      - 'One run with one flow ID reveals every path through all load balancers'
+    answer: [A, B, C]
+    solution: |
+      1. A and B are the two parts of the fix from "Avoiding traceroute anomalies with Paris traceroute": constant flow fields, and probe identification through fields outside the hash.
+      2. C follows: since every probe of a run is one flow, every hop comes from the same path.
+      3. D is wrong: one flow ID follows one path. To see all paths you vary the flow ID deliberately, which is what the multipath detection algorithm (MDA) does.
+      4. So the answer is **A, B, C**.
+
+  - id: q079
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Two 1,500-byte packets (12,000 bits each) are sent back to back. They arrive 0.12 ms apart. What capacity does the packet-pair estimate give for the narrow link?
+    options:
+      - '1 Mb/s'
+      - '10 Mb/s'
+      - '1 Gb/s'
+      - '100 Mb/s'
+    answer: D
+    solution: |
+      1. At the narrow link the second packet waits for the first to be transmitted, so they leave $L/C$ apart: $C = L/\Delta$.
+      2. $C = 12{,}000 \text{ bits} / 0.12 \times 10^{-3} \text{ s} = 10^8$ b/s $= 100$ Mb/s.
+      3. A and B are off by factors of 100 and 10 (unit slips with milliseconds).
+      4. C is off by a factor of 10 the other way.
+      5. So the answer is **D**.
+
+  - id: q080
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about the Count-Min sketch are correct? Select all that apply.
+    options:
+      - 'It never undercounts a key'
+      - 'A key''s estimate is the minimum of its counters over the $d$ rows'
+      - 'Its width is $w = \lceil e/\varepsilon \rceil$ and its depth is $d = \lceil \ln(1/\delta) \rceil$'
+      - 'A key''s estimate is the maximum of its counters, to be safe'
+    answer: [A, B, C]
+    solution: |
+      1. A: every counter for a key includes the key's own count, and collisions only add, so no counter is below the true count.
+      2. B: the minimum over rows is the counter that suffered least from collisions.
+      3. C: with these sizes, the overcount is at most $\varepsilon N$ with probability at least $1 - \delta$.
+      4. D is wrong: the maximum would pick the counter with the *most* collisions, the worst estimate.
+      5. So the answer is **A, B, C**.
+
+  - id: q081
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Why does the lesson tell you to summarise latency with percentiles such as p99 rather than with the mean?
+    options:
+      - 'Percentiles are cheaper to compute than means'
+      - 'Means hide the tail: a p99 tells you what one request in a hundred exceeds, which is what fan-out requests wait for'
+      - 'The mean of latencies is always smaller than the median'
+      - 'Percentiles remove measurement noise completely'
+    answer: B
+    solution: |
+      1. Latency distributions have long tails, and a request that fans out to many servers waits for the slowest (net-350). A few very slow responses barely move the mean but dominate what users feel.
+      2. A percentile states the tail directly: p99 is the value one request in a hundred exceeds.
+      3. A is wrong: percentiles need sorting or a sketch, which is if anything more work.
+      4. C is wrong: with a long right tail the mean is usually **larger** than the median.
+      5. D is wrong: percentiles are still estimates with sampling error; report the number of samples too.
+      6. So the answer is **B**.
+
+  - id: q082
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      You send 200 probes and none is lost. What is the 95% Wilson score interval for the loss rate?
+    options:
+      - 'Exactly [0%, 0%], since no loss was seen'
+      - 'About [0%, 0.5%]'
+      - 'About [0%, 1.9%]'
+      - 'About [0%, 3.7%]'
+    answer: C
+    solution: |
+      1. With $\hat p = 0$, $n = 200$, $z = 1.96$: the centre is $\frac{z^2/(2n)}{1 + z^2/n} = \frac{0.009604}{1.019208} \approx 0.00942$.
+      2. With $\hat p = 0$ the half-width $\frac{z\sqrt{z^2/(4n^2)}}{1 + z^2/n}$ equals that same number, so the interval is $[0, 2 \times 0.00942] \approx [0, 0.0188]$.
+      3. The lesson's `wilson(0, 200)` returns `(0.0, 0.01885)`: zero losses in 200 probes is consistent with a loss rate of nearly 1.9%.
+      4. A ignores sampling uncertainty, the mistake the lesson warns about.
+      5. B is far too narrow; it would need thousands of probes.
+      6. D is the interval for 100 probes (the lesson's first line, 3.7%), not 200.
+      7. So the answer is **C**.
+
+  - id: q083
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      A router samples packets 1-in-100. What is the probability that a flow of 100 packets is not sampled at all?
+    options:
+      - 'About 1%'
+      - 'About 36.6%'
+      - 'About 63.4%'
+      - 'About 99%'
+    answer: B
+    solution: |
+      1. Each packet is skipped independently with probability $1 - 1/N = 0.99$.
+      2. All 100 are skipped with probability $0.99^{100} \approx 0.366$ (close to $e^{-1}$).
+      3. So more than a third of such flows never appear in the sampled data, though the expected number of samples is exactly 1.
+      4. A is $1/N$, the chance of sampling one particular packet.
+      5. C is the chance that the flow **is** seen at least once: $1 - 0.366$.
+      6. D is roughly the miss rate for a 10-packet flow with 1-in-1000 sampling (the lesson's exercise), not this case.
+      7. So the answer is **B**.
+
+  - id: q084
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      You want a Count-Min sketch that overcounts by at most $\varepsilon N$ with $\varepsilon = 0.002$, with probability at least 95% ($\delta = 0.05$). What size does the lesson's rule give?
+    options:
+      - '3 rows of 1,359 counters'
+      - '2 rows of 1,360 counters'
+      - '3 rows of 1,360 counters: 4,080 counters'
+      - '20 rows of 500 counters'
+    answer: C
+    solution: |
+      1. Width $w = \lceil e/\varepsilon \rceil = \lceil 2.71828/0.002 \rceil = \lceil 1359.14 \rceil = 1{,}360$.
+      2. Depth $d = \lceil \ln(1/\delta) \rceil = \lceil \ln 20 \rceil = \lceil 2.996 \rceil = 3$.
+      3. Total $3 \times 1{,}360 = 4{,}080$ counters.
+      4. A rounds the width down; the ceiling is needed for the guarantee.
+      5. B rounds the depth down ($\ln 20$ is just under 3, so the ceiling is 3).
+      6. D uses $1/\delta = 20$ as the depth and $1/\varepsilon = 500$ as the width, forgetting the logarithm and the factor $e$.
+      7. So the answer is **C**.
+
+  - id: q085
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      This tiny Count-Min sketch has 2 rows of 4 counters and simple hash functions so you can trace it by hand. What does it print?
+    code: |
+      class TinyCountMin:
+          def __init__(self):
+              self.rows = [[0] * 4 for _ in range(2)]
+
+          def idx(self, key, i):
+              return key % 4 if i == 0 else (key // 4) % 4
+
+          def add(self, key, count=1):
+              for i in range(2):
+                  self.rows[i][self.idx(key, i)] += count
+
+          def estimate(self, key):
+              return min(self.rows[i][self.idx(key, i)] for i in range(2))
+
+      cm = TinyCountMin()
+      for key, count in [(1, 3), (5, 2), (9, 1)]:
+          cm.add(key, count)
+      print([cm.estimate(k) for k in (1, 5, 13)])
+    options:
+      - '`[6, 2, 0]`'
+      - '`[3, 2, 0]`'
+      - '`[3, 2, 6]`'
+      - '`[6, 6, 6]`'
+    answer: B
+    solution: |
+      1. Row 0 uses `key % 4`: keys 1, 5 and 9 all land in counter 1. After the adds, row 0 is `[0, 6, 0, 0]` (3 + 2 + 1).
+      2. Row 1 uses `(key // 4) % 4`: key 1 goes to counter 0, key 5 to counter 1, key 9 to counter 2. Row 1 is `[3, 2, 1, 0]`.
+      3. `estimate(1) = min(6, 3) = 3`: exact, because row 1 had no collision for it.
+      4. `estimate(5) = min(6, 2) = 2`: exact.
+      5. `estimate(13)`: row 0 counter `13 % 4 = 1` holds 6; row 1 counter `(13 // 4) % 4 = 3` holds 0. The minimum is 0, correct for a key never added.
+      6. Running the code prints `[3, 2, 0]`.
+      7. A and D read only row 0, where every key collides; C takes 13's row-0 counter, ignoring that the estimate is the minimum over rows.
+      8. So the answer is **B**.
+
+  - id: q086
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which of these are real traps when reading traceroute output, as the lesson describes? Select all that apply.
+    options:
+      - 'One router may appear under several addresses, because it replies from the interface the reply leaves by'
+      - 'MPLS tunnels can hide hops'
+      - 'The replies may return by a different path, so a latency jump at hop $h$ may belong to the return journey'
+      - 'Routers decrement the TTL twice, so every hop number is doubled'
+    answer: [A, B, C]
+    solution: |
+      1. A is a trap: combining a router's several addresses is called alias resolution.
+      2. B is a trap: tunnels hide the routers inside them.
+      3. C is a trap: the reverse path may differ entirely; look for delays that persist to later hops.
+      4. D is not real: routers decrement the TTL once per hop. (ICMP rate limiting, which causes missing hops shown as stars, is another genuine trap.)
+      5. So the answer is **A, B, C**.
+
+  - id: q087
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      RTP's jitter estimate updates $J \leftarrow J + (|D| - J)/16$ for each pair of consecutive packets, where $D$ compares arrival spacing with send spacing. What does this code print (times in milliseconds)?
+    code: |
+      def jitter(send_times, recv_times):
+          J = 0.0
+          for i in range(1, len(send_times)):
+              D = (recv_times[i] - recv_times[i - 1]) - (send_times[i] - send_times[i - 1])
+              J += (abs(D) - J) / 16
+          return J
+
+      print(round(jitter([0, 20, 40, 60], [100, 125, 140, 165]), 2))
+    options:
+      - '`0.88`'
+      - '`5.0`'
+      - '`0.31`'
+      - '`0.61`'
+    answer: A
+    solution: |
+      1. Send spacing is always 20 ms. Arrival spacings are 25, 15 and 25 ms, so the three values of $D$ are $+5$, $-5$ and $+5$.
+      2. Pair 1: `J = 0 + (5 - 0)/16 = 0.3125`.
+      3. Pair 2: `J = 0.3125 + (5 - 0.3125)/16 = 0.3125 + 0.29297 = 0.60547`.
+      4. Pair 3: `J = 0.60547 + (5 - 0.60547)/16 = 0.60547 + 0.27466 = 0.88013`, which rounds to 0.88.
+      5. B is $|D|$ itself, as if there were no smoothing.
+      6. C stops after the first pair, and D after the second.
+      7. So the answer is **A**.
+
+  - id: q088
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      In the lesson's packet-pair simulation (true capacity 10 Mb/s), the estimate from the mean gap is about 9.2 Mb/s while the estimate from the mode is 10.0 Mb/s. Why does the mean come out low?
+    options:
+      - 'Timestamp noise is biased upwards'
+      - 'Compression at a later link makes gaps too small, which lowers the estimate'
+      - 'The mode is always lower than the mean'
+      - 'Expansion (cross traffic squeezed between the pair) adds more gap on average than compression removes, so the mean gap is too large and $L/\Delta$ too small'
+    answer: D
+    solution: |
+      1. In the simulation, 30% of pairs are expanded (an extra 64, 576 or 1,500 bytes between them adds about 0.57 ms on average) and 15% are compressed (the gap drops from 1.2 ms to about 0.72 ms on average).
+      2. Net effect on the mean gap: $+0.3 \times 0.57 - 0.15 \times 0.48 \approx +0.10$ ms, about 1.3 ms instead of 1.2 ms, and $12{,}000 \text{ bits} / 1.3 \text{ ms} \approx 9.2$ Mb/s.
+      3. The undisturbed 55% pile up at exactly $L/C$, so the most common bin gives the right answer.
+      4. A is wrong: the noise is Gaussian with mean zero.
+      5. B is wrong about the direction: smaller gaps *raise* $L/\Delta$.
+      6. C has no basis; the issue is the shape of the error distribution.
+      7. So the answer is **D**.
+
+  - id: q089
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      In a network, 200 Gb/s of traffic enters in total. Point of presence A sends 60 Gb/s in total, and point of presence B receives 30 Gb/s in total. What does the gravity model estimate for the traffic from A to B?
+    options:
+      - '1,800 Gb/s'
+      - '0.45 Gb/s'
+      - '90 Gb/s'
+      - '9 Gb/s'
+    answer: D
+    solution: |
+      1. The gravity model: $x^g_{AB} = \text{out}_A \cdot \text{in}_B / T$.
+      2. $= 60 \times 30 / 200 = 9$ Gb/s: B receives 15% of all traffic, so it gets 15% of A's 60 Gb/s.
+      3. A forgets to divide by the total $T$.
+      4. B divides by $T$ twice.
+      5. C adds the totals ($60 + 30$) instead of multiplying them.
+      6. So the answer is **D**.
+
+  - id: q090
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about tomogravity are correct? Select all that apply.
+    options:
+      - 'It picks the matrix closest to the gravity estimate that exactly matches the measured link loads $Ax = y$ (before negative entries are clipped)'
+      - 'Its distance weights each entry by $1/x^g_k$, so large entries may move more than small ones'
+      - 'If the gravity estimate already explains the link loads, the correction term is zero'
+      - 'It needs a flow record for every origin-destination pair, at every router'
+    answer: [A, B, C]
+    solution: |
+      1. A: tomogravity minimises $\sum_k (x_k - x^g_k)^2 / x^g_k$ subject to $Ax = y$; clipping negatives comes afterwards.
+      2. B: the weighting by $1/x^g_k$ lets large entries absorb more of the correction, matching how errors in real matrices behave.
+      3. C: the correction is $W A^\top (A W A^\top)^+ (y - A x^g)$, which vanishes when $A x^g = y$.
+      4. D is wrong: tomogravity needs only link loads (SNMP counters) and edge totals; that is its whole point. With per-pair flow records everywhere you would not need inference at all. In the lesson's run, tomogravity's error (0.16) is less than half the gravity model's (0.38).
+      5. So the answer is **A, B, C**.
+
+  - id: q091
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      A Count-Min sketch with $\varepsilon = 0.001$ summarises $N = 1{,}000{,}000$ packets. You report every candidate key whose estimate is at least $\varphi N$ with $\varphi = 0.01$. With probability at least $1 - \delta$, what can you say about the true count of a reported key?
+    options:
+      - 'It is exactly 10,000 or more'
+      - 'It is at least 9,000'
+      - 'It is at least 1,000'
+      - 'It is at least 11,000'
+    answer: B
+    solution: |
+      1. The estimate never undercounts and, with probability at least $1 - \delta$, overcounts by at most $\varepsilon N = 0.001 \times 10^6 = 1{,}000$.
+      2. A reported key has estimate $\ge \varphi N = 10{,}000$, so its true count is at least $10{,}000 - 1{,}000 = 9{,}000$, that is $(\varphi - \varepsilon)N$.
+      3. A forgets the possible overcount.
+      4. C confuses the error bound with the threshold.
+      5. D adds the error instead of subtracting it.
+      6. So the answer is **B**.
+
+  - id: q092
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Which statements about telemetry inside datacenters are correct? Select all that apply.
+    options:
+      - 'Pingmesh has every server probe a chosen set of peers continuously, building latency maps that localise problems'
+      - 'Everflow mirrors packets chosen by switch match rules to analysers, so one bad flow can be followed hop by hop'
+      - 'With in-band network telemetry, switches write their ID, queue length and timestamps into the packets'
+      - 'QUIC''s spin bit lets an operator read the packet payload without the keys'
+    answer: [A, B, C]
+    solution: |
+      1. A, B and C describe Pingmesh, Everflow and INT as the lesson does.
+      2. D is wrong: the spin bit flips once per round trip so that a passive observer can measure the **RTT** without decrypting anything; it reveals nothing about the payload.
+      3. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Network verification
+  # ------------------------------------------------------------------
+  - id: q093
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about data-plane and control-plane verification are correct? Select all that apply.
+    options:
+      - 'Data-plane verification checks a snapshot of the forwarding state in every device'
+      - 'Control-plane verification reasons about the forwarding states that configurations can produce under failures and external announcements'
+      - 'Data-plane verification predicts the forwarding state after a link failure'
+      - 'Control-plane verification must model how each vendor''s software interprets configuration'
+    answer: [A, B, D]
+    solution: |
+      1. A: data-plane verification sees exactly what the network does now, whatever produced it.
+      2. B: control-plane verification works from configurations and explores environments.
+      3. D: that modelling is hard to get exactly right, which is the model-fidelity problem.
+      4. C is wrong: a snapshot "says nothing about tomorrow's state after a failure"; that is the control-plane verifier's job.
+      5. So the answer is **A, B, D**.
+
+  - id: q094
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which of these are properties that the lesson lists as things operators verify? Select all that apply.
+    options:
+      - 'Isolation: packets from tenant X can never reach tenant Y'
+      - 'Waypointing: all traffic from the internet to the database passes the firewall'
+      - 'Blackhole freedom: no packet is dropped for lack of a route, except where intended'
+      - 'Minimal average latency over all paths'
+    answer: [A, B, C]
+    solution: |
+      1. The lesson's table lists reachability, isolation, loop freedom, blackhole freedom, waypointing, bounded path length and fault tolerance; they are mostly about *where packets can go*.
+      2. A, B and C are in that table.
+      3. D is an optimisation goal (traffic engineering, lesson 1), not a yes-or-no property about where packets can go.
+      4. So the answer is **A, B, C**.
+
+  - id: q095
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Why does sending test packets through a network not replace verification?
+    options:
+      - 'Testing can show that a bug exists but never that none does, because it checks only the packets sent'
+      - 'Test packets are always dropped by firewalls'
+      - 'Testing is slower than verification for every network'
+      - 'Testing cannot find loops'
+    answer: A
+    solution: |
+      1. There are $2^{32}$ IPv4 destination addresses, thousands of devices and countless failure combinations; a test covers only the packets and conditions it tried.
+      2. Verification checks a property for **every** packet (and, at the control plane, every failure and external input), like dataflow analysis for programs.
+      3. B is false in general. C is not the point (and not always true). D is false: a test packet that happens to hit a loop reveals it; the trouble is the loops it does not hit.
+      4. So the answer is **A**.
+
+  - id: q096
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Header cubes are strings over `0`, `1` and `x` (don't care). What is the intersection of `x0x1` and `1xx1`?
+    options:
+      - '`10x1`'
+      - '`x0x1`'
+      - '`1xx1`'
+      - 'Empty'
+    answer: A
+    solution: |
+      1. Intersect bit by bit: `x` with a fixed bit gives that bit; equal bits stay; `0` against `1` makes the result empty.
+      2. Bit 1: `x` and `1` give `1`. Bit 2: `0` and `x` give `0`. Bit 3: `x` and `x` give `x`. Bit 4: `1` and `1` give `1`.
+      3. Result: `10x1`; the lesson's `intersect` returns the same.
+      4. B and C are the inputs; each contains headers outside the other.
+      5. D would need a position with `0` against `1`; there is none.
+      6. So the answer is **A**.
+
+  - id: q097
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      In the lesson's (simplified, standard) BGP decision process, which comparison comes first?
+    options:
+      - 'Shortest AS_PATH'
+      - 'Lowest MED'
+      - 'Highest LOCAL_PREF'
+      - 'Lowest router ID'
+    answer: C
+    solution: |
+      1. The order is: highest LOCAL_PREF, shortest AS_PATH, lowest ORIGIN, lowest MED (within a neighbouring AS), eBGP over iBGP, lowest IGP cost, lowest router ID.
+      2. LOCAL_PREF comes first because it carries the receiving network's own policy, such as "prefer customers".
+      3. A is the second step, B the fourth and D the last tie-breaker.
+      4. So the answer is **C**.
+
+  - id: q098
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Each AS-level path is written as the relationships of its links, from the origin of the traffic: `up` (customer to provider), `peer`, `down` (provider to customer). Which paths are valley-free? Select all that apply.
+    options:
+      - '`up, up, peer, down`'
+      - '`up, down, up`'
+      - '`down, down`'
+      - '`peer, peer`'
+      - '`up, peer, down, down`'
+    answer: [A, C, E]
+    solution: |
+      1. Valley-free: climb zero or more times, cross at most one peer link, then only descend.
+      2. A climbs twice, crosses one peer link, descends: valley-free.
+      3. B descends and then climbs again: a "valley", where some AS carries traffic between two of its providers.
+      4. C only descends: valley-free (zero climbs, no peer link).
+      5. D crosses two peer links: not allowed.
+      6. E climbs, one peer link, descends twice: valley-free. The exercise's `valley_free` returns True, False, True, False, True for the five paths.
+      7. So the answer is **A, C, E**.
+
+  - id: q099
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which descriptions of verification tools are correct? Select all that apply.
+    options:
+      - 'Batfish parses device configurations into a vendor-independent model and simulates the routing protocols to a fixed point'
+      - 'Minesweeper encodes configurations and the property as SMT constraints, with variables for link failures and external announcements'
+      - 'VeriFlow re-checks only the equivalence classes that a changed rule touches'
+      - 'Anteater sends traceroute probes from every router and compares the paths'
+    answer: [A, B, C]
+    solution: |
+      1. A describes Batfish ("A General Approach to Network Configuration Analysis"), which then runs data-plane checks on the computed state.
+      2. B describes Minesweeper, which asks the solver for *any* environment that violates the property.
+      3. C describes VeriFlow, fast enough to block a bad rule before it is installed.
+      4. D is wrong: Anteater ("Debugging the Data Plane with Anteater") encodes the forwarding state as a Boolean satisfiability problem and asks a SAT solver for a violating packet; it sends no probes.
+      5. So the answer is **A, B, C**.
+
+  - id: q100
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A network's tables contain only the prefixes 10.0.0.0/8, 10.128.0.0/9 and 192.168.0.0/16. Cutting the IPv4 space at every prefix boundary gives how many intervals?
+    options:
+      - '3'
+      - '4'
+      - '5'
+      - '6'
+    answer: D
+    solution: |
+      1. Cut points: 0 and $2^{32}$, plus each prefix's first address and last address plus one: 10.0.0.0 and 11.0.0.0; 10.128.0.0 and 11.0.0.0 (shared with the /8); 192.168.0.0 and 192.169.0.0.
+      2. Distinct points: 0, 10.0.0.0, 10.128.0.0, 11.0.0.0, 192.168.0.0, 192.169.0.0, $2^{32}$: seven points bound **six** intervals.
+      3. The lesson's `classes` returns six intervals starting at 0.0.0.0, 10.0.0.0, 10.128.0.0, 11.0.0.0, 192.168.0.0 and 192.169.0.0.
+      4. A counts the prefixes.
+      5. B counts the distinct *behaviours* (no match, the /8 alone, the /8 and the /9, the /16): the coarser behaviour classes.
+      6. C (5) counts the interior cut points (10.0.0.0, 10.128.0.0, 11.0.0.0, 192.168.0.0, 192.169.0.0) instead of the intervals between all seven points.
+      7. So the answer is **D**.
+
+  - id: q101
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      What does the lesson's `subtract("xxxx", "10x1")` return? (It walks the positions in order; where `b` has a fixed bit and the current cube has `x`, it emits a cube with the opposite bit there, then continues inside `b`'s half.)
+    options:
+      - '`[''0xxx'', ''11xx'', ''10x0'']`'
+      - '`[''0xxx'', ''11xx'', ''10x1'']`'
+      - '`[''1xxx'', ''00xx'', ''10x0'']`'
+      - '`[''01x0'']`'
+    answer: A
+    solution: |
+      1. Start with `cur = xxxx`.
+      2. Position 1: `b` has `1`, `cur` has `x`. Emit `0xxx` (the opposite bit); set `cur = 1xxx`.
+      3. Position 2: `b` has `0`. Emit `11xx`; set `cur = 10xx`.
+      4. Position 3: `b` has `x`: skip.
+      5. Position 4: `b` has `1`. Emit `10x0`; set `cur = 10x1`, which is `b` itself and is not emitted.
+      6. Result `['0xxx', '11xx', '10x0']`: three disjoint cubes covering $8 + 4 + 2 = 14$ of the 16 headers, exactly those not in `10x1` (which has 2).
+      7. B ends with `10x1`, which is part of `b` and must be removed.
+      8. C flips the wrong bits: `1xxx` overlaps `b`.
+      9. D is far too small to be the complement.
+      10. So the answer is **A**.
+
+  - id: q102
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      An ACL is checked in order: rule 0 `1xx1`, rule 1 `1xx0`, rule 2 `1x0x`, rule 3 `0xxx`. The lesson's `shadowed(acl)` subtracts every earlier rule; the exercise's `shadowed_by_one(acl)` only checks whether a single earlier rule covers a rule. What do they return?
+    options:
+      - '`[2]` and `[2]`'
+      - '`[2]` and `[]`'
+      - '`[]` and `[]`'
+      - '`[2, 3]` and `[]`'
+    answer: B
+    solution: |
+      1. Rule 2, `1x0x`: subtracting rule 0 (`1xx1`) leaves `1x00`; subtracting rule 1 (`1xx0`) leaves nothing. So `shadowed` reports index 2.
+      2. Rule 3, `0xxx`, starts with `0`, while rules 0 to 2 all start with `1`: nothing is subtracted, so it is not shadowed.
+      3. Rule 1, `1xx0`, is disjoint from rule 0 (last bit differs), so it is not shadowed either. `shadowed(acl)` returns `[2]`.
+      4. `shadowed_by_one`: rule 2 is covered by the **union** of rules 0 and 1 but by neither alone (`1xx1` has a fixed last bit where `1x0x` has `x`). It returns `[]`.
+      5. A credits the single-rule check with finding a union cover; C misses rule 2; D marks rule 3, which no earlier rule touches.
+      6. So the answer is **B**.
+
+  - id: q103
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A router has four eBGP routes to one prefix, all with ORIGIN IGP. Using the lesson's decision process, which wins?
+
+      * R1: LOCAL_PREF 100, AS_PATH (65001, 65100), IGP cost 1
+      * R2: LOCAL_PREF 150, AS_PATH (65003, 65004, 65005, 65100), IGP cost 1
+      * R3: LOCAL_PREF 150, AS_PATH (65001, 65009, 65100), MED 40, IGP cost 5
+      * R4: LOCAL_PREF 150, AS_PATH (65002, 65009, 65100), MED 10, IGP cost 20
+    options:
+      - 'R1'
+      - 'R2'
+      - 'R3'
+      - 'R4'
+    answer: C
+    solution: |
+      1. LOCAL_PREF: R2, R3 and R4 have 150; R1 (100) is out, despite its short path.
+      2. AS_PATH: R2 has 4 ASes, R3 and R4 have 3. R2 is out.
+      3. ORIGIN: equal.
+      4. MED: R3 comes from neighbour AS 65001 and R4 from 65002. MED is compared only within the same neighbouring AS, so both survive.
+      5. eBGP over iBGP: both eBGP.
+      6. IGP cost: R3 (5) beats R4 (20). R3 wins. Running the lesson's `best_route` with these routes prints the same trace and `R3`.
+      7. A ignores LOCAL_PREF; B ignores AS_PATH length; D compares MED across different neighbours, the classic mistake.
+      8. So the answer is **C**.
+
+  - id: q104
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      In BAD GADGET, three ASes around destination 0 each prefer the path through their clockwise neighbour over their direct path. Which statements are correct? Select all that apply.
+    options:
+      - 'It has no stable solution at all'
+      - 'In the lesson''s synchronous simulation, all three nodes switch back and forth between direct and two-hop paths forever'
+      - 'If node 3 prefers its direct path instead (GOOD GADGET), routing becomes stable'
+      - 'With asynchronous activation of routers, BAD GADGET always settles eventually'
+    answer: [A, B, C]
+    solution: |
+      1. A: each preferred two-hop path relies on the neighbour using its *direct* path, so no assignment makes everyone happy; the stable paths problem has no solution.
+      2. B: the run alternates between all-direct and all-two-hop states every round, and reports oscillation.
+      3. C: in the GOOD GADGET run, node 3 keeps 3-0, node 1 uses 1-3-0, node 2 falls back to 2-0, and the state is stable from round 2.
+      4. D is wrong: timing can hide or reveal cycles in other instances, but BAD GADGET has no stable solution, so no timing can save it.
+      5. So the answer is **A, B, C**.
+
+  - id: q105
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      What does this code print? (It is the lesson's `valley_free` exercise solution.)
+    code: |
+      def valley_free(links):
+          phase = 0                      # 0 climbing, 1 after the peer link, 2 descending
+          for kind in links:
+              if kind == "up":
+                  if phase != 0:
+                      return False
+              elif kind == "peer":
+                  if phase != 0:
+                      return False
+                  phase = 1
+              elif kind == "down":
+                  phase = 2
+          return True
+      
+      print([valley_free(p) for p in [["up", "peer", "down"], ["down", "up"],
+                                      ["peer", "peer"], []]])
+    options:
+      - '`[True, False, True, True]`'
+      - '`[True, True, False, True]`'
+      - '`[True, False, False, False]`'
+      - '`[True, False, False, True]`'
+    answer: D
+    solution: |
+      1. `["up", "peer", "down"]`: "up" in phase 0 is fine; "peer" in phase 0 moves to phase 1; "down" moves to phase 2. Returns `True`.
+      2. `["down", "up"]`: "down" sets phase 2; then "up" with phase 2 returns `False` (a valley).
+      3. `["peer", "peer"]`: the first "peer" sets phase 1; the second finds phase 1, not 0, and returns `False`.
+      4. `[]`: the loop never runs, so it returns `True`; an empty path climbs and descends zero times.
+      5. Running the code prints `[True, False, False, True]`.
+      6. A accepts two peer links; B accepts down-then-up; C rejects the empty path.
+      7. So the answer is **D**.
+
+  - id: q106
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Using the exercise's `find_violations`, which reports one `(kind, start_router, example_address)` tuple per class and starting router with a loop or a blackhole, how many tuples does it return for these tables?
+    code: |
+      tables = {
+          "R1": [("10.0.0.0/8", "R2"), ("0.0.0.0/0", "deliver")],
+          "R2": [("10.0.0.0/8", "deliver"), ("10.5.0.0/16", "R1")],
+          "R3": [("0.0.0.0/0", "R1")],
+      }
+    options:
+      - '3'
+      - '2'
+      - '6'
+      - '5'
+    answer: D
+    solution: |
+      1. Cut points: 0, 10.0.0.0, 10.5.0.0, 10.6.0.0, 11.0.0.0, $2^{32}$: five classes.
+      2. Class 10.5.0.0/16: R1 sends it to R2 (the /8); at R2 the /16 is longer and points back to R1. Starting at R1, R2 or R3 (R3 → R1 → R2 → R1) the packet loops: **3** loop tuples.
+      3. Classes outside 10/8 (starting 0.0.0.0 and 11.0.0.0): R1 delivers by its default, R3 sends to R1 which delivers, but R2 has no default route: **2** blackhole tuples, both starting at R2.
+      4. The other 10/8 classes are delivered by R2 from every start.
+      5. Total $3 + 2 = 5$; running the solution returns two `blackhole` tuples for R2 and three `loop` tuples for 10.5.0.0.
+      6. A counts only the loops; B only the blackholes; C counts a blackhole from every router, forgetting that R1 and R3 deliver those classes.
+      7. So the answer is **D**.
+
+  - id: q107
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about MED in the BGP decision process are correct? Select all that apply.
+    options:
+      - 'MED is compared only among routes from the same neighbouring AS'
+      - 'Because of that rule, "better than" is not transitive, and pairwise comparison in arrival order can pick different winners from the same routes'
+      - 'RFC 4271 eliminates routes group by group, which makes the result independent of arrival order'
+      - 'MED is compared before LOCAL_PREF, so a neighbour can override the receiving network''s policy'
+    answer: [A, B, C]
+    solution: |
+      1. A: MED is a hint from one neighbour about which of its links to use, so it is meaningful only within that neighbour's routes.
+      2. B: the lesson's exercise gives a cycle: B beats C (IGP cost, MEDs incomparable), A beats B (MED), C beats A (IGP cost).
+      3. C: group-wise elimination is what RFC 4271 specifies, and some vendors offer a "deterministic MED" option for the same reason.
+      4. D is wrong: MED is the fourth step, after LOCAL_PREF, AS_PATH and ORIGIN, so the receiving network's policy comes first.
+      5. So the answer is **A, B, C**.
+
+  - id: q108
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      A network's forwarding tables contain 1,000 distinct IPv4 prefixes. At most how many intervals (equivalence classes) does cutting the address space at every prefix boundary produce?
+    options:
+      - '1,000'
+      - '2,001'
+      - '2,000'
+      - '$2^{32}$'
+    answer: B
+    solution: |
+      1. Each prefix adds at most two cut points (its first address and its last address plus one), and the space has its own two ends, 0 and $2^{32}$.
+      2. At most $2 \times 1{,}000 + 2 = 2{,}002$ cut points bound at most $2{,}001$ intervals: $2n + 1$, as the exercise notes.
+      3. A counts one interval per prefix, but a prefix inside another splits it into three pieces.
+      4. C forgets the interval before or after all prefixes.
+      5. D is the number of addresses, which is exactly what equivalence classes avoid checking one by one.
+      6. So the answer is **B**.
+
+  - id: q109
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      VeriFlow checks network-wide invariants fast enough to block a bad rule before it is installed. What makes that possible?
+    options:
+      - 'It keeps the equivalence classes in a trie and, when a rule changes, re-checks only the classes that rule touches'
+      - 'It re-verifies every class of the whole network on every change, using a GPU'
+      - 'It samples a few random packets per change'
+      - 'It encodes the entire network as one SMT problem per change'
+    answer: A
+    solution: |
+      1. A rule affects only the addresses its match covers, so only the equivalence classes overlapping that range can change behaviour. VeriFlow keeps the classes in a trie and re-checks just those, which is fast.
+      2. B is wasteful and not what the lesson describes.
+      3. C would be testing, which cannot guarantee the invariant for every packet.
+      4. D describes control-plane verification in the style of Minesweeper, which is far more expensive and is run on configurations, not per rule change.
+      5. So the answer is **A**.
+
+  - id: q110
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about verifying programmable networks and verification in practice are correct? Select all that apply.
+    options:
+      - 'p4v checks P4 programs, for example for reads of a header that was never parsed'
+      - 'NetKAT gives network programs an algebra in which equivalence of two whole-network configurations is decidable'
+      - 'A verifier is only as good as its model of each device, so vendor quirks can produce a confident wrong answer'
+      - 'Once a network is verified, its configuration no longer needs a written specification of intent'
+    answer: [A, B, C]
+    solution: |
+      1. A: "p4v: Practical Verification for Programmable Data Planes" checks P4 programs against such errors (Vera uses symbolic execution for similar goals).
+      2. B: NetKAT is built on Kleene algebra with tests, so a compiler can prove that an optimised configuration behaves like the original.
+      3. C: this is the model-fidelity difficulty; tools are tested against real devices and lab emulations.
+      4. D is backwards: you can verify only what you can state, so the specification of intended behaviour is the basis of verification, and writing it is itself a large project.
+      5. So the answer is **A, B, C**.

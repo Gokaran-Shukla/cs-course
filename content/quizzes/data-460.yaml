@@ -1,0 +1,2452 @@
+module: data-460
+questions:
+  # ------------------------------------------------------------------
+  # Lesson 1: MapReduce and its successors
+  # ------------------------------------------------------------------
+  - id: q001
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Of the five phases of a MapReduce job, which one does the **framework** always carry out itself, with no function written by the programmer?
+    options:
+      - 'map'
+      - 'combine'
+      - 'shuffle and sort'
+      - 'reduce'
+    answer: C
+    solution: |
+      1. The lesson's table lists who does each phase: map (you), combine (you, optional), partition (you, default hash), shuffle and sort (framework), reduce (you).
+      2. In the shuffle and sort, each reduce task fetches its partition from every map task and merge-sorts it by key. No user code runs there, so the answer is C.
+      3. A is wrong: the map function is the programmer's; it turns each record into `(key, value)` pairs.
+      4. B is wrong: the combiner is an optional function the programmer supplies.
+      5. D is wrong: the reduce function is written by the programmer.
+      6. So the answer is **C**.
+
+  - id: q002
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      A MapReduce job runs with 400 map tasks and 300 reduce tasks. How many map-output **segments** does the shuffle fetch in total?
+    options:
+      - '700'
+      - '120,000'
+      - '300'
+      - '400'
+    answer: B
+    solution: |
+      1. The lesson's cost model: each reduce task fetches one segment from each map task, so a shuffle has $M \times R$ segments.
+      2. $400 \times 300 = 120{,}000$ segments (option B).
+      3. A is wrong: 700 adds the two counts instead of multiplying them.
+      4. C is wrong: 300 is the number of reduce tasks, but each one fetches 400 segments.
+      5. D is wrong: 400 is the number of map tasks, but each one's output is split into 300 segments.
+      6. So the answer is **B**.
+
+  - id: q003
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      A reduce function is applied per key. For which of these reduce functions can the **same function** be used, unchanged, as the combiner? Select all that apply.
+    options:
+      - 'sum of the values'
+      - 'median of the values'
+      - 'minimum of the values'
+      - 'mean of the values'
+      - 'maximum of the values'
+    answer: [A, C, E]
+    solution: |
+      1. The framework may run a combiner zero, one or several times on any subset of a key's values. So the reduce must be associative and commutative, and its output must have the same type as its input.
+      2. A works: the sum of partial sums is the sum.
+      3. B fails: the median of partial medians is not the median in general (medians of [1, 2, 3] and [10] are 2 and 10, whose "median" 6 is not the true median 2.5).
+      4. C works: the minimum of partial minimums is the minimum.
+      5. D fails: the mean of partial means is wrong whenever the parts differ in size; the lesson's example gives 6.0 instead of 5.0. The fix is to carry `(sum, count)` pairs.
+      6. E works: the maximum of partial maximums is the maximum.
+      7. So the answer is **A, C, E**.
+
+  - id: q004
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      Why does the lesson's partitioner use `zlib.crc32(repr(key).encode()) % R` instead of Python's built-in `hash(key) % R`?
+    options:
+      - 'CRC32 spreads hot keys over several reducers, so it removes skew'
+      - 'Python''s `hash()` of a string is randomised per process, so two map tasks could send the same key to different reducers'
+      - '`hash()` is too slow to call once per record'
+      - 'CRC32 keeps keys in sorted order, which the reducers need'
+    answer: B
+    solution: |
+      1. Every map task must send a given key to the **same** reduce task, or the key's values would be split across reducers and never meet.
+      2. Python randomises `hash()` of strings in each process (the lesson's comment: "Python's hash() of a str changes from run to run"), and map tasks run in different processes. CRC32 is deterministic everywhere. That is option B.
+      3. A is wrong: any hash sends all records of one key to one reducer; no partitioner can split a single hot key.
+      4. C is wrong: speed is not the issue; correctness is.
+      5. D is wrong: a hash scatters keys; it does not preserve order. Ordered output needs range partitioning.
+      6. So the answer is **B**.
+
+  - id: q005
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In a word-count job with a summing combiner, one map task sees the word `the` 40,000 times. How many records for `the` does this map task send into the shuffle?
+    options:
+      - '40,000'
+      - '0'
+      - '1'
+      - 'One per reduce task'
+    answer: C
+    solution: |
+      1. The combiner runs on the map task's local output before the shuffle and pre-reduces the values with the same key.
+      2. The 40,000 pairs `("the", 1)` become one pair `("the", 40000)`, exactly as in the lesson. So one record is sent (option C).
+      3. A is wrong: that is the count without a combiner.
+      4. B is wrong: the word's count must still reach its reducer.
+      5. D is wrong: a key is sent to exactly one reduce task, chosen by the partitioner.
+      6. So the answer is **C**.
+
+  - id: q006
+    lesson: 1
+    level: basic
+    type: multi
+    q: |
+      Which statements about **skew** in MapReduce are true? Select all that apply.
+    options:
+      - 'The job''s running time is the running time of its slowest task'
+      - 'Hash partitioning spreads keys evenly over reducers, but a reducer''s work is proportional to the records it receives'
+      - 'Increasing the number of reduce tasks spreads a single hot key''s records over several reducers'
+      - 'Range partitioning with sampled split points cannot balance the load if one value makes up 30% of the data'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the job finishes only when its last task does, so one straggler sets the job's time.
+      2. B is true: `hash(k) mod R` balances the number of *keys*, but with heavy-tailed key frequencies one key can bring a large share of the *records*.
+      3. C is false: every record of a key still goes to the one reducer its hash picks, whatever R is. The lesson's common mistakes say "one hot key still lands on one reducer"; the fix is salting.
+      4. D is true: the lesson states that if one value makes up 30% of the data, some reducer receives at least 30%, whatever the split points.
+      5. So the answer is **A, B, D**.
+
+  - id: q007
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      How did Hadoop's TeraSort choose the boundaries between reduce tasks so that the output files, concatenated in order, are globally sorted and roughly equal in size?
+    options:
+      - 'Hash each key and take the hash modulo R'
+      - 'Split the key range into R intervals of equal width'
+      - 'Sort a small random sample of the input and use its quantiles as the R - 1 split points'
+      - 'Give each reducer the same number of distinct keys'
+    answer: C
+    solution: |
+      1. Global order needs **range** partitioning: reducer i receives the keys between split i - 1 and split i.
+      2. To make the ranges equal in records, the split points must be quantiles of the data, estimated from a sorted sample (TeraSort: sample, range-partition, sort each range). That is option C.
+      3. A is wrong: hashing scatters neighbouring keys, so concatenating the reducers' files is not sorted.
+      4. B is wrong: equal-width ranges are badly unbalanced on lopsided data; in the lesson's run the first range received 199,869 of 200,000 values.
+      5. D is wrong: equal counts of distinct keys say nothing about record counts when frequencies are skewed.
+      6. So the answer is **C**.
+
+  - id: q008
+    lesson: 1
+    level: basic
+    type: single
+    q: |
+      In the lesson's cost table, with $|L|$ the large input, $|S|$ the small input and $N$ the number of map tasks (or machines), how much data does a **broadcast join** send over the network?
+    options:
+      - '$|L| + |S|$'
+      - '$|L|$'
+      - '$N \cdot |L|$'
+      - '$N \cdot |S|$'
+    answer: D
+    solution: |
+      1. A broadcast join copies the whole small input to every map task (or machine), which builds a hash table and streams its slice of the large input past it.
+      2. The large input never crosses the network; the small one is sent N times: $N \cdot |S|$ (option D).
+      3. A is wrong: $|L| + |S|$ is the traffic of the reduce-side join, which shuffles both inputs.
+      4. B is wrong: avoiding the movement of the large input is the whole point of a broadcast join.
+      5. C is wrong: broadcasting the large input to every machine would be the worst possible plan.
+      6. So the answer is **D**.
+
+  - id: q009
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      A word-count job has two map tasks (input splits) and a summing combiner. How many records are shuffled **with** the combiner?
+    code: |
+      splits = [["a b a", "b a"],      # map task 1
+                ["a c"]]               # map task 2
+      # map: for each word w in a line, emit (w, 1)
+      # combine: sum the values of each key within one map task
+    options:
+      - '7'
+      - '3'
+      - '4'
+      - '2'
+    answer: C
+    solution: |
+      1. Map task 1 reads "a b a" and "b a" and emits five pairs: a, b, a, b, a (each with value 1).
+      2. Its combiner groups them by key: `a` has three values, `b` two. It sends `("a", 3)` and `("b", 2)`: 2 records.
+      3. Map task 2 reads "a c" and emits `("a", 1)`, `("c", 1)`. Each key has one value, so the combiner sends 2 records.
+      4. Total shuffled: 2 + 2 = 4 records, one per distinct word per map task, as the lesson says (option C).
+      5. A is wrong: 7 is the number of map output records, what is shuffled *without* a combiner.
+      6. B is wrong: 3 is the number of distinct words in the whole input; combiners work per map task, so `a` is sent once by each task.
+      7. D is wrong: it counts only one map task.
+      8. So the answer is **C**.
+
+  - id: q010
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      For one key, map task A produced the values 10, 20 and 30, and map task B produced the value 60. A buggy job uses "mean" as both combiner and reducer. What does it output for this key, if the combiner runs once on each map task?
+    options:
+      - '30'
+      - '35'
+      - '40'
+      - '60'
+    answer: C
+    solution: |
+      1. Combiner on A: mean(10, 20, 30) = 20. Combiner on B: mean(60) = 60.
+      2. The reducer receives the two partial means and averages them: (20 + 60) / 2 = 40 (option C).
+      3. A is the true mean, (10 + 20 + 30 + 60) / 4 = 120 / 4 = 30, which the buggy job does *not* output, because each partial mean carries no record count.
+      4. B is wrong: 35 is the mean of 10 and 60, not a value this pipeline computes.
+      5. D is wrong: 60 is only B's partial mean.
+      6. The fix from the lesson is to combine to `(sum, count)` pairs, here (60, 3) and (60, 1), and divide once in the reducer: 120 / 4 = 30.
+      7. So the answer is **C**.
+
+  - id: q011
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      Using the lesson's `choose_splits` and `range_partition`, which keys go to reduce task **2**? Select all that apply.
+    code: |
+      import bisect
+
+      def choose_splits(sample, R):
+          s = sorted(sample)
+          return [s[i * len(s) // R] for i in range(1, R)]
+
+      def range_partition(key, splits):
+          return bisect.bisect_right(splits, key)
+
+      splits = choose_splits([12, 3, 7, 20, 15, 9, 1, 18], 4)
+    options:
+      - '7'
+      - '12'
+      - '17'
+      - '18'
+      - '11'
+    answer: [B, C]
+    solution: |
+      1. Sorted sample: `[1, 3, 7, 9, 12, 15, 18, 20]`, length 8, R = 4.
+      2. Split points at indices 8·1//4 = 2, 8·2//4 = 4 and 8·3//4 = 6: `s[2] = 7`, `s[4] = 12`, `s[6] = 18`, so `splits = [7, 12, 18]`.
+      3. `bisect_right(splits, key)` counts the split points that are `<= key`. Reduce task 2 gets keys with exactly two split points at or below them: `12 <= key < 18`.
+      4. A: key 7 has one split point (7) at or below it: task 1. Wrong.
+      5. B: key 12 has 7 and 12 at or below it: task 2. Right (a key equal to a split point goes to the higher partition).
+      6. C: key 17 has 7 and 12 at or below it: task 2. Right.
+      7. D: key 18 has 7, 12 and 18: task 3. Wrong.
+      8. E: key 11 has only 7: task 1. Wrong.
+      9. So the answer is **B, C**.
+
+  - id: q012
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      `clicks` is 4 TB and `users` is 5 GB. The cluster has 200 machines, and map tasks on one machine share one copy of a broadcast table. How much data does a broadcast join of the two send over the network?
+    options:
+      - 'About 4 TB'
+      - 'About 1 TB'
+      - '5 GB'
+      - '200 GB'
+    answer: B
+    solution: |
+      1. The broadcast join sends the whole small table to every machine: $N \cdot |S| = 200 \times 5\,\text{GB} = 1{,}000\,\text{GB} = 1\,\text{TB}$ (option B).
+      2. A is wrong: about 4 TB is the reduce-side join, which shuffles $|L| + |S| \approx 4\,\text{TB}$.
+      3. C is wrong: 5 GB is one copy; there are 200 machines.
+      4. D is wrong: 200 GB would need a 1 GB table.
+      5. The broadcast moves a quarter of what the shuffle moves, and the 4 TB table never crosses the network.
+      6. So the answer is **B**.
+
+  - id: q013
+    lesson: 1
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's lazy `Dataset` class (each `reduce_by_key` ends a stage; narrow operators are fused), how many stages does `pipeline.stages()` return?
+    code: |
+      pipeline = (Dataset()
+                  .map(lambda x: (x, 1))
+                  .filter(lambda kv: True)
+                  .reduce_by_key(lambda a, b: a + b)
+                  .map(lambda kv: (kv[1], kv[0]))
+                  .reduce_by_key(min)
+                  .filter(lambda kv: True))
+      print(len(pipeline.stages()))
+    options:
+      - '2'
+      - '3'
+      - '6'
+      - '1'
+    answer: B
+    solution: |
+      1. `stages()` walks the operations, appending each to the current stage and closing the stage after every `reduce_by_key`; a non-empty remainder becomes a last stage.
+      2. map, filter, reduce_by_key: stage 0 closes at the first reduce.
+      3. map, reduce_by_key: stage 1 closes at the second reduce.
+      4. filter: left over, becomes stage 2. Running the code prints `3` (option B).
+      5. A is wrong: it forgets that the trailing filter forms its own (final) stage.
+      6. C is wrong: 6 is the number of operations; narrow operators are fused, not given stages of their own.
+      7. D is wrong: each wide operator ends a stage, so two of them give at least two.
+      8. So the answer is **B**.
+
+  - id: q014
+    lesson: 1
+    level: intermediate
+    type: multi
+    q: |
+      To count distinct users per `(country, page)` from click records `(country, page, user)`, the lesson prefers two MapReduce jobs over one. Which statements about the two-job plan are true? Select all that apply.
+    options:
+      - 'Job 1 shuffles on the whole triple `(country, page, user)`, so a hot page''s users are spread over many reducers'
+      - 'Job 1 can use a combiner that removes duplicate triples within each map task'
+      - 'Job 2 maps each distinct triple to `((country, page), 1)` and can use a summing combiner'
+      - 'In job 2, the reducer for the hottest page must hold millions of user ids in memory'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the user is part of the shuffle key, so the records of one popular page go to many different reducers.
+      2. B is true: duplicates of the same triple within one map task can be dropped before the shuffle.
+      3. C is true: after job 1, each triple is distinct, so counting per `(country, page)` is a plain sum, and a summing combiner shrinks a hot page's records to one per map task.
+      4. D is false: that is the weakness of the *one-job* plan, which builds a set of users per page in the reducer. In job 2 the reducer only adds small numbers.
+      5. So the answer is **A, B, C**.
+
+  - id: q015
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      In the salting exercise, a hot key's record at position `i` gets the shuffle key `(k, i % S)`. Why does the lesson insist on a salt derived from the position rather than `random.randrange(S)`?
+    options:
+      - 'A random salt would spread the records less evenly over the S sub-keys'
+      - 'A re-executed map task must produce exactly the same output, which MapReduce''s fault tolerance relies on; a random salt would send records to different sub-keys on the rerun'
+      - 'Random numbers cannot be used inside a map function'
+      - 'With a random salt the second round could not sum the partial counts'
+    answer: B
+    solution: |
+      1. MapReduce recovers from failures by re-running tasks, and relies on tasks being deterministic functions of their input, so that a rerun's output can replace the lost one.
+      2. With a random salt, a re-executed map task would send some records to different (key, salt) pairs than the first attempt. Reducers that already fetched the first attempt's segments and those that fetch the rerun's could then count some records twice and miss others. Position-based salting is deterministic (option B).
+      3. A is wrong: a uniform random salt spreads records about as evenly as `i % S`; balance is not the problem.
+      4. C is wrong: nothing forbids calling a random generator; it is the non-determinism that breaks recovery.
+      5. D is wrong: round 2 sums partial counts per original key, whatever salt each partial count carries.
+      6. So the answer is **B**.
+
+  - id: q016
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      `clicks` is 10 TB, the cluster has 500 machines, and one bot produced 30% of the clicks. The `users` table has grown to 200 GB. Which statements agree with the lesson's analysis? Select all that apply.
+    options:
+      - 'A broadcast join would now send about 100 TB over the network and the table would not fit in a task''s memory'
+      - 'A plain reduce-side join sends the bot''s 3 TB of clicks to a single reducer'
+      - 'A reduce-side join with the bot''s key salted, and a copy of the bot''s single user row sent to each of its salted reducers, avoids the straggler'
+      - 'Adding more reduce tasks to the plain reduce-side join would fix the straggler'
+      - 'Because the bot is only one key, skew does not matter for the reduce-side join'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: $500 \times 200\,\text{GB} = 100\,\text{TB}$, ten times the shuffle, and a 200 GB hash table does not fit in memory.
+      2. B is true: all records with the bot's user id hash to one reducer: 30% of 10 TB = 3 TB.
+      3. C is true: this is the fix in the lesson's worked example. Salting splits the bot's clicks over many reducers, and each of them needs the matching user row, so that one small row is replicated.
+      4. D is false: every record of one key still goes to one reducer, however many there are.
+      5. E is false: one key carrying 30% of the data is exactly what makes a straggler.
+      6. So the answer is **A, B, C**.
+
+  - id: q017
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      This loop counts, like the lesson's PageRank example, the records a chain of MapReduce jobs writes to the replicated file system (ranks plus link lists, three replicas). What does it print?
+    code: |
+      graph = {"a": ["b", "c"], "b": ["c", "e"], "c": ["a"],
+               "d": ["c", "a"], "e": ["a"]}
+      edges = sum(len(out) for out in graph.values())
+      written = 0
+      for it in range(10):
+          written += 3 * (len(graph) + edges)
+      print(written, 10 * 3 * edges)
+    options:
+      - '`390 240`'
+      - '`130 80`'
+      - '`390 150`'
+      - '`39 24`'
+    answer: A
+    solution: |
+      1. `edges` = 2 + 2 + 1 + 2 + 1 = 8; `len(graph)` = 5.
+      2. Each round adds `3 * (5 + 8) = 39`; ten rounds give `written = 390`.
+      3. The second number is the link structure alone: `10 * 3 * 8 = 240`. The program prints `390 240` (option A).
+      4. B is wrong: it forgets the three replicas (130 = 10 × 13, 80 = 10 × 8).
+      5. C is wrong: 150 = 10 × 3 × 5 counts the rank records, not the links.
+      6. D is wrong: it is a single round.
+      7. 240 of the 390 records are copies of a link structure that never changes, which is the waste Pregel and Spark's caching remove.
+      8. So the answer is **A**.
+
+  - id: q018
+    lesson: 1
+    level: advanced
+    type: multi
+    q: |
+      Which statements about **Pregel** and the bulk synchronous parallel model are true? Select all that apply.
+    options:
+      - 'In each superstep, every active vertex reads the messages sent to it in the previous superstep, updates its state and sends messages along its edges'
+      - 'A global barrier separates supersteps'
+      - 'The graph is rewritten to the distributed file system after every superstep'
+      - 'Fault tolerance comes from periodic checkpoints of vertex state rather than from re-running whole jobs'
+      - 'The graph stays in memory, partitioned across workers, and only messages move'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is true: that is the vertex program's superstep, exactly as the lesson defines it.
+      2. B is true: BSP waits for all vertices to finish a superstep before the next begins.
+      3. C is false: avoiding that rewrite is the point; the link structure is never rewritten.
+      4. D is true: Pregel checkpoints vertex state periodically and recovers from the last checkpoint.
+      5. E is true: the graph is held in workers' memory and only messages cross the network.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q019
+    lesson: 1
+    level: advanced
+    type: single
+    q: |
+      A job shuffles 2 TB with 5,000 map tasks. An engineer raises the number of reduce tasks from 200 to 20,000 "for more parallelism". About how large is the average shuffle segment now?
+    options:
+      - 'About 2 MB'
+      - 'About 400 KB'
+      - 'About 100 KB'
+      - 'About 20 KB'
+    answer: D
+    solution: |
+      1. Segments = $M \times R = 5{,}000 \times 20{,}000 = 10^8$ (before the change: $5{,}000 \times 200 = 10^6$).
+      2. Average segment size = $2 \times 10^{12}\,\text{B} / 10^8 = 20{,}000\,\text{B} \approx 20\,\text{KB}$ (option D).
+      3. A is wrong: 2 MB is the average with 200 reduce tasks ($2 \times 10^{12} / 10^6$).
+      4. B is wrong: 400 KB would need $5 \times 10^6$ segments, i.e. only 1,000 reduce tasks.
+      5. C is wrong: 100 KB would need $2 \times 10^7$ segments, i.e. 4,000 reduce tasks.
+      6. A hundred million fetches of 20 KB each are small random reads, which is why the lesson warns that past a point more reducers make the job slower.
+      7. So the answer is **D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 2: Spark
+  # ------------------------------------------------------------------
+  - id: q020
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      In Spark, what happens when the driver executes `words = lines.flatMap(str.split).map(lambda w: (w, 1))`?
+    options:
+      - 'Spark reads the input and computes every partition of `words`'
+      - 'Spark records the transformations in the new RDD''s lineage and computes nothing until an action is called'
+      - 'Spark computes the first partition to check that the functions work'
+      - 'Spark writes `words` to replicated storage so that it survives failures'
+    answer: B
+    solution: |
+      1. `flatMap` and `map` are **transformations**, which are lazy: they build a new RDD that records its parent and the function, its lineage.
+      2. Only an **action** (`collect`, `count`, `saveAsTextFile`) makes Spark plan and run a job. In the lesson's model, building the chain left the computed-partitions counter at 0 (option B).
+      3. A is wrong: that would be eager evaluation.
+      4. C is wrong: nothing runs; that is why errors inside `f` appear only at the next action.
+      5. D is wrong: Spark's whole idea is to *not* replicate intermediate data, but to recompute it from lineage.
+      6. So the answer is **B**.
+
+  - id: q021
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which of these RDD operations are **actions**, which make Spark run a job? Select all that apply.
+    options:
+      - '`collect()`'
+      - '`reduceByKey(add)`'
+      - '`count()`'
+      - '`saveAsTextFile("out/")`'
+      - '`filter(pred)`'
+    answer: [A, C, D]
+    solution: |
+      1. An action asks for a result (to the driver or to storage); the lesson names `collect`, `count` and `saveAsTextFile`.
+      2. A, C and D are actions.
+      3. B is a transformation: it returns a new RDD (a wide one, needing a shuffle), and computes nothing by itself.
+      4. E is a transformation: a lazy, narrow one.
+      5. So the answer is **A, C, D**.
+
+  - id: q022
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      How does Spark recover a cached partition of an RDD that was lost when an executor died?
+    options:
+      - 'It reads the replica that it wrote to two other executors'
+      - 'It replays a fine-grained log of every update made to the partition'
+      - 'It recomputes the partition from its lineage, going back as far as needed'
+      - 'It cannot: cached data is lost and the job fails'
+    answer: C
+    solution: |
+      1. An RDD knows its parents and the function that computes its partitions from theirs: its lineage.
+      2. A lost partition is recomputed from the parent partitions it depends on, going back to the input files (which the file system replicates) if necessary. That is option C.
+      3. A is wrong: RDDs avoid replicating intermediate data; that is the key idea of the RDD paper.
+      4. B is wrong: RDDs are immutable, so there are no fine-grained updates to log.
+      5. D is wrong: losing cached data only costs recomputation.
+      6. So the answer is **C**.
+
+  - id: q023
+    lesson: 2
+    level: basic
+    type: multi
+    q: |
+      Which of these operations have a **narrow** dependency on their parent RDD? Select all that apply.
+    options:
+      - '`union`'
+      - '`repartition(200)`'
+      - '`flatMap`'
+      - '`sortByKey`'
+      - '`coalesce(20)` on an RDD of 200 partitions'
+    answer: [A, C, E]
+    solution: |
+      1. A dependency is narrow when each parent partition is used by at most one child partition, so no shuffle is needed.
+      2. A is narrow: union just lists the partitions of both parents.
+      3. B is wide: repartition redistributes every record with a shuffle.
+      4. C is narrow: each output partition comes from one input partition.
+      5. D is wide: sorting by key needs range-partitioned data from all inputs.
+      6. E is narrow: coalesce merges groups of about 10 neighbouring partitions without a shuffle; each parent partition goes to exactly one child.
+      7. So the answer is **A, C, E**.
+
+  - id: q024
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A job reads an input of 200 partitions, applies `map`, then `reduceByKey(f, 40)`, then `map`, then `collect()`. How many **tasks** run in total?
+    options:
+      - '200'
+      - '400'
+      - '240'
+      - '440'
+    answer: C
+    solution: |
+      1. The only wide dependency is `reduceByKey`, so the DAG scheduler cuts the lineage there: two stages.
+      2. Stage 0 (read, map, shuffle write) has one task per partition of its last RDD: 200.
+      3. Stage 1 (reduce side, map, collect) has one task per partition of its last RDD: 40.
+      4. Total: 200 + 40 = 240 (option C).
+      5. A is wrong: it counts only stage 0.
+      6. B is wrong: it gives stage 1 as many tasks as stage 0; its RDD has 40 partitions.
+      7. D is wrong: it adds an extra stage of 200 tasks for the first `map`, which is pipelined into stage 0.
+      8. So the answer is **C**.
+
+  - id: q025
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      What does `sc.broadcast(value)` do?
+    options:
+      - 'It ships a read-only value to each executor once, instead of once per task inside every closure'
+      - 'It sends the value to every other Spark application on the cluster'
+      - 'It collects a value from every task back to the driver'
+      - 'It repartitions an RDD so that every partition has a copy of every record'
+    answer: A
+    solution: |
+      1. A broadcast variable is a read-only value, such as a lookup table or model weights, shipped to each executor once and shared by its tasks (option A). A broadcast hash join is built on it.
+      2. B is wrong: broadcast is within one application.
+      3. C is wrong: that describes accumulators, the counterpart that collects counters from tasks to the driver.
+      4. D is wrong: broadcast works on a driver-side value, not by repartitioning an RDD.
+      5. So the answer is **A**.
+
+  - id: q026
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      A `map` transformation increments an accumulator for every malformed record. After the job, the count is larger than the number of malformed records. What is the most likely reason?
+    options:
+      - 'Accumulators are approximate sketches'
+      - 'Some tasks ran more than once (failures or speculative copies), and updates made inside transformations were applied again'
+      - 'The accumulator counted records of all partitions twice because of the shuffle'
+      - 'Accumulators can only be read inside actions'
+    answer: B
+    solution: |
+      1. The lesson warns that accumulator updates made in transformations may be applied more than once when tasks rerun, so they should be trusted only inside actions.
+      2. A rerun task (after a failure, or a speculative copy of a slow task) increments the accumulator again for the same records: option B.
+      3. A is wrong: accumulators are exact counters; the extra counts come from reruns.
+      4. C is wrong: a shuffle does not re-execute a map's function.
+      5. D is wrong as an explanation: the value is read on the driver after the action; the issue is where the updates were made, not where it is read.
+      6. So the answer is **B**.
+
+  - id: q027
+    lesson: 2
+    level: basic
+    type: single
+    q: |
+      When planning a join of two DataFrames, how does Catalyst's **join selection** rule choose between a broadcast hash join and a sort-merge join?
+    options:
+      - 'Always a sort-merge join, because it never runs out of memory'
+      - 'A broadcast hash join if one side''s estimated size is below a threshold (10 MB by default); otherwise a sort-merge join with a shuffle of both sides'
+      - 'A broadcast hash join whenever the two sides have different sizes'
+      - 'Whichever join the user wrote first in the query'
+    answer: B
+    solution: |
+      1. The lesson's list of Catalyst rules: if one side's estimated size is below a threshold, 10 MB by default, use a broadcast hash join; otherwise a sort-merge join, shuffling both sides (option B).
+      2. A is wrong: the broadcast join is preferred for small sides because it avoids shuffling the large one.
+      3. C is wrong: two large inputs of different sizes still need a shuffle.
+      4. D is wrong: the optimiser decides from (estimated) sizes, not from the order in the query.
+      5. So the answer is **B**.
+
+  - id: q028
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Using the rules of the lesson's `stage_tasks` exercise (narrow operations keep the partition count, `coalesce` sets it to `min(n, current)`, wide operations end a stage and start one with `n` partitions, a stage has one task per partition of its last RDD), what does this return?
+    code: |
+      stage_tasks(500, [("map", None), ("coalesce", 50),
+                        ("reduceByKey", 100), ("filter", None),
+                        ("coalesce", 10)])
+    options:
+      - '`[500, 100]`'
+      - '`[50, 10]`'
+      - '`[500, 50, 100, 10]`'
+      - '`[50, 100]`'
+    answer: B
+    solution: |
+      1. Start with 500 partitions. `map` is narrow: still 500.
+      2. `coalesce(50)` is narrow: the count becomes `min(50, 500) = 50`, still in stage 0.
+      3. `reduceByKey(100)` is wide: stage 0 ends with its last RDD at 50 partitions, so it has 50 tasks. Stage 1 starts with 100.
+      4. `filter` keeps 100; `coalesce(10)` makes it 10. At the end, stage 1 has 10 tasks.
+      5. The result is `[50, 10]` (option B).
+      6. A is wrong: it ignores both coalesces. Because coalesce is narrow, it shrinks the parallelism of the *whole* stage, including the expensive work before it.
+      7. C is wrong: narrow operations do not start stages.
+      8. D is wrong: it ignores the final `coalesce(10)`.
+      9. So the answer is **B**.
+
+  - id: q029
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Consider this job. Which statements are true? Select all that apply.
+    code: |
+      a = sc.textFile("a/")                        # 300 partitions
+      counts = a.map(parse).reduceByKey(add, 60)   # hash-partitioned into 60
+      b = sc.textFile("b/").map(to_pair)           # 40 partitions, no partitioner
+      joined = counts.join(b)                      # uses counts' partitioner
+      joined.filter(ok).count()
+    lang: text
+    options:
+      - 'The job has 3 stages'
+      - 'There are 2 shuffles'
+      - '400 tasks run in total'
+      - 'The stage containing the join has 40 tasks'
+      - '`counts` is shuffled a second time for the join'
+    answer: [A, B, C]
+    solution: |
+      1. `reduceByKey` is wide: `a` and its `map` form stage 0 with 300 tasks.
+      2. The join adopts the partitioner of `counts` (hash, 60 partitions), so its dependency on `counts` is narrow; `b` has no partitioner, so its dependency is wide: `b` with its `map` is stage 1 with 40 tasks.
+      3. The reduce side of `reduceByKey`, the join, the filter and the count are pipelined into stage 2, with 60 tasks.
+      4. A is true: 3 stages. B is true: 2 shuffles (of `a` and of `b`). C is true: 300 + 40 + 60 = 400 tasks.
+      5. D is false: the join stage has one task per partition of its last RDD, which has 60 partitions.
+      6. E is false: `counts` is already partitioned the way the join needs.
+      7. So the answer is **A, B, C**.
+
+  - id: q030
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      Using the RDD class of the lesson's caching exercise (`partition(i)` returns a cached copy if present, otherwise calls `compute(i)` and adds 1 to `computed`; children call the parent's `partition(i)`), what is `base.computed` at the end?
+    code: |
+      data = list(range(12))
+      base = RDD(3, lambda i: data[i * 4:(i + 1) * 4])
+      sq = base.map(lambda x: x * x)
+      ev = sq.filter(lambda x: x % 2 == 0)
+      ev.collect(); ev.collect()
+      sq.cache()
+      ev.collect(); ev.collect()
+      print(base.computed)
+    options:
+      - '6'
+      - '12'
+      - '3'
+      - '9'
+    answer: D
+    solution: |
+      1. Building `sq` and `ev` computes nothing: `base.computed = 0`.
+      2. First `ev.collect()`: each of 3 partitions of `ev` needs `sq.partition(i)`, which needs `base.partition(i)`: `base.computed = 3`.
+      3. Second `ev.collect()`: nothing is cached yet, so everything is recomputed: `base.computed = 6`.
+      4. `sq.cache()` turns caching on but computes nothing.
+      5. Third `ev.collect()`: `sq` misses its (empty) cache, computes each partition from `base` and stores it: `base.computed = 9`.
+      6. Fourth `ev.collect()`: `sq` serves all three partitions from its cache, so `base` is not touched: still 9. Running the code prints `9` (option D).
+      7. A is wrong: it forgets the collect that fills the cache. B is wrong: it ignores the cache on the last collect. C is wrong: it counts only one action.
+      8. So the answer is **D**.
+
+  - id: q031
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      The lesson estimates the worst-case cost of recovering one lost partition when every iteration has a shuffle as `1 + P * depth`, where `depth` is the number of iterations since the last checkpoint. With `P = 50` partitions, after 23 iterations and a checkpoint every 10 iterations, what is the cost in tasks?
+    options:
+      - '1,151'
+      - '151'
+      - '23'
+      - '51'
+    answer: B
+    solution: |
+      1. The last checkpoint was taken at iteration 20, so `depth = 23 % 10 = 3`.
+      2. Cost = `1 + 50 * 3 = 151` tasks (option B).
+      3. A is wrong: 1,151 is the cost with no checkpoint (`depth = 23`).
+      4. C is wrong: 23 is the narrow-chain cost (one partition per step), which applies when there is no shuffle.
+      5. D is wrong: it uses a depth of 1.
+      6. Checkpointing truncates the lineage, which is why it bounds the worst case.
+      7. So the answer is **B**.
+
+  - id: q032
+    lesson: 2
+    level: intermediate
+    type: multi
+    q: |
+      Which statements match the lesson's "common mistakes" for Spark? Select all that apply.
+    options:
+      - '`groupByKey` followed by a sum shuffles every value; `reduceByKey` combines on the map side first'
+      - 'Timing `rdd.map(f)` tells you how long `f` takes over the data'
+      - '`collect()` on a huge RDD brings every record into the driver''s memory'
+      - 'A `map` that sends e-mails may send some of them twice'
+      - 'Caching every RDD is always the fastest choice'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: `groupByKey` builds the full list per key after shuffling every value; `reduceByKey` (or `aggregateByKey`) pre-reduces on the map side.
+      2. B is false: `map` is lazy and returns at once, so timing it measures nothing.
+      3. C is true: use `take`, write to storage, or aggregate first.
+      4. D is true: tasks may rerun after failures or as speculative copies, so side effects in transformations can repeat.
+      5. E is false: caching everything evicts what matters; cache what is reused.
+      6. So the answer is **A, C, D**.
+
+  - id: q033
+    lesson: 2
+    level: intermediate
+    type: single
+    q: |
+      A job does an expensive parse over 1,000 input partitions and then calls `coalesce(1)` right before writing, to produce one output file. It is very slow. Why, and what is the fix?
+    options:
+      - 'Coalesce shuffles all the data to one machine; use `repartition(1)` instead, which avoids the shuffle'
+      - 'Coalesce is narrow, so it is pipelined into the same stage: the whole stage, including the parse, runs as one task. Use `repartition(1)`, which adds a shuffle and lets the parse run in 1,000 tasks'
+      - 'Writing one file is always slow on a distributed file system; there is no fix'
+      - 'Coalesce must sort the data first'
+    answer: B
+    solution: |
+      1. A stage has one task per partition of its last RDD. `coalesce(1)` is narrow, so it sits in the same stage as the parse, and that stage's last RDD has one partition: one task does all the work.
+      2. `repartition(1)` is wide: the parse runs as stage 0 with 1,000 tasks, then a shuffle moves the results to one task that only writes (option B).
+      3. A is wrong on both counts: coalesce does *not* shuffle (that is why it is narrow), and repartition *does*.
+      4. C is wrong: the bottleneck is the parse squeezed into one task, not the write.
+      5. D is wrong: coalesce merges neighbouring partitions without sorting.
+      6. So the answer is **B**.
+
+  - id: q034
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's `aqe_tasks` rules (a partition is skewed if it is more than `factor` times the median **and** more than `threshold`, and becomes `ceil(size / target)` split tasks; other partitions are coalesced in order into groups of total size at most `target`), how many reduce **tasks** run for these shuffle partition sizes?
+    code: |
+      aqe_tasks([30, 30, 70, 500, 10, 20, 40], target=64, factor=5, threshold=256)
+    options:
+      - '7'
+      - '12'
+      - '5'
+      - '13'
+    answer: B
+    solution: |
+      1. The median of `[30, 30, 70, 500, 10, 20, 40]` is 30 (sorted: 10, 20, 30, 30, 40, 70, 500). A partition is skewed if it is > 150 and > 256: only 500.
+      2. Walk in order: 30 starts group [0] (total 30); 30 fits (60): group [0, 1]; 70 does not fit (130 > 64), close [0, 1], start [2] (70; not skewed, so it is a group on its own).
+      3. 500 is skewed: close [2], add `("split", 3, ceil(500 / 64) = 8)`.
+      4. 10 starts [4]; 20 fits (30): [4, 5]; 40 does not fit (70 > 64): close [4, 5], start [6]; close [6] at the end.
+      5. The plan is: coalesced [0, 1], coalesced [2], split 3 into 8, coalesced [4, 5], coalesced [6]. Tasks: 1 + 1 + 8 + 1 + 1 = 12 (option B).
+      6. A is wrong: 7 is one task per original partition, with no coalescing or splitting.
+      7. C is wrong: 5 counts the split partition as one task.
+      8. D is wrong: it splits 500 into 9 pieces (ceil(500 / 64) is 8, since 8 × 64 = 512 ≥ 500).
+      9. So the answer is **B**.
+
+  - id: q035
+    lesson: 2
+    level: advanced
+    type: single
+    q: |
+      Stages are given in dependency order; stage 3 is the final stage and must run all 4 of its tasks. `outputs[s][i]` is the executor holding the shuffle file of task `i` of stage `s`. Executor `e2` dies. Using the lesson's rule (a needed shuffle map stage reruns the tasks whose output was on the dead executor, and a stage that reruns tasks needs its own parents' outputs), which tasks must run?
+    code: |
+      stages = {0: {"tasks": 3, "parents": []},
+                1: {"tasks": 2, "parents": [0]},
+                2: {"tasks": 2, "parents": []},
+                3: {"tasks": 4, "parents": [1, 2]}}
+      outputs = {0: ["e1", "e2", "e2"],
+                 1: ["e2", "e1"],
+                 2: ["e1", "e3"]}
+    options:
+      - 'Only the 4 tasks of stage 3'
+      - 'The 4 tasks of stage 3, and task 0 of stage 1'
+      - 'The 4 tasks of stage 3, task 0 of stage 1, and tasks 1 and 2 of stage 0'
+      - 'The 4 tasks of stage 3, both tasks of stage 1, and all 3 tasks of stage 0'
+    answer: C
+    solution: |
+      1. Stage 3 runs all 4 tasks and reads stages 1 and 2.
+      2. Stage 1: task 0's output was on `e2`, so task 0 must rerun. Stage 2: outputs on `e1` and `e3` survived, so nothing.
+      3. Stage 1 now runs a task, so it needs stage 0's output: tasks 1 and 2 of stage 0 wrote to `e2` and must rerun. Task 0's output (on `e1`) survived.
+      4. That gives option C: 4 + 1 + 2 = 7 tasks.
+      5. A is wrong: stage 1's lost output must be rebuilt before stage 3 can read it.
+      6. B is wrong: it stops one level too early; rerunning stage 1 task 0 needs all of stage 0's shuffle files, two of which are gone.
+      7. D is wrong: lineage recovery reruns only the tasks whose outputs are missing, not whole stages.
+      8. So the answer is **C**.
+
+  - id: q036
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which statements about Spark SQL's **Catalyst** optimiser and **Tungsten** execution layer are true? Select all that apply.
+    options:
+      - 'Catalyst can push a filter on `country` below a join because the DataFrame expression names the column it reads'
+      - 'A Python UDF used in a filter can be pushed into the Parquet reader like a built-in comparison'
+      - 'Column pruning means reading only the columns the query uses'
+      - 'Whole-stage code generation compiles a stage''s operators into a single loop with no virtual function call per row'
+      - 'Tungsten stores rows as ordinary Java objects on the heap, one object per field'
+    answer: [A, C, D]
+    solution: |
+      1. A is true: moving a filter below a join is valid only if it reads one side's columns, and a declarative expression lets the optimiser check that. (In the lesson's run, pushdown cut the rows entering the join from 21,000 to 4,111.)
+      2. B is false: an opaque Python function is a black box to Catalyst (no pushdown) and forces rows to be copied between the JVM and Python.
+      3. C is true: that is the column pruning rule.
+      4. D is true: that is whole-stage code generation, the compiled-execution idea.
+      5. E is false: Tungsten stores rows in a compact binary format *outside* the Java heap, avoiding per-object overhead and garbage-collection pauses.
+      6. So the answer is **A, C, D**.
+
+  - id: q037
+    lesson: 2
+    level: advanced
+    type: multi
+    q: |
+      Which of these does **adaptive query execution** (AQE) do at a stage boundary, once it knows the real sizes of the shuffle partitions? Select all that apply.
+    options:
+      - 'Coalesce many tiny neighbouring shuffle partitions into fewer tasks'
+      - 'Switch a planned sort-merge join to a broadcast join when one side turned out to be small'
+      - 'Split a partition far larger than the median into several tasks, each joined with a copy of the matching partition of the other side'
+      - 'Re-run the map stage with a different number of partitions'
+      - 'Choose the partitioning of the input files on disk'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: coalescing fixes the default of 200 shuffle partitions when they are too small.
+      2. B is true: real sizes may show that one side is below the broadcast threshold.
+      3. C is true: that is automatic skew splitting, the lesson's "salting done automatically"; by default a partition is skewed if it is more than 5 times the median and over 256 MB.
+      4. D is false: AQE re-plans the *following* stages; the finished map stage's shuffle files are reused, not recomputed.
+      5. E is false: the layout of input files is decided when they are written, not by the query's runtime planner.
+      6. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 3: Column stores
+  # ------------------------------------------------------------------
+  - id: q038
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A table has 120 columns of equal width. An analytical query scans every row but reads only 4 columns. Ignoring compression, about how many times fewer bytes does a column store read than a row store?
+    options:
+      - '4'
+      - '120'
+      - '480'
+      - '30'
+    answer: D
+    solution: |
+      1. A row store keeps each row's 120 fields together, so it must read all 120 columns of every row.
+      2. A column store reads only the 4 columns the query uses.
+      3. Ratio: 120 / 4 = 30 (option D).
+      4. A is wrong: 4 is the number of columns read, not the ratio.
+      5. B is wrong: 120 would be the ratio for a one-column query.
+      6. C is wrong: 480 multiplies instead of dividing.
+      7. So the answer is **D**.
+
+  - id: q039
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements compare row stores and column stores correctly? Select all that apply.
+    options:
+      - 'Inserting one row costs one page write in a row store and one write per column in a column store'
+      - 'Column stores compress better, because each column holds one type of value'
+      - 'Row stores win OLAP workloads that scan millions of rows but touch few columns'
+      - 'Returning whole rows (`SELECT *`) from a column store needs tuple reconstruction'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: the lesson's table lists "one page write" versus "one write per column".
+      2. B is true: one type per column, often repetitive or sorted, compresses excellently.
+      3. C is false: it is the other way round. Column stores win OLAP; row stores win OLTP, which reads and writes single whole rows.
+      4. D is true: the engine must gather the values of every column and stitch them together by position, which is the price of the column layout.
+      5. So the answer is **A, B, D**.
+
+  - id: q040
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What is the **PAX** (Partition Attributes Across) layout?
+    options:
+      - 'Each column of the table is stored as one separate file'
+      - 'A page keeps a set of rows together, but stores them column by column inside the page'
+      - 'Each row is stored contiguously in a slotted page'
+      - 'Rows are partitioned across machines by a hash of their key'
+    answer: B
+    solution: |
+      1. PAX is a hybrid: the rows of a page stay on that page (as in a row store), but within the page each attribute's values are stored together (as in a column store). That is option B.
+      2. Parquet's row groups follow the same idea at file scale.
+      3. A is the pure column store (decomposition storage model).
+      4. C is the row store (n-ary storage model).
+      5. D describes hash partitioning of a distributed table, not a page layout.
+      6. So the answer is **B**.
+
+  - id: q041
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      Which lightweight encoding stores a stretch of equal consecutive values as a single `(value, length)` pair, and on which kind of column does it work best?
+    options:
+      - 'Run-length encoding; on sorted or clustered columns with few distinct values'
+      - 'Dictionary encoding; on columns of unique ids'
+      - 'Delta encoding; on columns in random order'
+      - 'Run-length encoding; on columns whose values are mostly unique'
+    answer: A
+    solution: |
+      1. Run-length encoding (RLE) replaces a run of equal values by the value and the run's length.
+      2. It shines when values repeat in long runs, which happens on sorted or clustered columns with few distinct values: the lesson's sorted date column collapsed to 365 runs. That is option A.
+      3. B is wrong: dictionary encoding replaces values by small integer codes; on unique ids the dictionary is as large as the column, so it gains nothing.
+      4. C is wrong: delta encoding stores differences between consecutive values; it works on sorted data, where differences are small.
+      5. D is wrong: on mostly unique values every run has length 1, so RLE roughly *doubles* the size.
+      6. So the answer is **A**.
+
+  - id: q042
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A text column has 300 distinct values. With dictionary encoding followed by bit-packing, how many bits does each code need?
+    options:
+      - '9'
+      - '8'
+      - '16'
+      - '300'
+    answer: A
+    solution: |
+      1. Codes run from 0 to 299. The largest code, 299, needs `(299).bit_length() = 9` bits, because $2^8 = 256 < 300 \le 512 = 2^9$. That is option A.
+      2. B is wrong: 8 bits give only 256 distinct codes, fewer than 300.
+      3. C is wrong: 16 bits would work but wastes 7 bits per value; bit-packing uses exactly the bits the largest code needs.
+      4. D is wrong: it confuses the number of values with the number of bits.
+      5. So the answer is **A**.
+
+  - id: q043
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      A block of prices holds values between 5,000 and 5,200 cents. With **frame of reference** encoding, how many bits does each value need?
+    options:
+      - '13'
+      - '64'
+      - '200'
+      - '8'
+    answer: D
+    solution: |
+      1. Frame of reference subtracts the block's minimum (the base, 5,000) from every value, leaving offsets from 0 to 200.
+      2. The largest offset, 200, needs `(200).bit_length() = 8` bits ($128 \le 200 < 256$). That is option D.
+      3. A is wrong: 13 bits are what the raw value 5,200 needs ($4096 \le 5200 < 8192$), without subtracting the base.
+      4. B is wrong: 64 bits is an unencoded integer.
+      5. C is wrong: 200 is the spread of the values, not a number of bits.
+      6. So the answer is **D**.
+
+  - id: q044
+    lesson: 3
+    level: basic
+    type: multi
+    q: |
+      Which statements about **zone maps** (per-block minimum and maximum) are true? Select all that apply.
+    options:
+      - 'A block can be skipped for `amount > 90000` if its maximum is at most 90,000'
+      - 'They are tiny and cost almost nothing to maintain on append-only data'
+      - 'They skip most blocks on a column whose values are in random order'
+      - 'Parquet''s per-row-group min/max statistics in the footer play the same role'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: if the largest value in the block is at most 90,000, no value in it can exceed 90,000.
+      2. B is true: two values per block of thousands, updated as blocks are written.
+      3. C is false: on random data every block spans nearly the whole range of values, so no block can be ruled out. Zone maps pay off only on sorted or clustered columns.
+      4. D is true: readers check row-group statistics in the footer and skip groups that cannot match, which is a zone map at row-group granularity.
+      5. So the answer is **A, B, D**.
+
+  - id: q045
+    lesson: 3
+    level: basic
+    type: single
+    q: |
+      What is **Apache Arrow**, as described in the lesson?
+    options:
+      - 'A compressed columnar file format for data lakes, with row groups and a footer'
+      - 'A standard in-memory columnar layout that engines in different languages can share without copying or converting'
+      - 'A query compiler that turns SQL into machine code'
+      - 'A row-oriented write store placed in front of a column store'
+    answer: B
+    solution: |
+      1. The lesson calls Arrow the matching *in-memory* columnar format: a standard layout of column buffers, so that a DuckDB result becomes a pandas DataFrame at no cost. That is option B.
+      2. A describes Parquet (or ORC), the on-disk formats.
+      3. C describes query compilation systems such as HyPer.
+      4. D describes the write store of C-Store-style systems.
+      5. So the answer is **B**.
+
+  - id: q046
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `rle_encode` (which returns a list of `(value, run_length)` pairs), what does this print?
+    code: |
+      vals = ["NO", "NO", "SE", "SE", "SE", "NO", "DK", "DK"]
+      print(len(rle_encode(vals)), len(rle_encode(sorted(vals))))
+    options:
+      - '`4 3`'
+      - '`3 3`'
+      - '`8 3`'
+      - '`4 4`'
+    answer: A
+    solution: |
+      1. In the given order, the runs are `("NO", 2)`, `("SE", 3)`, `("NO", 1)`, `("DK", 2)`: 4 runs. The second `NO` run starts a new pair, because `SE` came in between.
+      2. Sorted, the list is DK, DK, NO, NO, NO, SE, SE, SE: runs `("DK", 2)`, `("NO", 3)`, `("SE", 3)`: 3 runs.
+      3. The program prints `4 3` (option A).
+      4. B is wrong: it merges the two `NO` runs of the unsorted list, but RLE only merges *consecutive* equal values.
+      5. C is wrong: 8 is the number of values, not runs.
+      6. D is wrong: sorting groups all equal values, leaving one run per distinct value.
+      7. So the answer is **A**.
+
+  - id: q047
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      With the lesson's `for_encode` and `for_bytes` (`for_bytes(n, width) = 8 + (n * width + 7) // 8`, the 8 bytes holding the base), how many bytes does a block of 1,000 values store, if every value lies between 1,000 and 1,100 and both ends occur?
+    options:
+      - '8,000'
+      - '1,383'
+      - '875'
+      - '883'
+    answer: D
+    solution: |
+      1. Base = 1,000; offsets run from 0 to 100. `(100).bit_length() = 7`, so width = 7 bits.
+      2. Packed offsets: `(1000 * 7 + 7) // 8 = 7007 // 8 = 875` bytes.
+      3. Plus 8 bytes for the base: 883 bytes (option D).
+      4. A is wrong: 8,000 bytes is 1,000 raw 64-bit integers.
+      5. B is wrong: 1,383 uses 11 bits, what the raw value 1,100 needs without subtracting the base.
+      6. C is wrong: it forgets the 8 bytes for the base.
+      7. So the answer is **D**.
+
+  - id: q048
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's order-preserving `dict_encode` and `select_range` (which turns the bounds into codes with `bisect_left(dictionary, lo)` and `bisect_right(dictionary, hi) - 1`, then compares only codes), what does this print?
+    code: |
+      d, c = dict_encode(["plum", "apple", "kiwi", "fig", "plum", "date"])
+      print(select_range(d, c, "c", "g"))
+    options:
+      - '`[1, 3, 5]`'
+      - '`[3, 5]`'
+      - '`[1, 2]`'
+      - '`[5]`'
+    answer: B
+    solution: |
+      1. `d` is the sorted distinct values: `["apple", "date", "fig", "kiwi", "plum"]`, with codes 0 to 4.
+      2. `c` gives each row its code: plum 4, apple 0, kiwi 3, fig 2, plum 4, date 1, so `c = [4, 0, 3, 2, 4, 1]`.
+      3. `bisect_left(d, "c") = 1` (the first value `>= "c"` is "date"). `bisect_right(d, "g") = 3` (apple, date and fig are `<= "g"`), so the last code is 2.
+      4. Rows with `1 <= code <= 2`: row 3 (fig, code 2) and row 5 (date, code 1). The program prints `[3, 5]` (option B).
+      5. A is wrong: row 1 is apple (code 0), which sorts before "c".
+      6. C is wrong: `[1, 2]` is the range of *codes*, not the row positions.
+      7. D is wrong: it forgets fig, which lies between "c" and "g".
+      8. So the answer is **B**.
+
+  - id: q049
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      A column is cut into blocks of 4 values and a zone map is built with the lesson's `build_zone_map`. The query asks for `10 <= value <= 21`. Which blocks must be read? Select all that apply.
+    code: |
+      col = [3, 8, 1, 5,  20, 22, 21, 25,  9, 14, 12, 10,  40]
+      zm = build_zone_map(col, 4)   # one (min, max) per block
+    options:
+      - 'Block 0'
+      - 'Block 1'
+      - 'Block 2'
+      - 'Block 3'
+    answer: [B, C]
+    solution: |
+      1. The zone map is `[(1, 8), (20, 25), (9, 14), (40, 40)]`; the last block holds only the value 40.
+      2. A block must be read unless its range `[min, max]` lies entirely outside `[10, 21]`, that is unless `max < 10` or `min > 21`.
+      3. Block 0: max 8 < 10, skipped. Wrong.
+      4. Block 1: [20, 25] overlaps [10, 21]: read (it holds 20 and 21). Right.
+      5. Block 2: [9, 14] overlaps: read (it holds 14, 12 and 10). Right.
+      6. Block 3: min 40 > 21, skipped. Wrong.
+      7. `scan_between` therefore returns positions `[4, 6, 9, 10, 11]` after reading 2 blocks.
+      8. So the answer is **B, C**.
+
+  - id: q050
+    lesson: 3
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `vectorised_query` (per vector: evaluate `a < x` on all rows to get a selection vector, evaluate `b == y` only at the selected positions, sum `c` at the survivors; `comparisons` counts both predicates' element comparisons), what does this print?
+    code: |
+      import numpy as np
+      a = np.array([5, 1, 9, 3,  2, 8, 7, 0])
+      b = np.array([1, 2, 1, 2,  2, 2, 1, 1])
+      c = np.array([10, 20, 30, 40,  50, 60, 70, 80])
+      print(vectorised_query(a, b, c, x=4, y=2, V=4))
+    options:
+      - '`(110, 12)`'
+      - '`(190, 12)`'
+      - '`(110, 16)`'
+      - '`(60, 8)`'
+    answer: A
+    solution: |
+      1. Vector 1 (positions 0 to 3): `a < 4` holds at positions 1 and 3: selection `[1, 3]`. Comparisons: 4 + 2 = 6. `b` there is 2 and 2: both survive; `c` adds 20 + 40 = 60.
+      2. Vector 2 (positions 4 to 7): `a < 4` holds at 4 (a = 2) and 7 (a = 0): selection `[4, 7]`. Comparisons: 4 + 2 = 6. `b[4] = 2` survives, `b[7] = 1` does not; `c` adds 50.
+      3. Total = 60 + 50 = 110; comparisons = 6 + 6 = 12. It prints `(110, 12)` (option A).
+      4. B is wrong: 190 also adds c[7] = 80, ignoring the second predicate.
+      5. C is wrong: 16 evaluates `b == y` on all 8 rows; the selection vector restricts it to the 4 survivors of the first predicate.
+      6. D is wrong: it processes only the first vector.
+      7. So the answer is **A**.
+
+  - id: q051
+    lesson: 3
+    level: intermediate
+    type: multi
+    q: |
+      In the lesson's sort-order example (100,000 orders, 10 countries, 365 days), which statements are true? Select all that apply.
+    options:
+      - 'Sorting by `day` turns the day column into 365 runs but leaves the country column scattered'
+      - 'Sorting by `(country, day)` makes country 10 runs and day about 3,650 runs'
+      - 'Sorting by `(country, day)` makes a query on one date alone find its rows in one contiguous range'
+      - 'A second projection sorted by `day` would serve date-only queries well'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: by day, the lesson measured 365 day runs but about 73,800 country runs.
+      2. B is true: country becomes 10 runs, and within each country the days are sorted, giving at most 365 runs per country: 3,650 measured.
+      3. C is false: with country first, each day's rows sit in 10 places, one inside each country's range. That is the trade-off the lesson names.
+      4. D is true: C-Store let each projection have its own sort order; a copy sorted by day serves date-only filters.
+      5. So the answer is **A, B, D**.
+
+  - id: q052
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      With the lesson's `bitpack` (value `i` occupies stream bits `i * width` to `(i + 1) * width - 1`, least significant bit first, stream bit `k` is bit `k % 8` of byte `k // 8`), what is the single byte returned by `bitpack([3, 1, 2], 2)`, written in binary?
+    options:
+      - '`0b11011000`'
+      - '`0b00100111`'
+      - '`0b00111001`'
+      - '`0b00110110`'
+    answer: B
+    solution: |
+      1. Value 0 is 3 = `11` in bits 0 and 1; value 1 is 1 = `01` in bits 2 and 3; value 2 is 2 = `10` in bits 4 and 5.
+      2. Equivalently, the big integer is `3 | (1 << 2) | (2 << 4) = 3 + 4 + 32 = 39`.
+      3. 39 in binary is `0b00100111` (option B); running the function gives `bytes([39])`.
+      4. A is wrong: it places the first value in the *most* significant bits, the reverse of least-significant-bit-first packing.
+      5. C is wrong: `0b00111001` (57) is `bitpack([1, 2, 3], 2)`, the lesson's test case, not this list.
+      6. D is wrong: it swaps the order of the two bits inside each value.
+      7. So the answer is **B**.
+
+  - id: q053
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about tuple-at-a-time, vectorised and compiled execution match the lesson? Select all that apply.
+    options:
+      - 'Vectorised execution pays interpretation overhead once per vector of about a thousand values instead of once per row'
+      - 'Vectors are kept small enough that an operator pipeline''s vectors stay in the L1 or L2 cache'
+      - 'In Kersten and colleagues'' comparison, compiled code won on computation-heavy queries and vectorised code on queries that wait on memory, such as large hash joins'
+      - 'Vectorised execution always uses SIMD instructions for every primitive'
+      - 'The original MonetDB approach of a whole column per call is better because it calls operators fewer times'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: that is the point of returning a vector from each `next()` call.
+      2. B is true: about a thousand values amortise the overhead yet stay cache-resident.
+      3. C is true: that is the result of *Everything You Always Wanted to Know About Compiled and Vectorized Queries But Were Afraid to Ask* (VLDB 2018).
+      4. D is false: vectorisation removes interpretation overhead; SIMD is a bonus for primitives the compiler can vectorise, and branchy code over selection vectors may not use it.
+      5. E is false: whole-column intermediates do not fit in cache, so every operator waits on main memory.
+      6. So the answer is **A, B, C**.
+
+  - id: q054
+    lesson: 3
+    level: advanced
+    type: single
+    q: |
+      A Parquet table of 1 billion rows is sorted by `(region, date)`. There are six regions of equal size and five years of data, evenly spread. `amount` is stored with frame of reference in 20 bits. Following the lesson's estimate (only the matching row groups' `amount` chunks are decoded; region and year cost nearly nothing), about how much does `SUM(amount) WHERE region = 'EU' AND year = 2025` read?
+    options:
+      - 'About 83 MB'
+      - 'About 2.5 GB'
+      - 'About 417 MB'
+      - 'About 267 MB'
+    answer: A
+    solution: |
+      1. Matching fraction of rows: one region in six, one year in five: $\tfrac{1}{6} \cdot \tfrac{1}{5} = \tfrac{1}{30}$, about 33.3 million rows, contiguous thanks to the sort.
+      2. Each amount takes 20 bits = 2.5 bytes: $3.33 \times 10^7 \times 2.5 \approx 8.3 \times 10^7$ bytes, about 83 MB (option A).
+      3. B is wrong: 2.5 GB reads the amount column of *every* row, which is what arrival order (no pruning) would cost.
+      4. C is wrong: 417 MB prunes only by region ($10^9/6 \times 2.5$ bytes).
+      5. D is wrong: 267 MB uses 8-byte raw values for the matching rows instead of 20-bit offsets.
+      6. So the answer is **A**.
+
+  - id: q055
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      Which statements about the layout of a **Parquet** file are true? Select all that apply.
+    options:
+      - 'A row group holds a horizontal slice of the table, and within it each column is a contiguous column chunk'
+      - 'Pages of about 1 MB are the unit of encoding and compression'
+      - 'The footer, at the end of the file, holds the schema and per-chunk offsets, encodings and min/max statistics'
+      - 'A reader must scan every data page to find out which row groups can match a predicate'
+      - 'Definition and repetition levels encode nulls and nested structures'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: that is the PAX idea at file scale.
+      2. B is true: each column chunk is split into pages of about 1 MB.
+      3. C is true: the footer holds the schema and, for every row group and column chunk, offsets, encodings, row counts and min/max/null counts.
+      4. D is false: the reader fetches the footer *first* and uses its statistics to choose row groups and column chunks before any data page is read.
+      5. E is true: they are stored with a hybrid of RLE and bit-packing, inherited from Dremel's nested record encoding.
+      6. So the answer is **A, B, C, E**.
+
+  - id: q056
+    lesson: 3
+    level: advanced
+    type: multi
+    q: |
+      In the lesson's SQLite example, `sales(id, region, year, amount, note)` has the index `CREATE INDEX narrow ON sales(region, year, amount)`. For which queries does `EXPLAIN QUERY PLAN` report a **covering** index, meaning the wide table is never read? Select all that apply.
+    code: |
+      -- A
+      SELECT SUM(amount) FROM sales WHERE region = 'EU' AND year = 2025;
+      -- B
+      SELECT note FROM sales WHERE region = 'EU' AND year = 2025;
+      -- C
+      SELECT COUNT(*) FROM sales WHERE region = 'US';
+      -- D
+      SELECT SUM(amount) FROM sales WHERE year = 2025;
+    lang: sql
+    options:
+      - 'Query A'
+      - 'Query B'
+      - 'Query C'
+      - 'Query D'
+    answer: [A, C, D]
+    solution: |
+      1. An index is covering for a query when it contains every column the query needs; the engine then reads only the narrow index.
+      2. A needs region, year and amount: all in the index. SQLite reports `SEARCH sales USING COVERING INDEX narrow (region=? AND year=?)`. Right.
+      3. B needs `note`, which is not in the index: SQLite reports `SEARCH sales USING INDEX narrow (...)` and must fetch each matching row from the table. Wrong.
+      4. C needs only region: `SEARCH sales USING COVERING INDEX narrow (region=?)`. Right.
+      5. D needs year and amount. `year` is not the index's first column, so the index cannot be *searched*, but it still holds every needed column, and SQLite reports `SCAN sales USING COVERING INDEX narrow`: it scans the small index instead of the wide table. Right.
+      6. This is the column-store idea in a row store: a narrow copy of a few columns.
+      7. So the answer is **A, C, D**.
+
+  # ------------------------------------------------------------------
+  # Lesson 4: Stream processing
+  # ------------------------------------------------------------------
+  - id: q057
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A phone records a payment at 12:03 and uploads it at 12:21, when it leaves a tunnel; the stream processor reads it at 12:21:05. Which time is the payment's **event time**?
+    options:
+      - '12:03'
+      - '12:21'
+      - '12:21:05'
+      - 'The offset of the record in the log'
+    answer: A
+    solution: |
+      1. Event time is when the event actually happened, recorded in the event by its source: 12:03 (option A).
+      2. B is wrong: 12:21 is when the phone uploaded it, a source-side delay.
+      3. C is wrong: 12:21:05 is the processing time, when the stream processor sees it.
+      4. D is wrong: an offset is the record's position in a log partition, not a time.
+      5. Analyses almost always mean event time ("payments between 12:00 and 12:05"), which is why this event, 18 minutes late, still belongs to the 12:00 to 12:05 window.
+      6. So the answer is **A**.
+
+  - id: q058
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about a log such as Apache Kafka are true? Select all that apply.
+    options:
+      - 'A topic is split into partitions, each an append-only ordered sequence of records'
+      - 'Every record in a partition has an offset, its position'
+      - 'A consumer can replay history from any retained offset'
+      - 'A record is deleted from the log as soon as one consumer has read it'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: each partition is a log; producers append to it.
+      2. B is true: the offset is the record's position, which consumers remember.
+      3. C is true: because records stay in the log, a consumer can stop, restart, or re-read from any retained offset. That replay is the foundation of fault tolerance in stream processing.
+      4. D is false: reading does not remove records; they stay for the retention period, and many consumers can read the same records.
+      5. So the answer is **A, B, C**.
+
+  - id: q059
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      With **tumbling** windows of 5 minutes starting on the hour, which window does an event with event time 12:07:30 belong to?
+    options:
+      - '[12:05, 12:10) and [12:00, 12:05)'
+      - '[12:07:30, 12:12:30)'
+      - '[12:00, 12:10)'
+      - '[12:05, 12:10)'
+    answer: D
+    solution: |
+      1. Tumbling windows of size $s$ are the fixed, non-overlapping intervals $[ks, (k+1)s)$; each event belongs to exactly one.
+      2. 12:07:30 lies in [12:05, 12:10) (option D).
+      3. A is wrong: tumbling windows do not overlap, so an event is never in two of them.
+      4. B is wrong: window boundaries are fixed multiples of the size, not placed at each event.
+      5. C is wrong: that window is 10 minutes long.
+      6. So the answer is **D**.
+
+  - id: q060
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      Sliding windows last 15 minutes and a new one starts every 5 minutes. How many windows does each event belong to?
+    options:
+      - '1'
+      - '5'
+      - '15'
+      - '3'
+    answer: D
+    solution: |
+      1. An event at time t is in every window whose start s satisfies $t - 15 < s \le t$.
+      2. Starts are 5 minutes apart, so $15 / 5 = 3$ of them fall in that interval: $\lceil s/h \rceil = 3$ (option D).
+      3. A is wrong: that is a tumbling window, where slide equals size.
+      4. B is wrong: 5 is the slide, not the count.
+      5. C is wrong: 15 is the size.
+      6. So the answer is **D**.
+
+  - id: q061
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      Which statements about **watermarks** are true? Select all that apply.
+    options:
+      - 'A watermark W means "no more events with event time earlier than W are expected"'
+      - 'A window''s on-time result is emitted when the watermark passes the window''s end'
+      - 'A heuristic watermark such as "largest event time seen minus a delay" guarantees that no event is ever late'
+      - 'An operator with several inputs takes the minimum of its inputs'' watermarks'
+      - 'Watermarks are monotonically increasing'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is true: that is the lesson's definition.
+      2. B is true: passing the end means the window is complete as far as the processor knows.
+      3. C is false: a heuristic watermark is an estimate; an event delayed more than the bound arrives after its window fired and is late.
+      4. D is true: the operator can only be as far along as its slowest input.
+      5. E is true: the definition calls it a monotonically increasing event-time value.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q062
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      After a crash, a stream job restores its state and replays its input, and some events end up affecting the result **twice**. Which delivery guarantee does the job provide?
+    options:
+      - 'At most once'
+      - 'At least once'
+      - 'Exactly once'
+      - 'None: double counting means the job provides no guarantee at all'
+    answer: B
+    solution: |
+      1. The lesson's table: at least once means some events affect the result twice, typically because input is replayed into state that already counted it. That is option B.
+      2. A is wrong: at most once *loses* events (state lost, input not replayed).
+      3. C is wrong: exactly once means the state reflects every event exactly once, by restoring state and input position together.
+      4. D is wrong: every event still affects the result at least once; that is a guarantee, just a weaker one.
+      5. So the answer is **B**.
+
+  - id: q063
+    lesson: 4
+    level: basic
+    type: single
+    q: |
+      A HyperLogLog sketch has $m = 1024$ registers. Using the lesson's formula, about what is its standard error?
+    options:
+      - 'About 3.25%'
+      - 'About 1.6%'
+      - 'About 0.1%'
+      - 'About 10%'
+    answer: A
+    solution: |
+      1. The standard error is about $1.04 / \sqrt{m}$.
+      2. $\sqrt{1024} = 32$, so $1.04 / 32 = 0.0325$: about 3.25% (option A).
+      3. B is wrong: 1.6% is the error for $m = 4096$, the lesson's example ($1.04/64$).
+      4. C is wrong: about 0.1% would be $1.04/1024$, dividing by $m$ instead of $\sqrt{m}$.
+      5. D is wrong: 10% would need only about 108 registers.
+      6. So the answer is **A**.
+
+  - id: q064
+    lesson: 4
+    level: basic
+    type: multi
+    q: |
+      An event arrives after its window's on-time result was emitted. Which of these are among the three answers to late data that the lesson lists? Select all that apply.
+    options:
+      - 'Drop it, and count the drops'
+      - 'Keep the window''s state for an allowed lateness and emit an updated result'
+      - 'Send it to a side output for separate handling'
+      - 'Move the watermark backwards and re-emit every window since the event''s time'
+    answer: [A, B, C]
+    solution: |
+      1. A is one of the three: dropping is acceptable if you count how much you lose.
+      2. B is one: allowed lateness keeps state for extra time and emits updated results.
+      3. C is one: a side output feeds, for example, a correction job or an alert.
+      4. D is not: watermarks are monotonically increasing and never move backwards.
+      5. So the answer is **A, B, C**.
+
+  - id: q065
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `window_starts` exercise solution, what does this print?
+    code: |
+      def window_starts(t, size, slide):
+          last = t - t % slide
+          first = last - size + slide
+          return list(range(first, last + 1, slide))
+
+      print(window_starts(17, 20, 5))
+    options:
+      - '`[0, 5, 10, 15]`'
+      - '`[5, 10, 15]`'
+      - '`[15, 20, 25, 30]`'
+      - '`[-5, 0, 5, 10, 15]`'
+    answer: A
+    solution: |
+      1. `last = 17 - 17 % 5 = 17 - 2 = 15`: the latest window start at or before 17.
+      2. `first = 15 - 20 + 5 = 0`.
+      3. `range(0, 16, 5)` gives `[0, 5, 10, 15]` (option A). Check: windows [0, 20), [5, 25), [10, 30), [15, 35) all contain 17, and there are $20/5 = 4$ of them.
+      4. B is wrong: it drops [0, 20), which contains 17.
+      5. C is wrong: windows starting after 17 cannot contain 17.
+      6. D is wrong: [-5, 15) ends before 17.
+      7. So the answer is **A**.
+
+  - id: q066
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `sessions(times, gap)` (sort the times; a new session starts when the next event comes `gap` or more after the previous one), how many sessions are there for these events with `gap = 5`, and how many after a late event at time 7 is added?
+    code: |
+      times = [3, 4, 10, 20, 24, 30]
+      print(len(sessions(times, 5)), len(sessions(times + [7], 5)))
+    options:
+      - '`4 4`'
+      - '`3 3`'
+      - '`4 3`'
+      - '`6 7`'
+    answer: C
+    solution: |
+      1. Sorted gaps: 3 to 4 is 1 (same session), 4 to 10 is 6 (new), 10 to 20 is 10 (new), 20 to 24 is 4 (same), 24 to 30 is 6 (new).
+      2. Sessions: (3, 4), (10, 10), (20, 24), (30, 30): 4 of them.
+      3. With 7 added: 4 to 7 is 3 and 7 to 10 is 3, both below 5, so 3, 4, 7, 10 merge into one session (3, 10). The others stay: (3, 10), (20, 24), (30, 30): 3 sessions.
+      4. The program prints `4 3` (option C).
+      5. A is wrong: it misses that the late event bridges two sessions; B is wrong: it already merges them before the late event; D counts events, not sessions.
+      6. This merging is why session windows are awkward in streaming: two results already emitted may need to be retracted.
+      7. So the answer is **C**.
+
+  - id: q067
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `windowed_counts(events, size, delay)` (tumbling windows; an event whose window was already emitted is dropped; otherwise it is counted, the watermark becomes `max_seen - delay`, and every open window with `start + size <= watermark` is emitted; remaining windows are flushed at the end), what is returned here?
+    code: |
+      windowed_counts([2, 5, 14, 7, 21, 9, 33, 18], size=10, delay=5)
+    options:
+      - '`([(0, 2), (10, 1), (20, 1), (30, 1)], 3)`'
+      - '`([(0, 3), (10, 1), (20, 1), (30, 1)], 2)`'
+      - '`([(0, 4), (10, 2), (20, 1), (30, 1)], 0)`'
+      - '`([(0, 3), (10, 2), (20, 1), (30, 1)], 1)`'
+    answer: B
+    solution: |
+      1. 2 and 5: window 0 has 2 events; max_seen 5, watermark 0.
+      2. 14: window 10 gets 1; watermark 9; window 0 ends at 10 > 9, still open.
+      3. 7: window 0 still open, now 3 events.
+      4. 21: window 20 gets 1; watermark 16 ≥ 10, so `(0, 3)` is emitted.
+      5. 9: window 0 already emitted: dropped (1).
+      6. 33: window 30 gets 1; watermark 28 ≥ 20, so `(10, 1)` is emitted; window 20 ends at 30 > 28.
+      7. 18: window 10 already emitted: dropped (2).
+      8. End of stream: `(20, 1)` and `(30, 1)` are flushed. Result: `([(0, 3), (10, 1), (20, 1), (30, 1)], 2)` (option B).
+      9. A is the result with `delay = 0` (7 is also dropped). C is the result with `delay = 15`, which catches every straggler. D wrongly counts 18 in window 10, which had already fired.
+      10. So the answer is **B**.
+
+  - id: q068
+    lesson: 4
+    level: intermediate
+    type: multi
+    q: |
+      Which statements describe Flink's **asynchronous barrier snapshotting** correctly? Select all that apply.
+    options:
+      - 'The coordinator injects a numbered barrier into every source partition and records the source offsets'
+      - 'An operator with several inputs buffers the records arriving after the barrier on one input until the same barrier has arrived on all inputs'
+      - 'Every operator stops processing until the whole checkpoint has been written to storage'
+      - 'Checkpoint n is complete when every sink has acknowledged barrier n'
+      - 'The snapshot reflects exactly the records before the barrier in every partition'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is true: the barrier marks a position in each source, and the offsets are saved with the state.
+      2. B is true: this is alignment, which keeps post-barrier records out of the snapshot.
+      3. C is false: operators snapshot asynchronously (copy-on-write), forward the barrier and resume; the pipeline does not stop for the write.
+      4. D is true: the lesson's definition of a completed checkpoint.
+      5. E is true: it is a consistent cut, a variant of the Chandy-Lamport snapshot.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q069
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A job commits its input offsets every 10 seconds but saves its state only every 60 seconds. After a crash it restores the latest saved state and resumes from the latest committed offset. What goes wrong?
+    options:
+      - 'Some events are counted twice'
+      - 'Some events are never counted'
+      - 'Nothing, because the offsets are newer than the state'
+      - 'The job cannot restart, because the state and the offset disagree'
+    answer: B
+    solution: |
+      1. The committed offset can be up to 50 seconds *ahead* of the saved state.
+      2. The restored state does not include the events between the state's save point and the committed offset, and the job resumes *after* those events, so they are skipped.
+      3. So events are lost (option B). The lesson's simulation showed exactly this: "offsets committed more often than state" gave negative errors (-35, -24, -11).
+      4. A is wrong: double counting happens in the opposite case, state saved more often than offsets.
+      5. C is wrong: newer offsets are precisely the problem.
+      6. D is wrong: nothing stops the restart; it just produces a wrong result.
+      7. So the answer is **B**.
+
+  - id: q070
+    lesson: 4
+    level: intermediate
+    type: single
+    q: |
+      A Count-Min sketch should overcount any item by at most $\varepsilon N$ with $\varepsilon = 0.001$, with probability at least $1 - \delta$ where $\delta = 0.01$. Using $w = \lceil e/\varepsilon \rceil$ and $d = \lceil \ln(1/\delta) \rceil$, what are its dimensions?
+    options:
+      - '$w = 1{,}000$, $d = 100$'
+      - '$w = 2{,}718$, $d = 4$'
+      - '$w = 100$, $d = 2{,}719$'
+      - '$w = 2{,}719$, $d = 5$'
+    answer: D
+    solution: |
+      1. $w = \lceil 2.71828 / 0.001 \rceil = \lceil 2718.28 \rceil = 2{,}719$.
+      2. $d = \lceil \ln 100 \rceil = \lceil 4.605 \rceil = 5$. That is option D (13,595 counters in all).
+      3. A is wrong: it uses $1/\varepsilon$ and $1/\delta$ directly, without $e$ or the logarithm.
+      4. B is wrong: it rounds down instead of up in both places.
+      5. C is wrong: it swaps the roles of width and depth.
+      6. So the answer is **D**.
+
+  - id: q071
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's `run_job` exercise (checkpoint state and offset after every `every` events; crash once just before processing position `crash_at`, restore the last checkpoint and resume from its offset; at-least-once sends each output straight to the sink, exactly-once buffers outputs until the next checkpoint and discards them at the crash), how long is the sink in each mode?
+    code: |
+      ev = list("abacbcaabc")          # 10 events
+      _, s1 = run_job(ev, every=4, crash_at=7, mode="at_least_once")
+      _, s2 = run_job(ev, every=4, crash_at=7, mode="exactly_once")
+      print(len(s1), len(s2))
+    options:
+      - '`10 10`'
+      - '`13 13`'
+      - '`13 10`'
+      - '`17 10`'
+    answer: C
+    solution: |
+      1. Positions 0 to 6 are processed (7 outputs). A checkpoint is taken after position 3, when `pos` becomes 4.
+      2. At position 7 the job crashes: counts are restored to the checkpoint and processing resumes at offset 4.
+      3. At-least-once: the 7 outputs already reached the sink; positions 4, 5, 6 are reprocessed and sent again (3 more), then 7, 8, 9 (3 more): 7 + 3 + 3 = 13.
+      4. Exactly-once: outputs of positions 0 to 3 were committed at the checkpoint (4); those of 4 to 6 were pending and are discarded at the crash; the replay produces 4 to 9 (6 outputs), committed at the checkpoint after position 7 and at the end: 4 + 6 = 10, identical to a run with no crash.
+      5. It prints `13 10` (option C).
+      6. A is wrong for at-least-once: the replayed outputs had already reached the sink. B is wrong for exactly-once: the transactional sink drops uncommitted outputs. D replays from offset 0 instead of the checkpoint.
+      7. So the answer is **C**.
+
+  - id: q072
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      Which statements about **sketches** are true? Select all that apply.
+    options:
+      - 'A Count-Min estimate never undercounts, because collisions only add to counters'
+      - 'Two Count-Min sketches with the same hash functions merge by adding their arrays'
+      - 'Two HyperLogLog sketches merge by taking the maximum of each register'
+      - 'The distinct users of two days can be estimated by adding the two days'' HyperLogLog estimates'
+      - 'The Count-Min error bound is relative to each item''s own count'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: each counter holds the item's count plus other items' counts that collide, and the minimum is still an overestimate.
+      2. B is true: the sketch is linear, so the sum of two tables is the table of the concatenated streams.
+      3. C is true: a register holds the maximum rank over its items, so the register-wise maximum is exactly the sketch of the union.
+      4. D is false: distinct counts are not additive; users who came on both days would be counted twice. Merge the sketches, then estimate.
+      5. E is false: the bound is $\varepsilon N$, relative to the *total* count, which makes it precise for popular items and useless for rare ones.
+      6. So the answer is **A, B, C**.
+
+  - id: q073
+    lesson: 4
+    level: advanced
+    type: single
+    q: |
+      With the lesson's HyperLogLog `add` and `p = 2`, which register `j` does this 64-bit hash value update, and with what rank?
+    code: |
+      p = 2
+      v = (0b01 << 62) | (1 << 58)              # the item's 64-bit hash
+      j = v >> (64 - p)
+      w = v & ((1 << (64 - p)) - 1)
+      rank = (64 - p) - w.bit_length() + 1
+      print(j, rank)
+    options:
+      - '`1 4`'
+      - '`1 5`'
+      - '`2 4`'
+      - '`0 59`'
+    answer: A
+    solution: |
+      1. The top two bits of `v` are `01`, so `j = v >> 62 = 1`.
+      2. The remaining 62 bits `w` contain a single 1, at bit position 58 (counting from 0 at the least significant end), so `w.bit_length() = 59`.
+      3. `rank = 62 - 59 + 1 = 4`: reading the 62 bits from the top, they start `0001...`, and the first 1 is in position 4. It prints `1 4` (option A).
+      4. B is wrong: it is off by one (forgetting the `+ 1`, or counting the zeros as 4).
+      5. C is wrong: `0b01` is register 1, not 2.
+      6. D is wrong: it takes the register from the wrong end and reports the bit length as the rank.
+      7. So the answer is **A**.
+
+  - id: q074
+    lesson: 4
+    level: advanced
+    type: multi
+    q: |
+      A job's state is exactly-once thanks to aligned checkpoints. It writes per-window counts to an external database. Which sink designs make the **output** exactly-once too? Select all that apply.
+    options:
+      - 'An upsert keyed by (window, key) that sets the count, such as `count[window, key] = 17`'
+      - 'A transactional sink that commits its writes only when the checkpoint covering them completes'
+      - 'Appending `+1` rows to the database for every event'
+      - 'Writing results immediately and relying on the restored state to undo them'
+    answer: [A, B]
+    solution: |
+      1. Restoring state does not un-send results already written outside the job, so the sink must tolerate replay.
+      2. A works: an idempotent upsert written twice leaves the same value.
+      3. B works: results of a crashed attempt are never committed, so readers of committed data never see them (the price is latency of one checkpoint interval).
+      4. C fails: replayed events append their `+1` again, double counting in the database.
+      5. D fails: the database is outside the job; restoring the job's state cannot retract writes it already accepted.
+      6. So the answer is **A, B**.
+
+  # ------------------------------------------------------------------
+  # Lesson 5: Data lakes and lakehouses
+  # ------------------------------------------------------------------
+  - id: q075
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements describe how a cloud **object store** differs from a file system, according to the lesson? Select all that apply.
+    options:
+      - 'Objects are immutable: there is no in-place update, only writing a new object'
+      - 'There is no atomic rename, and no atomic change to several objects'
+      - '`LIST` on a prefix with millions of objects is slow'
+      - 'Each request has high latency, so thousands of small files are slow to read'
+      - 'Objects can be locked so that only one job writes a folder at a time'
+    answer: [A, B, C, D]
+    solution: |
+      1. A is true: `PUT` writes a whole new object.
+      2. B is true: the classic "write to a temporary folder and rename" commit becomes a copy followed by a delete.
+      3. C is true: listing is slow (and on some stores used to be eventually consistent).
+      4. D is true: tens of milliseconds per request make small files expensive.
+      5. E is false: object stores offer `PUT`, `GET`, `LIST` and `DELETE`, with no folder locks; that is why table formats need their own commit protocol.
+      6. So the answer is **A, B, C, D**.
+
+  - id: q076
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      A table is laid out Hive-style as `sales/date=2026-12-DD/country=CC/part-NNNNN.parquet`, for 30 dates, 3 countries and 4 files per partition (360 files). A query filters only on `date = '2026-12-24'`. How many files does partition pruning leave?
+    options:
+      - '4'
+      - '12'
+      - '120'
+      - '360'
+    answer: B
+    solution: |
+      1. Partition pruning keeps the files whose `date=` folder matches: one date out of 30.
+      2. That date has 3 country folders with 4 files each: $3 \times 4 = 12$ files (option B).
+      3. A is wrong: 4 files is the result when the query also filters on one country (the lesson's example).
+      4. C is wrong: 120 is all files of one country across every date.
+      5. D is wrong: pruning does skip the other 29 dates.
+      6. So the answer is **B**.
+
+  - id: q077
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      In a table format such as Delta Lake, what makes a commit of several new data files visible to readers?
+    options:
+      - 'Renaming the folder that holds the new files'
+      - 'Atomically creating log entry n + 1, which lists the files, with a put-if-absent (or a compare-and-swap of a catalog pointer)'
+      - 'Writing the data files; readers list the folder and see them at once'
+      - 'Deleting the old files first, then writing the new ones'
+    answer: B
+    solution: |
+      1. Data files are written first under new names; no log entry references them, so readers ignore them.
+      2. One conditional write of the next log entry makes the whole set visible at once; exactly one writer can create entry n + 1 (option B).
+      3. A is wrong: object stores have no atomic rename.
+      4. C is wrong: readers read only files live in a snapshot of the log, not whatever a listing shows; a crashed job's files stay invisible.
+      5. D is wrong: data files are never modified or deleted by a commit; removal is a log action, and physical deletion happens much later in a vacuum.
+      6. So the answer is **B**.
+
+  - id: q078
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `live_files(log, version)` (apply commits 0 to `version` in order: `add` puts a path in the set, `remove` takes it out; return the sorted list), what does this print?
+    code: |
+      log = [[("add", "a"), ("add", "b")],
+             [("add", "c")],
+             [("remove", "b"), ("add", "b2")],
+             [("remove", "a"), ("remove", "c"), ("add", "ac")]]
+      print(live_files(log, 2), live_files(log))
+    options:
+      - '`[''a'', ''b2'', ''c''] [''ac'', ''b2'']`'
+      - '`[''a'', ''b'', ''b2'', ''c''] [''ac'', ''b2'']`'
+      - '`[''a'', ''b2'', ''c''] [''a'', ''ac'', ''b2'', ''c'']`'
+      - '`[''a'', ''b'', ''c''] [''ac'', ''b2'']`'
+    answer: A
+    solution: |
+      1. Version 0: {a, b}. Version 1: {a, b, c}. Version 2: b is removed and b2 added: {a, b2, c}. So `live_files(log, 2)` is `['a', 'b2', 'c']`.
+      2. Version 3 (all commits): a and c are removed, ac is added: {ac, b2}, sorted `['ac', 'b2']`.
+      3. It prints `['a', 'b2', 'c'] ['ac', 'b2']` (option A).
+      4. B is wrong: it ignores the removal of b in version 2.
+      5. C is wrong: it ignores the removals in version 3.
+      6. D is wrong: it stops at version 1 for the first call.
+      7. So the answer is **A**.
+
+  - id: q079
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      The log is stored in SQLite as rows `(version, action, path)`, and the lesson's query lists the files live at version `:v`: a file added at or before `:v` and not removed at or before `:v`. How many rows does the query return for `:v = 2`?
+    code: |
+      -- contents of the log table
+      -- (0, 'add', 'p0'), (0, 'add', 'p1'),
+      -- (1, 'add', 'p2'),
+      -- (2, 'remove', 'p0'), (2, 'remove', 'p1'), (2, 'add', 'c01'),
+      -- (3, 'remove', 'p2'), (3, 'add', 'p2-v2')
+      SELECT a.path FROM log a
+      WHERE a.action = 'add' AND a.version <= :v
+        AND NOT EXISTS (SELECT 1 FROM log r
+                        WHERE r.action = 'remove' AND r.path = a.path
+                          AND r.version <= :v)
+      ORDER BY a.path;
+    lang: sql
+    options:
+      - '4'
+      - '3'
+      - '2'
+      - '1'
+    answer: C
+    solution: |
+      1. Adds at or before version 2: p0, p1 (v0), p2 (v1), c01 (v2).
+      2. Removes at or before version 2: p0 and p1 (v2). They are excluded by `NOT EXISTS`.
+      3. The `remove p2` and `add p2-v2` of version 3 are ignored, since 3 > 2.
+      4. The result is `c01` and `p2`: 2 rows (option C). Running the query in SQLite confirms it.
+      5. A is wrong: it lists every add at or before version 2 without excluding removed files.
+      6. B is wrong: it also counts `p2-v2`, added only in version 3.
+      7. D is wrong: it applies version 3's removal of p2 too early.
+      8. So the answer is **C**.
+
+  - id: q080
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      Two writers both read a table at version 8. Under the lesson's optimistic concurrency rules, which pairs can **both** commit without either redoing its work? Select all that apply.
+    options:
+      - 'Two blind appends to partition `date=12-01`'
+      - 'A compaction of `date=12-02` and a blind append to `date=12-01`'
+      - 'A compaction of `date=12-01` and a privacy delete that rewrites one of the same files in `date=12-01`'
+      - 'An overwrite of `date=12-01` computed from its old contents, and a blind append to `date=12-01`'
+      - 'A compaction of `date=12-03` and a privacy delete that rewrites a file in `date=12-04`'
+    answer: [A, B, E]
+    solution: |
+      1. On losing the race for entry 9, a writer checks the commits made since version 8: it must abort only if one of them changed what it read or removed a file it also removes.
+      2. A: blind appends read nothing and remove nothing, so the loser simply commits as version 10. Both commit.
+      3. B: different partitions and different files. Both commit.
+      4. C: both remove the same file. If the compaction committed anyway, its new file, built from the old file, would bring back the deleted customer's rows. Conflict.
+      5. D: the overwrite read `date=12-01`, and the append changed it; committing the overwrite would discard the appended rows. Conflict.
+      6. E: different partitions and files. Both commit.
+      7. So the answer is **A, B, E**.
+
+  - id: q081
+    lesson: 5
+    level: basic
+    type: single
+    q: |
+      Which description fits **merge-on-read** deletes in a table format?
+    options:
+      - 'Every file containing an affected row is rewritten at once, so reads stay fast'
+      - 'The rows are deleted in place inside the existing Parquet file'
+      - 'The table is locked while the affected rows are removed'
+      - 'A small delete file or deletion vector records the deleted row positions, and readers merge it on the fly until a compaction folds it in'
+    answer: D
+    solution: |
+      1. Merge-on-read writes a small **delete file** or **deletion vector** (a bitmap of deleted positions) plus, for updates, the new rows; readers apply them while reading. Writes are cheap and reads get slower until compaction (option D).
+      2. A is wrong: that is copy-on-write, where changing one row of a 1 GB file rewrites 1 GB.
+      3. B is wrong: data files are immutable; nothing is changed in place.
+      4. C is wrong: table formats use optimistic concurrency, not locks.
+      5. So the answer is **D**.
+
+  - id: q082
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about **time travel** and **vacuum** in a lakehouse are true? Select all that apply.
+    options:
+      - 'Reading the table as of version 17 replays the log up to entry 17'
+      - 'Time travel works only until a vacuum physically deletes the files that version needs'
+      - 'A vacuum with a very short retention can make long-running queries fail'
+      - 'Once a delete is committed, the deleted rows are gone from storage'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: a version is the fold of the log up to that entry.
+      2. B is true: the log may still mention a removed file, but after a vacuum its data is gone.
+      3. C is true: queries still reading an old snapshot need files that a short-retention vacuum deletes; keep retention longer than your longest query.
+      4. D is false: removed files stay in the store for time travel and old readers, and merge-on-read deletes only mark rows; the bytes remain until compaction and vacuum run, which matters for privacy requests.
+      5. So the answer is **A, B, C**.
+
+  - id: q083
+    lesson: 5
+    level: basic
+    type: multi
+    q: |
+      Which statements about **schema evolution** in table formats are true? Select all that apply.
+    options:
+      - 'Adding, renaming or dropping a column is a metadata commit, without rewriting data files'
+      - 'Iceberg tracks columns by id rather than by name'
+      - 'Because of id-based tracking, renaming a column and then adding a new column with the old name does not confuse old files with new ones'
+      - 'Renaming a column requires rewriting every data file that contains it'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: the schema lives in the table's metadata, so a change is a commit like any other.
+      2. B is true: that is how Iceberg identifies columns.
+      3. C is true: an old file's column keeps its id, so a reader never mistakes it for the new column that merely reuses the name.
+      4. D is false: renaming changes metadata only; that is the point of tracking columns by id.
+      5. So the answer is **A, B, C**.
+
+  - id: q084
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `plan_compaction(files, target, small)` (only files smaller than `small` are compacted; first-fit decreasing by size, ties by name; keep bins with at least two files), what does this return?
+    code: |
+      files = [("a", 70), ("b", 50), ("c", 45), ("d", 40),
+               ("e", 20), ("f", 200), ("g", 10)]
+      plan_compaction(files, target=128, small=100)
+    options:
+      - '`[["a", "b"], ["c", "d", "e", "g"]]`'
+      - '`[["a", "b"], ["c", "d", "e"], ["g"]]`'
+      - '`[["a", "c"], ["b", "d", "e", "g"]]`'
+      - '`[["f"], ["a", "b"], ["c", "d", "e", "g"]]`'
+    answer: A
+    solution: |
+      1. Candidates (smaller than 100): a 70, b 50, c 45, d 40, e 20, g 10, already in decreasing order. `f` (200) is left alone.
+      2. a opens bin 1 (70). b fits in bin 1 (120).
+      3. c: bin 1 would be 165 > 128, so it opens bin 2 (45). d: bin 1 would be 160; bin 2 becomes 85.
+      4. e: bin 1 would be 140; bin 2 becomes 105. g: bin 1 would be 130 > 128; bin 2 becomes 115.
+      5. Both bins have at least two files: `[["a", "b"], ["c", "d", "e", "g"]]` (option A).
+      6. B is wrong: g fits in bin 2 (105 + 10 = 115), and a one-file bin would be dropped anyway.
+      7. C is wrong: first-fit puts b with a, because b is placed before c.
+      8. D is wrong: f is not smaller than 100, so it is not a candidate.
+      9. So the answer is **A**.
+
+  - id: q085
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `Table.commit(read_version, read_partitions, adds, removes)` (it raises `Conflict` if a commit after `read_version` removed a path this commit also removes, or touched a partition in `read_partitions`; a path's partition is the part before the `/`), which call raises `Conflict`?
+    code: |
+      t = Table()
+      t.commit(-1, [], ["d1/f1", "d1/f2"], [])                 # call 1
+      t.commit(0, [], ["d2/g1"], [])                           # call 2
+      t.commit(0, ["d1"], ["d1/c"], ["d1/f1", "d1/f2"])        # call 3
+      t.commit(1, ["d2"], ["d2/h"], ["d2/g1"])                 # call 4
+      t.commit(1, [], ["d3/x"], ["d1/f2"])                     # call 5
+    options:
+      - 'Call 3, because version 1 was committed after it read version 0'
+      - 'Call 4, because call 3 committed after it read version 1'
+      - 'None of them'
+      - 'Call 5, because version 2 already removed `d1/f2`'
+    answer: D
+    solution: |
+      1. Calls 1 and 2 create versions 0 and 1.
+      2. Call 3 read version 0 and checks version 1, which touched only `d2` and removed nothing: no conflict. It becomes version 2.
+      3. Call 4 read version 1 and checks version 2, which touched only `d1`; call 4 read `d2` and removes `d2/g1`, which version 2 did not remove: no conflict. It becomes version 3.
+      4. Call 5 read version 1 and checks versions 2 and 3. Version 2 removed `d1/f2`, which call 5 also removes: `Conflict` (option D).
+      5. A is wrong: a later commit conflicts only if it touched what this commit read or removes; version 1 was in another partition.
+      6. B is wrong: call 3's changes are in `d1`, which call 4 did not read.
+      7. C is wrong: removing a file that a newer commit already removed would undo that commit's change, so it must conflict.
+      8. So the answer is **D**.
+
+  - id: q086
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements describe how **Apache Iceberg** arranges a table's metadata? Select all that apply.
+    options:
+      - 'A table metadata file lists snapshots; each snapshot points to a manifest list, which points to manifests listing data files with their statistics'
+      - 'A commit writes new metadata and then atomically swaps the catalog''s pointer from the old metadata file to the new one'
+      - 'The tree lets a reader skip whole manifests by their partition ranges without listing any folder'
+      - 'A reader must list every partition folder to find out which data files exist'
+      - 'Iceberg overwrites the manifest of the current snapshot in place on each commit'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: that is the tree of metadata file, snapshots, manifest lists, manifests and data files.
+      2. B is true: the compare-and-swap of the catalog pointer is Iceberg's atomic commit.
+      3. C is true: manifests carry partition ranges, so whole groups of files are skipped from metadata alone.
+      4. D is false: avoiding folder listings on slow object stores is a main point of the design.
+      5. E is false: metadata, like data, is written as new immutable files; old snapshots must stay readable for time travel.
+      6. So the answer is **A, B, C**.
+
+  - id: q087
+    lesson: 5
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about **two-phase commit** (2PC) are true? Select all that apply.
+    options:
+      - 'In the prepare phase, each participant makes the transaction''s changes durable but invisible, holds its locks and votes'
+      - 'If one participant votes no, the coordinator decides abort'
+      - 'A participant that voted yes may commit on its own if the coordinator stops responding'
+      - 'If the coordinator crashes after collecting the votes, prepared participants block, holding their locks, until it recovers'
+      - 'Spanner removes the single point of failure by making the coordinator and each participant a Paxos-replicated group'
+    answer: [A, B, D, E]
+    solution: |
+      1. A is true: that is "prepare".
+      2. B is true: the decision is commit only if every vote is yes.
+      3. C is false: another participant may have voted no, so committing alone could break atomicity; it must wait for the decision.
+      4. D is true: this blocking is 2PC's main weakness, as the lesson's simulation printed.
+      5. E is true: a replicated coordinator survives the loss of machines.
+      6. So the answer is **A, B, D, E**.
+
+  - id: q088
+    lesson: 5
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `zorder(x, y, bits)` (bit `i` of `x` goes to bit `2i` of the result, bit `i` of `y` to bit `2i + 1`), what is `zorder(5, 3, 3)`?
+    options:
+      - '39'
+      - '43'
+      - '27'
+      - '15'
+    answer: C
+    solution: |
+      1. x = 5 = `101`, y = 3 = `011` (bits i = 2, 1, 0).
+      2. i = 0: x's bit 1 goes to result bit 0; y's bit 1 goes to bit 1.
+      3. i = 1: x's bit 0 goes to bit 2; y's bit 1 goes to bit 3.
+      4. i = 2: x's bit 1 goes to bit 4; y's bit 0 goes to bit 5.
+      5. Result bits 5..0: `0 1 1 0 1 1` = `0b011011` = 16 + 8 + 2 + 1 = 27 (option C).
+      6. A is wrong: 39 is `zorder(3, 5, 3)`, with x and y swapped.
+      7. B is wrong: 43 = `0b101011` concatenates the bits of x and then y (`5 << 3 | 3`) instead of interleaving them.
+      8. D is wrong: 15 is not an interleaving; it ignores x's highest bit.
+      9. So the answer is **C**.
+
+  - id: q089
+    lesson: 5
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's `commit` exercise (server `k` reads `true_time + offsets[k]`; TrueTime returns `(local - eps, local + eps)`; with `wait=True` the timestamp is `TT.now().latest` at the start and the transaction finishes when that server's `TT.now().earliest` exceeds the timestamp), what are the timestamp and the finish time?
+    code: |
+      commit(server=1, t_start=20.0, offsets=[0.002, -0.001], eps=0.005, wait=True)
+    options:
+      - 'timestamp 20.004, finish 20.010'
+      - 'timestamp 19.999, finish 20.0'
+      - 'timestamp 20.005, finish 20.010'
+      - 'timestamp 20.004, finish 20.005'
+    answer: A
+    solution: |
+      1. Server 1's clock reads `20.0 - 0.001 = 19.999`.
+      2. Timestamp = `TT.now().latest = 19.999 + 0.005 = 20.004`.
+      3. `TT.now().earliest` at true time t is `t - 0.001 - 0.005`; it reaches 20.004 at `t = 20.004 + 0.001 + 0.005 = 20.010`.
+      4. So `(20.004, 20.010)` (option A); the commit waited 10 ms, which is $2\varepsilon$.
+      5. B is wrong: that is `wait=False` (plain local clock, no wait).
+      6. C is wrong: it forgets the server's offset when taking the timestamp.
+      7. D is wrong: it waits only $\varepsilon$; the server's `earliest` must climb past `latest`, which takes about $2\varepsilon$.
+      8. So the answer is **A**.
+
+  - id: q090
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      A sharded database must give transactions a single timestamp order that matches real time. Which approaches from the lesson provide such an order (possibly with a weaker guarantee or occasional retries)? Select all that apply.
+    options:
+      - 'TrueTime intervals with commit wait, as in Spanner'
+      - 'A central timestamp oracle handing out increasing numbers, as in Percolator and TiDB'
+      - 'Hybrid logical clocks combining physical time with a Lamport counter, as in CockroachDB'
+      - 'Each shard''s NTP-synchronised wall clock, used directly as the commit timestamp'
+    answer: [A, B, C]
+    solution: |
+      1. A works: once `TT.now().earliest` passes the timestamp, any later transaction picks a larger one.
+      2. B works: one source of increasing numbers orders everything (at the cost of a round trip to it).
+      3. C works: the lesson notes it accepts a slightly weaker guarantee or an occasional retry.
+      4. D fails: clocks drift and NTP leaves errors of milliseconds, so a fast clock can give an earlier transaction a larger timestamp. The lesson's simulation without commit wait put 4,841 of 10,000 pairs out of order.
+      5. So the answer is **A, B, C**.
+
+  - id: q091
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      A team partitions a 1 TB table by `user_id` and ends up with a million files of about 1 MB. Which statements are true? Select all that apply.
+    options:
+      - 'Each file costs a request, a footer read and a task, so reading the table can be around a hundred times slower than reading it as 8,000 files of 128 MB'
+      - 'A compaction job can bin-pack the small files of each partition into files near a target size and commit the swap atomically'
+      - 'A better layout partitions by a coarse column such as date and clusters by `user_id` within partitions'
+      - 'Readers running during a compaction see a mixture of old and new files'
+      - 'Partitioning by a high-cardinality column makes partition pruning more effective at no cost'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: that is the small files problem; at, say, 30 ms of overhead per file, a million files cost 30,000 s against 240 s for 8,000.
+      2. B is true: compaction commits "remove the small files, add the big ones" as one log entry.
+      3. C is true: the lesson's advice is to partition by coarse, frequently filtered columns and cluster by fine ones.
+      4. D is false: readers keep reading the snapshot they started with; the swap is atomic.
+      5. E is false: pruning by user helps only queries on single users and creates millions of tiny files and folders.
+      6. So the answer is **A, B, C**.
+
+  - id: q092
+    lesson: 5
+    level: advanced
+    type: multi
+    q: |
+      A privacy request requires that every record of one customer be removed from a lakehouse table that uses merge-on-read deletes and keeps 30 days of time travel. Which statements are true? Select all that apply.
+    options:
+      - 'After the delete commits, current snapshots no longer return the customer''s rows'
+      - 'The customer''s bytes are still in the data files until a compaction rewrites them'
+      - 'Time travel to a version before the delete still returns the rows until a vacuum removes the old files'
+      - 'Because the log is atomic, the bytes are erased from storage at the moment of the commit'
+      - 'A compaction planned before the delete, which removes the same file, may commit later without checking'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: readers of new snapshots apply the deletion vectors.
+      2. B is true: merge-on-read only records deleted positions; the rows stay in the files until compaction folds the deletes in.
+      3. C is true: removed files remain for the retention window, and old versions reference them.
+      4. D is false: atomicity is about visibility, not physical erasure. The lesson: privacy deletion needs both compaction and vacuum.
+      5. E is false: two commits that remove the same file conflict; committing the compaction would resurrect the customer's rows. It must abort and retry from the newer version.
+      6. So the answer is **A, B, C**.
+
+  # ------------------------------------------------------------------
+  # Lesson 6: Vector search and vector databases
+  # ------------------------------------------------------------------
+  - id: q093
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      Two **unit** vectors have cosine similarity 0.8. What is their squared Euclidean distance?
+    options:
+      - '0.2'
+      - '1.6'
+      - '0.4'
+      - '0.64'
+    answer: C
+    solution: |
+      1. For unit vectors, $\lVert q - x \rVert^2 = \lVert q\rVert^2 + \lVert x\rVert^2 - 2\langle q, x\rangle = 2 - 2\cos(q, x)$.
+      2. $2 - 2 \times 0.8 = 0.4$ (option C).
+      3. A is wrong: $1 - \cos$ omits the factor 2.
+      4. B is wrong: 1.6 is $2\cos$, not $2 - 2\cos$.
+      5. D is wrong: 0.64 is $\cos^2$.
+      6. So the answer is **C**.
+
+  - id: q094
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      An index is tested on three queries. Among its top 10 results it returns 10, 8 and 6 of the true 10 nearest neighbours. What is its recall@10?
+    options:
+      - '24'
+      - '0.6'
+      - '1.0'
+      - '0.8'
+    answer: D
+    solution: |
+      1. Recall per query is the fraction of the true top 10 returned: 1.0, 0.8 and 0.6.
+      2. Recall@10 is their mean: (1.0 + 0.8 + 0.6) / 3 = 0.8 (option D).
+      3. A is wrong: 24 is the total number of hits, not a fraction.
+      4. B is wrong: 0.6 is the worst query, not the average.
+      5. C is wrong: 1.0 is the best query.
+      6. So the answer is **D**.
+
+  - id: q095
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about the **curse of dimensionality** in nearest-neighbour search are true? Select all that apply.
+    options:
+      - 'As the dimension grows, the distances from a query to all points concentrate around the same value'
+      - 'In the lesson''s experiment, the ratio of nearest to farthest distance rose from about 0.01 in 2 dimensions to about 0.88 in 1,000'
+      - 'Tree indexes such as k-d trees end up visiting almost every leaf in high dimensions'
+      - 'Real embeddings are uniform noise, so approximate search cannot work on them'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: that is the finding of Beyer and colleagues, *When Is "Nearest Neighbor" Meaningful?*
+      2. B is true: the lesson printed 0.010 for d = 2 and 0.884 for d = 1,000.
+      3. C is true: no region can be ruled out, so pruning fails.
+      4. D is false: real embeddings lie near lower-dimensional structures, which is why approximate indexes work well on them even though exact pruning still fails.
+      5. So the answer is **A, B, C**.
+
+  - id: q096
+    lesson: 6
+    level: basic
+    type: single
+    q: |
+      How much memory does a flat (exact) index of 10 million 512-dimensional **float32** vectors need, ignoring ids?
+    options:
+      - 'About 20.5 GB'
+      - 'About 5.1 GB'
+      - 'About 41 GB'
+      - 'About 2.6 GB'
+    answer: A
+    solution: |
+      1. Bytes = vectors × dimensions × 4 bytes = $10^7 \times 512 \times 4 = 2.048 \times 10^{10}$, about 20.5 GB (option A).
+      2. B is wrong: 5.1 GB counts 1 byte per value.
+      3. C is wrong: 41 GB counts 8 bytes per value (float64).
+      4. D is wrong: 2.6 GB counts half a byte (4 bits) per value.
+      5. So the answer is **A**.
+
+  - id: q097
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      Which statements about an **IVF** (inverted file) index are true? Select all that apply.
+    options:
+      - 'The vectors are clustered with k-means into `nlist` cells, and each centroid keeps an inverted list of its vectors'
+      - 'A query computes its distance to the centroids and scans only the `nprobe` nearest cells'
+      - 'With `nprobe = nlist`, IVF is exact search'
+      - 'Raising `nprobe` lowers recall but makes queries faster'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: that is how the index is built.
+      2. B is true: that is how it is searched.
+      3. C is true: probing every cell scans every vector (the lesson's run scanned all 4,000 with recall 1.000).
+      4. D is false: it is the other way round. More probes scan more vectors: higher recall, slower queries (1 probe gave 0.844 recall, 2 gave 0.976).
+      5. So the answer is **A, B, C**.
+
+  - id: q098
+    lesson: 6
+    level: basic
+    type: multi
+    q: |
+      A 1,024-dimensional float32 vector is compressed with **product quantisation** into $m = 64$ subvectors, each encoded by one byte (a codebook of 256 centroids per subspace). Which statements are true? Select all that apply.
+    options:
+      - 'Each vector shrinks from 4,096 bytes to 64 bytes, 64 times smaller'
+      - 'Each subvector has 16 dimensions'
+      - 'There is one codebook per subspace, so 64 codebooks of 256 centroids'
+      - 'The query must be quantised the same way before distances are computed'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: $1024 \times 4 = 4096$ bytes become 64 one-byte codes; $4096 / 64 = 64$.
+      2. B is true: $1024 / 64 = 16$ dimensions per subvector.
+      3. C is true: k-means with 256 centroids is run separately in each of the 64 subspaces.
+      4. D is false: asymmetric distance computation (ADC) keeps the query exact and builds a lookup table of its distances to every centroid.
+      5. So the answer is **A, B, C**.
+
+  - id: q099
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Two vectors make an angle of $\pi/4$. With random-hyperplane LSH, what is the probability that they share a bucket in one table whose key concatenates $k = 4$ sign bits?
+    options:
+      - 'About 0.75'
+      - 'About 0.25'
+      - 'About 0.32'
+      - 'About 0.06'
+    answer: C
+    solution: |
+      1. For one random hyperplane, $P[\text{same bit}] = 1 - \theta/\pi = 1 - 1/4 = 0.75$.
+      2. The four hyperplanes are independent, so all four bits agree with probability $0.75^4 \approx 0.316$ (option C).
+      3. A is wrong: 0.75 is the probability for a single bit.
+      4. B is wrong: 0.25 is $\theta/\pi$, the chance that a single bit *differs*.
+      5. D is wrong: 0.06 is roughly $0.25^2$, the chance that two bits both *differ*.
+      6. This is why LSH builds several tables: one table finds this neighbour less than a third of the time.
+      7. So the answer is **C**.
+
+  - id: q100
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `top_k_cosine` (rows ranked by cosine similarity, best first, ties by smaller index), what does this print?
+    code: |
+      import numpy as np
+      X = np.array([[3.0, 4.0], [1.0, 0.0], [0.0, 2.0], [-1.0, -1.0], [6.0, 8.0]])
+      print(top_k_cosine(np.array([0.6, 0.8]), X, 3))
+    options:
+      - '`[4, 0, 2]`'
+      - '`[4, 0, 1]`'
+      - '`[0, 4, 1]`'
+      - '`[0, 4, 2]`'
+    answer: D
+    solution: |
+      1. The query [0.6, 0.8] is a unit vector. Cosines: row 0 [3, 4] has length 5: (1.8 + 3.2) / 5 = 1.0. Row 1 [1, 0]: 0.6. Row 2 [0, 2]: 1.6 / 2 = 0.8. Row 3: negative. Row 4 [6, 8] has length 10: (3.6 + 6.4) / 10 = 1.0.
+      2. Rows 0 and 4 tie at 1.0 (same direction, different length); the tie goes to the smaller index, so 0 then 4. Next is row 2 (0.8).
+      3. It prints `[0, 4, 2]` (option D).
+      4. A is wrong: it ranks by inner product (row 4 has the larger dot product, 10), which favours long vectors; cosine ignores length.
+      5. B and C are wrong: row 1 (0.6) ranks below row 2 (0.8).
+      6. So the answer is **D**.
+
+  - id: q101
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Using the lesson's `recall_at_k` (per query, the number of ids among the first `k` of `approx` that also appear among the first `k` of `exact`, divided by `k`; then the mean), what does this return?
+    code: |
+      recall_at_k([[4, 2, 9, 7], [1, 5, 3, 8]],
+                  [[2, 4, 6, 1], [1, 3, 5, 0]], 3)
+    options:
+      - 'About 0.833'
+      - '0.625'
+      - '1.0'
+      - 'About 0.667'
+    answer: A
+    solution: |
+      1. Query 1: first three of approx `{4, 2, 9}`, of exact `{2, 4, 6}`; common `{2, 4}`: 2 / 3.
+      2. Query 2: `{1, 5, 3}` and `{1, 3, 5}`; all three common: 3 / 3 = 1. Order inside the top k does not matter.
+      3. Mean: (2/3 + 1) / 2 = 5/6, about 0.833 (option A).
+      4. B is wrong: 0.625 cuts both lists at 4 instead of 3 (2/4 and 3/4).
+      5. C is wrong: query 1 misses its true neighbour 6.
+      6. D is wrong: 0.667 is query 1 alone.
+      7. So the answer is **A**.
+
+  - id: q102
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      A tiny product-quantisation index has $m = 2$ subspaces of 2 dimensions and codebooks of 2 centroids. Using asymmetric distance computation (one lookup table per subspace; distance = sum of the table entries picked by the codes), what does `adc` return?
+    code: |
+      import numpy as np
+      books = [np.array([[0.0, 0.0], [2.0, 2.0]]),     # subspace 0
+               np.array([[1.0, 0.0], [0.0, 3.0]])]     # subspace 1
+      codes = np.array([[1, 0], [0, 1], [0, 0]], dtype=np.uint8)
+      q = np.array([0.5, 0.5, 1.0, 1.0])
+      print(adc(q, codes, books))
+    options:
+      - '`[5.5 5.5 1.5]`'
+      - '`[4.5 0.5 0.5]`'
+      - '`[1.5 5.5 5.5]`'
+      - '`[9.5 5.5 1.5]`'
+    answer: A
+    solution: |
+      1. Table for subspace 0, query part (0.5, 0.5): distance to (0, 0) is 0.25 + 0.25 = 0.5; to (2, 2) is 2.25 + 2.25 = 4.5. So T0 = [0.5, 4.5].
+      2. Table for subspace 1, query part (1, 1): to (1, 0) is 0 + 1 = 1; to (0, 3) is 1 + 4 = 5. So T1 = [1, 5].
+      3. Vector 0, codes (1, 0): T0[1] + T1[0] = 4.5 + 1 = 5.5. Vector 1, codes (0, 1): 0.5 + 5 = 5.5. Vector 2, codes (0, 0): 0.5 + 1 = 1.5.
+      4. It prints `[5.5 5.5 1.5]` (option A). This equals the exact squared distance from q to each reconstructed vector.
+      5. B is wrong: it uses only subspace 0's table (4.5, 0.5, 0.5) and forgets subspace 1. C is wrong: it reverses the order of the vectors. D is wrong: 9.5 would be the codes (1, 1).
+      6. So the answer is **A**.
+
+  - id: q103
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      Which statements about **HNSW** graph indexes are true? Select all that apply.
+    options:
+      - 'Every vector is in layer 0, and with exponentially decreasing probability also in layers 1, 2 and so on'
+      - 'A search descends greedily through the sparse upper layers, as in a skip list, and arrives at layer 0 already near the target'
+      - 'Each node keeps about M links, chosen to prefer diverse directions over redundant close neighbours'
+      - 'Deleting a node is easy, because a graph can always be repaired locally'
+      - 'Raising `ef` widens the beam: higher recall, more distance computations'
+    answer: [A, B, C, E]
+    solution: |
+      1. A is true: that is how the layers are built.
+      2. B is true: upper layers have long links, which give the long hops a plain neighbour graph lacks.
+      3. C is true: M is typically 16 to 64, chosen by a diversity heuristic.
+      4. D is false: removing a node can disconnect the graph, so systems mark it deleted and repair or rebuild later.
+      5. E is true: `ef` is the recall-versus-speed knob (in the lesson, ef = 10, 20, 50 gave recall 0.77, 0.96, 1.00 with random links).
+      6. So the answer is **A, B, C, E**.
+
+  - id: q104
+    lesson: 6
+    level: intermediate
+    type: single
+    q: |
+      Hybrid search fuses a vector ranking and a BM25 keyword ranking with **reciprocal rank fusion**, scoring each result by $\sum 1/(60 + \text{rank})$. Document X is ranked 1st by vectors and 3rd by keywords; document Y is ranked 2nd in both. Which is placed higher?
+    options:
+      - 'X, with a score of about 0.032266 against about 0.032258'
+      - 'Y, because it is consistently ranked second'
+      - 'They tie exactly, because 1 + 3 = 2 + 2'
+      - 'Y, because reciprocal rank fusion ignores first places'
+    answer: A
+    solution: |
+      1. X: $1/61 + 1/63 \approx 0.016393 + 0.015873 = 0.032266$.
+      2. Y: $1/62 + 1/62 = 2/62 \approx 0.032258$.
+      3. X is slightly ahead (option A). Because $1/(60 + r)$ is convex, a first place gains a little more than a third place loses.
+      4. B is wrong: Y's score is slightly lower.
+      5. C is wrong: RRF adds reciprocals, not ranks; equal rank sums do not give equal scores.
+      6. D is wrong: first places count like any rank, through $1/61$.
+      7. So the answer is **A**.
+
+  - id: q105
+    lesson: 6
+    level: intermediate
+    type: multi
+    q: |
+      A query asks for the 10 nearest vectors whose `category` matches a filter. Which statements about **post-filtering** and **pre-filtering** are true? Select all that apply.
+    options:
+      - 'Post-filtering the index''s top 100 can return fewer than 10 results when the filter is selective'
+      - 'Pre-filtering finds the matching ids first and searches only among them; it is exact and cheap when the matching set is small'
+      - 'Pre-filtering stays fast however many vectors match the filter'
+      - 'Engines pick a strategy by estimated selectivity, or filter during the graph walk while still traversing non-matching nodes'
+    answer: [A, B, D]
+    solution: |
+      1. A is true: in the lesson, for a category of 1% of vectors, post-filtering the top 100 returned 0 results.
+      2. B is true: for that rare category, pre-filtering found the exact answer after comparing only 196 vectors.
+      3. C is false: when the filter matches a large share of the data, pre-filtering loses the index's speed, approaching brute force over the matches.
+      4. D is true: the two strategies fail in opposite regimes, so engines choose per query or filter inside the walk.
+      5. So the answer is **A, B, D**.
+
+  - id: q106
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Using the lesson's `beam_search(graph, X, q, entry, ef, k)` on a path graph of 10 points (node `i` is at `(i, 0)` and is linked to `i - 1` and `i + 1`), what does this print?
+    code: |
+      import numpy as np
+      X = np.array([[float(i), 0.0] for i in range(10)])
+      path = [[i - 1, i + 1] if 0 < i < 9 else ([1] if i == 0 else [8])
+              for i in range(10)]
+      print(beam_search(path, X, np.array([3.4, 0.0]), entry=9, ef=2, k=2))
+    options:
+      - '`([3, 4], 10)`'
+      - '`([4, 3], 8)`'
+      - '`([3, 4], 8)`'
+      - '`([3, 2], 8)`'
+    answer: C
+    solution: |
+      1. Start at 9 (distance² 31.36): 1 computation. Expanding 9 visits 8 (21.16); the beam {9, 8} is now full.
+      2. Expanding 8 visits 7 (12.96), which beats the beam's worst (9) and replaces it. Expanding 7 visits 6 (6.76); 6 visits 5 (2.56); 5 visits 4 (0.36); 4 visits 3 (0.16). Each time the farther beam member drops out, leaving {4, 3}.
+      3. Expanding 3 (0.16 is not above the worst, 0.36) visits 2 (1.96), which is worse than the beam's worst, so it joins neither structure. The candidate heap is then empty.
+      4. Distance computations: nodes 9, 8, 7, 6, 5, 4, 3, 2: 8. Sorted by distance, the beam is 3 (0.16), 4 (0.36). It prints `([3, 4], 8)` (option C).
+      5. A is wrong: nodes 1 and 0 are never visited, so there are not 10 computations.
+      6. B is wrong: results are nearest first, and 3 is nearer to 3.4 than 4.
+      7. D is wrong: node 2 (distance² 1.96) never entered the beam; 4 (0.36) is nearer.
+      8. So the answer is **C**.
+
+  - id: q107
+    lesson: 6
+    level: advanced
+    type: single
+    q: |
+      Following the lesson's estimate, how much memory does an HNSW index over 50 million 384-dimensional float32 vectors need with $M = 16$ (layer 0 keeps $2M$ links of 4 bytes each; upper layers are small)?
+    options:
+      - 'About 76.8 GB'
+      - 'About 6.4 GB'
+      - 'About 80.0 GB'
+      - 'About 83.2 GB'
+    answer: D
+    solution: |
+      1. Vectors: $5 \times 10^7 \times 384 \times 4 = 7.68 \times 10^{10}$ bytes = 76.8 GB.
+      2. Layer-0 links: $5 \times 10^7 \times 2 \times 16 \times 4 = 6.4 \times 10^9$ bytes = 6.4 GB.
+      3. Total about 83.2 GB (option D), which fits on a 128 GB machine.
+      4. A is wrong: it forgets the links.
+      5. B is wrong: it counts only the links.
+      6. C is wrong: 80.0 GB counts only $M$ links per node instead of $2M$ at layer 0 ($76.8 + 3.2$).
+      7. So the answer is **D**.
+
+  - id: q108
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      A vector database spreads its vectors over 4 shards and answers queries by **scatter-gather**. Which statements are true? Select all that apply.
+    options:
+      - 'Each query is sent to every shard, because there is no key to route by'
+      - 'Merging each shard''s local top 10 by distance gives exactly the global top 10 (for exact per-shard search)'
+      - 'The query''s latency is set by the slowest shard'
+      - 'Replicas of each shard add throughput and availability'
+      - 'Each shard only needs to return its local top 3 for the coordinator to find the global top 10'
+    answer: [A, B, C, D]
+    solution: |
+      1. A is true: similarity has no partition key, so every shard may hold a neighbour.
+      2. B is true: a global top-10 vector is also in its own shard's top 10 (fewer than 10 vectors of that shard can beat it), so it cannot be missing. The lesson's check printed `True`.
+      3. C is true: the coordinator waits for every shard.
+      4. D is true: replicas serve more queries in parallel and survive failures.
+      5. E is false: all 10 global neighbours could sit on one shard, which must then return 10, not 3.
+      6. So the answer is **A, B, C, D**.
+
+  - id: q109
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      An IVF-PQ scan uses $d = 128$ dimensions, $m = 16$ subspaces and 256 centroids per codebook, and scans 1,000,000 encoded vectors for one query. Which statements about **asymmetric distance computation** are true? Select all that apply.
+    options:
+      - 'Building the lookup tables costs about $256 \times 128 = 32{,}768$ multiply-adds per query'
+      - 'Scanning the codes costs 16 table lookups and additions per vector, 16,000,000 in all'
+      - 'ADC gives exactly the squared distance from the query to each vector''s reconstruction'
+      - 'Each vector''s ADC distance needs 128 floating-point subtractions'
+      - 'Because ADC is exact, re-ranking the top candidates with full vectors is unnecessary'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: each of the 16 subspaces has 256 centroids of 8 dimensions: $16 \times 256 \times 8 = 256 \times 128$.
+      2. B is true: one lookup per subspace per vector: $16 \times 10^6$.
+      3. C is true: squared distance is a sum over coordinates, so it splits exactly over subspaces, and each table entry is the query's distance to the chosen centroid.
+      4. D is false: no floating-point vector arithmetic is done per database vector; that is the point of the tables.
+      5. E is false: ADC is exact only for the *reconstruction*; quantisation error remains (in the lesson, PQ distances alone found 54% of the true top 10), so systems re-rank the top 100 with full vectors.
+      6. So the answer is **A, B, C**.
+
+  - id: q110
+    lesson: 6
+    level: advanced
+    type: multi
+    q: |
+      Which statements about running a **vector database** in production match the lesson? Select all that apply.
+    options:
+      - 'New vectors go to a small mutable segment; segments are sealed, indexed and merged in the background, like an LSM tree'
+      - 'Deletes are tombstones until a merge or rebuild'
+      - 'Switching to a new embedding model means re-embedding and re-indexing everything, because vectors from two models are not comparable'
+      - 'An index tuned on database vectors reused as queries gives a reliable recall estimate'
+      - 'Reporting latency without recall is fine, because every index is accurate at its default settings'
+    answer: [A, B, C]
+    solution: |
+      1. A is true: that is the LSM pattern of data-360's lesson 3, applied to vector segments.
+      2. B is true: deletions are marked and applied at merge or rebuild time.
+      3. C is true: the lesson's common mistakes say so.
+      4. D is false: database vectors used as queries trivially find themselves; tune `nprobe` or `ef` on real, held-out queries.
+      5. E is false: any index is fast at 30% recall; always quote recall@k beside latency.
+      6. So the answer is **A, B, C**.
